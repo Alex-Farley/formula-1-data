@@ -617,7 +617,9 @@ SOURCE_REGISTRY = [
      "each circuit (harvest/circuit_articles.txt), matched on country, "
      "seasons and races held and checked by verify.py; build.py loads it "
      "into circuits.article and circuits.article_section, each value a claim "
-     "citing the list's revision (VD-61).",
+     "citing the list's revision (VD-61). And the length and turns of each "
+     "circuit formula1.com does not describe, read from a dated revision of "
+     "its own article, which the circuits row cites (CR-111, CR-130).",
      "reference",
      "CC BY-SA 4.0. The change_reason prose follows the article and carries "
      "share-alike with it - see ATTRIBUTION.md.",
@@ -747,6 +749,14 @@ SOURCE_PATTERNS = [
     # point, the day and the model, so the row can be asked for again.
     (19, r"^https://archive-api\.open-meteo\.com/v1/archive\?",
      "the historical weather request for one race's day"),
+    # A dated revision of the article a circuits row was read against
+    # (CR-111, #1184; CR-130, #1437). The pattern is any article's revision,
+    # so verify.py holds it to the circuits rows: each names the revision
+    # data/circuits.py gives it, and no other table cites one this way. Last,
+    # so no id above moves; the list's own revision matches the pattern above
+    # first.
+    (17, r"^https://en\.wikipedia\.org/w/index\.php\?title=[^&]+&oldid=\d+$",
+     "the revision of a circuit's own article its circuits row was read against"),
 ]
 
 # ------------------------------------------------------------------ claims

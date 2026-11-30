@@ -1095,15 +1095,18 @@ KNOWN_GAPS = [
      "falls to none and verify.py requires the row closed - or when a source "
      "that may be passed on holds them. Never by typing in Jolpica's rows."),
     (24, "circuit-register-unread", "circuits.source",
-     "circuit facts not yet read against the page a circuit cites",
+     "circuit facts no page a circuit cites gives",
      "open",
      "A circuit raced in 2019 or later cites formula1.com's page for its "
      "latest race weekend when this was read, and its length is the one that "
-     "page gives. Its "
-     "number of turns, direction, type and official name are not on that "
-     "page, and were not checked against it. A circuit last raced before "
-     "then cites formula1.com's racing index, which does not describe it, "
-     "so none of its facts has been checked against the page it cites.",
+     "page gives. A circuit last raced before then cites a dated revision of "
+     "its Wikipedia article, and its length and number of turns are the "
+     "article's. The pages do not give everything a circuit's row holds: "
+     "formula1.com's gives no number of turns, three articles give none "
+     "either (Caesars Palace, Pescara and Monsanto), and neither kind of page "
+     "gives the direction, the type of circuit or the official name. Those "
+     "are the values the register held before the pages were read, and were "
+     "not checked against the page the row cites.",
      "CR-111 (#1184), ruled 2026-11-16: formula1.com for the circuits it "
      "describes, each circuit's Wikipedia article for the rest, every value "
      "read again against the page it will cite. On 2026-11-22 formula1.com's "
@@ -1111,14 +1114,17 @@ KNOWN_GAPS = [
      "their length (data/circuits.py CIRCUIT_SOURCES); three changed - the "
      "Red Bull Ring 4.318 to 4.326 km, the Madring 5.474 to 5.414 km and "
      "Marina Bay 4.940 to 4.927 km. The pages tried for 2013 and earlier "
-     "seasons gave no circuit facts. The other circuits (AWAITING_ARTICLE) were read against "
-     "their articles too, but citing those revisions takes the rows out of "
-     "the CC BY facts artefact while the races it carries still name them, "
-     "which the ruling did not settle.",
-     "Closes when CR-130 (#1437) is decided and the circuits formula1.com "
-     "does not describe cite the revision of their article they were read "
-     "against, with what that issue decides for the columns no cited page "
-     "gives."),
+     "seasons gave no circuit facts, so the other circuits were read against "
+     "a revision of their article, for the layout ARTICLE_LAYOUTS names, and "
+     "most of the values that changed were turns. CR-130 (#1437), ruled "
+     "2026-11-30: a value the cited page does not give keeps the register's, "
+     "declared here and in data/circuits.py (NOT_ON_PAGE for the three "
+     "articles), rather than being set NULL or cited to another page; and the "
+     "facts artefact rebuilds the rows citing an article from F1DB, as it "
+     "does the race rows that cite one.",
+     "Closes when a page a circuit's row may cite gives these values and "
+     "they are read against it. Never by citing the page for a value it "
+     "does not hold."),
 ]
 
 # known_gaps.races_affected, measured rather than typed (DA-16, #210).

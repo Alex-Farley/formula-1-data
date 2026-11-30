@@ -5068,9 +5068,9 @@ def circuits_and_venues():
 
     # CR-111 (#1184): a circuit formula1.com describes cites its page for the
     # latest season whose calendar it was on when read, which the length was
-    # read against, and the rest keep the index until CR-130 (#1437) is
-    # decided. Read from the data module rather than the row, so a build that
-    # copied the wrong page is caught, and the page is held to the race
+    # read against, and the rest the revision of their article read for
+    # theirs (CR-130, #1437). Read from the data module rather than the row,
+    # so a build that copied the wrong page is caught, and the page is held to the race
     # records: to a season whose calendar holds the circuit and that has
     # begun, and, where that season's sessions cite a page for the weekend,
     # to that page, so a slug naming another circuit fails. Sessions are held
@@ -5078,16 +5078,38 @@ def circuits_and_venues():
     # here; its length is still held to F1DB's below. Not to the latest
     # season, which a refresh moves on without a page being read again.
     from data import circuits as C
+    from urllib.parse import unquote
     race_page = re.compile(r"^https://www\.formula1\.com/en/racing/(\d{4})/[a-z-]+$")
+    revision = re.compile(r"^https://en\.wikipedia\.org/w/index\.php\?title=([^&]+)&oldid=\d+$")
     f1com = {i for (i,) in con.execute(
         "SELECT id FROM source_registry WHERE domains = 'formula1.com'")}
-    bad = []
-    for r in con.execute("SELECT id, source, source_id FROM circuits ORDER BY id"):
+    # The per-circuit articles' entry: the one the layout timelines declare.
+    articles_id = con.execute("SELECT source_id FROM table_provenance "
+                              "WHERE tbl = 'circuit_layouts'").fetchone()[0]
+    listed = {a for (a,) in con.execute(
+        "SELECT DISTINCT article FROM circuits WHERE article IS NOT NULL")}
+    from_2019 = {cid for (cid,) in con.execute(
+        "SELECT DISTINCT circuit_id FROM races WHERE year >= 2019")}
+    bad, on_article = [], set()
+    for r in con.execute("SELECT id, source, source_id, article FROM circuits ORDER BY id"):
         cid, src = r["id"], r["source"]
         given = C.CIRCUIT_SOURCES.get(cid)
         if given is None:
-            if cid not in C.AWAITING_ARTICLE or src != C.UNREAD_SOURCE:
-                bad.append(f"{cid}: cites {src}, which data/circuits.py does not give it")
+            bad.append(f"{cid}: cites {src}, which data/circuits.py does not give it")
+            continue
+        w = revision.match(given)
+        if w:
+            # The article the list links for the circuit, or for the
+            # Sudschleife, which it does not list, one it links for another.
+            title = unquote(w.group(1)).replace("_", " ")
+            on_article.add(cid)
+            if src != given or r["source_id"] != articles_id:
+                bad.append(f"{cid}: cites {src} (source {r['source_id']}), not {given}")
+            elif title != r["article"] and (r["article"] is not None or title not in listed):
+                bad.append(f"{cid}: cites the article {title!r}, not its own {r['article']!r}")
+            elif cid in from_2019:
+                bad.append(f"{cid}: raced from 2019, which formula1.com describes, "
+                           f"but cites its article")
             continue
         m = race_page.match(given)
         if src != given or not m or r["source_id"] not in f1com:
@@ -5105,18 +5127,31 @@ def circuits_and_venues():
             (cid, year))}
         if weekend and given not in weekend:
             bad.append(f"{cid}: cites {given}, its {year} sessions cite {sorted(weekend)}")
-    both = set(C.CIRCUIT_SOURCES) & set(C.AWAITING_ARTICLE)
-    bad += [f"{cid}: both read and awaiting its article" for cid in sorted(both)]
-    # The split known_gaps describes: formula1.com describes every circuit
-    # raced from 2019, so none of those may wait for its article.
-    bad += [f"{cid}: raced from 2019, but awaiting its article" for (cid,) in con.execute(
-        f"""SELECT DISTINCT circuit_id FROM races WHERE year >= 2019 AND circuit_id
-            IN ({",".join("?" * len(C.AWAITING_ARTICLE))}) ORDER BY 1""",
-        C.AWAITING_ARTICLE)]
-    check("every circuit cites the formula1.com page it was read against, or is declared unread",
-          not bad, "; ".join(bad[:4]))
-    print(f"  [info] {len(C.CIRCUIT_SOURCES)} circuits cite their formula1.com race page; "
-          f"{len(C.AWAITING_ARTICLE)} await their article (CR-130)")
+    # The layout each article row was read for, and the rows whose article
+    # gives no figure the register keeps instead, are declared for those
+    # rows and no others.
+    bad += [f"{cid}: ARTICLE_LAYOUTS names it, but it does not cite its article"
+            for cid in sorted(set(C.ARTICLE_LAYOUTS) - on_article)]
+    bad += [f"{cid}: cites its article, but ARTICLE_LAYOUTS names no layout read"
+            for cid in sorted(on_article - set(C.ARTICLE_LAYOUTS))]
+    bad += [f"{cid}: NOT_ON_PAGE names it, but it does not cite its article"
+            for cid in sorted(set(C.NOT_ON_PAGE) - on_article)]
+    check("every circuit cites the page it was read against: formula1.com's race page "
+          "from 2019, its article before", not bad, "; ".join(bad[:4]))
+    # The pattern resolving those revisions to the per-circuit articles takes
+    # any article's revision, so no other table may cite one that way.
+    stray = []
+    for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                            "AND name <> 'circuits'"):
+        if "source" not in [c[1] for c in con.execute(f'PRAGMA table_info("{t}")')]:
+            continue
+        stray += [f"{t}: {v}" for (v,) in con.execute(
+            f'SELECT DISTINCT source FROM "{t}" WHERE source IS NOT NULL')
+            if revision.match(v) and "title=List_of_Formula_One_circuits&" not in v]
+    check("no table but circuits cites an article revision the circuit pattern resolves",
+          not stray, "; ".join(stray[:4]))
+    print(f"  [info] {len(C.CIRCUIT_SOURCES) - len(on_article)} circuits cite their "
+          f"formula1.com race page; {len(on_article)} the revision of their article")
 
     # The length on a row citing a race page, against F1DB's for the layout
     # the circuit's latest completed race ran: two sources, measured apart.
@@ -5127,7 +5162,7 @@ def circuits_and_venues():
     # in. A failure after a refresh may mean F1DB has a newer layout than the
     # page was read for: read the page again before deciding which is wrong.
     bad = []
-    for cid in sorted(C.CIRCUIT_SOURCES):
+    for cid in sorted(set(C.CIRCUIT_SOURCES) - on_article):
         row = con.execute("""SELECT c.length_km, o.length_km FROM circuits c
             JOIN (SELECT f1db_layout_id FROM races WHERE circuit_id = ?
                   AND status = 'completed' ORDER BY year DESC, round DESC LIMIT 1) r
@@ -6945,6 +6980,9 @@ def facts_artefact():
         if c not in cols_of["drivers"] or not con.execute(
                 "SELECT 1 FROM drivers WHERE id = ?", (d,)).fetchone():
             stale.append(f"drivers.{c} {d}")
+    for t, spec in fa.RESOURCED.items():
+        stale += [f"{t} {k} (left_out)" for k in spec.get("left_out", {})
+                  if not con.execute(f'SELECT 1 FROM "{t}" WHERE id = ?', (k,)).fetchone()]
     check("every facts-artefact declaration names a table and column that exist",
           not stale, ", ".join(stale))
 
@@ -6983,12 +7021,22 @@ def facts_artefact():
     # none goes out as stored.
     rebuilt = fa.rebuild(con)
     ids = ",".join(str(i) for i in sorted(carried))
-    unbuilt = []
-    for t in fa.RESOURCED:
+    unbuilt, left = [], []
+    for t, spec in fa.RESOURCED.items():
         for (rid,) in con.execute(f'SELECT id FROM "{t}" WHERE source_id NOT IN ({ids})'):
+            if rid in spec.get("left_out", {}):
+                continue
             row = rebuilt[t].get(rid)
             if row is None or row.get("source_id") != fa.f1db_source(con):
                 unbuilt.append(f"{t} {rid}")
+        # A row left out is one the rebuild cannot reach and the declaration
+        # does not carry: share-alike, and not rebuilt or selected.
+        for rid in spec.get("left_out", {}):
+            got = con.execute(f'SELECT source_id FROM "{t}" WHERE id = ?', (rid,)).fetchone()
+            sel = con.execute(f'SELECT COUNT(*) FROM "{t}" WHERE id = ? AND {decl[t]["where"]}',
+                              (rid,)).fetchone()[0]
+            if got is None or got[0] in carried or rid in rebuilt[t] or sel:
+                left.append(f"{t} {rid}")
     print(f"  [info] {sum(1 for d in decl.values() if d['rows'] not in (None, 'none'))} of "
           f"{len(decl)} tables carried; "
           + ", ".join(f"{len([r for r in rebuilt[t].values() if 'source_id' in r])} {t}"
@@ -7000,6 +7048,15 @@ def facts_artefact():
           not unfiltered, ", ".join(unfiltered))
     check("every share-alike row of a table the facts artefact rebuilds is rebuilt from F1DB",
           not unbuilt, f"{len(unbuilt)}: " + ", ".join(unbuilt[:6]) if unbuilt else "")
+    check("every row a rebuilt table leaves out is share-alike, and neither rebuilt nor carried",
+          not left, ", ".join(left))
+    # A circuit left out held no race here, so no race the artefact carries
+    # names it and no F1DB layout reaches it, which is how the rebuild finds
+    # a circuit.
+    raced = [cid for cid in fa.RESOURCED["circuits"].get("left_out", {})
+             if con.execute("SELECT 1 FROM races WHERE circuit_id = ?", (cid,)).fetchone()]
+    check("every circuit the facts artefact leaves out held no race", not raced,
+          ", ".join(raced))
 
     # Every column of a rebuilt table is classed, so a column added later
     # cannot ride out on a rebuilt row as the stored value.
@@ -7209,6 +7266,43 @@ def facts_artefact():
             wrong_fl.append(f"{y} r{r}")
     check("every rebuilt fastest lap is F1DB's, a tie shared as F1DB shares it",
           not wrong_fl, ", ".join(wrong_fl[:6]))
+    # Every rebuilt circuit is F1DB's (CR-130): the layout of the last race
+    # there f1.db gives one for, its length and turns from F1DB's
+    # outline file, and the rest from F1DB's register entry for that
+    # layout's circuit. Found here from f1.db's races and the files, not
+    # from rebuild(), so a rebuild reaching the wrong layout or entry fails.
+    outline = {o["layout_id"]: o for o in fa._f1db("circuit_outlines.txt")}
+    entry = {e["circuit_id"]: e for e in fa._f1db("f1db_circuits.txt")}
+    kinds = {"RACE": "permanent", "ROAD": "road", "STREET": "street"}
+    circuit_f1db, wrong_circuit = set(), []
+    for cid, name in con.execute(
+            f"SELECT id, name FROM circuits WHERE source_id NOT IN ({ids})"):
+        if cid in fa.RESOURCED["circuits"].get("left_out", {}):
+            continue
+        lay = con.execute("""SELECT f1db_layout_id FROM races WHERE circuit_id = ?
+            AND f1db_layout_id IS NOT NULL ORDER BY year DESC, round DESC LIMIT 1""",
+                          (cid,)).fetchone()
+        o = outline.get(lay[0]) if lay else None
+        e = entry.get(o["circuit_id"]) if o else None
+        got = rebuilt["circuits"].get(cid, {})
+        if e is None:
+            wrong_circuit.append(f"{cid}: no F1DB layout or entry")
+            continue
+        want = {"official_name": e["full_name"], "locality": e["place_name"],
+                "country": src.countries.get(e["country_id"]),
+                "circuit_type": kinds.get(e["type"]),
+                "direction": (e["direction"] or "").lower().replace("_", "-"),
+                "length_km": float(o["length_km"]) if o["length_km"] else None,
+                "turns": int(o["turns"]) if o["turns"] else None,
+                "name": name if fa._fold(name) in (fa._fold(e["name"]), fa._fold(e["full_name"]))
+                else e["name"]}
+        for c, v in want.items():
+            if got.get(c, "unbuilt") != v:
+                wrong_circuit.append(f"{cid}.{c}: {got.get(c, 'unbuilt')!r}, F1DB's {v!r}")
+            else:
+                circuit_f1db.add((cid, c))
+    check("every rebuilt circuit is F1DB's, through the layout its last race ran",
+          not wrong_circuit, "; ".join(wrong_circuit[:5]))
     key_of = {rid: (y, r) for rid, y, r in con.execute("SELECT id, year, round FROM races")}
     unexplained, notes = [], Counter()
     cells = fa.claimed_cells(con)
@@ -7233,6 +7327,8 @@ def facts_artefact():
                 notes["values a claim cites a share-alike source for"] += 1
             elif t == "drivers" and (rid, c) in fa.DRIVER_DIFFERENCES:
                 notes["drivers F1DB describes otherwise (declared)"] += 1
+            elif t == "circuits" and (rid, c) in circuit_f1db:
+                notes["circuit values F1DB gives otherwise than the register (CR-130)"] += 1
             elif t == "source_registry" and c == "share_alike" and theirs == 0 \
                     and reg[rid]["authority"] == "authored":
                 notes["authored sources with no share-alike in the file (PD-67)"] += 1

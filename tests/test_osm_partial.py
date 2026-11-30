@@ -34,6 +34,16 @@ OLD_LOG = "long-beach\tACCEPTED\trelation 18052024\t3.2584 km (+0.23%)"
 GEO = {"type": "MultiLineString", "coordinates": [[[5, 6], [7, 8]]]}
 
 
+def refetched_log():
+    """The log line a refetch of long-beach writes: the trace measured against
+    the register's length as data/circuits.py holds it now, which reading the
+    circuit's page moved from OLD's 3.251 km (CR-130)."""
+    from data.circuits import CIRCUITS
+    published = next(r[8] for r in CIRCUITS if r[0] == "long-beach")
+    delta = round((3258.4 / 1000.0 - published) / published * 100, 2)
+    return f"long-beach\tACCEPTED\trelation 18052024\t3.2584 km ({delta:+}%)"
+
+
 class OnlyRefetchesWhatItNames(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -73,7 +83,7 @@ class OnlyRefetchesWhatItNames(unittest.TestCase):
         from data.circuits import WIKIDATA_CIRCUITS
         self.assertEqual(got[5].split("|")[2], WIKIDATA_CIRCUITS["long-beach"][0])
         self.assertEqual(len(got), 6)
-        self.assertEqual(self.lines(self.log)[1:], [KEPT_LOG, OLD_LOG])
+        self.assertEqual(self.lines(self.log)[1:], [KEPT_LOG, refetched_log()])
 
     def test_a_rerun_the_same_day_states_its_clause_once(self):
         fetched = mock.Mock(return_value=(GEO, 3258.4, 206, "2024-09-16T16:57:01Z"))

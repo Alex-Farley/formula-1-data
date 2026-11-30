@@ -20,7 +20,10 @@ share-alike; f1.db itself stays CC BY-SA 4.0. On 2026-10-08 the maintainer
 ruled the route for the race rows that cite a Wikipedia season article:
 they are rebuilt from F1DB, which is CC BY 4.0, so that nothing Wikipedia
 made is in the file. The claims and the driver note sources that cite
-Wikipedia stay out, and remain in f1.db under its licence.
+Wikipedia stay out, and remain in f1.db under its licence. On 2026-11-30
+(CR-130, #1437) the circuits that cite their own article followed the race
+rows that name them: rebuilt from F1DB, so their lengths and turns in the
+artefact are F1DB's while f1.db's are the articles'.
 
 How the set is found
 --------------------
@@ -51,7 +54,8 @@ and not derivations:
              of dropped, and for each, what every one of its columns is on
              a rebuilt row. The races and race entries are the ruling; the
              drivers they name follow, because a race row naming a driver
-             the artefact does not hold is not a row. Every column of these
+             the artefact does not hold is not a row, and so, by the ruling
+             of 2026-11-30, do the circuits they name. Every column of these
              tables has to be classed, so a new one fails until it is.
   APPARATUS  the tables in which the database describes itself, which in
              the artefact describe the artefact.
@@ -64,7 +68,8 @@ and not derivations:
 stored: the race rows' keys, names and circuits from F1DB's grand prix and
 layout, the winners' classification from F1DB's, the pole and fastest-lap
 credits on every row by rule from F1DB, the drivers the season articles
-introduced from F1DB's register, and the share_alike of this project's own
+introduced from F1DB's register, the circuits that cite their article from
+F1DB's register and layouts, and the share_alike of this project's own
 source in the registry the artefact carries. `differences()` says where that
 leaves the artefact unlike f1.db, which verify.py compares with what the rules
 predict.
@@ -111,7 +116,9 @@ import prose_pass as _PP         # noqa: E402
 #   cited    the row's source, which on a rebuilt row is F1DB
 #
 # A column left out of the artefact altogether is not classed here; the
-# rules above find it.
+# rules above find it. `left_out` names a share-alike row the rebuild cannot
+# reach because F1DB does not hold it, and says why; it is not carried, and
+# verify.py holds that nothing the artefact carries names it.
 RESOURCED = {
     "races": {
         "why": "the ruling of 2026-10-08: the season articles' race rows are rebuilt "
@@ -164,7 +171,34 @@ RESOURCED = {
             "confidence": "project", "source": "cited", "source_id": "cited",
         },
     },
+    "circuits": {
+        "why": "the ruling of 2026-11-30 on CR-130: the circuits that cite their Wikipedia "
+               "article are rebuilt from F1DB, because the race rows and outlines the "
+               "artefact carries name them",
+        # Reached through the layout of the last race F1DB gives at the
+        # circuit, never by F1DB's circuit id: F1DB's ids are not this
+        # register's, and its `nurburgring` is two circuits here. The length
+        # and turns are that layout's, the figures f1.db's row holds the
+        # article's for; the rest is F1DB's register entry for its circuit.
+        "columns": {
+            "id": "key",
+            "name": "rule", "official_name": "f1db", "locality": "f1db",
+            "country": "f1db", "circuit_type": "rule", "direction": "rule",
+            "length_km": "f1db", "turns": "f1db",
+            "first_gp": "counted", "last_gp": "counted", "gp_count": "counted",
+            "confidence": "project", "source": "cited", "source_id": "cited",
+        },
+        "left_out": {
+            "nurburgring-sudschleife": "held no championship race, so F1DB, whose register "
+                                       "is the championship's circuits, does not hold it",
+        },
+    },
 }
+
+# F1DB's circuit type and direction in this register's vocabulary
+# (schema.sql's CHECKs on circuits). A value F1DB adds stops the rebuild.
+CIRCUIT_TYPES = {"RACE": "permanent", "ROAD": "road", "STREET": "street"}
+DIRECTIONS = {"CLOCKWISE": "clockwise", "ANTI_CLOCKWISE": "anti-clockwise"}
 
 CLASSES = ("key", "f1db", "rule", "project", "linkage", "claimed", "counted", "null", "cited")
 
@@ -491,10 +525,15 @@ def declare(con):
         elif d["rows"] == "by source":
             # A rebuilt table keeps its share-alike rows, rebuilt, and never a
             # row citing a source that may not be redistributed at all or
-            # none - which a local build with the timing loaders can write.
+            # none - which a local build with the timing loaders can write -
+            # nor one the rebuild cannot reach (left_out).
             ok = ",".join(str(i) for i, x in sorted(reg.items())
                           if x["redistributable"] in ("yes", "facts-only"))
             d["where"] = f"source_id IN ({ok})"
+            out_ids = sorted(RESOURCED[t].get("left_out", {}))
+            if out_ids:
+                d["where"] += " AND id NOT IN ({})".format(
+                    ", ".join("'" + i.replace("'", "''") + "'" for i in out_ids))
     # A claim is carried where its source is and the column it is about is
     # carried too; a claim about a column the artefact does not hold is
     # about nothing in it.
@@ -655,6 +694,8 @@ class F1DB:
         self.sprints = set(_by_race(_f1db("sprint_results.txt")))
         self.drivers = {r[0]: r for r in HV.load_f1db_drivers()}
         self.countries = {r[0]: r[1] for r in HV.load_f1db_countries()}
+        self.circuits = {r["circuit_id"]: r for r in _f1db("f1db_circuits.txt")}
+        self.outlines = {r["layout_id"]: r for r in _f1db("circuit_outlines.txt")}
         self.driver_id = dict(con.execute(
             "SELECT f1db_id, id FROM drivers WHERE f1db_id IS NOT NULL").fetchall())
         self.constructors = {c for (c,) in con.execute("SELECT id FROM constructors")}
@@ -719,7 +760,8 @@ def rebuild(con):
 
     Returns {table: {row id: {column: value}}}: the race rows citing a
     source the artefact cannot carry, rebuilt from F1DB; their winners; the
-    drivers they introduced; the pole and fastest-lap credits on every
+    drivers they introduced; the circuits citing their article; the pole and
+    fastest-lap credits on every
     race entry, whatever the row's source, because the season harvest gave
     them everywhere; and the share_alike of this project's own source in the
     registry (APPARATUS). A column not named for a row is the row's stored
@@ -732,7 +774,7 @@ def rebuild(con):
     walk, _ = crosswalk(con, src)
     layout_circuit = dict(con.execute(
         "SELECT f1db_layout_id, circuit_id FROM circuit_outlines").fetchall())
-    out = {"races": {}, "race_entries": {}, "drivers": {}}
+    out = {"races": {}, "race_entries": {}, "drivers": {}, "circuits": {}}
     cited = {"source": f1db_url, "source_id": f1db_id}
     # The registry as the artefact states it: the only writing of its own the
     # file holds is granted CC BY 4.0, so the authored source owes no
@@ -870,6 +912,40 @@ def rebuild(con):
             "born": meta[4], "died": meta[5], "abbreviation": meta[6],
             "place_of_birth": meta[8], "country_of_birth": src.countries.get(meta[9]),
             "permanent_number": _int(meta[10]), **cited})
+
+    # The circuits citing their article, from F1DB: the layout of the last
+    # race F1DB gives there, its length and turns, and F1DB's register entry
+    # for the circuit it is a layout of. A circuit F1DB gives no layout or
+    # entry for is left unbuilt, which verify.py fails on, unless left_out
+    # declares it.
+    last = {}
+    for _key, layout in sorted(src.layout.items()):
+        if layout_circuit.get(layout):
+            last[layout_circuit[layout]] = layout
+    left_out = RESOURCED["circuits"].get("left_out", {})
+    for cid, name in con.execute(
+            "SELECT id, name FROM circuits "
+            f"WHERE source_id NOT IN ({','.join(map(str, sorted(carried)))})"):
+        if cid in left_out:
+            continue
+        outline = src.outlines.get(last.get(cid))
+        meta = src.circuits.get(outline["circuit_id"]) if outline else None
+        if meta is None:
+            out["circuits"][cid] = {"length_km": None}
+            continue
+        for value, vocab in ((meta["type"], CIRCUIT_TYPES), (meta["direction"], DIRECTIONS)):
+            if value not in vocab:
+                raise SystemExit(f"F1DB gives circuit {meta['circuit_id']} {value!r}, which "
+                                 f"tools/facts_artefact.py does not map: add it")
+        theirs = {_fold(meta["name"]), _fold(meta["full_name"])}
+        out["circuits"][cid] = {
+            "name": name if _fold(name) in theirs else meta["name"],
+            "official_name": meta["full_name"], "locality": meta["place_name"],
+            "country": src.countries.get(meta["country_id"]),
+            "circuit_type": CIRCUIT_TYPES[meta["type"]],
+            "direction": DIRECTIONS[meta["direction"]],
+            "length_km": float(outline["length_km"]) if outline["length_km"] else None,
+            "turns": _int(outline["turns"]), **cited}
     return out
 
 

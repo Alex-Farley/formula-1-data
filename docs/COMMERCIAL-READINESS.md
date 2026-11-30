@@ -23,15 +23,15 @@ committed database may not be published.
 
 | Class | Rows | Share |
 |---|---:|---:|
-| `yes` — redistributable on the terms given | <!-- fig:yes_rows -->174,508<!-- /fig --> | <!-- fig:yes_share -->99.6%<!-- /fig --> |
-| `facts-only` — the facts, not the expression | <!-- fig:facts_only_rows -->758<!-- /fig --> | <!-- fig:facts_only_share -->0.4%<!-- /fig --> |
+| `yes` — redistributable on the terms given | <!-- fig:yes_rows -->174,555<!-- /fig --> | <!-- fig:yes_share -->99.6%<!-- /fig --> |
+| `facts-only` — the facts, not the expression | <!-- fig:facts_only_rows -->711<!-- /fig --> | <!-- fig:facts_only_share -->0.4%<!-- /fig --> |
 | `no` — not redistributable | <!-- fig:no_rows -->0<!-- /fig --> | <!-- fig:no_share -->0.0%<!-- /fig --> |
 
 ---
 
 ## What was read
 
-In this database, <!-- fig:facts_only_rows -->758<!-- /fig --> rows cite `formula1.com` (<!-- fig:facts_only_formula1 -->645<!-- /fig -->) or `fia.com` (<!-- fig:facts_only_fia -->113<!-- /fig -->), the two sources whose
+In this database, <!-- fig:facts_only_rows -->711<!-- /fig --> rows cite `formula1.com` (<!-- fig:facts_only_formula1 -->598<!-- /fig -->) or `fia.com` (<!-- fig:facts_only_fia -->113<!-- /fig -->), the two sources whose
 licences are "FOM copyright; no reuse licence" and "FIA copyright; published
 for reference, not redistribution". Every one was examined and classified as
 either
@@ -40,7 +40,7 @@ either
   copyrightable, and restating one is not redistribution; or
 - **(b) text following the source's expression** — rewrite.
 
-**All <!-- fig:facts_only_rows -->758<!-- /fig --> are (a). None is (b).** The breakdown, across <!-- fig:facts_only_tables -->13<!-- /fig --> tables — every
+**All <!-- fig:facts_only_rows -->711<!-- /fig --> are (a). None is (b).** The breakdown, across <!-- fig:facts_only_tables -->13<!-- /fig --> tables — every
 figure here is a span `tools/readme_figures.py` writes from the database and
 `verify.py` checks. Two guards hold the list to the database: the writer
 refuses to run while a facts-only row sits in a table not listed here, and
@@ -50,7 +50,7 @@ fails — so a row nobody has read cannot be counted as read:
 | Table | Rows | Source | What the row holds | Prose |
 |---|---:|---|---|---|
 | `drivers` | <!-- fig:fo_drivers -->118<!-- /fig --> | formula1.com | names, dates, career totals | `notes` |
-| `circuits` | <!-- fig:fo_circuits -->80<!-- /fig --> | formula1.com | length, turns, GP count; the race page each circuit raced from 2019 cites gives the length, and the racing index the rest cite gives nothing of theirs (`CR-130`) | `notes`, `characteristics` |
+| `circuits` | <!-- fig:fo_circuits -->33<!-- /fig --> | formula1.com | length, turns, GP count of the circuits raced from 2019; the race page each cites gives the length, and the turns are the register's (`CR-130`) | `notes`, `characteristics` |
 | `seasons` | <!-- fig:fo_seasons -->78<!-- /fig --> | formula1.com, fia.com | champion, points, rounds | `notes` |
 | `standings` | <!-- fig:fo_standings -->65<!-- /fig --> | formula1.com | 2025 final, 2026 current | — |
 | `constructors` | <!-- fig:fo_constructors -->55<!-- /fig --> | formula1.com | register facts | `notes` |
@@ -278,7 +278,7 @@ below, which was written for that decision and is kept as what it rests on
 
 - The <!-- fig:wp_race_rows -->2,253<!-- /fig --> race rows that cite a Wikipedia season article — <!-- fig:wp_races -->1,125<!-- /fig --> of
   `races` and <!-- fig:wp_race_entries -->1,128<!-- /fig --> of `race_entries` — are **bare facts**, on the same reading
-  *What was read* gives the <!-- fig:facts_only_formula1 -->645<!-- /fig --> formula1.com rows: results, dates and
+  *What was read* gives the <!-- fig:facts_only_formula1 -->598<!-- /fig --> formula1.com rows: results, dates and
   positions are not the expression CC BY-SA protects. The ruling's count was
   wider than these two tables: it took in every other row citing Wikipedia
   outside `claims` and `driver_note_sources` — <!-- fig:wp_drivers -->64<!-- /fig --> of `drivers`, <!-- fig:wp_cars -->29<!-- /fig --> of
@@ -438,15 +438,15 @@ use (§1(i)).
 
 On the pattern of [D-07] — a second file published beside `f1.db`, each
 carrying its own licence — the edition holds every sourced row that does not
-cite Wikipedia: <!-- fig:edition_rows -->169,310<!-- /fig --> of the <!-- fig:sourced_rows -->175,266<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->167,384<!-- /fig -->,
-the <!-- fig:facts_only_rows -->758<!-- /fig --> facts-only rows, which are bare facts on the reading above and put
+cite Wikipedia: <!-- fig:edition_rows -->169,263<!-- /fig --> of the <!-- fig:sourced_rows -->175,266<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->167,384<!-- /fig -->,
+the <!-- fig:facts_only_rows -->711<!-- /fig --> facts-only rows, which are bare facts on the reading above and put
 nothing of FOM's or the FIA's under anyone's licence, and the <!-- fig:meteo_rows -->1,168<!-- /fig --> rows of
 race-day weather modelled through Open-Meteo, CC BY 4.0 as F1DB's are (AF-136). *Collective Database*
 is ODbL's term, not CC BY-SA's; the separation works for CC BY-SA only
 because §4(b) reaches the database holding the substantial portion and no
 other.
 
-It leaves out the <!-- fig:wp_rows -->5,956<!-- /fig --> rows that cite Wikipedia:
+It leaves out the <!-- fig:wp_rows -->6,003<!-- /fig --> rows that cite Wikipedia:
 
 | Rows | Table | What they are |
 |---:|---|---|
@@ -459,6 +459,7 @@ It leaves out the <!-- fig:wp_rows -->5,956<!-- /fig --> rows that cite Wikipedi
 | <!-- fig:wp_radio -->6<!-- /fig --> | `team_radio` | the radio quotations |
 | <!-- fig:wp_note_sources -->55<!-- /fig --> | `driver_note_sources` | the driver articles the Friday drivers' notes were checked against (LV-08); each is a citation, and the note it backs is this project's writing, measured against the article in `docs/prose_pass.tsv` |
 | <!-- fig:wp_weather -->1,067<!-- /fig --> | `race_weather_reported` | each race article's infobox `Weather` line, in its own words, and the wet or dry read from them (AF-136) |
+| <!-- fig:wp_circuits -->47<!-- /fig --> | `circuits` | the circuits not raced since 2018, each read against a revision of its own article for its length and turns (`CR-111`, `CR-130`); the artefact rebuilds them from F1DB, as it does the race rows |
 
 — and six sets a count by `source` cannot see, because the value is
 Wikipedia's while the row cites something else: `circuits.article` and
@@ -690,7 +691,13 @@ carried whole. Each is derived:
   values with the claimed cells NULL where it is not (`drivers.poles_external`).
 - **The rebuild.** The race rows, their winners and the drivers they
   introduced are rebuilt rather than dropped, because every other table of
-  results is keyed to them. Every column of the three tables is classed — the
+  results is keyed to them; so are the circuits that cite their own article
+  (`CR-130`, ruled 2026-11-30), which the race rows and outlines name. A
+  circuit is reached through the F1DB layout its last race ran: the length
+  and turns are that layout's, and the rest F1DB's register entry for its
+  circuit, the name kept where F1DB's is the same name. The Nurburgring
+  Sudschleife, which held no championship race and which F1DB does not hold,
+  is left out. Every column of the four tables is classed — the
   key, F1DB's value, a rule, this project's classification, a count PD-54
   takes again, or not established — so a column added later cannot ride out
   on a rebuilt row as the stored value. The grand-prix key is F1DB's grand
@@ -710,7 +717,10 @@ each difference to be one a rule predicts: the fastest lap in a race where
 as shared and the season harvest credits to one driver; the shared drives'
 cells F1DB leaves blank; a credit F1DB does not state yet, which is NULL, not
 a 0; one declared disagreement, Bertrand Gachot's nationality
-(`PM-72`, #930); and the registry's `share_alike` for this project's own
+(`PM-72`, #930); a rebuilt circuit's value where F1DB gives it otherwise
+than the register — the length and turns F1DB gives where they differ from
+the article's, and the names, locality, type and direction from F1DB's
+register entry; and the registry's `share_alike` for this project's own
 source, which the file states as none, because the only writing of this
 project's it holds is what `PM-47` and `PM-49` granted (`PD-67`, #1018).
 The race keys, names, circuits, dates and pole credits agree with `f1.db` on every rebuilt row, and the circuit of every race F1DB gives a
