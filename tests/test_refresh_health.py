@@ -412,6 +412,22 @@ class AnAlarmIsAnItemOfTheQueue(unittest.TestCase):
         calls = self.opened(create_out="")
         self.assertFalse([c for c in calls if c[:2] == ("issue", "edit")])
 
+    def test_another_prefix_numbers_from_its_own_ids(self):
+        calls = []
+
+        def fake(*args, check=True):
+            calls.append(args)
+            out = '[{"title": "AF-93: x"}, {"title": "LV-17: y"}]' if args[1] == "list" else ""
+            return mock.Mock(returncode=0, stdout=out, stderr="")
+
+        with mock.patch.object(alarm, "gh", fake), \
+                mock.patch.dict(os.environ, {"OWNER": "someone"}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            alarm.open_issue(alarm.DECIDED, "body", alarm.DECIDED_LABELS, "LV")
+        create = self.created(calls)
+        self.assertEqual(create[create.index("--title") + 1],
+                         "LV-18: A title the arithmetic has decided is not on the record")
+
     def test_next_ident(self):
         self.assertEqual(alarm.next_ident(["AF-09: a", "PD-40: b", "AF-88: c", "AF-x: d"]), "AF-89")
         # No AF id at all is a list that did not read whole, not a fresh
@@ -553,6 +569,94 @@ class AReleaseDue(unittest.TestCase):
                 self.run_release("git cannot give the f1.db committed at v2.26", issue, calls)
             self.assertIn("nothing is opened or closed", str(stop.exception.code))
             self.assertEqual(calls, [])
+
+
+class ATitleDecidedOffTheRecord(unittest.TestCase):
+    """refresh_alarm.py title (LV-16): one `title-decided` issue, open while
+    tools/title_decided.py finds a decided title `seasons` does not record,
+    closed by the first run that finds none. Its own database, as the rest
+    of this file: what the committed f1.db holds moves with every race."""
+
+    def run_title(self, found, issue=None):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import title_decided
+        calls, opened = [], []
+        con = sqlite3.connect(":memory:")
+        con.executescript("""
+            CREATE TABLE drivers (id, full_name);
+            CREATE TABLE constructors (id, name);
+            INSERT INTO drivers VALUES ('antonelli', 'Andrea Kimi Antonelli');
+            INSERT INTO constructors VALUES ('mercedes', 'Mercedes');
+        """)
+
+        def found_issue(kind):
+            calls.append(("find", kind["label"]))
+            return issue
+
+        def fake(*args, check=True):
+            calls.append(args)
+            return mock.Mock(returncode=0, stdout="", stderr="")
+
+        with mock.patch.object(title_decided, "unrecorded", return_value=found), \
+                mock.patch.object(alarm.sqlite3, "connect", return_value=con), \
+                mock.patch.object(alarm, "gh", fake), \
+                mock.patch.object(alarm, "find", found_issue), \
+                mock.patch.object(alarm, "open_issue",
+                                  lambda *a: opened.append(a)), \
+                mock.patch.dict(os.environ, {"RUN_URL": "https://run"}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            alarm.title()
+        return calls, opened
+
+    TEAM = [(2026, "constructors", "mercedes")]
+
+    def test_a_decided_title_off_the_record_opens_a_live_data_item(self):
+        calls, opened = self.run_title(self.TEAM)
+        self.assertEqual(calls, [("find", "title-decided")])
+        (kind, body, labels, prefix), = opened
+        self.assertEqual(kind["label"], "title-decided")
+        self.assertEqual(prefix, "LV")
+        self.assertEqual(labels, ("source: live data", "size: XS"))
+        # Not `decision`: the fix is a fork's, a row and its source.
+        self.assertNotIn("decision", labels)
+        self.assertIn("- **2026 constructors' title:** Mercedes\n", body)
+        self.assertIn("data/seasons.py", body)
+        self.assertEqual(alarm.read_mark(body), {"keys": ["2026 constructors: Mercedes"]})
+
+    def test_a_name_the_database_lacks_is_given_as_its_id(self):
+        _, opened = self.run_title([(2026, "drivers", "nobody")])
+        self.assertIn("- **2026 drivers' title:** nobody\n", opened[0][1])
+
+    def test_it_is_not_one_of_the_loops_alarms(self):
+        with open(os.path.join(ROOT, ".claude", "skills", "backlog-loop", "next.py")) as f:
+            alarms = re.search(r"^ALARMS = frozenset\(\{(.*)\}\)$", f.read(), re.M)
+        self.assertIsNotNone(alarms)
+        self.assertNotIn(alarm.DECIDED["label"], alarms.group(1))
+
+    def test_while_open_it_is_rewritten_and_commented_only_on_a_change(self):
+        _, opened = self.run_title(self.TEAM)
+        issue = dict(number=7, body=opened[0][1])
+        calls, opened = self.run_title(self.TEAM, issue)
+        self.assertEqual(opened, [])
+        self.assertEqual([c[:2] for c in calls[1:]], [("issue", "edit")])
+        both = [(2026, "drivers", "antonelli")] + self.TEAM
+        calls, _ = self.run_title(both, issue)
+        self.assertEqual([c[:2] for c in calls[1:]], [("issue", "edit"), ("issue", "comment")])
+        self.assertIn("- 2026 drivers: Andrea Kimi Antonelli", calls[2][-1])
+
+    def test_every_decided_title_recorded_closes_it(self):
+        calls, opened = self.run_title([], dict(number=7, body=""))
+        self.assertEqual(opened, [])
+        self.assertEqual([c[:3] for c in calls[1:]], [("issue", "close", "7")])
+
+    def test_nothing_missing_and_none_open_does_nothing(self):
+        self.assertEqual(self.run_title([]), ([("find", "title-decided")], []))
+
+    def test_the_report_job_checks_out_what_the_step_imports(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "refresh.yml")) as f:
+            report = f.read().split("\n  report:\n", 1)[1].split("\n  release:\n", 1)[0]
+        self.assertIn("refresh_alarm.py title", report)
+        self.assertIn("tools/title_decided.py", report)
 
 
 if __name__ == "__main__":

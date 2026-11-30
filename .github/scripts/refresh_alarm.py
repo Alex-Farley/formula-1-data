@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Keep one issue open while the refresh is failing, and one while the data
-is behind the calendar (SD-35); and one while a release is due (AF-183).
+is behind the calendar (SD-35); one while a release is due (AF-183); and
+one while a title the arithmetic has decided is not on the record (LV-16).
 
     refresh_alarm.py failure     refresh.yml's `report` job, every run
     refresh_alarm.py freshness   the same job, every run
+    refresh_alarm.py title       the same job, every run
     refresh_alarm.py release     refresh.yml's `release` job, every run the
                                  gate lets through
 
@@ -81,6 +83,23 @@ A RELEASE DUE (AF-183)
     job is one of the results `failure` reads, so it raises the
     refresh-failing alarm like any other job's (review on #1434).
 
+A TITLE DECIDED, NOT RECORDED (LV-16)
+    title      tools/title_decided.py's unrecorded() on the committed f1.db:
+               open while a title the arithmetic has decided with rounds
+               still to run has no champion in `seasons`, closed by the
+               first run that finds none. A comment only when what is
+               missing changes.
+    verify.py asks the same question and only warns, because a failure
+    would hold back the very race that decided the title until somebody
+    had sourced the sentence saying so; but a warning prints in a job log
+    nobody reads during an unattended refresh. This says it where a person
+    is told. It is a live-data item, not an alarm of the loop's: `LV-n`
+    and the labels `file.py new LV` gives a one-row fix, and not one of
+    next.py's ALARMS, so it waits unplaced until a person gives it a
+    status. Its fix is gated by verify.py, which refuses a champion the
+    arithmetic does not bear out, so unlike an alarm a pull request that
+    records the champion may close it.
+
 THE PULL REQUEST CI REFUSES (SD-36)
     `land` passing means only that the refresh reached its pull request,
     which merges itself once ci.yml's required checks pass ([D-45]). When
@@ -106,14 +125,15 @@ THE PULL REQUEST CI REFUSES (SD-36)
     its own job names into the issue (security review on #812).
 
 Needs GH_TOKEN (the workflow's own token, with issues: write, actions: read
-and pull-requests: read - never the refresh App's; `release` needs only
-issues: write), GH_REPO, RUN_ID, RUN_URL and OWNER; for `failure`, the
+and pull-requests: read - never the refresh App's; `release` and `title`
+need only issues: write), GH_REPO, RUN_ID, RUN_URL and OWNER; for `failure`, the
 four jobs' results as GATE, REFRESH, LAND and RELEASE, and HELD, the line
 tools/refresh_hold.py wrote if the run held rows back.
 """
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 
@@ -142,6 +162,11 @@ DUE = dict(label="release-due", colour="0E8A16",
            description="A release is due; opened and closed by refresh.yml",
            title="A release is due")
 
+DECIDED = dict(label="title-decided", colour="5319E7",
+               description="A title the arithmetic has decided is not on the record; "
+                           "opened and closed by refresh.yml",
+               title="A title the arithmetic has decided is not on the record")
+
 # What makes an alarm an item of the queue. AF is the maintainer's prefix,
 # and an alarm is the maintainer's defect; `file.py new AF` labels it so.
 # Its size is unknown until somebody reads the run.
@@ -149,6 +174,10 @@ PREFIX = "AF"
 QUEUE_LABELS = ("source: maintainer", "size: ?")
 # The release-due issue's: a person's to act on, so next.py never returns it.
 DUE_LABELS = QUEUE_LABELS + ("decision",)
+# The title-decided issue's: a live-data finding, as `file.py new LV` files
+# one, and a one-row fix in data/seasons.py with its source.
+DECIDED_PREFIX = "LV"
+DECIDED_LABELS = ("source: live data", "size: XS")
 
 
 # ------------------------------------------------------------- the decisions
@@ -240,12 +269,13 @@ def bullets(items):
 def next_ident(titles, prefix=PREFIX):
     """The next unused id for `prefix` among these issue titles, the rule
     `next.py --next-id` keeps. That also reads docs/LANDED.md, which this
-    job does not check out; the archive's AF entries stop at AF-04, below
-    every AF issue, so for this prefix the titles alone give the same.
+    job does not check out; the archive's AF entries stop at AF-04 and its
+    LV entries at LV-04, below every AF and LV issue, so for these two
+    prefixes the titles alone give the same.
 
-    None when no title carries the prefix. This repository has used AF ids
-    for years, so a list without one is a list that did not read whole, and
-    numbering from it would hand out `AF-01` again."""
+    None when no title carries the prefix. This repository has used AF and
+    LV ids for years, so a list without one is a list that did not read
+    whole, and numbering from it would hand out `AF-01` again."""
     used = [int(m.group(1)) for t in titles
             for m in [re.match(rf"^{prefix}-(\d+): ", t)] if m]
     return f"{prefix}-{max(used) + 1:02d}" if used else None
@@ -358,6 +388,32 @@ def release_body(advice, tag, found, run_url):
         "this body on every run, commenting only when what fires changes.")
 
 
+def title_body(found, run_url):
+    """`found` is [(year, kind, name)], one per title decided and not
+    recorded."""
+    # Names from the database, with no `<` or `>`, so none can be read as
+    # the state marker (as release_body()).
+    lines = "\n".join(f"- **{year} {kind}' title:** "
+                      + str(name).replace("<", "").replace(">", "")
+                      for year, kind, name in found)
+    return (
+        "The arithmetic has decided a title that the database does not record yet. "
+        "`tools/title_decided.py` finds, in the `f1.db` committed to `main`, a season "
+        "being run in which nobody can reach or equal the leader with what is still "
+        f"to be won, and no champion named in `seasons`:\n\n{lines}\n\n"
+        "**To record it:** name the champion on the season's row in `data/seasons.py` "
+        "(`drivers_champion`, or `constructors_champion`), with a source that says the "
+        "title is decided, and leave every final figure NULL until the last round. "
+        "`verify.py` refuses a champion the arithmetic does not bear out and a final "
+        "figure before the last round; it only warns while the champion is missing, "
+        "so the refresh is never held back for it.\n\n"
+        f"**Checked by:** {run_url}\n\n"
+        "This issue is kept by refresh.yml's `report` job, which asks on every run, "
+        "rewrites this body, comments only when what is missing changes, and closes "
+        "it on the first run that finds every decided title on the record. A pull "
+        "request that records the champion may close it with `Closes #n`.")
+
+
 def freshness_body(report, run_url):
     return (
         f"{report}\n\n"
@@ -387,7 +443,7 @@ def find(kind):
     return found[0] if found else None
 
 
-def open_issue(kind, body, labels=QUEUE_LABELS):
+def open_issue(kind, body, labels=QUEUE_LABELS, prefix=PREFIX):
     """Open the alarm as an item of the queue: an id, its labels, assigned.
 
     Only the alarm itself is required. The id, the queue labels and the
@@ -397,12 +453,13 @@ def open_issue(kind, body, labels=QUEUE_LABELS):
     out = gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "title",
              check=False)
     try:
-        ident = None if out.returncode else next_ident(t["title"] for t in json.loads(out.stdout))
+        ident = None if out.returncode else next_ident(
+            (t["title"] for t in json.loads(out.stdout)), prefix)
     except (ValueError, KeyError, TypeError):
         ident = None
     if ident is None:
         print("::warning::no item id for the alarm: the issue list was unreadable or held "
-              f"no {PREFIX} id ({out.stderr.strip() or 'no error'})")
+              f"no {prefix} id ({out.stderr.strip() or 'no error'})")
     title = f"{ident}: {kind['title']}" if ident else kind["title"]
     url = gh("issue", "create", "--title", title, "--label", kind["label"],
              "--body", body).stdout.strip()
@@ -574,6 +631,43 @@ def freshness():
     print(f"freshness issue: {action or 'nothing to do'}")
 
 
+def champion_name(con, kind, ident):
+    """A champion's name for the issue, or the id where it has none."""
+    table, column = (("drivers", "full_name") if kind == "drivers"
+                     else ("constructors", "name"))
+    row = con.execute(f"SELECT {column} FROM {table} WHERE id = ?", (ident,)).fetchone()
+    return row[0] if row and row[0] else ident
+
+
+def title():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import title_decided
+    con = sqlite3.connect(os.path.join(ROOT, "f1.db"))
+    found = [(year, kind, champion_name(con, kind, ident))
+             for year, kind, ident in title_decided.unrecorded(con)]
+    con.close()
+    for year, kind, name in found:
+        print(f"{year} {kind}: {name} decided, not recorded")
+    issue = find(DECIDED)
+    action = freshness_action(found, issue is not None)
+    run_url = os.environ["RUN_URL"]
+    if action == "close":
+        gh("issue", "close", str(issue["number"]), "--comment",
+           f"Every title the arithmetic has decided is on the record. ({run_url})")
+    elif action:
+        keys = [f"{year} {kind}: {name}" for year, kind, name in found]
+        body = with_mark(title_body(found, run_url), dict(keys=keys))
+        if action == "open":
+            open_issue(DECIDED, body, DECIDED_LABELS, DECIDED_PREFIX)
+        else:
+            before = read_mark(issue["body"]).get("keys")
+            gh("issue", "edit", str(issue["number"]), "--body", body)
+            if keys != before:
+                gh("issue", "comment", str(issue["number"]), "--body",
+                   "What is decided and not recorded has changed:\n\n" + bullets(keys))
+    print(f"title issue: {action or 'nothing to do'}")
+
+
 def release():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import release_due
@@ -605,4 +699,5 @@ def release():
 
 
 if __name__ == "__main__":
-    {"failure": failure, "freshness": freshness, "release": release}[sys.argv[1]]()
+    {"failure": failure, "freshness": freshness, "title": title,
+     "release": release}[sys.argv[1]]()

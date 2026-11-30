@@ -128,6 +128,18 @@ a person placed there, so the next loop fork takes it first. Neither is
 closed by a pull request: a fix says `Refs #n`, and the next run that proves
 it closes the issue.
 
+**A title decided early says so too (LV-16).** `verify.py` warns, and does
+not fail, when the arithmetic of `tools/title_decided.py` has decided a
+title with rounds still to run and `seasons` names no champion: a failure
+would hold back the race that decided it. A warning reaches nobody during
+an unattended refresh, so the `report` job asks the same question of the
+committed `f1.db` on every run and keeps one `title-decided` issue open
+while the answer is yes, assigned to the owner. It opens as a live-data
+item, `LV-n`, and is not an alarm: the loop does not take it until a person
+gives it a status. A pull request that records the champion, with its
+source, closes it with `Closes #n`, and so does the first run that finds
+nothing missing.
+
 **Checking the sync by hand.** Look at the check date in the site's footer
 or on `/changes`: it is the last morning a refresh got as far as fetching
 F1DB, and a date more than a day old means runs are failing - the Actions

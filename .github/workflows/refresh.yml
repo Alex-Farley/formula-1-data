@@ -75,7 +75,8 @@ on:
 # one issue open while runs are failing and one while a race has gone
 # unreported past its date. From 2026-10-02 sixteen runs failed in three days
 # and nobody knew, because a failed scheduled run tells only whoever last
-# touched the workflow.
+# touched the workflow. It keeps a third open while a title the arithmetic
+# has decided is not on the record (LV-16), which verify.py only warns of.
 #
 # A fifth, `release`, says when a release is due (AF-183): it keeps one
 # issue open while tools/release_due.py finds the newest tag's f1.db behind
@@ -410,10 +411,10 @@ jobs:
   # pull-requests: read to find that pull request, because a refresh CI
   # refuses leaves every run of this workflow green and the pull request
   # open, which said nothing until a race went late (SD-36). Never the App's
-  # token, and nothing from npm or from the pack: it checks out four files
-  # and runs two scripts from them.
+  # token, and nothing from npm or from the pack: it checks out five files
+  # and runs three scripts from them.
   #
-  # Two questions, two issues, each found by its label so a failure that
+  # Three questions, three issues, each found by its label so a failure that
   # lasts a day is one issue rewritten eight times rather than eight issues:
   #   failure    did a job of this run fail, or is CI refusing the refresh's
   #              pull request? Opened on the first run that finds either,
@@ -423,7 +424,12 @@ jobs:
   #              result? Read from the committed f1.db and F1DB's calendar
   #              in the harvest, not from anything this run did, so it holds
   #              when the refresh is not running at all.
-  # refresh_alarm.py and refresh_health.py say the rest.
+  #   title      has the arithmetic decided a title, with rounds still to
+  #              run, that `seasons` does not record (LV-16)? verify.py
+  #              asks the same and only warns, so as not to hold back the
+  #              race that decided it, and a warning reaches nobody. Read
+  #              from the committed f1.db, as freshness is.
+  # refresh_alarm.py, refresh_health.py and title_decided.py say the rest.
   report:
     needs: [gate, refresh, land, release]
     if: ${{ !cancelled() }}
@@ -447,6 +453,7 @@ jobs:
           sparse-checkout: |
             f1.db
             harvest/race_dates.txt
+            tools/title_decided.py
             .github/scripts/refresh_alarm.py
             .github/scripts/refresh_health.py
           sparse-checkout-cone-mode: false
@@ -467,6 +474,11 @@ jobs:
       - name: Is the data behind the calendar?
         if: ${{ !cancelled() }}
         run: python3 -B .github/scripts/refresh_alarm.py freshness
+
+      # The same, for the third question.
+      - name: Is a decided title off the record?
+        if: ${{ !cancelled() }}
+        run: python3 -B .github/scripts/refresh_alarm.py title
 
   # A RELEASE DUE (AF-183). At v2.26 the published database fell three races,
   # four tables and a month behind the site while both said version 2.26,

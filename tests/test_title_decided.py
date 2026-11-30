@@ -19,7 +19,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from title_decided import decided, leader_beyond_reach, still_running  # noqa: E402
+from title_decided import decided, leader_beyond_reach, still_running, unrecorded  # noqa: E402
 
 VERIFY = os.path.join(ROOT, "verify.py")
 SOURCE_DB = os.path.join(ROOT, "f1.db")
@@ -92,6 +92,22 @@ class TheArithmetic(unittest.TestCase):
     def test_a_scale_short_of_two_places_declines_the_team_title_alone(self):
         answer = decided(season(scale="[25]", teams=[("x", 300), ("y", 120)]), 2026)
         self.assertEqual(answer, {"drivers": "a", "constructors": None})
+
+    def test_unrecorded_names_a_decided_title_seasons_does_not_hold(self):
+        con = season(teams=[("x", 300), ("y", 120)])
+        con.execute("CREATE TABLE seasons (year, drivers_champion, constructors_champion)")
+        con.execute("INSERT INTO seasons VALUES (2026, NULL, NULL)")
+        self.assertEqual(unrecorded(con), [(2026, "drivers", "a"), (2026, "constructors", "x")])
+        con.execute("UPDATE seasons SET constructors_champion = 'x'")
+        self.assertEqual(unrecorded(con), [(2026, "drivers", "a")])
+        con.execute("UPDATE seasons SET drivers_champion = 'a'")
+        self.assertEqual(unrecorded(con), [])
+
+    def test_unrecorded_asks_nothing_of_a_season_the_arithmetic_declines(self):
+        con = season(dropped="Best 11 results")
+        con.execute("CREATE TABLE seasons (year, drivers_champion, constructors_champion)")
+        con.execute("INSERT INTO seasons VALUES (2026, NULL, NULL)")
+        self.assertEqual(unrecorded(con), [])
 
     def test_only_a_season_part_run_is_being_run(self):
         con = season()
