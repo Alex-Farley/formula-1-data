@@ -437,7 +437,9 @@ def load(allow_cache=False, bodies=False):
     """Open issues in board order: [(status, number, ident, title, labels, body, url)].
 
     Two GraphQL reads, both paginated at a hundred: the board, for number and
-    status only (`board_rows`), and the open issues.
+    status only (`board_rows`), and the open issues. A read without bodies
+    adds a third, `design_bodies`, while a visual design item is open: the
+    bodies of those items alone, which say whether one may be taken (AF-189).
 
     `bodies` asks the issue read for the bodies too. They are three quarters
     of its payload and are wanted only by a call that will print one or score

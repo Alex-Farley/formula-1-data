@@ -768,7 +768,7 @@ class DesignGateRead(unittest.TestCase):
         next_py.load(bodies=False)
         self.assertEqual(len(self.calls), 1)
 
-    def test_list_marks_it_and_the_footer_counts_it(self):
+    def test_list_marks_it(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             next_py.main(["--list", "Now"])

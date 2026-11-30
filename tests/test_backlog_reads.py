@@ -191,7 +191,11 @@ class WhatTheIssueReadAsksFor(unittest.TestCase):
         next_py.board_rows = lambda: []
 
     def fields(self):
-        return self.asked[-1][self.asked[-1].index("--json") + 1]
+        # The open-issue read, not whatever ran last: a fixture holding a
+        # visual design item would add `design_bodies`' label read after it,
+        # which asks for bodies on purpose (AF-189).
+        main = [a for a in self.asked if "--label" not in a][-1]
+        return main[main.index("--json") + 1]
 
     def test_a_call_that_prints_no_body_does_not_fetch_one(self):
         next_py.load()
