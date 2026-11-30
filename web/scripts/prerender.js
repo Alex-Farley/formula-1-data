@@ -1568,9 +1568,24 @@ const stintsSvg = (layout, label) => {
  * are the ones that width allows. Nothing here answers a pointer or a key:
  * the hover box and the arrow keys are the app's, and the numbers are in
  * the table under the drawing in both halves.
+ *
+ * A PHONE'S WIDTH (VD-102). Scaled into a phone's box - some 250 px at a
+ * 320 px screen - the drawing laid out at 480 shrank to about 0.5 and the
+ * one at 640 to about 0.4, axis text with it, and a reader with no
+ * JavaScript kept it so. So each lead chart is drawn twice, at its width
+ * and at PHONE_WIDTH, in a holder app.css makes a container, and the box's
+ * own width chooses which one shows. The wide drawing fills the box's
+ * width scaled by box/width, the phone one fills phone/box of it unscaled,
+ * and the two fractions meet at the square root of the widths' product -
+ * 379 px beside 480, 438 beside 640 - so the phone drawing shows below
+ * that and the wide one from it (`.plot-pair` in app.css).
+ * Both are the app's height, so the box does not change with the choice.
  */
 const LEAD_WIDTH = 480
 const COLUMN_WIDTH = 640
+const PHONE_WIDTH = 300
+// The class app.css chooses a pair's drawing by, for each width laid out.
+const PAIR_CLASS = { [LEAD_WIDTH]: 'plot-pair-slot', [COLUMN_WIDTH]: 'plot-pair-column' }
 
 // Two places are enough for a pixel; the layouts' own numbers run to
 // fifteen, which on a 77-column chart is most of the markup.
@@ -1599,9 +1614,9 @@ const podiumHtml = (list) =>
 const ownAttrs = (colour) => (colour ? ` class="livery-series" style="${pairStyle(colour)}"` : '')
 
 // The <svg> every lead plot opens with: the app's viewBox at the width laid
-// out, its height, and its name.
-const plotSvg = (layout, label, body) =>
-  `<svg class="plot-static" style="--plot-height: ${layout.height}px" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="${esc(label)}">${body}</svg>`
+// out, its height, and its name; `size` is which of a pair it is (VD-102).
+const plotSvg = (layout, label, body, size = null) =>
+  `<svg class="plot-static${size ? ` plot-static-${size}` : ''}" style="--plot-height: ${layout.height}px" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="${esc(label)}">${body}</svg>`
 
 const yAxis = (layout) =>
   layout.yTicks
@@ -1613,6 +1628,19 @@ const yAxis = (layout) =>
     )
     .join('')
 
+/* A lead chart's holder and its two drawings (VD-102): `draw(width, size)`
+   gives one at a width, or '' where the chart has nothing to draw. A width
+   with no phone drawing beside it, or a phone drawing with nothing to draw,
+   leaves the one drawing alone in a plain holder, shown at every width. */
+const plotPair = (width, draw, colour = null) => {
+  const wide = draw(width, 'wide')
+  if (!wide) return ''
+  const phone = PAIR_CLASS[width] ? draw(PHONE_WIDTH, 'phone') : ''
+  const pair = phone ? ` plot-pair ${PAIR_CLASS[width]}` : ''
+  const own = colour ? ` livery-series" style="${pairStyle(colour)}` : ''
+  return `<div class="plot-holder${pair}${own}">${wide}${phone}</div>`
+}
+
 const xAxis = (layout) =>
   layout.xTicks
     .map((tick) => `<text class="axis-text" x="${px(tick.x)}" y="${px(layout.tickY)}" text-anchor="middle">${esc(tick.text)}</text>`)
@@ -1621,7 +1649,8 @@ const xAxis = (layout) =>
 /* DotPlot.jsx at rest: a career's line under everything (VD-124), the halo
    on a flagged dot, then the dots, each in its own colour's group where it
    has one, hollow in ink where it has none, and the numbered markers. */
-const dotPlotSvg = (chart, width) => {
+const dotPlotSvg = (chart, width) => plotPair(width, (w, size) => dotPlotDrawing(chart, w, size))
+const dotPlotDrawing = (chart, width, size) => {
   const layout = dotPlotLayout({ ...chart, width })
   if (!layout) return ''
   const paint = (d) => (d.colour ? 'var(--livery)' : INK)
@@ -1648,7 +1677,7 @@ const dotPlotSvg = (chart, width) => {
     )
     .join('')
   const markers = layout.markers.map(markerSvg).join('')
-  return `<div class="plot-holder">${plotSvg(layout, chart.label, `${yAxis(layout)}${xAxis(layout)}${line}${halos}${dots}${markers}`)}</div>`
+  return plotSvg(layout, chart.label, `${yAxis(layout)}${xAxis(layout)}${line}${halos}${dots}${markers}`, size)
 }
 
 /* ColumnChart.jsx at rest: the shaded bands under everything, the columns
@@ -1657,7 +1686,8 @@ const dotPlotSvg = (chart, width) => {
    is still ahead of a column dashed over it, a title's square under it, the
    printed values over theirs, the labelled seasons under the axis, and the
    numbered markers over the columns (VD-123, VD-125). */
-const columnSvg = (chart, colour, width) => {
+const columnSvg = (chart, colour, width) => plotPair(width, (w, size) => columnDrawing(chart, colour, w, size), colour)
+const columnDrawing = (chart, colour, width, size) => {
   const layout = columnLayout({ ...chart, width })
   if (!layout) return ''
   const paint = (d) => (d.hollow ? 'none' : colour ? 'var(--livery)' : d.mark ? MARK : INK)
@@ -1687,8 +1717,7 @@ const columnSvg = (chart, colour, width) => {
     )
     .join('')
   const markers = layout.markers.map(markerSvg).join('')
-  const holder = colour ? ` class="plot-holder livery-series" style="${pairStyle(colour)}"` : ' class="plot-holder"'
-  return `<div${holder}>${plotSvg(layout, chart.label, `${bands}${yAxis(layout)}${columns}${markers}`)}</div>`
+  return plotSvg(layout, chart.label, `${bands}${yAxis(layout)}${columns}${markers}`, size)
 }
 
 /* A numbered marker as LineChart.jsx and ColumnChart.jsx draw one (VD-121,
@@ -1701,7 +1730,8 @@ const markerSvg = (m) =>
 /* LineChart.jsx at rest: the shaded bands under everything, each line in
    its slot's dash with its end marked, each end's name and value in the
    gutter on its hairline, and the numbered markers over the lines (VD-121). */
-const lineSvg = (chart, width) => {
+const lineSvg = (chart, width) => plotPair(width, (w, size) => lineDrawing(chart, w, size))
+const lineDrawing = (chart, width, size) => {
   const layout = lineLayout({ ...chart, width })
   if (!layout) return ''
   const bands = layout.bands
@@ -1733,7 +1763,7 @@ const lineSvg = (chart, width) => {
       }</g>`
     })
     .join('')
-  return `<div class="plot-holder">${plotSvg(layout, chart.label, `${bands}${yAxis(layout)}${xAxis(layout)}${lines}${labels}${markers}`)}</div>`
+  return plotSvg(layout, chart.label, `${bands}${yAxis(layout)}${xAxis(layout)}${lines}${labels}${markers}`, size)
 }
 
 /* Figure.jsx's AnnotationKey (VD-121): the notes the markers point to,

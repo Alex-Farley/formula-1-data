@@ -450,7 +450,7 @@ string runs past.
     page's lead answer, on every page type (**aim**; the accessibility
     critic's rule for predictability).
 
-### Opening slot (A) — built (VD-84); provisional: home's (VD-92)
+### Opening slot (A) — built (VD-84); provisional: home's (VD-92), the static chart's phone drawing (VD-102 #1083)
 
 "The picture of this thing", 5 columns beside the header from 1180, after
 the tiles below that. What fills it:
@@ -485,6 +485,17 @@ A picture is `<Slot>` in the app and `slot()` in `prerender.js`, the same
 lays the drawing out at one width and gives the plot the app's height
 (`.plot-static`): the box is the app's at every width, and only the drawing
 inside it is scaled, until the app redraws it at the width it occupies.
+**Provisional** (VD-102 #1083): it lays each one out a second time at a
+phone's width, 300 px, and the plot's holder is a container whose own width
+chooses which drawing shows (`.plot-pair`), so on a phone screen 320 to
+430 px wide a reader with no JavaScript keeps the chart at 0.8 of its size
+or more, rather than at half or less. The switch widths, 379 and 438 px,
+are the chart's own, the square root of its two widths' product, and not
+page breakpoints: they are `@container` widths, which rule 2's tokens do
+not cover, and `conventions.mjs` holds them to the widths in
+`prerender.js`. The price is fill: just under a switch the phone drawing
+is unscaled but narrower than its box, some 70 % of a column chart's at
+437 px, centred.
 
 - **Order.** The slot is written after the tiles, a race's after its
   classification, and only the grid lifts it into the band, so a screen
