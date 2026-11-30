@@ -121,12 +121,14 @@ import {
   standingsHeading,
   stillRunning,
   clinchRound,
+  crownedTitles,
   mostPerRound,
   seasonAnswer,
   titleAnswer,
   titleStrip,
   titleHeading,
   TITLE_STANDINGS,
+  PLACES,
   titleSettled,
   currentTitle,
   fightAhead,
@@ -1818,6 +1820,44 @@ describe('the queries a page and the prerenderer share', () => {
       assert.equal(clinchRound({ ...title, standings: alone }, 'drivers', 'a'), null)
     })
 
+    // AF-176. Exactly clear after round 2 (75 with 75 left) and after round
+    // 3 (50 with 50 left): each is settled on the countback as it stood then.
+    describe('a round after which a rival could at best draw level', () => {
+      const level = [
+        ...table('drivers', 1, { a: 25, b: 18 }),
+        ...table('drivers', 2, { a: 100, b: 25 }),
+        ...table('drivers', 3, { a: 110, b: 60 }),
+      ]
+      const raced = (...rounds) =>
+        rounds.flatMap((finish, i) => Object.entries(finish).map(([id, place]) => ({ kind: 'drivers', id, round: i + 1, place, n: 1 })))
+      const counted = (places) => ({ ...title, standings: level, countback: RACE_PLACES, scale: '[25,18]', places })
+
+      it('names the round the rival would lose it, and not the one they would win it', () => {
+        // After round 3, B's two wins still to come against A's three: out.
+        // After round 2, B's three to come against A's two: still in.
+        assert.equal(clinchRound(counted(raced({ a: 1, b: 2 }, { a: 1, b: 2 }, { a: 1, b: 2 })), 'drivers', 'a'), 3)
+        // Level on wins after round 3, two to two, and B's three second
+        // places to none: still in there, so no round is named.
+        assert.equal(clinchRound(counted(raced({ a: 1, b: 2 }, { a: 1, b: 2 }, { c: 1, b: 2 })), 'drivers', 'a'), null)
+      })
+
+      it('declines where the countback cannot be counted', () => {
+        // Level on every place that scores after round 3.
+        assert.equal(clinchRound(counted(raced({ a: 1, b: 2 }, { a: 1, c: 2 }, { c: 1, a: 2, b: 3 })), 'drivers', 'a'), null)
+        // Round 2 with no winner, or no places at all, or no rule held.
+        assert.equal(clinchRound(counted(raced({ a: 1, b: 2 }, { b: 2 }, { a: 1, b: 2 })), 'drivers', 'a'), null)
+        assert.equal(clinchRound(counted(undefined), 'drivers', 'a'), null)
+        assert.equal(clinchRound({ ...counted(raced({ a: 1 }, { a: 1 }, { a: 1 })), countback: null }, 'drivers', 'a'), null)
+      })
+
+      it('carries through crownedTitles(), with the season\'s rule and places', () => {
+        const places = raced({ a: 1, b: 2 }, { a: 1, b: 2 }, { a: 1, b: 2 })
+        const args = { season, year: 2026, remaining: { ...remaining, countback: RACE_PLACES }, standings: level, rounds, afterRound: 3 }
+        assert.equal(crownedTitles({ ...args, places }).drivers.round, 3)
+        assert.equal(crownedTitles(args).drivers.round, null)
+      })
+    })
+
     it('says the champion first, and works out only the title still fought', () => {
       const answer = seasonAnswer(args)
       assert.equal(
@@ -2350,64 +2390,109 @@ describe('the queries a page and the prerenderer share', () => {
   })
 
   // CD-61: the round the title was settled at, from the drivers' table after
-  // it and after the round before.
+  // it and after the round before; a level margin settled on the season's
+  // countback, as titleAnswer() settles it (AF-176).
   it('finds the round that settled the drivers\' title, and declines wherever the arithmetic would not carry', () => {
     const counts = 'Every result counts'
-    // A driver's wins are the third member of the pair, where a case needs them.
-    const rows = (before, after, { availableBefore = 26, availableAfter = 0, racesBefore = 1, racesAfter = 0, champion = 'a', dropped = counts } = {}) => [
-      ...before.map(([id, pts, wins], i) => ({ after_round: 21, driver_id: id, entity: id.toUpperCase(), points: pts, wins, position: i + 1, dropped_scores: dropped, available: availableBefore, races_left: racesBefore, drivers_champion: champion })),
-      ...after.map(([id, pts, wins], i) => ({ after_round: 22, driver_id: id, entity: id.toUpperCase(), points: pts, wins, position: i + 1, dropped_scores: dropped, available: availableAfter, races_left: racesAfter, drivers_champion: champion })),
-    ]
-    assert.deepEqual(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]]), 22), { champion: 'A', ledBefore: null })
+    // Round 3 of a season, its table after round 2 and after round 3.
+    const rows = (before, after, { availableBefore = 26, availableAfter = 0, racesBefore = 1, racesAfter = 0, champion = 'a', dropped = counts, countback = RACE_PLACES } = {}) => {
+      const row = (after_round, available, races_left) => ([id, pts], i) => ({
+        after_round, driver_id: id, entity: id.toUpperCase(), points: pts, position: i + 1, dropped_scores: dropped,
+        available, races_left, drivers_champion: champion, countback, scale: '[25,18,15]',
+      })
+      return [...before.map(row(2, availableBefore, racesBefore)), ...after.map(row(3, availableAfter, racesAfter))]
+    }
+    // PLACES' rows: each argument a round's finishes, in round order.
+    const raced = (...rounds) =>
+      rounds.flatMap((finish, i) => Object.entries(finish).map(([id, place]) => ({ kind: 'drivers', id, round: i + 1, place, n: 1 })))
+    const aWins = raced({ a: 1, b: 2 }, { a: 1, b: 2 }, { a: 1, b: 2 })
+    const settled = (before, after, places, opts) => titleSettled(rows(before, after, opts), 3, places)
+    assert.deepEqual(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], aWins), { champion: 'A', ledBefore: null })
     assert.deepEqual(
-      titleSettled(rows([['b', 100], ['a', 95]], [['a', 120], ['b', 110]]), 22),
+      settled([['b', 100], ['a', 95]], [['a', 120], ['b', 110]], aWins),
       { champion: 'A', ledBefore: 'B' },
       'the title lost as well as won',
     )
     assert.deepEqual(
-      titleSettled(rows([['b', 100], ['a', 100]], [['a', 120], ['b', 110]]), 22),
+      settled([['b', 100], ['a', 100]], [['a', 120], ['b', 110]], aWins),
       { champion: 'A', ledBefore: null },
       'level going in, so nobody led',
     )
-    assert.equal(titleSettled(rows([['a', 100], ['b', 74]], [['a', 110], ['b', 80]]), 22), null, 'already settled before the round')
-    // A margin equal to what was left: a tie on points, settled on wins, with
-    // the driver behind having won every race left (2006 going into Brazil).
+    assert.equal(settled([['a', 100], ['b', 74]], [['a', 110], ['b', 80]], aWins), null, 'already settled before the round')
+    // A margin equal to what was left before the round: the driver behind
+    // draws level only by winning it, so the count is their places to round
+    // 2 and a win, against the leader's places to round 2.
     assert.deepEqual(
-      titleSettled(rows([['a', 100, 7], ['b', 74, 7]], [['a', 125, 7], ['b', 99, 8]]), 22),
+      settled([['a', 100], ['b', 74]], [['a', 125], ['b', 99]], raced({ a: 1, b: 2 }, { b: 1, a: 2 }, { a: 1 })),
       { champion: 'A', ledBefore: null },
-      'the round before, the driver behind could still have won the tie on wins',
-    )
-    assert.equal(titleSettled(rows([['a', 100, 9], ['b', 74, 7]], [['a', 125, 9], ['b', 99, 8]]), 22), null, 'or could not, so it was settled before')
-    assert.equal(titleSettled(rows([['a', 100, 8], ['b', 74, 7]], [['a', 125, 8], ['b', 99, 8]]), 22), null, 'level on wins too goes to a countback this does not work out')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 74]], [['a', 125], ['b', 99]]), 22), null, 'and no wins on record says nothing')
-    // ... and after the round (2004 in Belgium).
-    assert.deepEqual(
-      titleSettled(rows([['a', 100, 11], ['b', 90, 2]], [['a', 110, 12], ['b', 100, 2]], { availableAfter: 10, racesAfter: 1 }), 22),
-      { champion: 'A', ledBefore: null },
-      'a margin equal to what is left is settled where the tie on wins is out of reach',
+      'the round before, the driver behind could still have won the countback: 2 wins to 1',
     )
     assert.equal(
-      titleSettled(rows([['a', 100, 3], ['b', 90, 3]], [['a', 110, 3], ['b', 100, 3]], { availableAfter: 10, racesAfter: 1 }), 22),
+      settled([['a', 100], ['b', 74]], [['a', 125], ['b', 99]], aWins),
       null,
-      'and is not where winning the race left would win the tie',
+      'or could not, 1 win to 2, so it was settled before',
     )
-    assert.equal(titleSettled(rows([['a', 100, 3], ['b', 90, 2]], [['a', 110, 3], ['b', 100, 2]], { availableAfter: 10, racesAfter: 1 }), 22), null, 'nor where it would level the wins')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], { availableAfter: 10, racesAfter: 1 }), 22), null, 'nor with no wins on record')
-    assert.deepEqual(titleSettled(rows([['a', 100, 4], ['b', 90, 3]], [['a', 110, 5], ['b', 110, 3]]), 22), { champion: 'A', ledBefore: null }, 'level at the end, the leader on wins')
-    assert.equal(titleSettled(rows([['a', 100, 4], ['b', 90, 3]], [['a', 110, 4], ['b', 110, 4]]), 22), null, 'level at the end on points and wins')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], { availableAfter: null }), 22), null, 'an unpriced sprint declines')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], { dropped: 'Best 6 of 10' }), 22), null, 'a dropped-scores season declines')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], { champion: 'b' }), 22), null, 'a leader who is not the recorded champion declines')
-    assert.deepEqual(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], { champion: null }), 22), { champion: 'A', ledBefore: null }, 'a season being run has no champion recorded yet')
-    assert.equal(titleSettled(rows([], [['a', 110], ['b', 108]]), 22), null, 'no table before the round')
-    assert.equal(titleSettled(rows([['a', 100], ['b', 90]], [['a', 110]]), 22), null, 'a table of one')
+    assert.deepEqual(
+      settled([['a', 100], ['b', 74]], [['a', 125], ['b', 99]], raced({ a: 1, b: 2 }, { c: 1, a: 3, b: 2 }, { a: 1 })),
+      { champion: 'A', ledBefore: null },
+      'level on wins, the countback goes on to second places: 2 to none',
+    )
+    assert.equal(
+      settled([['a', 100], ['b', 74]], [['a', 125], ['b', 99]], raced({ a: 1, b: 2, c: 3 }, { c: 1, a: 2, d: 3 }, { a: 1 })),
+      null,
+      'level on every place that scores is not worked out',
+    )
+    // ... and after the round.
+    assert.deepEqual(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], aWins, { availableAfter: 10, racesAfter: 1 }),
+      { champion: 'A', ledBefore: null },
+      'a margin equal to what is left is settled where the countback is out of reach: 3 wins to 1',
+    )
+    assert.equal(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], raced({ b: 1, a: 2 }, { b: 1, a: 2 }, { a: 1, b: 2 }), { availableAfter: 10, racesAfter: 1 }),
+      null,
+      'and is not where winning the race left would win the countback: 3 wins to 1',
+    )
+    assert.equal(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], raced({ b: 1, a: 2 }, { a: 1, c: 2 }, { a: 1, b: 2 }), { availableAfter: 10, racesAfter: 1 }),
+      null,
+      'nor where it would level the count on every place',
+    )
+    assert.equal(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], aWins, { availableAfter: 10, racesAfter: 1, countback: null }),
+      null,
+      'nor in a season no period of tie_breaks covers',
+    )
+    assert.equal(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], aWins.filter((p) => p.round !== 2), { availableAfter: 10, racesAfter: 1 }),
+      null,
+      'nor where a round run has no winner to count',
+    )
+    assert.equal(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], undefined, { availableAfter: 10, racesAfter: 1 }), null, 'nor with no places at all')
+    assert.deepEqual(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 110]], aWins), { champion: 'A', ledBefore: null }, 'level at the end, the leader on the countback')
+    assert.equal(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 110]], raced({ a: 1, b: 2 }, { b: 1, a: 2 }, { c: 1 })),
+      null,
+      'level at the end on points and on every place',
+    )
+    assert.deepEqual(
+      settled([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], [], { countback: null }),
+      { champion: 'A', ledBefore: null },
+      'with no margin equal to what is left, no countback is needed',
+    )
+    assert.equal(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 100]], aWins, { availableAfter: null }), null, 'an unpriced sprint declines')
+    assert.equal(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], aWins, { dropped: 'Best 6 of 10' }), null, 'a dropped-scores season declines')
+    assert.equal(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], aWins, { champion: 'b' }), null, 'a leader who is not the recorded champion declines')
+    assert.deepEqual(settled([['a', 100], ['b', 90]], [['a', 110], ['b', 108]], aWins, { champion: null }), { champion: 'A', ledBefore: null }, 'a season being run has no champion recorded yet')
+    assert.equal(settled([], [['a', 110], ['b', 108]], aWins), null, 'no table before the round')
+    assert.equal(settled([['a', 100], ['b', 90]], [['a', 110]], aWins), null, 'a table of one')
     const conflict = rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]])
     conflict.push({ ...conflict.at(-1), points: 111 })
-    assert.equal(titleSettled(conflict, 22), null, 'two sources giving one driver two totals')
+    assert.equal(titleSettled(conflict, 3, aWins), null, 'two sources giving one driver two totals')
     const excluded = rows([['a', 100], ['b', 90]], [['a', 110], ['b', 108]])
     excluded.push({ ...excluded.at(-1), driver_id: 'x', entity: 'X', points: 200, position: null })
-    assert.deepEqual(titleSettled(excluded, 22), { champion: 'A', ledBefore: null }, 'a driver excluded from the classification is not the leader')
-    assert.equal(titleSettled([], 22), null)
+    assert.deepEqual(titleSettled(excluded, 3, aWins), { champion: 'A', ledBefore: null }, 'a driver excluded from the classification is not the leader')
+    assert.equal(titleSettled([], 3, aWins), null)
   })
 
   // CD-39, CD-61: the two queries, on a database built from schema.sql and a
@@ -2464,12 +2549,30 @@ describe('the queries a page and the prerenderer share', () => {
     standing.run('B', 'b', 18, 2, 1)
     const title = db.prepare(TITLE_STANDINGS).all(2001, 1)
     assert.deepEqual(
-      title.map((r) => [r.after_round, r.driver_id, r.available, r.wins, r.races_left]),
+      title.map((r) => [r.after_round, r.driver_id, r.available, r.races_left, r.scale, r.countback]),
       [
-        [1, 'c', null, 1, 1],
-        [1, 'b', null, 0, 1],
+        [1, 'c', null, 1, 's', null],
+        [1, 'b', null, 1, 's', null],
       ],
-      'a sprint still to run with no sprint system to price it is NULL, not nothing',
+      'a sprint still to run with no sprint system to price it is NULL, not nothing; no tie-break period, no countback',
+    )
+    // AF-176: the countback of the period covering the season, and the
+    // places it is counted from, a row a place a round.
+    db.exec(`INSERT INTO tie_breaks (from_year, to_year, countback, article, rule, confidence, source)
+             VALUES (2001, 2001, 'race places', '1', 'r', 'reference', 'u')`)
+    assert.deepEqual([...new Set(db.prepare(TITLE_STANDINGS).all(2001, 1).map((r) => r.countback))], ['race places'])
+    assert.deepEqual(
+      db.prepare(PLACES).all(2000).map((r) => [r.kind, r.id, r.round, r.place, r.n]).sort(),
+      [
+        ['constructors', 'k', 1, 1, 1],
+        ['constructors', 'k', 1, 2, 1],
+        ['constructors', 'k', 2, 1, 1],
+        ['constructors', 'm', 2, 3, 1],
+        ['drivers', 'a', 1, 1, 1],
+        ['drivers', 'a', 2, 1, 1],
+        ['drivers', 'b', 1, 2, 1],
+        ['drivers', 'c', 2, 3, 1],
+      ],
     )
     db.exec(`INSERT INTO points_systems (session, from_year, to_year, scoring, scale, win_points, fastest_lap, fastest_lap_points, dropped_scores)
              VALUES ('sprint', 2000, NULL, 's', 's', 8, 'none', 0, 'Every result counts')`)
@@ -7228,7 +7331,7 @@ describe('the annotation pattern (VD-121)', () => {
       ...table(2, { a: 6, b: 20, c: 6 }),
       ...table(3, { a: 6, b: 30, c: 9 }),
     ]
-    const live = titleRaceFigure({
+    const season = {
       year: 2030,
       live: true,
       drivers: [
@@ -7242,10 +7345,22 @@ describe('the annotation pattern (VD-121)', () => {
       rounds: rounds.map((r) => (r.round > 3 ? { ...r, status: 'scheduled' } : r)),
       entries: [1, 2, 3].flatMap((r) => ['a', 'b', 'c'].map((id) => entry(r, id, { finish_position: 1, position_text: '1' }))),
       champion: 'b',
-    })
+    }
+    const live = titleRaceFigure(season)
     assert.deepEqual(live.annotations, [{ n: 1, lead: 'R3, Grand Prix 3', text: 'B settles the title with two rounds to run.' }])
     assert.equal(live.finding, 'B has led after every round so far')
     assert.equal(live.xMax, 5, 'a season being run draws its whole calendar')
+    // Exactly 20 clear with 20 left after round 3: C draws level only by
+    // winning both rounds left, two wins to B's three, so B has it there on
+    // the countback (AF-176) - and without the season's rule, nobody can say.
+    const level = settled.map((r) => (r.after_round === 3 && r.driver_id === 'c' ? { ...r, points: 10 } : r))
+    const places = [1, 2, 3].flatMap((round) => [
+      { kind: 'drivers', id: 'b', round, place: 1, n: 1 },
+      { kind: 'drivers', id: 'c', round, place: 2, n: 1 },
+    ])
+    const counted = { ...season, standings: level, places, remaining: { ...season.remaining, countback: RACE_PLACES } }
+    assert.deepEqual(titleRaceFigure(counted).annotations, live.annotations)
+    assert.deepEqual(titleRaceFigure({ ...counted, remaining: season.remaining }).annotations, [])
   })
 })
 
