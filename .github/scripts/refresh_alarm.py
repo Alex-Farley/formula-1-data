@@ -446,7 +446,7 @@ def open_issue(kind, body, labels=QUEUE_LABELS, prefix=PREFIX):
     """Open the alarm, or the title-decided issue, as an item of the queue:
     an id, its labels, assigned.
 
-    Only the alarm itself is required. The id, the queue labels and the
+    Only the issue itself is required. The id, the queue labels and the
     assignee are each added on their own after it, so a failure of any one -
     the id read refused, a label renamed, an owner that cannot be assigned
     (an organisation) - costs that one and never the issue."""

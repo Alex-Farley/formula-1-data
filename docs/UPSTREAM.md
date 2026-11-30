@@ -103,10 +103,10 @@ request that corrects the check merges. `held.txt` is never edited by hand:
 emptying it without the rows would drop the record and leave them missing.
 
 **A failing refresh says so (SD-35).** Every run ends with a `report` job
-that keeps two alarm issues, and a third described below, each found by its label so a run that fails eight
-times a day is one issue rather than eight. `refresh-failing` opens on the
-first run in which a job fails or times out, or which holds a race's rows
-back, names the step or the rows, is rewritten on each repeat and commented
+that keeps two alarm issues, and a third described below, each found by
+its label so a run that fails eight times a day is one issue rather than
+eight. `refresh-failing` opens on the first run in which a job fails or
+times out, or which holds a race's rows back, names the step or the rows, is rewritten on each repeat and commented
 on only when what is failing changes, and closes on the first run after it
 that gets through `land` with nothing held back. `results-late` opens
 while a race is more than three days past its date in `races` with no
