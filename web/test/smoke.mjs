@@ -4112,7 +4112,10 @@ try {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
       const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
       const figure = h2?.closest('section')?.querySelector('figure.figure')
-      const svg = figure?.querySelector('.figure-body svg[role="img"]')
+      // The static page draws a lead chart twice and shows one (VD-102):
+      // read the one shown.
+      const drawn = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].filter((n) => n.getClientRects().length)
+      const svg = drawn[0]
       if (!svg) return null
       const paints = (nodes, attribute) =>
         nodes.map((n) => {
@@ -4125,6 +4128,8 @@ try {
       return {
         height: Math.round(svg.getBoundingClientRect().height),
         width: Math.round(svg.getBoundingClientRect().width),
+        shown: drawn.length,
+        laidOut: Number(svg.getAttribute('width')),
         dots: paints([...svg.querySelectorAll('circle.mark-ring, circle.mark-hollow')], 'fill'),
         // A ring is its class and its stroke: a hollow title (Hamilton 2008)
         // is ringed in ink by class, with no stroke of its own.
@@ -4159,7 +4164,7 @@ try {
     for (const [route, wait, heading] of cases) {
       await go(route, wait)
       await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
-      for (const width of [1440, 400]) {
+      for (const width of [1440, 400, 320]) {
         await page.setViewportSize({ width, height: 900 })
         await plain.setViewportSize({ width, height: 900 })
         await settle()
@@ -4173,6 +4178,15 @@ try {
         truthy(
           Math.abs(served.height - app.height) <= 1 && Math.abs(served.width - app.width) <= 1,
           `${at}: the static plot's box is the app's — ${served.width}×${served.height} against ${app.width}×${app.height}`,
+        )
+        // VD-102: at a phone's width the drawing laid out for the slot or
+        // the column shrank to half its size or less, text with it. The
+        // static page now draws a phone's width too, and shows one drawing,
+        // scaled to no less than 0.8 of the size it was laid out at.
+        is(served.shown, 1, `${at}: the static page shows one drawing of the chart`)
+        truthy(
+          Math.min(served.width / served.laidOut, 1) >= 0.8,
+          `${at}: the static drawing keeps 0.8 of its size or more — laid out at ${served.laidOut} px in a ${served.width} px box`,
         )
         if (width !== 1440) continue
         truthy(served.dots.length + served.columns.length > 0, `${at}: the static plot draws marks, not an empty frame`)
@@ -4210,7 +4224,8 @@ try {
       const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
       const section = h2?.closest('section')
       const figure = section?.querySelector('figure.figure')
-      const svg = figure?.querySelector('.figure-body svg[role="img"]')
+      // The one shown, of the static page's two (VD-102).
+      const svg = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].find((n) => n.getClientRects().length)
       const key = figure?.querySelector('.figure-key')
       if (!svg || !key) return null
       const box = (n) => {
@@ -4303,7 +4318,8 @@ try {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
       const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
       const section = h2?.closest('section')
-      const svg = section?.querySelector('figure.figure .figure-body svg[role="img"]')
+      // The one shown, of the static page's two (VD-102).
+      const svg = [...(section?.querySelectorAll('figure.figure .figure-body svg[role="img"]') ?? [])].find((n) => n.getClientRects().length)
       const key = section?.querySelector('figure.figure .figure-key')
       if (!svg || !key) return null
       const plot = svg.getBoundingClientRect()
@@ -4390,7 +4406,8 @@ try {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
       const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
       const section = h2?.closest('section')
-      const svg = section?.querySelector('figure.figure .figure-body svg[role="img"]')
+      // The one shown, of the static page's two (VD-102).
+      const svg = [...(section?.querySelectorAll('figure.figure .figure-body svg[role="img"]') ?? [])].find((n) => n.getClientRects().length)
       const key = section?.querySelector('figure.figure .figure-key')
       if (!svg || !key) return null
       const box = (n) => {

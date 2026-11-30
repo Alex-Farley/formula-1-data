@@ -4706,12 +4706,49 @@ figure.figure > .figure-note:first-child {
 /* A lead chart the static page draws (VD-73): the full width of its column,
    as the app's, and the app's height whatever the width, so the slot is the
    box the app will fill and nothing under it moves at the handover. The
-   drawing was laid out at one width (prerender.js says which), so inside
-   the box it keeps its proportions: scaled down in a narrower column, text
-   with it, and centred in a wider one, until the app draws it at the width
-   it occupies. */
+   drawing was laid out at a width it cannot change (prerender.js says
+   which; the rule below shows one of two), so inside the box it keeps its
+   proportions: scaled down in a narrower column, text with it, and centred
+   in a wider one, until the app draws it at the width it occupies. */
 .figure svg.plot-static {
   height: var(--plot-height);
+}
+
+/* VD-102: a lead chart the static page draws twice, at its width and at a
+   phone's (prerender.js says why, and where the two meet). The holder is a
+   container, so its own width chooses: the wide drawing until the box is
+   narrower than the point where the phone one fills more of it than the
+   wide one keeps of its size - 379 px beside the slot's 480, 438 beside the
+   column's 640 - and the phone drawing below. One shows at a time, at the
+   same height, so the box is the same either way; the hidden one is out of
+   the accessibility tree with its name. Where container queries are not
+   supported the wide drawing shows alone, as before VD-102. */
+.figure .plot-pair {
+  container-type: inline-size;
+}
+
+.figure .plot-pair > svg.plot-static-phone {
+  display: none;
+}
+
+@container (width < 379px) {
+  .figure .plot-pair-slot > svg.plot-static-wide {
+    display: none;
+  }
+
+  .figure .plot-pair-slot > svg.plot-static-phone {
+    display: block;
+  }
+}
+
+@container (width < 438px) {
+  .figure .plot-pair-column > svg.plot-static-wide {
+    display: none;
+  }
+
+  .figure .plot-pair-column > svg.plot-static-phone {
+    display: block;
+  }
 }
 
 /* The tooltip swatch beside a hollow dot's note: the same outline, at the
