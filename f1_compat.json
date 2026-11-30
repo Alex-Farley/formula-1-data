@@ -1,7 +1,7 @@
 {
   "database_name": "F1 Verified Facts Project Memory Database",
   "version": "2.27",
-  "verification_date": "2026-11-22",
+  "verification_date": "2026-11-30",
   "verification_policy": {
     "confidence_ladder": [
       {
@@ -66,7 +66,7 @@
       "base": "Brackley, United Kingdom",
       "first_entry": 1954,
       "position": 1,
-      "points": 666.0,
+      "points": 709.0,
       "drivers": [
         "George Russell",
         "Andrea Kimi Antonelli"
@@ -78,7 +78,7 @@
       "base": "Maranello, Italy",
       "first_entry": 1950,
       "position": 2,
-      "points": 517.0,
+      "points": 531.0,
       "drivers": [
         "Charles Leclerc",
         "Sir Lewis Hamilton"
@@ -90,7 +90,7 @@
       "base": "Milton Keynes, United Kingdom",
       "first_entry": 2005,
       "position": 3,
-      "points": 440.0,
+      "points": 456.0,
       "drivers": [
         "Max Verstappen",
         "Isack Hadjar"
@@ -102,7 +102,7 @@
       "base": "Woking, United Kingdom",
       "first_entry": 1966,
       "position": 4,
-      "points": 431.0,
+      "points": 456.0,
       "drivers": [
         "Lando Norris",
         "Oscar Piastri"
@@ -114,7 +114,7 @@
       "base": "Faenza, Italy",
       "first_entry": 1985,
       "position": 5,
-      "points": 114.0,
+      "points": 116.0,
       "drivers": [
         "Liam Lawson",
         "Arvid Lindblad"
@@ -150,7 +150,7 @@
       "base": "Hinwil, Switzerland",
       "first_entry": 2026,
       "position": 8,
-      "points": 28.0,
+      "points": 29.0,
       "drivers": [
         "Nico Hulkenberg",
         "Gabriel Bortoleto"
@@ -357,55 +357,55 @@
       "position": 1,
       "driver": "Andrea Kimi Antonelli",
       "team": "Mercedes",
-      "points": 402.0
+      "points": 427.0
     },
     {
       "position": 2,
       "driver": "Max Verstappen",
       "team": "Red Bull Racing",
-      "points": 304.0
+      "points": 316.0
     },
     {
       "position": 3,
-      "driver": "Sir Lewis Hamilton",
-      "team": "Ferrari",
-      "points": 267.0
+      "driver": "George Russell",
+      "team": "Mercedes",
+      "points": 282.0
     },
     {
       "position": 4,
-      "driver": "George Russell",
-      "team": "Mercedes",
-      "points": 264.0
+      "driver": "Sir Lewis Hamilton",
+      "team": "Ferrari",
+      "points": 275.0
     },
     {
       "position": 5,
       "driver": "Lando Norris",
       "team": "McLaren",
-      "points": 264.0
+      "points": 274.0
     },
     {
       "position": 6,
       "driver": "Charles Leclerc",
       "team": "Ferrari",
-      "points": 250.0
+      "points": 256.0
     },
     {
       "position": 7,
       "driver": "Oscar Piastri",
       "team": "McLaren",
-      "points": 167.0
+      "points": 182.0
     },
     {
       "position": 8,
       "driver": "Isack Hadjar",
       "team": "Red Bull Racing",
-      "points": 122.0
+      "points": 126.0
     },
     {
       "position": 9,
       "driver": "Liam Lawson",
       "team": "Racing Bulls",
-      "points": 89.0
+      "points": 91.0
     },
     {
       "position": 10,
@@ -435,7 +435,7 @@
       "position": 14,
       "driver": "Gabriel Bortoleto",
       "team": "Audi",
-      "points": 14.0
+      "points": 15.0
     },
     {
       "position": 15,
@@ -723,7 +723,7 @@
       "circuit_name": "Lusail International Circuit",
       "circuit_id": "lusail",
       "sprint": 0,
-      "status": "scheduled"
+      "status": "completed"
     },
     {
       "round": 23,
@@ -887,11 +887,11 @@
       "priority": 10,
       "source": "F1DB",
       "url": "https://github.com/f1db/f1db",
-      "use": "Since v2.15 the primary source for RESULTS as well as registers: the full classification for all 1,170 races (27,658 entries, 1950-2026), qualifying (27,170), championship standings after every round (34,807) and pit stops (22,790) - plus the chassis, engine, constructor and per-season entrant register it already supplied, and since 2026-09-13 the outline of every one of its 160 circuit layouts (SVG assets drawn by Jules Roy) with the layout each race ran. Loaded by tools/f1db_fetch.py into diffable text, then built offline.",
+      "use": "Since v2.15 the primary source for RESULTS as well as registers: the full classification for all 1,171 races (27,680 entries, 1950-2026), qualifying (27,192), championship standings after every round (34,843) and pit stops (22,831) - plus the chassis, engine, constructor and per-season entrant register it already supplied, and since 2026-09-13 the outline of every one of its 160 circuit layouts (SVG assets drawn by Jules Roy) with the layout each race ran. Loaded by tools/f1db_fetch.py into diffable text, then built offline.",
       "authority": "reference",
       "licence": "CC BY 4.0 - attribution only, no share-alike, and NO NON-COMMERCIAL CLAUSE. That last absence is not a footnote: it is the reason the full classification ships in the committed database when the same facts from Jolpica-F1 could only ever be loaded onto a local copy. The most permissive licence of any bulk source used here, and now the most consequential.",
       "cadence": "Re-released after every race, versioned, with a public commit history and a changelog. Better maintained than anything else at this scale.",
-      "checkability": "Heavily, in four independent places, all of them held here before F1DB was read. (1) The winner of 1,161 of the 1,170 races was established here before F1DB was read - from the Wikipedia race-winner harvest, and from formula1.com for the seasons after it; a race whose winner disagreed is refused WHOLE, and none was. A round run since formula1.com was last read has F1DB's winner and nothing to compare it with. The comparison is on sets, because a shared drive puts two drivers on position 1 and both are winners. (2) The champion, the runner-up and both their point totals for 76 seasons were already in `seasons`; the final standings must reproduce all four and do. (3) Qualifying position 1 is checked against the pole-sitter already stored - 13 races differ, every one a grid penalty or a sprint weekend, each recorded rather than resolved. (4) Its (constructor, season) -> chassis mapping is checked against the 41 CAR_SEASONS assertions already proved against published win totals. It carries NO technical specifications at all, so nothing it says can be mistaken for one.",
+      "checkability": "Heavily, in four independent places, all of them held here before F1DB was read. (1) The winner of 1,161 of the 1,171 races was established here before F1DB was read - from the Wikipedia race-winner harvest, and from formula1.com for the seasons after it; a race whose winner disagreed is refused WHOLE, and none was. A round run since formula1.com was last read has F1DB's winner and nothing to compare it with. The comparison is on sets, because a shared drive puts two drivers on position 1 and both are winners. (2) The champion, the runner-up and both their point totals for 76 seasons were already in `seasons`; the final standings must reproduce all four and do. (3) Qualifying position 1 is checked against the pole-sitter already stored - 13 races differ, every one a grid penalty or a sprint weekend, each recorded rather than resolved. (4) Its (constructor, season) -> chassis mapping is checked against the 41 CAR_SEASONS assertions already proved against published win totals. It carries NO technical specifications at all, so nothing it says can be mistaken for one.",
       "redistributable": "yes",
       "share_alike": 0,
       "attribution_required": 1,
