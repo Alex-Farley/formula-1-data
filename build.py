@@ -85,7 +85,7 @@ VERSION = "2.27"
 # pages. So the refresh workflow now bumps it whenever it commits a new
 # harvest — the only time the data actually changes — and a hand edit to
 # data/*.py should bump it too.
-BUILT = "2026-11-22"
+BUILT = "2026-11-30"
 
 
 def _haversine(a, b):
