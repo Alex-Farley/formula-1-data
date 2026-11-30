@@ -37,7 +37,7 @@ the current position from the rows themselves.
 | Pit stops | <!-- credit:pit_stops -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:pit_stops -->22,831<!-- /fig --> |
 | Chassis, engine and season-entrant register | <!-- credit:chassis,engines,season_entrants -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:chassis -->1,153<!-- /fig --> chassis, <!-- fig:engines -->424<!-- /fig --> engines, <!-- fig:season_entrants -->1,925<!-- /fig --> entrant rows |
 | Circuit outlines, and the layout each race ran | <!-- credit:circuit_outlines -->[F1DB](https://github.com/f1db/f1db), SVG assets drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit --> | <!-- fig:circuit_outlines -->160<!-- /fig --> layouts, <!-- fig:outline_races -->1,171<!-- /fig --> races |
-| Circuit register and layout timelines | <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->51<!-- /fig --> layouts |
+| Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->51<!-- /fig --> layouts |
 | Car photographs (references and credits, not images) | <!-- credit:article_images -->[Wikimedia Commons](https://commons.wikimedia.org/)<!-- /credit --> | <!-- fig:images -->623<!-- /fig --> articles |
 | Circuit centrelines | [OpenStreetMap](https://www.openstreetmap.org/), ids via [Wikidata](https://www.wikidata.org/) | see `v_geometry_coverage` |
 | Race-day weather: wet or dry as reported, and the day's air temperature, rain and wind as modelled | <!-- credit:race_weather_reported -->Wikipedia per-race articles<!-- /credit -->, for the report; <!-- credit:race_weather_modelled -->[Open-Meteo](https://open-meteo.com/)'s historical weather API, ERA5 reanalysis<!-- /credit -->, for the model | see `race_weather_reported`, `race_weather_modelled` |
@@ -66,15 +66,13 @@ attribution text below crediting Wikipedia, F1DB, Wikimedia Commons,
 formula1.com or the FIA, is a marked span naming the tables it is about, and
 `verify.py` fails where a source the words name is cited by none of those
 tables' rows, or where a source more than a tenth of a table's rows cite goes
-unnamed under the same heading (`tools/credit_sources.py`). One cell is
-checked for less than it says: the circuit register's is checked for the
-layout timelines alone, because its `circuits` rows cite formula1.com while
-the cell credits Wikipedia. A circuit raced from 2019 cites formula1.com's
-page for its race weekend in the latest season whose calendar held it when
-read, and holds that page's length (`CR-111`, #1184);
-the rest are to cite their Wikipedia articles, and keep formula1.com's
-racing index until what the facts artefact does with them is decided
-(`CR-130`, #1437). Cells that credit some of a table's rows or columns — the
+unnamed under the same heading (`tools/credit_sources.py`). In the circuit
+register, a circuit raced from 2019 cites formula1.com's page for its race
+weekend in the latest season whose calendar held it when read, and holds
+that page's length (`CR-111`, #1184); a circuit last raced before then
+cites a dated revision of its Wikipedia article, and holds its length and
+turns. What neither page gives keeps the register's value (`CR-130`, #1437;
+`known_gaps` *circuit-register-unread*). Cells that credit some of a table's rows or columns — the
 race winners, pole and fastest lap, the chassis specifications, the claims
 notes, the career totals — are not marked, since a check on the whole table
 would pass them whatever they said.
@@ -313,7 +311,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->181,551<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->181,552<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -384,10 +382,10 @@ the share-alike above. First, its account of its own sources and state:
 | Column | What it holds | Chars |
 |---|---|---:|
 | `discrepancies.assessment` | this project's reading of a disagreement between two sources — which figure it takes, and why | <!-- fig:prose_assessment -->72,093<!-- /fig --> |
-| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->8,001<!-- /fig --> |
-| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->19,545<!-- /fig --> |
-| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->6,570<!-- /fig --> |
-| `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,261<!-- /fig --> |
+| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->8,243<!-- /fig --> |
+| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->19,805<!-- /fig --> |
+| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->6,507<!-- /fig --> |
+| `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,245<!-- /fig --> |
 
 Second, the prose of eleven of the twelve reference tables
 `source_registry` entry 18 records as written for this project (`PM-49`,
@@ -454,8 +452,8 @@ Its rows cite three kinds of source, and only one of them asks for a credit:
 
 - **F1DB**, under CC BY 4.0, as *F1DB* above sets out, for the race record,
   the registers and the circuit outlines. The race rows `f1.db` takes from
-  Wikipedia's season articles are rebuilt from F1DB here, so no row of it
-  cites Wikipedia.
+  Wikipedia's season articles, and the circuits it cites to their articles,
+  are rebuilt from F1DB here, so no row of it cites Wikipedia.
 - **The official sources** the registry classes `facts-only` — the FIA,
   formula1.com, and team, circuit and driver sites — for facts, with none
   of their prose: the reading `docs/COMMERCIAL-READINESS.md` records under

@@ -383,7 +383,8 @@ def _meta(src, records_out=()):
         ("companion", "f1.db, the whole database, under CC BY-SA 4.0 as its LICENSE-DATA "
                       "says; this file is the part of it that may be offered under "
                       "CC BY 4.0"),
-        ("rebuilt", "The rows of f1.db that cite a Wikipedia season article are rebuilt "
+        ("rebuilt", "The rows of f1.db that cite a Wikipedia season article, and the "
+                    "circuits that cite their own article, are rebuilt "
                     "here from F1DB, every race's pole and fastest-lap credits are "
                     "derived from F1DB's grid, qualifying and fastest laps, and "
                     "source_registry gives this project's own source no share-alike, "

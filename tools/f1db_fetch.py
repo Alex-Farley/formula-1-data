@@ -12,7 +12,8 @@ Writes:  harvest/chassis.txt, harvest/engines.txt, harvest/entrants.txt,
          harvest/f1db_entrants.txt, harvest/f1db_tyre_manufacturers.txt,
          harvest/f1db_drivers.txt, and the results, qualifying, practice,
          sprint qualifying, standings, pit stop, race date, fastest lap,
-         circuit outline, race layout and grand prix files main() lists
+         circuit outline, race layout, grand prix and circuit register files
+         main() lists
 
 Why a tool and not a person
 ---------------------------
@@ -720,6 +721,23 @@ def race_grand_prix_rows(data, yaml):
     return rows
 
 
+def circuit_rows(data, yaml):
+    """F1DB's register of circuits, for the facts artefact's circuit rows
+    that cite a Wikipedia article in f1.db (CR-130): rebuilt from F1DB, as
+    the race rows are. F1DB's ids are not this register's, and its
+    `nurburgring` is two circuits here, so tools/facts_artefact.py reaches an
+    entry through the layout a race ran, never by the id, and takes the
+    length and turns from that layout rather than from the circuit."""
+    import glob
+    rows = []
+    for p in sorted(glob.glob(os.path.join(data, "circuits", "*.yml"))):
+        d = yaml.safe_load(open(p, encoding="utf-8"))
+        rows.append("|".join(_clean(d.get(k)) for k in
+                             ("id", "name", "fullName", "type", "direction",
+                              "placeName", "countryId")))
+    return sorted(rows)
+
+
 def grand_prix_rows(data, yaml):
     """F1DB's register of grands prix, for the same measurement as
     race_grand_prix_rows(): its ids against grands_prix, and its names
@@ -1043,6 +1061,13 @@ def main():
     ok &= write("f1db_grands_prix.txt",
                 "grand_prix_id|name|full_name|short_name|country_id",
                 grand_prix_rows(data, yaml), version, commit, args.check)
+    # Read by nothing in the build either: the facts artefact's circuit rows
+    # that cite an article in f1.db, rebuilt from F1DB (CR-130, #1437).
+    ok &= write("f1db_circuits.txt",
+                "circuit_id|name|full_name|type|direction|place_name|country_id"
+                "   (F1DB's register; each layout's length and turns are "
+                "circuit_outlines.txt's)",
+                circuit_rows(data, yaml), version, commit, args.check)
 
     if args.check and not ok:
         sys.exit("the committed harvest files are out of date with F1DB")

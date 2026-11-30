@@ -771,7 +771,7 @@ class Figures:
     WIKI = "en.wikipedia.org"
     WIKI_ITEMISED = ("races", "race_entries", "claims", "drivers", "cars",
                      "regulation_limits", "team_radio", "driver_note_sources",
-                     "race_weather_reported")
+                     "race_weather_reported", "circuits")
 
     def _wp(self, table):
         return self._licence_tally()[3].get((table, self.WIKI), 0)
@@ -815,6 +815,7 @@ class Figures:
     def wp_race_rows(self):         return n(self._wp("races") + self._wp("race_entries"))
     def wp_claims(self):            return n(self._wp("claims"))
     def wp_drivers(self):           return n(self._wp("drivers"))
+    def wp_circuits(self):          return n(self._wp("circuits"))
 
     # The 'drivers' rows cite two kinds of article, and the note reads them
     # apart: the season articles that introduced a winner, and the list of
