@@ -1017,6 +1017,12 @@ one only for it to pause.
   XS's cost as well as being at or past the pace, and the time an `ALARM`
   names for ordinary work is when the pace covers an XS, not merely the
   pace.
+  The first full week under them, to 2026-11-23 (`AF-163`, #1294),
+  landed 7 XS, 14 S, 17 M and no L. The medians of what the ones read
+  cost the week were XS 2, S 3.5 and M 7, and XS, S and M had five readings
+  each by then, so their medians had replaced the floors (XS 1, S 3,
+  M 6 when read on 2026-11-30). The floors stand: none was far off, and
+  no L has run to set L's from.
 
 ### D-58 · An item is split at its pull request when the review leaves a fix — 2026-10-19 (`AF-122`, #1065), reverted 2026-10-26 (`AF-128`, #1122)
 The maintainer's usage report of 2026-10-18 put 43 % of usage at more than

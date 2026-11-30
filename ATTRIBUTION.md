@@ -268,12 +268,19 @@ and ERA5-Land reanalyses, for which the same page links the *Licence to use
 Copernicus Products* rather than CC BY 4.0. That licence asks for its own
 credit, and these figures are changed from the reanalysis - daily figures
 for one point, worked out by Open-Meteo - so the credit is the wording it
-gives for modified information, carried wherever Open-Meteo's is:
+gives for modified information:
 *Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.*
 Its year is the one the harvest was run in, read off the date its file
 gives and stored in `f1.db` as `meta.copernicus_credit`, which the race page
 and the facts artefact read: a later harvest moves it there, here and in
 LICENSE-DATA, and the build fails on a year left behind.
+It is carried with the dataset rather than beside every figure: here, in
+LICENSE-DATA, in `meta.copernicus_credit`, in the facts artefact's
+attribution after Open-Meteo's credit, and in the disclosure under a race
+page's weather line. A weather disagreement in `discrepancies` quotes ERA5's
+figures only to explain itself, and ends with Open-Meteo's credit and link
+but not this one; the dataset's credit covers what it quotes (AF-187,
+ruled on #1454).
 Open-Meteo asks for a link to it beside wherever its data is shown, so each
 weather disagreement in `discrepancies` ends its assessment with *weather
 data by Open-Meteo.com* and the address, wherever that row is shown, the

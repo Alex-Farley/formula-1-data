@@ -686,7 +686,8 @@ SOURCE_REGISTRY = [
      "(https://open-meteo.com/en/licence) offers it. The figures are the "
      "Copernicus Climate Change Service's ERA5, for which that page links the "
      "Licence to use Copernicus Products, whose credit for modified "
-     "information is carried beside Open-Meteo's. Open-Meteo's free API is "
+     "information the database carries as meta.copernicus_credit. "
+     "Open-Meteo's free API is "
      "for non-commercial use - a project with no advertising or "
      "subscriptions, as this one is - and asks for a link to open-meteo.com "
      "beside wherever its data is shown; see ATTRIBUTION.md.",
@@ -908,8 +909,9 @@ SOURCE_LICENCE = {
 
     # CC BY 4.0 for the API's data, as open-meteo.com/en/licence offers it: no
     # share-alike, attribution required (AF-136). The ERA5 under it is the
-    # Licence to use Copernicus Products', whose credit rides beside
-    # Open-Meteo's. The free API's non-commercial term governs calling it.
+    # Licence to use Copernicus Products', whose credit the dataset carries
+    # (ATTRIBUTION.md says where). The free API's non-commercial term governs
+    # calling it.
     19: ("yes", 0, 1, "open-meteo.com"),
 
     # The project's own writing. It has no upstream to be licensed FROM and no
