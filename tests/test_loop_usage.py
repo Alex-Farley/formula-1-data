@@ -16,7 +16,9 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -271,6 +273,66 @@ class TheRaceWeekendReserve(unittest.TestCase):
             con.commit()
             con.close()
             self.assertIs(lu.next_race(NOW, db), False)
+
+    def repository(self, tmp):
+        """A bare origin whose main holds a calendar with no results, and a
+        checkout cloned from it; then main moves on to hold the results of
+        the races of the 11th and 18th, and the checkout is not pulled."""
+        def git(*args, cwd=tmp):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                            "-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false",
+                            "-c", "core.hooksPath=/dev/null", *args],
+                           cwd=cwd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        origin, work, checkout = (os.path.join(tmp, d) for d in ("origin", "work", "checkout"))
+        git("init", "--bare", "-q", origin)
+        os.mkdir(work)
+        git("init", "-q", work)
+        self.calendar(work)
+        git("add", "f1.db", cwd=work)
+        git("commit", "-q", "-m", "calendar", cwd=work)
+        git("push", "-q", origin, "HEAD:refs/heads/main", cwd=work)
+        git("clone", "-q", "-b", "main", origin, checkout)
+        os.remove(os.path.join(work, "f1.db"))
+        self.calendar(work, results=(1, 2))
+        git("commit", "-q", "-am", "results", cwd=work)
+        git("push", "-q", origin, "HEAD:refs/heads/main", cwd=work)
+        return checkout
+
+    @unittest.skipIf(shutil.which("git") is None, "needs git")
+    def test_a_checkout_behind_main_reads_mains_results(self):
+        # The checkout's own f1.db holds no results, so on its own it would
+        # hold the reserve for the race of the 18th; main's has them in, and
+        # main's is what is read (AF-188).
+        on_19th = dt.datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.repository(tmp)
+            self.assertEqual(lu.next_race(on_19th, os.path.join(checkout, "f1.db")),
+                             (self.RACE, "Sao Paulo Grand Prix"))
+            with mock.patch.object(lu, "ROOT", checkout):
+                self.assertEqual(lu.next_race(on_19th),
+                                 (dt.datetime(2026, 10, 25, 20, 0, tzinfo=UTC), None))
+
+    @unittest.skipIf(shutil.which("git") is None, "needs git")
+    def test_a_main_that_cannot_be_fetched_keeps_the_reserve(self):
+        # With origin gone, the checkout's own f1.db - which would release
+        # nothing here, but could be the stale one - is not read instead.
+        on_19th = dt.datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.repository(tmp)
+            shutil.rmtree(os.path.join(tmp, "origin"))
+            self.assertEqual(lu.main_db(checkout)[0], None)
+            with mock.patch.object(lu, "ROOT", checkout):
+                self.assertIs(lu.next_race(on_19th), False)
+        word, _, why = decide(week=36, race=False)
+        self.assertEqual(word, "WAIT")
+        self.assertTrue(any("main's f1.db not readable" in w for w in why), why)
+
+    def test_the_copy_of_mains_f1db_is_removed_after_reading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = self.calendar(tmp)
+            with mock.patch.object(lu, "main_db", return_value=(db, None)):
+                self.assertEqual(lu.next_race(NOW), (self.RACE, "Sao Paulo Grand Prix"))
+            self.assertFalse(os.path.exists(db))
 
     def test_the_command_passes_the_name_through(self):
         done = mock.Mock(stdout=json.dumps({"result": report(week=36), "is_error": False}), returncode=1)

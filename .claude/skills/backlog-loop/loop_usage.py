@@ -180,9 +180,12 @@ WHAT IT DECIDES
     reset, RESERVE points come off the allowance first, for the refresh work
     a race weekend brings - the sessions table in f1.db says when the next
     race is, and a race whose results are already in f1.db no longer counts,
-    so its two-day tail ends with its refresh (AF-155); when f1.db cannot be
-    read the reserve is kept, the cautious side. The stricter window wins,
-    and of two waits the later.
+    so its two-day tail ends with its refresh (AF-155). The f1.db read is
+    the one main holds, fetched from origin/main, not the checkout's own:
+    nothing pulls the checkout this runs from, so its copy falls behind
+    and held the reserve on a refresh that had landed (AF-188). When main's
+    f1.db cannot be fetched or read the reserve is kept, the cautious
+    side. The stricter window wins, and of two waits the later.
 
     The weekly headroom is what is left under that pace and under the
     allowance, whichever is less, and a size starts only when the headroom
@@ -256,6 +259,7 @@ import sqlite3
 import statistics
 import subprocess
 import sys
+import tempfile
 
 try:
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -289,7 +293,7 @@ WINDOWS = {
 WEEK = dt.timedelta(days=7)
 # How long after a race its refresh work is still expected: results late,
 # a refresh alarm, the fix for one. The tail ends early once the race's
-# results are in f1.db - its refresh has landed (AF-155).
+# results are in main's f1.db - its refresh has landed (AF-155, AF-188).
 RACE_TAIL = dt.timedelta(days=2)
 # ALARM_LOOK is in minutes, and never under ALARM_LOOK_FLOOR; the others
 # are points of 100.
@@ -464,14 +468,60 @@ def read_text(claude, timeout=90, env=None):
     return data["result"], None
 
 
+def main_db(root=None, timeout=120):
+    """(path, None): a temporary copy of the f1.db origin/main holds, fetched
+    first; or (None, why) when it cannot be had. Never raises; the caller
+    removes the copy.
+
+    Not the checkout's own f1.db: forks merge through GitHub and so does
+    refresh.yml, so nothing pulls the checkout this runs from. On 2026-11-30
+    it was 14 commits behind, and the reserve stayed held for the Qatar
+    Grand Prix, whose refresh had merged at #1472 (AF-188)."""
+    root = root or ROOT
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    path = None
+    try:
+        fetched = subprocess.run(["git", "-C", root, "fetch", "--quiet", "origin", "main"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 env=env, timeout=timeout, check=False)
+        if fetched.returncode:
+            return None, f"origin/main could not be fetched (git exit {fetched.returncode})"
+        fd, path = tempfile.mkstemp(prefix="loop-usage-", suffix=".db")
+        with os.fdopen(fd, "wb") as out:
+            shown = subprocess.run(["git", "-C", root, "cat-file", "blob", "origin/main:f1.db"],
+                                   stdout=out, stderr=subprocess.DEVNULL,
+                                   env=env, timeout=timeout, check=False)
+        if shown.returncode:
+            raise OSError(f"git exit {shown.returncode}")
+        return path, None
+    except (OSError, subprocess.TimeoutExpired) as e:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        return None, f"origin/main's f1.db could not be read ({e})"
+
+
 def next_race(now, db=None):
     """(start, name) for the first race from RACE_TAIL ago onwards whose
     results are not yet in f1.db: start an aware datetime, name the race's
     name as its season used it, or None where the calendar names none. A
     race counts as resulted once any of its race_entries holds a finish
     position, and is then passed over for the next (AF-155). None when there
-    is no such race; False when f1.db cannot be read."""
-    db = db or os.path.join(ROOT, "f1.db")
+    is no such race; False when f1.db cannot be read. With no `db`, the
+    f1.db read is main's, through main_db() (AF-188)."""
+    if db is None:
+        db, _ = main_db()
+        if db is None:
+            return False
+        try:
+            return next_race(now, db)
+        finally:
+            try:
+                os.unlink(db)
+            except OSError:
+                pass
     since = (now - RACE_TAIL).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -632,7 +682,7 @@ def decide(windows, now, race=None, conf=None, alarm=None, name=None, need=None,
         limit = min(allowed, budget)
         note = (f"week {used}% used, {elapsed:.0%} elapsed, pace allows {limit:.0f}%"
                 + (f" ({reserve:g} held for the race weekend"
-                   + (" - f1.db not readable" if race is False
+                   + (" - main's f1.db not readable" if race is False
                       else f" of {iso(race)}" + (f", the {name}" if name else "")) + ")"
                    if held else ""))
         why.append(note)
