@@ -4721,7 +4721,11 @@ figure.figure > .figure-note:first-child {
    wide one keeps of its size - 379 px beside the slot's 480, 438 beside the
    column's 640 - and the phone drawing below. One shows at a time, at the
    same height, so the box is the same either way; the hidden one is out of
-   the accessibility tree with its name. Where container queries are not
+   the accessibility tree with its name. Just under a switch the phone
+   drawing is unscaled and centred in a box wider than it (some 70 % of a
+   column chart's at 437 px), the price of switching where neither drawing
+   loses more. The two widths are the chart's own, not page breakpoints,
+   and conventions.mjs holds them to prerender.js. Where container queries are not
    supported the wide drawing shows alone, as before VD-102. */
 .figure .plot-pair {
   container-type: inline-size;

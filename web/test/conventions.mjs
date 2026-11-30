@@ -2972,3 +2972,28 @@ describe('a confidence tier nobody recorded prints an em dash, as the static hal
     assert.doesNotMatch(body, /return null/)
   })
 })
+
+describe('the static lead chart switches to its phone drawing where the two widths meet (VD-102)', () => {
+  // prerender.js runs when imported, so its widths are read as text, as
+  // app.css's container queries are. The switch point is the square root of
+  // the two widths' product, worked out by hand in app.css: this is what
+  // keeps it there when a width moves.
+  const prerender = read(join(web, 'scripts', 'prerender.js'))
+  const css = read(join(web, 'src', 'styles', 'app.css'))
+  const width = (name) => Number(prerender.match(new RegExp(`^const ${name} = (\\d+)$`, 'm'))?.[1])
+  const switches = [...css.matchAll(/@container \(width < (\d+)px\) \{\s*\.figure \.(plot-pair-\w+) > svg\.plot-static-wide/g)].map((m) => [m[2], Number(m[1])])
+
+  it('finds the widths and the switches', () => {
+    for (const name of ['PHONE_WIDTH', 'LEAD_WIDTH', 'COLUMN_WIDTH']) assert.ok(width(name) > 0, `${name} is not where this test reads it`)
+    assert.equal(switches.length, 2, 'app.css has not the two switches this test reads')
+  })
+
+  it('switches each pair at the square root of its width times the phone width', () => {
+    const pairs = { 'plot-pair-slot': 'LEAD_WIDTH', 'plot-pair-column': 'COLUMN_WIDTH' }
+    for (const [cls, at] of switches) {
+      assert.ok(pairs[cls], `${cls} is a pair this test does not know`)
+      assert.match(prerender, new RegExp(`\\[${pairs[cls]}\\]: '${cls}'`), `prerender.js does not give ${pairs[cls]} the class ${cls}`)
+      assert.equal(at, Math.floor(Math.sqrt(width('PHONE_WIDTH') * width(pairs[cls]))), `${cls} switches at ${at} px`)
+    }
+  })
+})
