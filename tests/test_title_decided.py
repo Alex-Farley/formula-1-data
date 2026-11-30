@@ -145,12 +145,38 @@ class TheArithmetic(unittest.TestCase):
     def test_a_countback_that_cannot_be_counted_leaves_them_in(self):
         no_rule = season(**self.LEVEL, results=self.A_WINS)
         self.assertEqual(decided(no_rule, 2026), {"drivers": None, "constructors": None})
-        no_winner = season(**self.LEVEL, rule=RACE_PLACES, results=self.A_WINS[:2])
-        self.assertEqual(decided(no_winner, 2026), {"drivers": None, "constructors": None})
         another = season(**self.LEVEL, rule="qualifying", results=self.A_WINS)
         self.assertEqual(decided(another, 2026), {"drivers": None, "constructors": None})
         short = season(**self.LEVEL, rule=RACE_PLACES, results=self.A_WINS, scale="[25]")
         self.assertIsNone(decided(short, 2026)["drivers"])
+
+    def test_a_round_run_with_no_winner_leaves_them_in(self):
+        # Four run, two left. B won round 2, whose result is not held yet:
+        # counted as nobody's, A would have 2 wins and a second place to B's
+        # 2 wins to come, and be wrongly put clear.
+        results = [[("a", "x", 1)], [], [("a", "x", 1)], [("c", "z", 1), ("a", "x", 2)]]
+        con = season(rounds=6, run=4, after=4, drivers=self.LEVEL["drivers"],
+                     rule=RACE_PLACES, results=results)
+        self.assertIsNone(decided(con, 2026)["drivers"])
+        # Held, and B's: 3 wins to A's 2. Held, and A's: A's, 3 to 2.
+        for winner, team, champion in (("b", "y", None), ("a", "x", "a")):
+            held = [results[0], [(winner, team, 1)], *results[2:]]
+            con = season(rounds=6, run=4, after=4, drivers=self.LEVEL["drivers"],
+                         rule=RACE_PLACES, results=held)
+            self.assertEqual(decided(con, 2026)["drivers"], champion, winner)
+
+    def test_a_team_drawing_level_gains_a_second_place_a_round_too(self):
+        # Y draws level only with a one-two in both rounds left: 2 wins to
+        # X's 2, then Y's 1 second place and 2 to come against X's 2.
+        results = [[("p", "x", 1), ("q", "x", 2)], [("p", "x", 1), ("r", "y", 2)],
+                   [("s", "z", 1), ("q", "x", 2)]]
+        con = season(**self.LEVEL, rule=RACE_PLACES, results=results)
+        self.assertIsNone(decided(con, 2026)["constructors"])
+        # Level on wins and second places, 2 and 2, X's third place settles it.
+        results = [[("p", "x", 1), ("q", "x", 2)], [("p", "x", 1), ("q", "x", 2)],
+                   [("s", "z", 1), ("t", "w", 2), ("q", "x", 3)]]
+        con = season(**self.LEVEL, rule=RACE_PLACES, results=results)
+        self.assertEqual(decided(con, 2026)["constructors"], "x")
 
     def test_the_countback_counts_only_places_the_scale_pays_and_only_this_season(self):
         # Level on wins and second places, and A's third place wins it -
