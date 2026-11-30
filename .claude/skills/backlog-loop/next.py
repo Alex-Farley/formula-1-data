@@ -35,6 +35,16 @@ it was docs/BACKLOG.md, and this script read that file. What it reads now:
   on an item held for a person's decision stay out of the next fork's hands
   without a label anyone must remember to take off: the dependency lifts on
   its own when the item it waits on closes `AF-85` `[D-52]`.
+- a `source: visual design` item's body: one with no line opening
+  `**Approved design:**` is passed over as `decision` is, is never proposed
+  as a companion or a tidy item, and is flagged `[design]` in `--list`. The
+  maintainer's rule is that a design is seen and approved as a mockup before
+  it is built, and four of the seven forks that ended `DECIDE` up to
+  2026-11-30 were visual design items (AF-189). The line names the approved review
+  page or mockup, and a person writes it - for a fix that changes nothing a
+  reader sees, it says so; a fork never does. Reading it needs the bodies of
+  the visual design items alone, which a call that prints no body asks for in
+  one small read of its own, and only while one is open.
 - open issues only. A closed issue stays on the board as *Done*. An open
   issue with no Status (filed in the web UI and auto-added) or with *Done*
   while still open is not lost: it is listed under every item as
@@ -189,6 +199,11 @@ SEVERITY = (("security: high", "Now"), ("security: medium", "Next"),
 # and its author is the workflow's token, which `gh issue list --json author`
 # names `app/github-actions` (the REST API, `github-actions[bot]`).
 SECURITY_SOURCE = "source: security"
+# A visual design item is the loop's to take only once a person has approved
+# its design, which its body says on a line of its own (AF-189). The bold is
+# optional, as `To decide:` is to file.py, and the line must name something.
+DESIGN_SOURCE = "source: visual design"
+APPROVED_DESIGN = re.compile(r"^(?:\*\*Approved design:\*\*|Approved design:)[ \t]*\S", re.M)
 SECURITY_AUTHORS = frozenset({"app/github-actions", "github-actions[bot]"})
 # The three signals a group is proposed on, read out of a title and body.
 # A path or a route is a claim about where the work lands; a cross-reference
@@ -422,7 +437,9 @@ def load(allow_cache=False, bodies=False):
     """Open issues in board order: [(status, number, ident, title, labels, body, url)].
 
     Two GraphQL reads, both paginated at a hundred: the board, for number and
-    status only (`board_rows`), and the open issues.
+    status only (`board_rows`), and the open issues. A read without bodies
+    adds a third, `design_bodies`, while a visual design item is open: the
+    bodies of those items alone, which say whether one may be taken (AF-189).
 
     `bodies` asks the issue read for the bodies too. They are three quarters
     of its payload and are wanted only by a call that will print one or score
@@ -443,6 +460,8 @@ def load(allow_cache=False, bodies=False):
     board = board_rows()
     open_issues = {i["number"]: i for i in gh("issue", "list", "--repo", REPO, "--state", "open",
                                               "--limit", "1000", "--json", fields)}
+    if not bodies:
+        design_bodies(open_issues)
     rows = queue_rows(board, open_issues)
     ranked = [r for s in QUEUE for r in rows if r["status"] == s]
     in_progress = [r for r in rows if r["status"] == "In progress"]
@@ -453,6 +472,28 @@ def load(allow_cache=False, bodies=False):
     loop_cache.write("queue", {"ranked": ranked, "in_progress": in_progress,
                                "unplaced": unplaced, "bodies": bodies})
     return ranked, in_progress, unplaced
+
+
+def design_bodies(open_issues):
+    """Fill in the bodies of the open visual design items, in place, for a
+    read that fetched no bodies: whether one may be taken is a line in its
+    body (AF-189). One read filtered by the label, and none at all while no
+    open item carries it. Only an issue already read as open and carrying the
+    label is given a body, so the answer cannot reach any other row."""
+    wanted = {n for n, i in open_issues.items()
+              if DESIGN_SOURCE in {lb["name"] for lb in i["labels"]} and "body" not in i}
+    if not wanted:
+        return
+    for i in gh("issue", "list", "--repo", REPO, "--state", "open", "--label", DESIGN_SOURCE,
+                "--limit", "1000", "--json", "number,body"):
+        if i.get("number") in wanted:
+            open_issues[i["number"]]["body"] = i.get("body") or ""
+
+
+def needs_design(labels, body):
+    """Whether an item is a visual design item no person has yet approved a
+    design for: `source: visual design`, and no `**Approved design:**` line."""
+    return DESIGN_SOURCE in labels and not APPROVED_DESIGN.search(body or "")
 
 
 def queue_rows(board, open_issues):
@@ -482,9 +523,11 @@ def queue_rows(board, open_issues):
 
     def row(n, status, waits, issue):
         m = ID.match(issue["title"])
+        labels = sorted(lb["name"] for lb in issue["labels"])
         return dict(status=status, number=n, ident=m.group(1) if m else f"#{n}",
-                    title=issue["title"], labels=sorted(lb["name"] for lb in issue["labels"]),
-                    body=issue.get("body") or "", url=issue["url"], waits=waits or 0)
+                    title=issue["title"], labels=labels,
+                    body=issue.get("body") or "", url=issue["url"], waits=waits or 0,
+                    design=needs_design(labels, issue.get("body")))
     first, urgent, rows, last, placed = [], [], [], [], set()
     for n, status, *waits in board:
         issue = open_issues.get(n)
@@ -516,11 +559,17 @@ def show(row):
     print("Labels: " + (", ".join(row["labels"]) or "none")
           + ("" if not row.get("waits") else
              f"\nWaits: blocked by {row['waits']} open issue(s) - not the queue's to take until they close")
+          + ("" if not row.get("design") else
+             "\nNeeds design: a visual design item with no `**Approved design:**` line - not the queue's to"
+             "\ntake until a person approves a mockup and writes the line (AF-189)")
           + "\n")
     print(row["body"].rstrip() + "\n")
 
 
-def footers(decisions, in_progress, unplaced):
+def footers(decisions, in_progress, unplaced, designs=()):
+    if designs:
+        print(f"Awaiting an approved design — {len(designs)} visual design item(s) with no `**Approved design:**` "
+              "line, passed over until a person writes one; `--list <status>` marks them [design] (AF-189).")
     if decisions:
         print("Decisions needed, still open — work around them, never take them:")
         for d in decisions:
@@ -554,9 +603,11 @@ def too_large(ranked, cap):
 
 
 def eligible(row, skip):
-    # `waits` is read with .get: a queue cached before AF-85 has no such key,
-    # and a row with no count is a row nothing was recorded as blocking.
-    return (row["ident"] not in skip and not row.get("waits")
+    # `waits` and `design` are read with .get: a queue cached before AF-85 or
+    # AF-189 has no such key, and a row without one is a row nothing was
+    # recorded as holding back. Only a call that names its items reads the
+    # cache, and it prints them whatever this says.
+    return (row["ident"] not in skip and not row.get("waits") and not row.get("design")
             and "decision" not in row["labels"] and "blocked" not in row["labels"])
 
 
@@ -970,6 +1021,7 @@ def main(argv):
         allow_cache=bool(argv) and not group and not listing,
         bodies=want_bodies)
     decisions = [r for r in ranked if "decision" in r["labels"]]
+    designs = [r for r in ranked if r.get("design") and "decision" not in r["labels"]]
     # The cap is a skip of everything too large, so the head, its companions
     # and a tidy batch all pass over the same rows. A head named in argv is
     # looked up whatever the skip list says, so it is printed regardless.
@@ -988,6 +1040,8 @@ def main(argv):
             flags = "".join(f" [{f}]" for f in ("decision", "blocked") if f in r["labels"])
             if r.get("waits"):
                 flags += " [waits]"
+            if r.get("design"):
+                flags += " [design]"
             if name == "unplaced":
                 flags += f" (status: {r['status'] or 'none'})"
             size = next((lb[6:] for lb in r["labels"] if lb.startswith("size: ")), "-")
@@ -1006,7 +1060,8 @@ def main(argv):
     else:
         head = choose(ranked, skip, large_first)
         if head is None:
-            sys.exit(f"no open item under {', '.join(QUEUE)} that is not a decision, blocked, waiting or in progress"
+            sys.exit(f"no open item under {', '.join(QUEUE)} that is not a decision, blocked, waiting, "
+                     "awaiting an approved design or in progress"
                      + (f", at size {cap} or smaller" if cap else "")
                      + (f"; {len(unplaced)} unplaced (--list unplaced)" if unplaced else ""))
         heads = [head]
@@ -1022,7 +1077,7 @@ def main(argv):
         taken = {r["number"] for r in heads}
         show_companions(heads[0], ranked, skip, taken)
         show_tidy(heads[0], ranked, skip, taken, [r["ident"] for r in heads[1:]])
-    footers(decisions, in_progress, unplaced)
+    footers(decisions, in_progress, unplaced, designs)
 
 
 if __name__ == "__main__":

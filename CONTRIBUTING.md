@@ -235,7 +235,13 @@ top to bottom within each, and a person drags an item to rank it — or asks
 a session to, which runs `file.py rank <n> --top | --bottom | --after <m> |
 --before <m>`, or `file.py rank <n> <n> <n> ...` with the same flags to
 place a run in that order from one read of the board; a fork never runs it
-`[D-43]`. *In
+`[D-43]`. **The session that moves an item into *Now* or *Next* reads its
+body first**, and puts `file.py decision <n> "<what must be decided>"` on
+one that offers alternatives with no `**Decided**` paragraph, or that has a
+question only a person can answer, before the loop sees it: a question that
+surfaces only once a fork has read or built the item costs that fork's
+tokens and settles nothing (`AF-189`). This belongs here, not in one
+account's memory `[D-42]`. *In
 progress* means a worktree is open on it. The loop takes the first item under
 *Now*, then *Next*, then *Someday*, and passes over two labels: `decision` —
 a person's call, put on an issue with what must be decided, worked around
@@ -244,6 +250,19 @@ run met, with a comment saying what. It passes over, too, an issue GitHub
 records as *blocked by* one still open: `file.py blocked-by <n> --on <m>`
 writes that, for the items that build on one held for a decision, and it
 lifts on its own when `<m>` closes `[D-52]`.
+
+**A visual design item needs an approved design.** A design is seen and
+approved as a mockup before it is built, so the loop passes over a `source:
+visual design` item until its body carries a line of its own opening
+`**Approved design:**`, naming the review page or mockup the maintainer
+approved and when:
+
+    **Approved design:** docs/critiques/2026-11-13-visual-design/P13-records-leaderboard-phone.html, the visual design review of 2026-11-13
+
+`next.py --list` marks an item still waiting for one `[design]`, and the
+line under the item it chooses counts them. A person writes the line, never a
+fork; for a fix that changes nothing a reader sees, the line says that
+instead of naming a mockup (`AF-189`).
 
 **Ruling on a decision.** `file.py decided <n> "<the option chosen, and why
 the others stay rejected>"` writes the ruling into the body as a
