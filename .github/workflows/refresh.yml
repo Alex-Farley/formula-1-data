@@ -406,7 +406,7 @@ jobs:
   # SAYING SO (SD-35). Runs after the other four on every run that was not
   # cancelled - the gate's quick stops included - and holds the workflow's
   # own token with the three scopes it needs and nothing else: issues: write
-  # to open, edit and close its two issues; actions: read to name the step
+  # to open, edit and close its three issues; actions: read to name the step
   # that failed, here or in ci.yml's run on the refresh's pull request; and
   # pull-requests: read to find that pull request, because a refresh CI
   # refuses leaves every run of this workflow green and the pull request

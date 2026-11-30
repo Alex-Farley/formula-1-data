@@ -103,7 +103,7 @@ request that corrects the check merges. `held.txt` is never edited by hand:
 emptying it without the rows would drop the record and leave them missing.
 
 **A failing refresh says so (SD-35).** Every run ends with a `report` job
-that keeps two issues, each found by its label so a run that fails eight
+that keeps two alarm issues, and a third described below, each found by its label so a run that fails eight
 times a day is one issue rather than eight. `refresh-failing` opens on the
 first run in which a job fails or times out, or which holds a race's rows
 back, names the step or the rows, is rewritten on each repeat and commented
@@ -119,7 +119,7 @@ not hold yet counts on the dates typed in `data/current.py`. From 1
 February it also flags a season with no calendar. A refresh pull request
 that CI refuses after `land` has opened it counts as failing too (SD-36).
 
-Both issues are opened as items of the queue (AF-89): assigned to the
+Both alarm issues are opened as items of the queue (AF-89): assigned to the
 repository's owner, so GitHub tells them, and given an `AF-n` id and the
 labels `file.py new` would, so the backlog loop takes them. The job cannot
 write the Lap Ledger board, which is user-owned; `next.py` reads an open

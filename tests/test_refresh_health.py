@@ -586,6 +586,7 @@ class ATitleDecidedOffTheRecord(unittest.TestCase):
             CREATE TABLE drivers (id, full_name);
             CREATE TABLE constructors (id, name);
             INSERT INTO drivers VALUES ('antonelli', 'Andrea Kimi Antonelli');
+            INSERT INTO drivers VALUES ('odd', '@someone <!-- x -->');
             INSERT INTO constructors VALUES ('mercedes', 'Mercedes');
         """)
 
@@ -622,6 +623,13 @@ class ATitleDecidedOffTheRecord(unittest.TestCase):
         self.assertIn("- **2026 constructors' title:** Mercedes\n", body)
         self.assertIn("data/seasons.py", body)
         self.assertEqual(alarm.read_mark(body), {"keys": ["2026 constructors: Mercedes"]})
+
+    def test_a_name_can_neither_mention_nor_forge_the_marker(self):
+        _, opened = self.run_title([(2026, "drivers", "odd")])
+        body = opened[0][1]
+        self.assertIn("- **2026 drivers' title:** someone !-- x --\n", body)
+        self.assertNotIn("@", body)
+        self.assertEqual(alarm.read_mark(body), {"keys": ["2026 drivers: someone !-- x --"]})
 
     def test_a_name_the_database_lacks_is_given_as_its_id(self):
         _, opened = self.run_title([(2026, "drivers", "nobody")])

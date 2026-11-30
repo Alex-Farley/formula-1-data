@@ -270,7 +270,7 @@ def next_ident(titles, prefix=PREFIX):
     """The next unused id for `prefix` among these issue titles, the rule
     `next.py --next-id` keeps. That also reads docs/LANDED.md, which this
     job does not check out; the archive's AF entries stop at AF-04 and its
-    LV entries at LV-04, below every AF and LV issue, so for these two
+    LV entries at LV-04, below the highest AF and LV issue, so for these two
     prefixes the titles alone give the same.
 
     None when no title carries the prefix. This repository has used AF and
@@ -391,10 +391,9 @@ def release_body(advice, tag, found, run_url):
 def title_body(found, run_url):
     """`found` is [(year, kind, name)], one per title decided and not
     recorded."""
-    # Names from the database, with no `<` or `>`, so none can be read as
-    # the state marker (as release_body()).
-    lines = "\n".join(f"- **{year} {kind}' title:** "
-                      + str(name).replace("<", "").replace(">", "")
+    # Names arrive through plain_name(), so none can be read as the state
+    # marker or notify anybody.
+    lines = "\n".join(f"- **{year} {kind}' title:** {name}"
                       for year, kind, name in found)
     return (
         "The arithmetic has decided a title that the database does not record yet. "
@@ -444,7 +443,8 @@ def find(kind):
 
 
 def open_issue(kind, body, labels=QUEUE_LABELS, prefix=PREFIX):
-    """Open the alarm as an item of the queue: an id, its labels, assigned.
+    """Open the alarm, or the title-decided issue, as an item of the queue:
+    an id, its labels, assigned.
 
     Only the alarm itself is required. The id, the queue labels and the
     assignee are each added on their own after it, so a failure of any one -
@@ -631,6 +631,14 @@ def freshness():
     print(f"freshness issue: {action or 'nothing to do'}")
 
 
+def plain_name(name):
+    """A name from the database as the issue may carry it: with no `<` or
+    `>`, so none can be read as the state marker (as release_body()), and
+    no `@`, so none can mention a GitHub user in the body or the comment
+    (security review on #1479)."""
+    return str(name).replace("<", "").replace(">", "").replace("@", "")
+
+
 def champion_name(con, kind, ident):
     """A champion's name for the issue, or the id where it has none."""
     table, column = (("drivers", "full_name") if kind == "drivers"
@@ -643,7 +651,7 @@ def title():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import title_decided
     con = sqlite3.connect(os.path.join(ROOT, "f1.db"))
-    found = [(year, kind, champion_name(con, kind, ident))
+    found = [(year, kind, plain_name(champion_name(con, kind, ident)))
              for year, kind, ident in title_decided.unrecorded(con)]
     con.close()
     for year, kind, name in found:

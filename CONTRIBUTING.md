@@ -276,8 +276,10 @@ the merge closes the issue and the board moves it to *Done*. The one
 exception is refresh.yml's alarm issue (`refresh-failing`, `results-late`):
 the workflow closes it on the run that proves the fix, so a PR says
 `Refs #n`. Its `title-decided` issue, an `LV` item it opens while a title the
-arithmetic has decided is not on the record, closes by `Closes #n` like
-any other, `verify.py` gating the champion the fix records (`LV-16`).
+arithmetic has decided is not on the record, arrives with no board
+status, unlike an `LV` item `file.py new` files, so the loop does not take
+it until a person places it; it closes by `Closes #n` like any other,
+`verify.py` gating the champion the fix records (`LV-16`).
 Its `release-due` issue is not an alarm of the loop's: it is
 open while `tools/release_due.py` finds the newest tag's `f1.db` behind
 `main`'s — new results, a schema change, corrections to existing rows, or
