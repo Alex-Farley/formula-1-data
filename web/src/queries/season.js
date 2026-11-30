@@ -193,24 +193,26 @@ export const RACE_PLACES = 'race places'
 
 /**
  * Every driver's and every team's Grand Prix places in the season so far,
- * one row a place (AF-137): `kind` is the table, `id` the driver or
- * constructor id the standings match on, `n` how many times they finished
- * there. A team's are both its cars', as the countback counts them. Only
- * rounds run are read, and only classified finishes; a sprint's places are
- * not, because the regulations count places in a race (tie_breaks).
+ * one row a place a round (AF-137): `kind` is the table, `id` the driver or
+ * constructor id the standings match on, `round` the round, `n` how many
+ * times they finished there in it. A team's are both its cars', as the
+ * countback counts them. Only rounds run are read, and only classified
+ * finishes; a sprint's places are not, because the regulations count places
+ * in a race (tie_breaks). The round is there so a title can be counted back
+ * as it stood after any round, not only the latest (AF-176).
  */
 export const PLACES = `
-  SELECT 'drivers' AS kind, e.driver_id AS id, e.finish_position AS place, COUNT(*) AS n
+  SELECT 'drivers' AS kind, e.driver_id AS id, r.round, e.finish_position AS place, COUNT(*) AS n
     FROM race_entries e JOIN races r ON r.id = e.race_id
    WHERE r.year = ?1 AND r.status = 'completed'
      AND e.finish_position IS NOT NULL AND e.driver_id IS NOT NULL
-   GROUP BY e.driver_id, e.finish_position
+   GROUP BY r.round, e.driver_id, e.finish_position
   UNION ALL
-  SELECT 'constructors', e.constructor_id, e.finish_position, COUNT(*)
+  SELECT 'constructors', e.constructor_id, r.round, e.finish_position, COUNT(*)
     FROM race_entries e JOIN races r ON r.id = e.race_id
    WHERE r.year = ?1 AND r.status = 'completed'
      AND e.finish_position IS NOT NULL AND e.constructor_id IS NOT NULL
-   GROUP BY e.constructor_id, e.finish_position
+   GROUP BY r.round, e.constructor_id, e.finish_position
 `
 
 /**
@@ -225,9 +227,9 @@ export const PLACES = `
  * sprint system to price it makes it NULL, which declines, rather than
  * pricing it at nothing. `dropped_scores` comes back for the same reason it
  * does there. The champion comes back so the answer can be held to the
- * season record; it is NULL until a title is recorded. `wins` is each
- * driver's race wins that season up to the round, and `races_left` the
- * races after it, which is what a tie on points is settled on.
+ * season record; it is NULL until a title is recorded. `races_left` is the
+ * races after the round, and `countback` and `scale` are REMAINING's, which
+ * with PLACES' rows are what a tie on points is settled on (AF-176).
  *
  * The figures are the most the rules allowed, not what was paid: a
  * shortened race paid half, which only makes a driver behind less able to
@@ -237,7 +239,7 @@ export const PLACES = `
  */
 export const TITLE_STANDINGS = `
   WITH gp AS (
-    SELECT win_points + fastest_lap_points AS most, dropped_scores
+    SELECT win_points + fastest_lap_points AS most, dropped_scores, scale
       FROM points_systems
      WHERE session = 'race'
        AND from_year <= ?1 AND (to_year IS NULL OR to_year >= ?1)
@@ -254,10 +256,9 @@ export const TITLE_STANDINGS = `
            (SELECT COALESCE(SUM(r.sprint), 0) FROM races r WHERE r.year = ?1 AND r.round > a.n) AS sprints
       FROM (SELECT ?2 - 1 AS n UNION ALL SELECT ?2) a)
   SELECT s.after_round, s.driver_id, s.entity, s.points, s.position, gp.dropped_scores,
-         a.races AS races_left,
-         (SELECT COUNT(*) FROM race_entries w JOIN races r ON r.id = w.race_id
-           WHERE r.year = ?1 AND r.round <= s.after_round
-             AND w.driver_id = s.driver_id AND w.finish_position = 1) AS wins,
+         a.races AS races_left, gp.scale,
+         (SELECT countback FROM tie_breaks
+           WHERE from_year <= ?1 AND to_year >= ?1) AS countback,
          a.races * gp.most
            + CASE WHEN a.sprints = 0 THEN 0 ELSE a.sprints * (SELECT most FROM sp) END AS available,
          se.drivers_champion
@@ -270,20 +271,24 @@ export const TITLE_STANDINGS = `
 `
 
 /**
- * Whether this round settled the drivers' title, from TITLE_STANDINGS' rows:
- * `{ champion, ledBefore }`, or null (CD-61).
+ * Whether this round settled the drivers' title, from TITLE_STANDINGS' rows
+ * and PLACES' for the season: `{ champion, ledBefore }`, or null (CD-61).
  *
  * Settled HERE means two things, and both must hold. After this round no
  * other driver could finish ahead of the leader: each was behind by more
  * than the points still to be won, or by exactly that and would lose the
- * tie on wins. And after the round before, someone still could: a driver
+ * countback. And after the round before, someone still could: a driver
  * behind by less than what was left, or by exactly that and able to win
- * the tie. A level total is settled on wins, and a driver who scores the
- * most still to be won has won every race left, so the tie is the leader's
- * wins against that driver's wins plus the races left - 2004, settled in
- * Belgium on a margin of 40 with 40 left, and 2006, still open going into
- * Brazil on a margin of 10 with 10 left. Where those two are level too the
- * next countback decides, which this does not work out, and it declines.
+ * the countback. A level total is settled on the season's own countback,
+ * from `tie_breaks` (AF-176), as titleAnswer() settles it: a driver who
+ * scores the most still to be won has won every race left, so the count is
+ * that driver's places to the round with a win for each race left, against
+ * the leader's places to the round. Where the count is level on every place
+ * that scores, or no period of `tie_breaks` covers the season - none covers
+ * one before 2009 (known_gaps #22) - it is not worked out, and the round
+ * declines rather than settle a tie on a rule nobody has sourced: 2004's,
+ * on a margin of 40 with 40 left after Belgium, and 2006's, on 10 with 10
+ * left going into Brazil, were settled on wins before AF-176.
  * So does everything titleAnswer() declines - a dropped-scores season,
  * where a total need not rise by what its driver scores, fewer than two
  * drivers on a table, a table missing for either round, a driver whose
@@ -294,7 +299,7 @@ export const TITLE_STANDINGS = `
  * `ledBefore` names the sole leader going into the round when that was
  * someone else: the title lost, as well as won, at this round.
  */
-export function titleSettled(rows, round) {
+export function titleSettled(rows, round, places) {
   const list = rows ?? []
   if (!list.length || list[0].dropped_scores !== EVERY_RESULT_COUNTS) return null
   // The table after one round: its leader, the margin to second, and
@@ -325,9 +330,10 @@ export function titleSettled(rows, round) {
       const gap = leader.points - rival.points
       if (gap < available) open = true
       else if (gap === available) {
-        if (missing(racesLeft) || missing(rival.wins) || missing(leader.wins)) unknown = true
-        else if (rival.wins + racesLeft > leader.wins) open = true
-        else if (rival.wins + racesLeft === leader.wins) unknown = true
+        const tie = missing(racesLeft) ? null : tieAfter('drivers', list[0], places, after, racesLeft)
+        const outcome = settle(tie, { id: rival.driver_id }, [{ id: leader.driver_id }])
+        if (!outcome) unknown = true
+        else if (outcome.wins) open = true
       }
     }
     if (!open && unknown) return null
@@ -954,7 +960,7 @@ const roundList = (rounds) => {
  *
  * `series` are the drawn contenders, `{ id, name, short, points }`.
  */
-export function titleRaceNotes({ live, series, drivers, standings, rounds, entries, champion, remaining }) {
+export function titleRaceNotes({ live, series, drivers, standings, rounds, entries, champion, remaining, places }) {
   const notes = []
   const index = new Map(series.map((s, i) => [s.id, i]))
   const plotted = (i, round) => series[i].points.some((p) => p.x === round)
@@ -1031,7 +1037,8 @@ export function titleRaceNotes({ live, series, drivers, standings, rounds, entri
 
   // Settled with rounds to run.
   if (champ !== null && lastRound !== null && remaining?.dropped_scores === EVERY_RESULT_COUNTS) {
-    const at = clinchRound({ most: mostPerRound(remaining), rounds, standings, afterRound: lastRound }, 'drivers', champion)
+    const title = { most: mostPerRound(remaining), rounds, standings, afterRound: lastRound, countback: remaining.countback, scale: remaining.scale, places }
+    const at = clinchRound(title, 'drivers', champion)
     const left = at === null ? 0 : rounds.filter((r) => r.round > at).length
     if (at !== null && left > 0 && plotted(champ, at))
       notes.push({
@@ -1105,9 +1112,10 @@ export function titleRaceNotes({ live, series, drivers, standings, rounds, entri
  * `drivers` is FINAL's drivers' rows, `standings` STANDINGS's, `teams`
  * teamsByDriver() of DRIVER_TEAMS's, `live` stillRunning() of the calendar,
  * `remaining` REMAINING's row, `rounds` the calendar, `entries`
- * CONTENDER_ENTRIES' rows and `champion` the season's recorded champion's id.
+ * CONTENDER_ENTRIES' rows, `champion` the season's recorded champion's id and
+ * `places` PLACES' rows, which clinchRound() counts a tie back from.
  */
-export function titleRaceFigure({ year, live, drivers, standings, teams, remaining, rounds = [], entries = [], champion = null }) {
+export function titleRaceFigure({ year, live, drivers, standings, teams, remaining, rounds = [], entries = [], champion = null, places = [] }) {
   const contenders = drivers.slice(0, 3).filter((d) => d.driver_id)
   const shorts = shortNames(contenders.map((d) => d.entity))
   const progression = contenders.map((driver, k) => {
@@ -1138,6 +1146,7 @@ export function titleRaceFigure({ year, live, drivers, standings, teams, remaini
     entries,
     champion,
     remaining,
+    places,
   })
   const named = new Map(progression.map((s) => [s.id, s.short]))
   const nameOf = (id, name) => named.get(id) ?? shortNames([name])[0]
@@ -1265,14 +1274,46 @@ function tieBreak(kind, remaining, places) {
   if (remaining.countback !== RACE_PLACES) return null
   const depth = scaleLength(remaining.scale)
   if (depth === null || !Array.isArray(places) || remaining.results !== remaining.run) return { counts: null }
+  return { counts: placeCounts(kind, places, depth), depth, gained: gains(kind, remaining.races) }
+}
+
+/**
+ * PLACES' rows for one `kind`, as far down as `depth` and, given `through`,
+ * in rounds up to it alone: each id's count of each place, id -> place ->
+ * count.
+ */
+function placeCounts(kind, places, depth, through = null) {
   const counts = new Map()
   for (const p of places) {
     if (p.kind !== kind || missing(p.id) || !Number.isInteger(p.place) || p.place < 1 || p.place > depth) continue
+    if (through !== null && !(p.round <= through)) continue
     if (!counts.has(p.id)) counts.set(p.id, new Map())
     counts.get(p.id).set(p.place, (counts.get(p.id).get(p.place) ?? 0) + p.n)
   }
-  const gained = (place) => (place === 1 || (kind === 'constructors' && place === 2) ? remaining.races : 0)
-  return { counts, depth, gained }
+  return counts
+}
+
+/** What a rival drawing level gains at each place from `races` rounds won: a win each, and for a team a second place too. */
+const gains = (kind, races) => (place) => (place === 1 || (kind === 'constructors' && place === 2) ? races : 0)
+
+/**
+ * The countback as it stood after round `after`, with `racesAfter` rounds
+ * still to run (AF-176): tieBreak()'s, for a page asking about a round that
+ * is not the latest - clinchRound() and titleSettled(). `rule` is a row
+ * carrying REMAINING's `countback` and `scale`, and `places` PLACES' rows.
+ * Null where the season's rule is not held, as tieBreak() is; with it held,
+ * `counts` is null where a round from 1 to `after` has no winner in PLACES,
+ * since its places would be counted as nobody's. Rounds are numbered from 1
+ * without a gap in every season, as verify.py holds them, which is what
+ * lets the count say so.
+ */
+function tieAfter(kind, rule, places, after, racesAfter) {
+  if (rule?.countback !== RACE_PLACES) return null
+  const depth = scaleLength(rule.scale)
+  if (depth === null || !Array.isArray(places) || !Number.isInteger(after) || !Number.isInteger(racesAfter)) return { counts: null }
+  const won = new Set(places.filter((p) => p.kind === kind && p.place === 1 && !missing(p.id)).map((p) => p.round))
+  for (let round = 1; round <= after; round += 1) if (!won.has(round)) return { counts: null }
+  return { counts: placeCounts(kind, places, depth, after), depth, gained: gains(kind, racesAfter) }
 }
 
 /**
@@ -1512,17 +1553,18 @@ export function titleAnswer({ drivers, constructors, remaining, afterRound, buil
  * The titles on the record with rounds still to run (LV-15), each `{ id, line }`
  * with the sentence the pages print, or null where neither is. `season` is a
  * row carrying the two champions' ids and names, as SEASON and FIGHT_SEASON
- * both do; `rounds` is the calendar, whose rows name each race.
+ * both do; `rounds` is the calendar, whose rows name each race; `places` is
+ * PLACES' rows, for a round a rival could at best have drawn level after.
  *
  * The champion comes from the record and the round from the arithmetic:
  * clinchRound() names it, and where that declines the sentence stops at the
  * title rather than guess at when it fell. Once the season is over a page
  * says who won, so this says nothing.
  */
-export function crownedTitles({ season, year, remaining, standings, rounds, afterRound }) {
+export function crownedTitles({ season, year, remaining, standings, rounds, afterRound, places }) {
   if (!remaining?.races) return null
   const counted = remaining.dropped_scores === EVERY_RESULT_COUNTS
-  const title = { most: mostPerRound(remaining), rounds, standings, afterRound }
+  const title = { most: mostPerRound(remaining), rounds, standings, afterRound, countback: remaining.countback, scale: remaining.scale, places }
   const crowned = (kind, id, name, honour) => {
     if (missing(id)) return null
     const round = counted && !missing(afterRound) ? clinchRound(title, kind, id) : null
@@ -1548,8 +1590,8 @@ export function crownedTitles({ season, year, remaining, standings, rounds, afte
  * no title left to fight - so that case keeps the sentence and has no basis.
  */
 export function seasonAnswer({ season, rounds, standings, ...args }) {
-  const { remaining, afterRound, year } = args
-  const crowned = crownedTitles({ season, year, remaining, standings, rounds, afterRound })
+  const { remaining, afterRound, year, places } = args
+  const crowned = crownedTitles({ season, year, remaining, standings, rounds, afterRound, places })
   const answer = titleAnswer({ ...args, settled: { drivers: crowned?.drivers, constructors: crowned?.constructors } })
   // The finishes at the next round that would settle the drivers' title
   // (AF-138), for the season page and the upcoming race's.
@@ -1756,10 +1798,14 @@ export function outSince(title, kind, id) {
  * to the last held and saying so. The test is outSince()'s, turned round: no
  * rival within what was left.
  *
- * It is strict, as verify.py's arithmetic is. A round after which a rival
- * could at best have drawn level may have settled it on the countback, which
- * this does not work out (AF-176), so it declines rather than name the next
- * round; so does a gap in the tables or a contender twice in one.
+ * A round after which a rival could at best have drawn level is settled on
+ * the countback as it stood then (AF-176), tieAfter()'s: out of reach where
+ * every such rival would lose it, still open where any would win it. Where
+ * nobody can say - no rule held for the season (`title.countback` and
+ * `title.scale`, REMAINING's), places that cannot be counted from
+ * `title.places`, a count level on every place that scores - it declines
+ * rather than name a round, and so does a gap in the tables or a contender
+ * twice in one.
  */
 export function clinchRound(title, kind, id) {
   const running = runningTables(title, kind)
@@ -1773,10 +1819,26 @@ export function clinchRound(title, kind, id) {
     const rest = [...table].filter(([who]) => who !== id).map(([, total]) => total)
     return table.get(id) - Math.max(...rest) - left(n)
   }
+  // With nought in hand after round n, whether every rival who could draw
+  // level would lose the countback: true, false where one would win it, and
+  // null where it cannot be said.
+  const tieLost = (n) => {
+    const table = tables.get(n)
+    const racesAfter = (title.rounds ?? []).filter((r) => r.round > n).length
+    const tie = tieAfter(kind, title, title.places, n, racesAfter)
+    const level = [...table].filter(([who, total]) => who !== id && table.get(id) - total === left(n))
+    const outcomes = level.map(([who]) => settle(tie, { id: who }, [{ id }]))
+    if (outcomes.some((o) => o?.wins)) return false
+    return outcomes.length > 0 && outcomes.every(Boolean) ? true : null
+  }
   let since = null
   for (let n = title.afterRound; n >= 1; n -= 1) {
-    const clear = inHand(n)
-    if (clear === null || clear === 0) return null
+    let clear = inHand(n)
+    if (clear === 0) {
+      const lost = tieLost(n)
+      clear = lost === null ? null : lost ? 1 : -1
+    }
+    if (clear === null) return null
     if (clear < 0) return since
     since = n
   }

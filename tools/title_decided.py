@@ -4,10 +4,17 @@
 The arithmetic of titleAnswer() in web/src/queries/season.js, for verify.py:
 what a driver can still win is a win and any fastest lap in every round left
 and a sprint win in every sprint left; what a team can is a one-two in each.
-A title is decided here only where no rival can even draw level, so a tie on
-points never comes into it. A season the arithmetic cannot price answers
-None, as the page declines: scores dropped, standings behind the calendar, a
-scale that does not hold two places, or fewer than two on the table.
+A title is decided where no rival can reach the leader, or where each who can
+at best draw level would lose the countback (AF-176): the season's own rule
+from `tie_breaks`, counted on the Grand Prix places so far with a win in
+every round left for the rival - and for a team a second place too - as
+titleAnswer() counts it. A countback that cannot be counted - no period of
+`tie_breaks` covering the season, a round run with no winner, a scale that
+does not say how far down it pays, or the two level on every place that
+scores - leaves the rival in, so the answer is strict where it cannot say.
+A season the arithmetic cannot price answers None, as the page declines:
+scores dropped, standings behind the calendar, a scale that does not hold
+two places, or fewer than two on the table.
 
 unrecorded() is what both of its readers ask of a decided title that
 `seasons` does not hold yet: verify.py warns, and refresh.yml's `report`
@@ -17,6 +24,7 @@ unattended refresh rather than from a job log (LV-16).
     python3 tools/title_decided.py        # the seasons being run, from f1.db
 """
 import json
+import math
 import os
 import sqlite3
 
@@ -25,16 +33,97 @@ CONSTRUCTORS_FROM = 1958
 EVERY_CAR_COUNTS_FROM = 1979
 # The `seasons` column that records each title's champion.
 CHAMPION = {"drivers": "drivers_champion", "constructors": "constructors_champion"}
+# What `tie_breaks.countback` says of a count of Grand Prix places (AF-137).
+RACE_PLACES = "race places"
 
 
-def leader_beyond_reach(table, available):
+def leader_beyond_reach(table, available, loses_tie=None):
     """The id at the top of `table`, a list of (id, points), where nobody
-    below it can reach or equal it with `available` still to be won; else
-    None. Strict by design: a rival who can only draw level is still in."""
+    below it can reach it with `available` still to be won, and nobody who
+    can at best draw level would win the countback; else None.
+
+    `loses_tie(rival, leader)` is True where the rival would lose the
+    countback, False where it would win it and None where that cannot be
+    said; without it, or answering anything but True, a rival who can only
+    draw level is still in."""
     if available is None or len(table) < 2:
         return None
-    first, second = sorted(table, key=lambda row: -row[1])[:2]
-    return first[0] if first[1] - second[1] > available else None
+    ordered = sorted(table, key=lambda row: -row[1])
+    first = ordered[0]
+    for rival, points in ordered[1:]:
+        gap = first[1] - points
+        if gap > available:
+            continue
+        if gap < available or loses_tie is None or loses_tie(rival, first[0]) is not True:
+            return None
+    return first[0]
+
+
+def _scale_length(scale):
+    """How many places a points scale pays, or None where its JSON does not
+    hold at least two numbers - scaleLength() in web/src/queries/season.js."""
+    try:
+        places = json.loads(scale)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(places, list) or len(places) < 2:
+        return None
+    if not all(isinstance(p, (int, float)) and not isinstance(p, bool)
+               and math.isfinite(p) for p in places):
+        return None
+    return len(places)
+
+
+def countback(con, year, kind, scale, races):
+    """loses_tie for leader_beyond_reach(), for a season with `races` rounds
+    still to run, or None where it cannot count one at all: no period of
+    `tie_breaks` covering the season, a scale that does not say how far down
+    it pays, or a round run with no winner.
+
+    A rival who can at best draw level does it one way: by winning every
+    round left - for a team, a one-two - while the leader scores nothing. So
+    the rival's places so far gain a win a round, and a team's a second place
+    too; the leader's places that score stay what they are. The first place
+    at which the two counts differ decides; level on every place that scores
+    is None, because below those the leader's finishes are not fixed."""
+    rule = con.execute(
+        "SELECT countback FROM tie_breaks WHERE from_year <= ? AND to_year >= ?",
+        (year, year)).fetchone()
+    depth = _scale_length(scale)
+    if rule is None or rule[0] != RACE_PLACES or depth is None:
+        return None
+    run, won = con.execute(
+        """SELECT SUM(status = 'completed'),
+                  (SELECT COUNT(DISTINCT e.race_id) FROM race_entries e
+                     JOIN races w ON w.id = e.race_id
+                    WHERE w.year = ? AND w.status = 'completed'
+                      AND e.finish_position = 1)
+             FROM races WHERE year = ?""", (year, year)).fetchone()
+    if run != won:
+        return None
+    column = "driver_id" if kind == "drivers" else "constructor_id"
+    counts = {}
+    for ident, place, n in con.execute(
+            f"""SELECT e.{column}, e.finish_position, COUNT(*)
+                  FROM race_entries e JOIN races r ON r.id = e.race_id
+                 WHERE r.year = ? AND r.status = 'completed'
+                   AND e.{column} IS NOT NULL
+                   AND e.finish_position BETWEEN 1 AND ?
+                 GROUP BY e.{column}, e.finish_position""", (year, depth)):
+        counts.setdefault(ident, {})[place] = n
+
+    def gained(place):
+        return races if place == 1 or (kind == "constructors" and place == 2) else 0
+
+    def loses_tie(rival, leader):
+        for place in range(1, depth + 1):
+            mine = counts.get(rival, {}).get(place, 0) + gained(place)
+            theirs = counts.get(leader, {}).get(place, 0)
+            if mine != theirs:
+                return mine < theirs
+        return None
+
+    return loses_tie
 
 
 def _one_two(scale):
@@ -98,7 +187,8 @@ def decided(con, year):
     driver_most = races * (win + lap) + (sprints * sprint[0] if sprints else 0)
     answer = {
         "drivers": leader_beyond_reach(
-            _table(con, year, "drivers", "driver_id"), driver_most),
+            _table(con, year, "drivers", "driver_id"), driver_most,
+            countback(con, year, "drivers", scale, races)),
         "constructors": None,
     }
     race_pair = _one_two(scale)
@@ -107,7 +197,8 @@ def decided(con, year):
             and race_pair is not None and sprint_pair is not None):
         answer["constructors"] = leader_beyond_reach(
             _table(con, year, "constructors", "constructor_id"),
-            races * (race_pair + lap) + sprints * sprint_pair)
+            races * (race_pair + lap) + sprints * sprint_pair,
+            countback(con, year, "constructors", scale, races))
     return answer
 
 

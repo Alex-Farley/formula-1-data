@@ -415,6 +415,7 @@ function SeasonBody({ year, season, data }) {
         rounds: calendar,
         entries: rows(data, 'contenderEntries'),
         champion: season.drivers_champion,
+        places: rows(data, 'places'),
       }),
     [year, live, driversFinal, standings, teams, data, calendar, season],
   )

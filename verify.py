@@ -275,9 +275,10 @@ def coverage():
 def titles_decided_before_the_last_round():
     # A title can be on the record with rounds still to run (LV-15). The check
     # asks that of the arithmetic, not of the source that says so: nobody can
-    # reach or equal the recorded champion, and everything about the season
-    # that is not final yet is still NULL. Nothing here loosens the checks of
-    # a finished season, which run on the same row once its figures are in.
+    # reach the recorded champion, or draw level and win the countback, and
+    # everything about the season that is not final yet is still NULL.
+    # Nothing here loosens the checks of a finished season, which run on the
+    # same row once its figures are in.
     title_decided = _tool("title_decided")
     fields = {"drivers": ("drivers_champion", "champion_points", "champion_wins",
                           "runner_up", "runner_up_points", "margin"),
@@ -293,10 +294,11 @@ def titles_decided_before_the_last_round():
             # will not price says nothing either way: answer is None.
             if answer is None:
                 continue
-            # Strict by design: a champion a rival could only draw level with
-            # and lose the countback to is refused here, at the commit naming
-            # them. The season page counts that tie back from tie_breaks
-            # (AF-137); this arithmetic does not yet (AF-176, #1390).
+            # A rival who can at best draw level is counted back on the
+            # season's own rule from tie_breaks (AF-176), independently of the
+            # season page's count (AF-137). Where the countback cannot be
+            # counted the rival stays in, so a champion recorded on a tie
+            # nobody here can settle is refused, at the commit naming them.
             if held is not None and answer[kind] != held:
                 wrong.append(f"{year} {kind}: {held} recorded, "
                              f"the arithmetic has {answer[kind] or 'nobody'}")
@@ -3287,7 +3289,8 @@ def qualifying_formats_periods():
 def tie_breaks_against_the_final_tables():
     """`tie_breaks` says how a tie on points at the end of a season is
     settled (AF-137), and the season page reads it to say who a rival who can
-    at best draw level would lose or win the title to. The periods are only
+    at best draw level would lose or win the title to, as a race's page and
+    TITLES DECIDED BEFORE THE LAST ROUND do (AF-176). The periods are only
     useful if they tile, and the reading the page relies on - a count of
     Grand Prix places, first places before second places, with a sprint's
     places left out - is held to every finished season a period covers:

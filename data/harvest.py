@@ -1027,7 +1027,9 @@ KNOWN_GAPS = [
      "open",
      "How a tie on points at the end of a season was settled before 2009 is "
      "not recorded here, so where a title before then could have finished "
-     "level, the season page does not say who the tie would have favoured.",
+     "level, the season page does not say who the tie would have favoured, "
+     "and a race page does not say its round settled a title a tie could "
+     "still have decided.",
      "AF-137 (#1143). tie_breaks is read only from the FIA's Sporting "
      "Regulations, and the earliest issue read is 2009's, whose Article 7.2 "
      "counts first places, then second places, and so on. No issue before "

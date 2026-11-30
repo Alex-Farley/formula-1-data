@@ -109,7 +109,7 @@ import {
   stintsNote,
 } from '../queries/race.js'
 import { ClinchStrips } from '../charts/ClinchStrip.jsx'
-import { FIGHT_QUERIES, STAKE_HEADING, TITLE_STANDINGS, currentTitle, fightCitation, isUpcoming, mergeSources, titleSettled } from '../queries/season.js'
+import { FIGHT_QUERIES, PLACES, STAKE_HEADING, TITLE_STANDINGS, currentTitle, fightCitation, isUpcoming, mergeSources, titleSettled } from '../queries/season.js'
 import { currentProgress } from '../data/client.js'
 import { colourForEntry } from '../lib/liveries.js'
 import LiveryMark from '../components/LiveryMark.jsx'
@@ -319,6 +319,8 @@ export default function Race() {
     // CD-39, CD-61: what the standfirst says beyond who won.
     history: [RACE_HISTORY, args],
     title: [TITLE_STANDINGS, args],
+    // AF-176: the season's places, which a tie at the round is counted back from.
+    titlePlaces: [PLACES, [Number(year)]],
     // AF-132: who can still win, on the upcoming race's page.
     ...FIGHT_QUERIES,
     // AF-139: what history says at its circuit, on the same page; the
@@ -434,7 +436,7 @@ function RaceBody({ race, data, year, round }) {
       trail={TRAIL.race(year, round, race.name_used)}
       lede={raceLede(race, winners, stage, {
         history: rows(data, 'history'),
-        title: titleSettled(rows(data, 'title'), round),
+        title: titleSettled(rows(data, 'title'), round, rows(data, 'titlePlaces')),
       })}
       sources={stake ? mergeSources(rows(data, 'sources'), fightCitation((key) => rows(data, key), stake)) : rows(data, 'sources')}
       aside={

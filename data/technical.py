@@ -636,8 +636,9 @@ QUALIFYING_FORMATS = [
 
 # How a tie on points at the end of a season is settled (AF-137), period by
 # period, as the FIA's own text sets it. The season page reads it to settle
-# a title a rival could at best draw level for, and declines a season no
-# row covers.
+# a title a rival could at best draw level for, as do a race's page, for the
+# round that settled the title, and verify.py's arithmetic of a title decided
+# with rounds to run (AF-176); each declines a season no row covers.
 #
 # `countback` is what is counted, as one of the spellings schema.sql allows:
 # 'race places' is the holder of the most first places, then of the most

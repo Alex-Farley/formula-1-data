@@ -19,7 +19,8 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from title_decided import decided, leader_beyond_reach, still_running, unrecorded  # noqa: E402
+from title_decided import (RACE_PLACES, decided, leader_beyond_reach, still_running,  # noqa: E402
+                            unrecorded)
 
 VERIFY = os.path.join(ROOT, "verify.py")
 SOURCE_DB = os.path.join(ROOT, "f1.db")
@@ -28,12 +29,16 @@ EVERY = "Every result counts"
 
 
 def season(rounds=5, run=3, sprints=(), dropped=EVERY, after=3, drivers=None, teams=None,
-           scale=SCALE):
+           scale=SCALE, rule=None, results=()):
     """An in-memory season: `rounds` on the calendar and `run` of them run,
-    with the tables title_decided.py reads and nothing else."""
+    with the tables title_decided.py reads and nothing else. `rule` is the
+    countback of a tie_breaks row covering it, if any, and `results` each
+    round's (driver, team, place) finishes, from round 1."""
     con = sqlite3.connect(":memory:")
     con.executescript("""
-        CREATE TABLE races (year, round, status, sprint);
+        CREATE TABLE races (id INTEGER PRIMARY KEY, year, round, status, sprint);
+        CREATE TABLE tie_breaks (from_year, to_year, countback);
+        CREATE TABLE race_entries (race_id, driver_id, constructor_id, finish_position);
         CREATE TABLE points_systems (session, from_year, to_year, win_points,
                                      fastest_lap_points, dropped_scores, scale);
         CREATE TABLE standings (year, basis, after_round);
@@ -41,8 +46,13 @@ def season(rounds=5, run=3, sprints=(), dropped=EVERY, after=3, drivers=None, te
                                         constructor_id, points);
     """)
     for n in range(1, rounds + 1):
-        con.execute("INSERT INTO races VALUES (2026, ?, ?, ?)",
-                    (n, "completed" if n <= run else "scheduled", int(n in sprints)))
+        con.execute("INSERT INTO races (id, year, round, status, sprint) VALUES (?, 2026, ?, ?, ?)",
+                    (n, n, "completed" if n <= run else "scheduled", int(n in sprints)))
+    if rule is not None:
+        con.execute("INSERT INTO tie_breaks VALUES (2021, 2026, ?)", (rule,))
+    for n, finishes in enumerate(results, 1):
+        con.executemany("INSERT INTO race_entries VALUES (?, ?, ?, ?)",
+                        [(n, who, team, place) for who, team, place in finishes])
     con.execute("INSERT INTO points_systems VALUES ('race', 2025, NULL, 25, 0, ?, ?)",
                 (dropped, scale))
     con.execute("INSERT INTO points_systems VALUES ('sprint', 2022, NULL, 8, 0, ?, ?)",
@@ -64,6 +74,19 @@ class TheArithmetic(unittest.TestCase):
 
     def test_the_table_need_not_arrive_in_order(self):
         self.assertEqual(leader_beyond_reach([("b", 10), ("a", 100), ("c", 40)], 50), "a")
+
+    def test_a_rival_who_can_only_draw_level_is_out_only_on_a_countback_they_lose(self):
+        table = [("a", 100), ("b", 50), ("c", 20)]
+        self.assertEqual(leader_beyond_reach(table, 50, lambda rival, leader: True), "a")
+        self.assertIsNone(leader_beyond_reach(table, 50, lambda rival, leader: False))
+        self.assertIsNone(leader_beyond_reach(table, 50, lambda rival, leader: None))
+        # Asked only of the rival who can draw level, against the leader.
+        asked = []
+        leader_beyond_reach(table, 50, lambda rival, leader: asked.append((rival, leader)) or True)
+        self.assertEqual(asked, [("b", "a")])
+        # A rival within reach is in, whatever the countback says of another.
+        self.assertIsNone(leader_beyond_reach([("a", 100), ("b", 50), ("c", 60)], 50,
+                                              lambda rival, leader: True))
 
     def test_nobody_to_beat_or_nothing_to_measure_against_decides_nothing(self):
         self.assertIsNone(leader_beyond_reach([("a", 100)], 50))
@@ -93,6 +116,57 @@ class TheArithmetic(unittest.TestCase):
         answer = decided(season(scale="[25]", teams=[("x", 300), ("y", 120)]), 2026)
         self.assertEqual(answer, {"drivers": "a", "constructors": None})
 
+    # AF-176. Two rounds left, 50 to a driver and 86 to a team: B and Y are
+    # exactly that far behind, so each draws level only by winning both -
+    # and for Y, taking second too - and the countback settles it.
+    LEVEL = {"drivers": [("a", 100), ("b", 50)], "teams": [("x", 200), ("y", 114)]}
+    A_WINS = [[("a", "x", 1), ("c", "x", 2), ("b", "y", 3)]] * 3
+
+    def test_a_countback_the_rival_would_lose_decides_the_title(self):
+        con = season(**self.LEVEL, rule=RACE_PLACES, results=self.A_WINS)
+        # B: 2 wins to come against A's 3. Y: 2 first and 2 second places to
+        # come against X's 3 of each.
+        self.assertEqual(decided(con, 2026), {"drivers": "a", "constructors": "x"})
+
+    def test_a_countback_the_rival_would_win_leaves_them_in(self):
+        results = [[("b", "y", 1), ("a", "x", 2)], [("a", "x", 1), ("b", "y", 2)],
+                   [("a", "x", 1), ("b", "y", 2)]]
+        con = season(**self.LEVEL, rule=RACE_PLACES, results=results)
+        # B: 1 win and 2 to come against A's 2; Y likewise.
+        self.assertEqual(decided(con, 2026), {"drivers": None, "constructors": None})
+
+    def test_a_countback_level_on_every_place_that_scores_leaves_them_in(self):
+        # B's 2 wins to come against A's 2, then 1 second place each.
+        results = [[("a", "x", 1), ("b", "y", 2)], [("a", "x", 1), ("c", "z", 2)],
+                   [("c", "z", 1), ("a", "x", 2)]]
+        con = season(drivers=self.LEVEL["drivers"], rule=RACE_PLACES, results=results)
+        self.assertIsNone(decided(con, 2026)["drivers"])
+
+    def test_a_countback_that_cannot_be_counted_leaves_them_in(self):
+        no_rule = season(**self.LEVEL, results=self.A_WINS)
+        self.assertEqual(decided(no_rule, 2026), {"drivers": None, "constructors": None})
+        no_winner = season(**self.LEVEL, rule=RACE_PLACES, results=self.A_WINS[:2])
+        self.assertEqual(decided(no_winner, 2026), {"drivers": None, "constructors": None})
+        another = season(**self.LEVEL, rule="qualifying", results=self.A_WINS)
+        self.assertEqual(decided(another, 2026), {"drivers": None, "constructors": None})
+        short = season(**self.LEVEL, rule=RACE_PLACES, results=self.A_WINS, scale="[25]")
+        self.assertIsNone(decided(short, 2026)["drivers"])
+
+    def test_the_countback_counts_only_places_the_scale_pays_and_only_this_season(self):
+        # Level on wins and second places, and A's third place wins it -
+        # where the scale pays a third place, and not where it pays two.
+        results = [[("a", "x", 1), ("b", "y", 2)], [("a", "x", 1), ("c", "z", 2)],
+                   [("c", "z", 1), ("a", "x", 2)], [("c", "z", 1), ("a", "x", 3)]]
+        for scale, champion in ((SCALE, "a"), ("[25,18]", None)):
+            con = season(rounds=6, run=4, after=4, drivers=self.LEVEL["drivers"],
+                         rule=RACE_PLACES, results=results, scale=scale)
+            self.assertEqual(decided(con, 2026)["drivers"], champion, scale)
+        con = season(drivers=self.LEVEL["drivers"], rule=RACE_PLACES, results=self.A_WINS)
+        con.execute("INSERT INTO races (id, year, round, status, sprint) VALUES (99, 2025, 1, 'completed', 0)")
+        con.execute("INSERT INTO race_entries VALUES (99, 'b', 'y', 1)")
+        con.execute("INSERT INTO race_entries VALUES (99, 'b', 'y', 1)")
+        self.assertEqual(decided(con, 2026)["drivers"], "a")
+
     def test_unrecorded_names_a_decided_title_seasons_does_not_hold(self):
         con = season(teams=[("x", 300), ("y", 120)])
         con.execute("CREATE TABLE seasons (year, drivers_champion, constructors_champion)")
@@ -111,8 +185,8 @@ class TheArithmetic(unittest.TestCase):
 
     def test_only_a_season_part_run_is_being_run(self):
         con = season()
-        con.execute("INSERT INTO races VALUES (2025, 1, 'completed', 0)")
-        con.execute("INSERT INTO races VALUES (2027, 1, 'scheduled', 0)")
+        con.execute("INSERT INTO races (year, round, status, sprint) VALUES (2025, 1, 'completed', 0)")
+        con.execute("INSERT INTO races (year, round, status, sprint) VALUES (2027, 1, 'scheduled', 0)")
         self.assertEqual(still_running(con), [2026])
 
 

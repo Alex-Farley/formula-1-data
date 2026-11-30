@@ -3600,6 +3600,7 @@ const seasonsTable = (rows) =>
       rounds: calendar,
       entries: all(CONTENDER_ENTRIES, year),
       champion: s.drivers_champion,
+      places: all(PLACES, year),
     })
     const raceChart = race
       ? leadFigure({
@@ -3961,7 +3962,7 @@ const seasonsTable = (rows) =>
     // queries Race.jsx reads, so the two renderers say the same of it.
     const standfirst = raceLede(r, raceWinners, stage, {
       history: all(RACE_HISTORY, r.year, r.round),
-      title: titleSettled(all(TITLE_STANDINGS, r.year, r.round), r.round),
+      title: titleSettled(all(TITLE_STANDINGS, r.year, r.round), r.round, all(PLACES, r.year)),
     })
     // PD-57: the timetable leads a round not yet run and follows the
     // strategy once a result is held, before the photographs (VD-83), as
