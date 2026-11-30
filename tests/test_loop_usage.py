@@ -280,7 +280,8 @@ class TheRaceWeekendReserve(unittest.TestCase):
         the races of the 11th and 18th, and the checkout is not pulled."""
         def git(*args, cwd=tmp):
             subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                            "-c", "init.defaultBranch=main", *args],
+                            "-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false",
+                            "-c", "core.hooksPath=/dev/null", *args],
                            cwd=cwd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         origin, work, checkout = (os.path.join(tmp, d) for d in ("origin", "work", "checkout"))
         git("init", "--bare", "-q", origin)

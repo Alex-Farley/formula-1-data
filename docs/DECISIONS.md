@@ -857,8 +857,8 @@ one only for it to pause.
   race weekend brings, read from the `sessions` table of the f1.db main
   holds, fetched from `origin/main` — not the checkout's own, which nothing
   pulls and which held the reserve on a landed refresh (AF-188); a main
-  f1.db that cannot be fetched or read keeps the reserve. The two-day tail is for late results, so it ends early
-  once the race's results are in f1.db — a `race_entries` row holding a
+  f1.db that cannot be fetched or read keeps the reserve. The two-day tail
+  is for late results, so it ends early once the race's results are in f1.db — a `race_entries` row holding a
   finish position — and the reserve is then held for the next race only if
   that one falls before the reset; the usage line names the race it is held
   for (AF-155).

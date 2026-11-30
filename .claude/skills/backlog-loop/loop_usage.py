@@ -184,8 +184,8 @@ WHAT IT DECIDES
     the one main holds, fetched from origin/main, not the checkout's own:
     nothing pulls the checkout this runs from, so its copy falls behind
     and held the reserve on a refresh that had landed (AF-188). When main's
-    f1.db cannot be fetched or read the reserve is kept, the cautious side. The stricter window wins,
-    and of two waits the later.
+    f1.db cannot be fetched or read the reserve is kept, the cautious
+    side. The stricter window wins, and of two waits the later.
 
     The weekly headroom is what is left under that pace and under the
     allowance, whichever is less, and a size starts only when the headroom
