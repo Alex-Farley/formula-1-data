@@ -3829,11 +3829,12 @@ WEATHER_MODEL_API = "https://archive-api.open-meteo.com/v1/archive"
 # as every assessment's source is.
 WEATHER_CREDIT_URL = "https://open-meteo.com/"
 # The figures are ERA5's, and the Licence to use Copernicus Products asks for
-# its own credit for modified information, carried beside Open-Meteo's. Its
+# its own credit for modified information, carried with the dataset where
+# ATTRIBUTION.md says, not beside every figure (AF-187). Its
 # year is the harvest's, read off the date the file's first line gives, not
 # typed: a later harvest moves it (AF-149, ruled on #1200). build.py stores
-# it as meta.copernicus_credit, which everything that shows the figures
-# reads, and tools/readme_figures.py writes its year into the documents.
+# it as meta.copernicus_credit, which the race page and the facts artefact
+# read, and tools/readme_figures.py writes its year into the documents.
 COPERNICUS_CREDIT = ("Contains modified Copernicus Climate Change Service information {year}. "
                      "Neither the European Commission nor ECMWF is responsible for any use "
                      "that may be made of the Copernicus information or data it contains.")
