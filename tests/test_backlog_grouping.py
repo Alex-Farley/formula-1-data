@@ -650,5 +650,146 @@ class FirstClaim(unittest.TestCase):
         self.assertIsNone(waiting([]))
 
 
+
+class DesignGate(unittest.TestCase):
+    """AF-189: a `source: visual design` item whose body has no
+    `**Approved design:**` line is not the loop's to take - not as the head,
+    not as a companion, not in a tidy batch - and `--list` says why."""
+
+    VD = "source: visual design"
+    APPROVED = "**Approved design:** docs/critiques/2026-11-13-visual-design/P13.html, 2026-11-14"
+
+    def design_row(self, n, status, body="", size="S"):
+        row = xs_row(n, status, size=size, labels=[self.VD])
+        row["body"] = body
+        row["design"] = next_py.needs_design(row["labels"], body)
+        return row
+
+    def test_the_line_is_read_where_a_person_writes_it_and_nowhere_else(self):
+        cases = [
+            ("", True),
+            (self.APPROVED, False),
+            ("Some context.\n\n" + self.APPROVED + "\n\nMore.", False),
+            ("Approved design: the review page, P13", False),
+            ("**Approved design:**", True),                 # names nothing
+            ("**Approved design:**   \nnext line", True),   # nor does this
+            ("The fix has no Approved design: P13 yet.", True),   # not a line of its own
+            ("**Decided (2026-11-30):** option B.", True),    # a ruling is not a design
+        ]
+        for body, held in cases:
+            self.assertEqual(next_py.needs_design([self.VD, "size: S"], body), held, body)
+        # Another source is never held for it, line or no line.
+        self.assertFalse(next_py.needs_design(["source: maintainer", "size: S"], ""))
+
+    def test_an_unapproved_design_item_is_passed_over_and_an_approved_one_is_taken(self):
+        ranked = [self.design_row(1, "Now"), xs_row(2, "Now", size="S")]
+        self.assertEqual(next_py.choose(ranked, set())["ident"], "TL-02")
+        ranked[0] = self.design_row(1, "Now", self.APPROVED)
+        self.assertEqual(next_py.choose(ranked, set())["ident"], "TL-01")
+
+    def test_nor_is_it_a_companion_or_a_tidy_item(self):
+        head = xs_row(1, "Now")
+        head["body"] = "`web/src/pages/cars.jsx` and `TL-02`."
+        held = self.design_row(2, "Now", "`web/src/pages/cars.jsx`, named by TL-01.", size="XS")
+        ranked = [head, held]
+        self.assertEqual(next_py.companions(head, ranked, set(), {1}), [])
+        self.assertEqual(next_py.tidy_batch(head, ranked, set(), {1}), [])
+        approved = self.design_row(2, "Now", held["body"] + "\n" + self.APPROVED, size="XS")
+        ranked = [head, approved]
+        self.assertEqual([r["ident"] for _, r, _ in next_py.companions(head, ranked, set(), {1})], ["TL-02"])
+        self.assertEqual([r["ident"] for r in next_py.tidy_batch(head, ranked, set(), {1})], ["TL-02"])
+
+    def test_a_large_first_head_passes_it_over_too(self):
+        ranked = [self.design_row(1, "Now", size="M"), xs_row(2, "Now", size="M")]
+        self.assertEqual(next_py.choose(ranked, set(), large_first=True)["ident"], "TL-02")
+        self.assertEqual(next_py.large_waiting(ranked, set())["ident"], "TL-02")
+
+
+class DesignGateRead(unittest.TestCase):
+    """The flag is set from the body by `load()`, and a call that fetches no
+    bodies reads the visual design items' bodies alone, in one read filtered
+    by the label, and only when one is open."""
+
+    ISSUES = [
+        (1, "Now", "VD-01: A chart with no mockup.", ["source: visual design"], ""),
+        (2, "Now", "VD-02: A chart approved on the review page.", ["source: visual design"],
+         "Context.\n\n**Approved design:** docs/critiques/2026-11-13-visual-design/P02v2.html"),
+        (3, "Now", "AF-03: A loop item.", ["source: maintainer"], "**Approved design:** irrelevant"),
+    ]
+
+    def setUp(self):
+        self.calls = []
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.addCleanup(setattr, next_py.loop_cache, "DIR", next_py.loop_cache.DIR)
+        next_py.loop_cache.DIR = self.dir.name
+        self.addCleanup(setattr, next_py, "gh", next_py.gh)
+        self.addCleanup(setattr, next_py, "board_rows", next_py.board_rows)
+        next_py.board_rows = lambda: [(n, st, 0) for n, st, _, _, _ in self.issues]
+        next_py.gh = self.fake
+        self.issues = list(self.ISSUES)
+
+    def fake(self, *args):
+        """Ignores `--label`, as a careless filter would: every issue comes
+        back from every read, with its body only where `--json` asks."""
+        self.calls.append(args)
+        wanted = args[args.index("--json") + 1].split(",")
+        rows = []
+        for n, _, title, labels, body in self.issues:
+            row = {"number": n, "title": title, "url": f"https://example.invalid/{n}",
+                   "labels": [{"name": "size: S"}] + [{"name": x} for x in labels]}
+            if "body" in wanted:
+                row["body"] = body
+            rows.append(row)
+        return rows
+
+    def flags(self, ranked):
+        return {r["ident"]: r["design"] for r in ranked}
+
+    def test_with_bodies_the_flag_comes_from_the_one_read(self):
+        ranked, _, _ = next_py.load(bodies=True)
+        self.assertEqual(self.flags(ranked), {"VD-01": True, "VD-02": False, "AF-03": False})
+        self.assertEqual(len(self.calls), 1)
+
+    def test_without_bodies_only_the_design_items_are_read_and_only_they_get_one(self):
+        ranked, _, _ = next_py.load(bodies=False)
+        self.assertEqual(self.flags(ranked), {"VD-01": True, "VD-02": False, "AF-03": False})
+        self.assertEqual(len(self.calls), 2)
+        second = self.calls[1]
+        self.assertEqual(second[second.index("--label") + 1], "source: visual design")
+        self.assertEqual(second[second.index("--json") + 1], "number,body")
+        # The main read still fetches no body, and the fake answered the label
+        # read with every issue: AF-03's body must not have leaked into its row.
+        self.assertNotIn("body", self.calls[0][self.calls[0].index("--json") + 1])
+        self.assertEqual(next(r for r in ranked if r["ident"] == "AF-03")["body"], "")
+
+    def test_no_design_item_open_costs_no_second_read(self):
+        self.issues = [i for i in self.ISSUES if i[0] == 3]
+        next_py.load(bodies=False)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_list_marks_it_and_the_footer_counts_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            next_py.main(["--list", "Now"])
+        lines = {line.split()[1]: line for line in out.getvalue().splitlines()}
+        self.assertTrue(lines["VD-01"].endswith("[design]"))
+        self.assertNotIn("[design]", lines["VD-02"])
+        self.assertNotIn("[design]", lines["AF-03"])
+
+    def test_the_head_passes_it_over_and_says_why_it_did(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            next_py.main(["--group"])
+        text = out.getvalue()
+        self.assertTrue(text.startswith("## Now  #2 "), text[:80])
+        self.assertIn("Awaiting an approved design — 1 visual design item(s)", text)
+        # Named by hand, it is printed whatever the gate says, and says why.
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            next_py.main(["VD-01"])
+        self.assertIn("Needs design:", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

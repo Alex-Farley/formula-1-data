@@ -80,8 +80,10 @@ under `--alarm`, where only the alarm's own is landed, as `alarm.md` says.
    `next.py <ID> <ID> <ID>` several, which is how a proposed group is read
    before it is taken; `--list <status>` prints one line per open item;
    `--skip A,B` passes over named ids, and an issue labelled `blocked` or
-   `decision`, at *In progress*, or blocked by an open issue (`[waits]`) is
-   passed over on its own.
+   `decision`, at *In progress*, blocked by an open issue (`[waits]`), or a
+   `source: visual design` item with no `**Approved design:**` line
+   (`[design]`, `CONTRIBUTING.md` under *The queue*) is passed over on its
+   own.
 
    The order is the board's: *Now* before *Next* before *Someday*, top to
    bottom within a status, which is what a person drags. Where a person has
