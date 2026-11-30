@@ -103,10 +103,10 @@ request that corrects the check merges. `held.txt` is never edited by hand:
 emptying it without the rows would drop the record and leave them missing.
 
 **A failing refresh says so (SD-35).** Every run ends with a `report` job
-that keeps two issues, each found by its label so a run that fails eight
-times a day is one issue rather than eight. `refresh-failing` opens on the
-first run in which a job fails or times out, or which holds a race's rows
-back, names the step or the rows, is rewritten on each repeat and commented
+that keeps two alarm issues, and a third described below, each found by
+its label so a run that fails eight times a day is one issue rather than
+eight. `refresh-failing` opens on the first run in which a job fails or
+times out, or which holds a race's rows back, names the step or the rows, is rewritten on each repeat and commented
 on only when what is failing changes, and closes on the first run after it
 that gets through `land` with nothing held back. `results-late` opens
 while a race is more than three days past its date in `races` with no
@@ -119,7 +119,7 @@ not hold yet counts on the dates typed in `data/current.py`. From 1
 February it also flags a season with no calendar. A refresh pull request
 that CI refuses after `land` has opened it counts as failing too (SD-36).
 
-Both issues are opened as items of the queue (AF-89): assigned to the
+Both alarm issues are opened as items of the queue (AF-89): assigned to the
 repository's owner, so GitHub tells them, and given an `AF-n` id and the
 labels `file.py new` would, so the backlog loop takes them. The job cannot
 write the Lap Ledger board, which is user-owned; `next.py` reads an open
@@ -127,6 +127,18 @@ alarm with no status as *Now*, and puts it and any alarm at *Now* above what
 a person placed there, so the next loop fork takes it first. Neither is
 closed by a pull request: a fix says `Refs #n`, and the next run that proves
 it closes the issue.
+
+**A title decided early says so too (LV-16).** `verify.py` warns, and does
+not fail, when the arithmetic of `tools/title_decided.py` has decided a
+title with rounds still to run and `seasons` names no champion: a failure
+would hold back the race that decided it. A warning reaches nobody during
+an unattended refresh, so the `report` job asks the same question of the
+committed `f1.db` on every run and keeps one `title-decided` issue open
+while the answer is yes, assigned to the owner. It opens as a live-data
+item, `LV-n`, and is not an alarm: the loop does not take it until a person
+gives it a status. A pull request that records the champion, with its
+source, closes it with `Closes #n`, and so does the first run that finds
+nothing missing.
 
 **Checking the sync by hand.** Look at the check date in the site's footer
 or on `/changes`: it is the last morning a refresh got as far as fetching

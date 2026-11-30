@@ -282,7 +282,7 @@ def titles_decided_before_the_last_round():
     fields = {"drivers": ("drivers_champion", "champion_points", "champion_wins",
                           "runner_up", "runner_up_points", "margin"),
               "constructors": ("constructors_champion", "constructors_points")}
-    wrong, early, missing = [], [], []
+    wrong, early = [], []
     for year in title_decided.still_running(con):
         row = con.execute("SELECT * FROM seasons WHERE year = ?", (year,)).fetchone()
         answer = title_decided.decided(con, year)
@@ -300,16 +300,18 @@ def titles_decided_before_the_last_round():
             if held is not None and answer[kind] != held:
                 wrong.append(f"{year} {kind}: {held} recorded, "
                              f"the arithmetic has {answer[kind] or 'nobody'}")
-            if held is None and answer[kind] is not None:
-                missing.append(f"{year} {kind}: {answer[kind]} - record it in "
-                               f"data/seasons.py, with a source")
     check("a champion recorded before the last round is out of every rival's reach",
           not wrong, "; ".join(wrong))
     check("a season's final figures wait for its last round", not early,
           "; ".join(early))
     # A warning and not a failure: refresh.yml runs this gate unattended, and
     # a failure here would hold back the race that decided the title until
-    # somebody had sourced the sentence saying so.
+    # somebody had sourced the sentence saying so. A warning prints only in
+    # the job log, so refresh.yml's `report` job asks the same question of
+    # the committed f1.db through the same function and keeps an issue open
+    # while it finds one (LV-16).
+    missing = [f"{year} {kind}: {ident} - record it in data/seasons.py, with a source"
+               for year, kind, ident in title_decided.unrecorded(con)]
     warn("every title the arithmetic has decided is on the record", not missing,
          "; ".join(missing))
 

@@ -9,6 +9,11 @@ points never comes into it. A season the arithmetic cannot price answers
 None, as the page declines: scores dropped, standings behind the calendar, a
 scale that does not hold two places, or fewer than two on the table.
 
+unrecorded() is what both of its readers ask of a decided title that
+`seasons` does not hold yet: verify.py warns, and refresh.yml's `report`
+job keeps one `title-decided` issue open, so a person hears of it during an
+unattended refresh rather than from a job log (LV-16).
+
     python3 tools/title_decided.py        # the seasons being run, from f1.db
 """
 import json
@@ -18,6 +23,8 @@ import sqlite3
 EVERY_RESULT_COUNTS = "Every result counts"
 CONSTRUCTORS_FROM = 1958
 EVERY_CAR_COUNTS_FROM = 1979
+# The `seasons` column that records each title's champion.
+CHAMPION = {"drivers": "drivers_champion", "constructors": "constructors_champion"}
 
 
 def leader_beyond_reach(table, available):
@@ -102,6 +109,24 @@ def decided(con, year):
             _table(con, year, "constructors", "constructor_id"),
             races * (race_pair + lap) + sprints * sprint_pair)
     return answer
+
+
+def unrecorded(con):
+    """[(year, kind, id)] for every title the arithmetic has decided in a
+    season being run whose champion `seasons` does not record, in year
+    order, drivers before constructors. A season the arithmetic declines,
+    or one with no `seasons` row, adds nothing."""
+    found = []
+    for year in still_running(con):
+        answer = decided(con, year)
+        if answer is None:
+            continue
+        for kind, column in CHAMPION.items():
+            held = con.execute(f"SELECT {column} FROM seasons WHERE year = ?",
+                               (year,)).fetchone()
+            if held is not None and held[0] is None and answer[kind] is not None:
+                found.append((year, kind, answer[kind]))
+    return found
 
 
 def main():
