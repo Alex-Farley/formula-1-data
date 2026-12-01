@@ -257,7 +257,7 @@ CIRCUITS = [
      "One Grand Prix, in 1964; the surface destroyed suspensions and the race moved to the Osterreichring.", "medium"),
     ("nordschleife", "Nurburgring Nordschleife", "Nurburgring Nordschleife", "Nurburg", "Germany", "permanent",
      1951, 1976, 22.835, 160, "clockwise",
-     "The Green Hell: 22.8 km, more than 170 corners and 300 m of elevation change",
+     "The Green Hell: 22.8 km, 160 corners and 300 m of elevation change",
      "Stewart's 1968 win in fog and rain by four minutes, and Fangio's 1957 charge, are among the sport's defining drives. Dropped after Lauda's near-fatal crash in 1976 — the circuit was impossible to marshal or make safe.", "high"),
     ("avus", "AVUS", "Automobil-Verkehrs- und Ubungsstrasse", "Berlin", "Germany", "permanent",
      1959, 1959, 8.300, 4, "clockwise",
