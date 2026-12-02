@@ -260,7 +260,10 @@ this pass's own count, and the tool's docstring names what it leaves out and
 why: the columns already granted CC BY 4.0, the text the build writes, the
 radio quotations and the short specification values. It is typed, not written by the build: it is a dated
 measurement, and `python3 tools/prose_pass.py --check` reports how far the
-database has moved from it without fetching anything.
+database has moved from it without fetching anything. Since `PM-93` (#1415)
+`verify.py` makes the same comparison on every build and fails on a field
+whose label is missing or stale, granted or not, so a field rewritten is
+relabelled in the change that rewrites it.
 
 | | |
 |---|---|

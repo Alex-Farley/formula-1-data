@@ -6895,6 +6895,17 @@ def project_prose():
           not unproven,
           f"{len(unproven)}: " + ", ".join(unproven[:6]) if unproven else "")
 
+    # PM-93 (#1415). The labels are the evidence any later grant, and any
+    # reading of the share-alike, rests on, so they are held current for
+    # every field the pass measures and not only the granted ones: the check
+    # above saw only those, and by PM-93 24 fields outside the grant were
+    # stale, unlabelled or gone without a build failing. A field written, rewritten or removed
+    # is relabelled (tools/prose_pass.py, for that row alone) in the same change.
+    behind = [f"{len(items)} {what}: " + ", ".join(items[:4])
+              for what, items in pp.faults(con) if items]
+    check("every field the prose pass measures carries a current label",
+          not behind, "; ".join(behind))
+
     # The grant travels inside the file: a reader with f1.db and no repository
     # still holds the terms.
     published = value_or_none("project_prose_columns")

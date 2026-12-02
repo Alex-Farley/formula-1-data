@@ -6,6 +6,10 @@ paraphrased or close to source, measured against Wikipedia.
     python3 tools/prose_pass.py            # fetch what is not cached, label, write
     python3 tools/prose_pass.py --check    # offline: which labels are stale or missing
 
+verify.py runs the same offline comparison on every build (PM-93, #1415), so
+a field written, rewritten or removed is relabelled here in the change that
+makes it, rather than drifting until somebody runs --check.
+
 Reads:   f1.db
 Writes:  docs/prose_pass.tsv        one line per field, with its evidence
 Caches:  .prose-pass-cache/         the article text it compared against
@@ -199,6 +203,7 @@ TABLES = {
 # screen no longer flags.
 READ = {
     "name": ("original", "the shared words are a name or a title", [
+        "drivers.notes antonelli",
         "drivers.notes antonio-fuoco", "drivers.notes callum-ilott",
         "drivers.notes cian-shields", "drivers.notes dino-beganovic",
         "drivers.notes enrico-toccacelo", "drivers.notes jake-dennis",
@@ -266,7 +271,8 @@ READ = {
         "glossary.definition DNPQ", "glossary.definition DNS", "glossary.definition DRS",
         "glossary.definition ERS",
         "regulation_changes.detail 24", "regulation_changes.detail 40",
-        "regulation_changes.detail 46", "regulation_limits.note 12",
+        "regulation_changes.detail 46", "regulation_changes.detail 66",
+        "regulation_limits.note 12",
         "qualifying_formats.note 6", "qualifying_formats.note 8",
         "personnel.significance cooper-j", "engine_manufacturers.notes repco",
         "technical_innovations.description 21", "technical_innovations.description 22",
@@ -508,7 +514,10 @@ def unread(rows):
             [f"{t}.{c} {k}" for t, k, c in sorted(set(read) - flagged)])
 
 
-def check(con):
+def faults(con):
+    """[(what, [field, ...])] - every way the file no longer describes f1.db and
+    READ. An empty list in each is a current file; verify.py and --check both
+    read it."""
     held = read_labels()
     stale, missing, seen = [], [], set()
     for table, key, col, text in fields(con):
@@ -532,13 +541,18 @@ def check(con):
         if ((r["label"], r["why"], r["basis"]) != (want[0], want[1], basis)
                 or r["screen"] != label(int(r["run"]), float(r["c4"]))):
             drifted.append(f"{t}.{c} {k}")
-    for name, items in (("changed since labelled", stale), ("never labelled", missing),
-                        ("no longer in the database", gone),
-                        ("flagged by the screen and not read", not_read),
-                        ("read but not flagged by the screen", not_flagged),
-                        ("label disagrees with READ or the screen", drifted)):
+    return [("changed since labelled", stale), ("never labelled", missing),
+            ("no longer in the database", gone),
+            ("flagged by the screen and not read", not_read),
+            ("read but not flagged by the screen", not_flagged),
+            ("label disagrees with READ or the screen", drifted)]
+
+
+def check(con):
+    found = faults(con)
+    for name, items in found:
         print(f"{len(items):5d} {name}" + (": " + ", ".join(items[:8]) if items else ""))
-    return not (stale or missing or gone or not_read or not_flagged or drifted)
+    return not any(items for _, items in found)
 
 
 def main():
