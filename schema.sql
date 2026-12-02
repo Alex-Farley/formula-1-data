@@ -2106,6 +2106,7 @@ CREATE TABLE discrepancies (
                         'race-classification', -- F1DB's race result against another source's
                         'race-weather',        -- a race article's wet or dry against the model's day
                         'records-list',        -- a derived record against Wikipedia's lists
+                        'entrant-tyres',       -- F1DB's tyres for an entrant against another source's
                         'jolpica-result')),    -- tools/ergast_load.py, local only
     subject         TEXT NOT NULL,
     tbl             TEXT NOT NULL,

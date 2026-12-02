@@ -4637,10 +4637,10 @@ def _stage_35_link_race_entries_to_the_curated(b):
                           str(derived), why, "explained",
                           EACH_SIDE_RIGHT)
     # WK-12: a record against the figure Wikipedia's list gave on the day.
-    # The record's side is read from `records` as it now stands. These, and
-    # WK-14's title credits after them, are the last discrepancies writes in
-    # STAGES, so a row added here appends and moves no existing id (the PM-30
-    # lesson).
+    # The record's side is read from `records` as it now stands. These,
+    # WK-14's title credits after them and AF-94's tyre readings after those
+    # are the last discrepancies writes in STAGES, so a row added here
+    # appends and moves no existing id (the PM-30 lesson).
     # Filed under the holder both named, so the row is shown on that page.
     for key, table, hid, listed, why, status, note in HV.RECORDS_LIST_READINGS:
         rec = cur.execute("SELECT record, holder, value FROM records WHERE key = ?",
@@ -4683,6 +4683,30 @@ def _stage_35_link_race_entries_to_the_curated(b):
                           _full_name(cur, "drivers", did),
                           f"{year} credited to " + " and ".join(teams), listed, why, status,
                           note)
+    # AF-94: an entrant's tyres as another source lists them, where F1DB's
+    # entry list names others. Written after WK-14's, last of all, so they
+    # move no existing id. F1DB's side is the entrant's rows as they now
+    # stand - an engine split is two rows, so their makers are pooled - and a
+    # reading F1DB has come round to is filed resolved.
+    for yr, eid, fcid, listed, why in S.TYRE_READINGS:
+        held = cur.execute("""SELECT tyre_names, constructor_id FROM season_entrants
+                              WHERE year = ? AND entrant_id = ? AND f1db_constructor_id = ?
+                              ORDER BY id""", (yr, eid, fcid)).fetchall()
+        cids = {c for _t, c in held}
+        if not held or len(cids) != 1 or None in cids:
+            raise SystemExit(f"TYRE_READINGS: {yr} {eid} {fcid} is not one constructor's "
+                             f"entry in season_entrants")
+        names = []
+        for tnames, _c in held:
+            names += [n for n in (tnames or "").split("+") if n and n not in names]
+        name = cur.execute("SELECT name FROM constructors WHERE id = ?",
+                           (cids.pop(),)).fetchone()[0]
+        agree = set(names) == set(listed)
+        _file_discrepancy(cur, "entrant-tyres", "season_entrants", f"{yr}|{eid}|{fcid}",
+                          "tyre_names", name, " and ".join(names) or None,
+                          " and ".join(listed), why,
+                          "resolved" if agree else "open",
+                          "the entry list now agrees" if agree else None)
     print(f"  car linkage: {len(CR.CAR_SEASONS) - len(uncorroborated)} of "
           f"{len(CR.CAR_SEASONS)} CAR_SEASONS claims corroborated by the "
           f"entry lists")
