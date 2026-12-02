@@ -26,10 +26,31 @@ F_24V8 = "2.4 L naturally aspirated V8"
 F_16H = "1.6 L V6 turbo hybrid (ERS: MGU-K + MGU-H)"
 F_16H26 = "1.6 L V6 turbo hybrid, no MGU-H, ~50/50 ICE/electric split, 100% sustainable fuel"
 
-T_EARLY = "Pirelli, Englebert, Dunlop, Firestone"
+# The tyre makers whose tyres were raced in the season, in alphabetical
+# order, with "(sole supplier)" after the name where there was one. Each list
+# was read against the table of tyre manufacturers by season in Wikipedia's
+# "Formula One tyres" (TYRES_SOURCE), and verify.py holds it to F1DB's
+# per-entrant tyres in season_entrants (AF-94): a season's list is exactly
+# the tyres its entry lists name, so neither can drift from the other
+# unnoticed. The table and F1DB agree in every season but 1956 and 1957,
+# where the table also lists Avon and the season articles put it on an
+# entrant F1DB has on another maker alone; those lists follow the entry
+# lists, and each reading is a discrepancies row (TYRE_READINGS, below).
+TYRES_SOURCE = "https://en.wikipedia.org/w/index.php?oldid=1388840368"
+T_EARLY = "Dunlop, Englebert, Firestone, Pirelli"
+T_54 = "Avon, Continental, Dunlop, Englebert, Firestone, Pirelli"
+T_55 = "Continental, Dunlop, Englebert, Firestone, Pirelli"
+T_59 = "Avon, Dunlop, Firestone"
+T_DUN_FS = "Dunlop, Firestone"
+T_DUN = "Dunlop (sole supplier)"
+T_DUN_GY = "Dunlop, Goodyear"
 T_60S = "Dunlop, Firestone, Goodyear"
-T_70S = "Goodyear, Firestone, Dunlop"
-T_WAR = "Goodyear, Michelin"
+T_FS_GY = "Firestone, Goodyear"
+T_76 = "Bridgestone, Dunlop, Goodyear"
+T_77 = "Bridgestone, Dunlop, Goodyear, Michelin"
+T_GY_MI = "Goodyear, Michelin"
+T_81 = "Avon, Goodyear, Michelin, Pirelli"
+T_GY_MI_PIR = "Goodyear, Michelin, Pirelli"
 T_GY = "Goodyear (sole supplier)"
 T_GY_PIR = "Goodyear, Pirelli"
 T_BS_GY = "Bridgestone, Goodyear"
@@ -47,34 +68,34 @@ SEASONS = [
      T_EARLY, "Run to Formula 2 regulations after Alfa's withdrawal left too few F1 cars. Ascari won every race he entered.", "high"),
     (1953, 9, "ascari", "ferrari", 34.5, 5, "fangio", 28, None, None, F_F2, T_EARLY,
      "Second consecutive title; Ascari remains the only Italian double champion.", "high"),
-    (1954, 9, "fangio", "mercedes", 42, 6, "gonzalez", 25.14, None, None, F_25, T_EARLY,
+    (1954, 9, "fangio", "mercedes", 42, 6, "gonzalez", 25.14, None, None, F_25, T_54,
      "Fangio started the year at Maserati and switched to the new Mercedes W196 from the French GP. Mercedes returned to Grand Prix racing after an 15-year absence.", "high"),
-    (1955, 7, "fangio", "mercedes", 40, 4, "moss", 23, None, None, F_25, T_EARLY,
+    (1955, 7, "fangio", "mercedes", 40, 4, "moss", 23, None, None, F_25, T_55,
      "Season truncated after the Le Mans disaster; the French, German, Swiss and Spanish rounds were cancelled. Switzerland has never held a championship race since.", "high"),
     (1956, 8, "fangio", "ferrari", 30, 3, "moss", 27, None, None, F_25, T_EARLY,
      "Fangio drove the Lancia-Ferrari D50. Peter Collins handed his car to Fangio at Monza, surrendering his own title chance.", "high"),
     (1957, 8, "fangio", "maserati", 40, 4, "moss", 25, None, None, F_25, T_EARLY,
      "Fangio's fifth and final title, aged 46 — a record that stood until 2003. His Nurburgring drive is widely held to be the greatest of the era.", "high"),
-    (1958, 11, "hawthorn", "ferrari", 42, 1, "moss", 41, "vanwall", 48, F_25, T_EARLY,
+    (1958, 11, "hawthorn", "ferrari", 42, 1, "moss", 41, "vanwall", 48, F_25, T_54,
      "First Constructors' Championship, won by Vanwall. Hawthorn took the drivers' title with one win to Moss's four, partly because Moss testified in Hawthorn's defence at Porto. Britain's first champion.", "high"),
-    (1959, 9, "brabham", "cooper", 31, 2, "brooks", 27, "cooper", 40, F_25, T_60S,
+    (1959, 9, "brabham", "cooper", 31, 2, "brooks", 27, "cooper", 40, F_25, T_59,
      "The rear-engined revolution: Cooper's mid-engined T51 broke the front-engined orthodoxy for good.", "high"),
 
     # ---------------------------------------------------------- 1960s
-    (1960, 10, "brabham", "cooper", 43, 5, "mclaren-d", 34, "cooper", 48, F_25, T_60S,
+    (1960, 10, "brabham", "cooper", 43, 5, "mclaren-d", 34, "cooper", 48, F_25, T_DUN_FS,
      "Last year the Indianapolis 500 counted. Five straight wins for Brabham mid-season.", "high"),
-    (1961, 8, "p-hill", "ferrari", 34, 2, "von-trips", 33, "ferrari", 45, F_15, T_60S,
+    (1961, 8, "p-hill", "ferrari", 34, 2, "von-trips", 33, "ferrari", 45, F_15, T_DUN,
      "Title decided at Monza where Wolfgang von Trips was killed along with 15 spectators. Phil Hill became the first American champion.", "high"),
-    (1962, 9, "g-hill", "brm", 42, 4, "clark", 30, "brm", 42, F_15, T_60S,
+    (1962, 9, "g-hill", "brm", 42, 4, "clark", 30, "brm", 42, F_15, T_DUN,
      "BRM's only championship, and Graham Hill's first.", "high"),
     # Graham Hill and Richie Ginther both finished on 29. Hill is the
     # runner-up on countback, and this row said Ginther until the F1DB
     # standings load compared the two.
-    (1963, 10, "clark", "lotus", 54, 7, "g-hill", 29, "lotus", 54, F_15, T_60S,
+    (1963, 10, "clark", "lotus", 54, 7, "g-hill", 29, "lotus", 54, F_15, T_DUN,
      "Clark's seven wins from ten starts in the Lotus 25 monocoque — the first fully stressed-skin F1 chassis. Graham Hill and Richie Ginther tied for second on 29 points; Hill took it on countback.", "high"),
-    (1964, 10, "surtees", "ferrari", 40, 2, "g-hill", 39, "ferrari", 45, F_15, T_60S,
+    (1964, 10, "surtees", "ferrari", 40, 2, "g-hill", 39, "ferrari", 45, F_15, T_DUN_GY,
      "John Surtees remains the only person to win world championships on both two wheels and four.", "high"),
-    (1965, 10, "clark", "lotus", 54, 6, "g-hill", 40, "lotus", 54, F_15, T_60S,
+    (1965, 10, "clark", "lotus", 54, 6, "g-hill", 40, "lotus", 54, F_15, T_DUN_GY,
      "Clark won the Indianapolis 500 and the F1 title in the same year, skipping Monaco to do so.", "high"),
     (1966, 9, "brabham", "brabham", 42, 4, "surtees", 28, "brabham", 42, F_30, T_60S,
      "The 3.0 L formula begins — 'the return of power'. Brabham is still the only man to win the title in a car bearing his own name.", "high"),
@@ -86,37 +107,37 @@ SEASONS = [
      "Matra's only title, run by Ken Tyrrell. High-mounted aerofoils banned mid-season after failures at Barcelona.", "high"),
 
     # ---------------------------------------------------------- 1970s
-    (1970, 13, "rindt", "lotus", 45, 5, "ickx", 40, "lotus", 59, F_30, T_70S,
+    (1970, 13, "rindt", "lotus", 45, 5, "ickx", 40, "lotus", 59, F_30, T_60S,
      "Jochen Rindt killed in practice at Monza and became the sport's only posthumous World Champion. Lotus 72 introduced side radiators and torsion-bar suspension.", "high"),
-    (1971, 11, "stewart", "tyrrell", 62, 6, "peterson", 33, "tyrrell", 73, F_30, T_70S,
+    (1971, 11, "stewart", "tyrrell", 62, 6, "peterson", 33, "tyrrell", 73, F_30, T_FS_GY,
      "Tyrrell's first championship as a constructor in its own right.", "high"),
-    (1972, 12, "fittipaldi", "lotus", 61, 5, "stewart", 45, "lotus", 61, F_30, T_70S,
+    (1972, 12, "fittipaldi", "lotus", 61, 5, "stewart", 45, "lotus", 61, F_30, T_FS_GY,
      "At 25, Emerson Fittipaldi became the youngest champion to that point — a record held for 33 years.", "high"),
-    (1973, 15, "stewart", "tyrrell", 71, 5, "fittipaldi", 55, "lotus", 92, F_30, T_70S,
+    (1973, 15, "stewart", "tyrrell", 71, 5, "fittipaldi", 55, "lotus", 92, F_30, T_FS_GY,
      "Stewart's third title; he retired immediately after the death of team-mate Francois Cevert at Watkins Glen, skipping what would have been his 100th GP.", "high"),
-    (1974, 15, "fittipaldi", "mclaren", 55, 3, "regazzoni", 52, "mclaren", 73, F_30, T_70S,
+    (1974, 15, "fittipaldi", "mclaren", 55, 3, "regazzoni", 52, "mclaren", 73, F_30, T_FS_GY,
      "McLaren's first championship double, four years after Bruce McLaren's death testing at Goodwood.", "high"),
-    (1975, 14, "lauda", "ferrari", 64.5, 5, "fittipaldi", 45, "ferrari", 72.5, F_30, T_70S,
+    (1975, 14, "lauda", "ferrari", 64.5, 5, "fittipaldi", 45, "ferrari", 72.5, F_30, T_FS_GY,
      "Ferrari's first title in eleven years, built on the transverse-gearbox 312T.", "high"),
-    (1976, 16, "hunt", "mclaren", 69, 6, "lauda", 68, "ferrari", 83, F_30, T_70S,
+    (1976, 16, "hunt", "mclaren", 69, 6, "lauda", 68, "ferrari", 83, F_30, T_76,
      "Decided by one point in the rain at Fuji after Lauda's near-fatal Nurburgring crash and his decision to withdraw from the finale. The Nordschleife never held a championship race again.", "high"),
-    (1977, 17, "lauda", "ferrari", 72, 3, "scheckter", 55, "ferrari", 95, F_30T, T_70S,
+    (1977, 17, "lauda", "ferrari", 72, 3, "scheckter", 55, "ferrari", 95, F_30T, T_77,
      "Renault introduced the turbocharged RS01 at Silverstone — mocked as the 'yellow teapot', it changed the sport.", "high"),
-    (1978, 16, "andretti", "lotus", 64, 6, "peterson", 51, "lotus", 86, F_30T, T_70S,
+    (1978, 16, "andretti", "lotus", 64, 6, "peterson", 51, "lotus", 86, F_30T, T_GY_MI,
      "Ground effect arrives: the Lotus 79 'wing car'. Ronnie Peterson died from injuries sustained at Monza.", "high"),
-    (1979, 15, "scheckter", "ferrari", 51, 3, "villeneuve-g", 47, "ferrari", 113, F_30T, T_70S,
+    (1979, 15, "scheckter", "ferrari", 51, 3, "villeneuve-g", 47, "ferrari", 113, F_30T, T_GY_MI,
      "Ferrari's last drivers' title until 2000. Gilles Villeneuve held station behind Scheckter at Monza rather than take the fight to his team-mate.", "high"),
 
     # ---------------------------------------------------------- 1980s
-    (1980, 14, "jones", "williams", 67, 5, "piquet", 54, "williams", 120, F_30T, T_70S,
+    (1980, 14, "jones", "williams", 67, 5, "piquet", 54, "williams", 120, F_30T, T_GY_MI,
      "Williams's first championship, eleven years after Frank Williams's first entry.", "high"),
-    (1981, 15, "piquet", "brabham", 50, 3, "reutemann", 49, "williams", 95, F_30T, T_WAR,
+    (1981, 15, "piquet", "brabham", 50, 3, "reutemann", 49, "williams", 95, F_30T, T_81,
      "Sliding skirts banned; Brabham's hydropneumatic ride-height system exploited the letter of the rule. Concorde Agreement signed, ending the FISA-FOCA war.", "high"),
-    (1982, 16, "k-rosberg", "williams", 44, 1, "pironi", 39, "ferrari", 74, F_30T, T_WAR,
+    (1982, 16, "k-rosberg", "williams", 44, 1, "pironi", 39, "ferrari", 74, F_30T, T_81,
      "The sport's darkest modern season: Gilles Villeneuve killed at Zolder, Riccardo Paletti at Montreal, Didier Pironi career-ended at Hockenheim. Keke Rosberg took the title with a single win.", "high"),
-    (1983, 15, "piquet", "brabham", 59, 3, "prost", 57, "ferrari", 89, F_30T, T_WAR,
+    (1983, 15, "piquet", "brabham", 59, 3, "prost", 57, "ferrari", 89, F_30T, T_GY_MI_PIR,
      "First turbo-powered drivers' champion. Flat bottoms mandated, killing ground effect.", "high"),
-    (1984, 16, "lauda", "mclaren", 72, 5, "prost", 71.5, "mclaren", 143.5, F_30T, T_GY_PIR,
+    (1984, 16, "lauda", "mclaren", 72, 5, "prost", 71.5, "mclaren", 143.5, F_30T, T_GY_MI_PIR,
      "The closest margin in history: half a point. McLaren MP4/2 with TAG-Porsche power won 12 of 16.", "high"),
     (1985, 16, "prost", "mclaren", 73, 5, "alboreto", 53, "mclaren", 90, F_30T, T_GY_PIR,
      "France's first World Champion.", "high"),
@@ -126,11 +147,11 @@ SEASONS = [
      "Naturally aspirated cars readmitted alongside boost-limited turbos. Piquet's third title.", "high"),
     (1988, 16, "senna", "mclaren", 90, 8, "prost", 87, "mclaren", 199, F_35T, T_GY,
      "McLaren MP4/4 won 15 of 16 races — the most dominant single season by win rate. Prost scored more gross points (105 to 94) but lost on dropped scores.", "high"),
-    (1989, 16, "prost", "mclaren", 76, 4, "senna", 60, "mclaren", 141, F_35, T_GY,
+    (1989, 16, "prost", "mclaren", 76, 4, "senna", 60, "mclaren", 141, F_35, T_GY_PIR,
      "Turbos banned. Title settled by the Suzuka chicane collision; Senna disqualified. Last year of dropped scores.", "high"),
 
     # ---------------------------------------------------------- 1990s
-    (1990, 16, "senna", "mclaren", 78, 6, "prost", 71, "mclaren", 121, F_35, T_GY,
+    (1990, 16, "senna", "mclaren", 78, 6, "prost", 71, "mclaren", 121, F_35, T_GY_PIR,
      "Suzuka again — Senna drove into Prost at Turn 1, settling the title on lap 1.", "high"),
     (1991, 16, "senna", "mclaren", 96, 7, "mansell", 72, "mclaren", 139, F_35, T_GY_PIR,
      "Senna's third and final title. Michael Schumacher debuted at Spa for Jordan.", "high"),
@@ -217,6 +238,34 @@ SEASONS = [
     # is established yet and every championship field stays NULL.
     (2027, 24, None, None, None, None, None, None, None, None, F_16H26, T_PIR,
      "Not yet run. Twenty-four rounds across twenty-two countries, ten of them Sprint events — the most in a season. Portugal returns at Portimao and Turkiye at Istanbul Park; Madrid becomes the sole Spanish round as Barcelona's deal ends.", "verified"),
+]
+
+# AF-94: an entrant's tyres as a second source gives them, where F1DB's
+# entry list gives others. Each is filed in `discrepancies` against the
+# entrant's season_entrants row, with F1DB's tyres as that row now holds them
+# beside the reading, so a refresh that brings F1DB round to the reading
+# files the row resolved. They are the two seasons in which the table of
+# tyre manufacturers by season (TYRES_SOURCE) lists Avon and F1DB puts no
+# entrant on Avon tyres; the season articles say whose cars ran on them.
+#   season, F1DB entrant id, F1DB constructor id, the makers the second
+#   source lists for the entrant, why
+TYRE_READINGS = [
+    (1956, "connaught-engineering", "connaught", ("Pirelli", "Avon"),
+     "F1DB's 1956 entry list puts Connaught Engineering's Connaught B on Pirelli "
+     "tyres alone. Wikipedia's 1956 Formula One season article lists the team on "
+     "Pirelli and Avon, and the table of tyre manufacturers by season in its "
+     "Formula One tyres article lists Avon among the makers of 1956, a season in "
+     "which F1DB puts no entrant on Avon. The article does not say at which races "
+     "the Avon tyres were used. Sources: "
+     "https://en.wikipedia.org/w/index.php?oldid=1373791054, " + TYRES_SOURCE),
+    (1957, "cooper-car-company", "cooper", ("Avon", "Dunlop"),
+     "F1DB's 1957 entry list puts the Cooper Car Company on Dunlop tyres alone. "
+     "Wikipedia's 1957 Formula One season article lists the team's Climax FPF "
+     "2.0-litre T43s on Avon and Dunlop, and the table of tyre manufacturers by "
+     "season in its Formula One tyres article lists Avon among the makers of 1957, "
+     "a season in which F1DB puts no entrant on Avon. The article does not say "
+     "at which races the Avon tyres were used. Sources: "
+     "https://en.wikipedia.org/w/index.php?oldid=1387080707, " + TYRES_SOURCE),
 ]
 
 # Championship-defining moments worth their own record

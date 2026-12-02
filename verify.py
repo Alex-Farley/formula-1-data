@@ -2713,6 +2713,23 @@ def records_are_derived():
         WHERE kind = 'records-list' AND tbl = 'drivers'""")}
     check("every records-list title credit is filed with the race records' credit",
           bool(want) and got == want, f"declared {want}, filed {got}")
+    # AF-94: an entrant's tyres as a second source lists them, filed against
+    # the entrant's entry list as it now stands, and resolved once the list
+    # names the same makers.
+    from data import seasons as _S
+    want = {}
+    for yr, eid, fcid, listed, _why in _S.TYRE_READINGS:
+        names = []
+        for (tn,) in con.execute("""SELECT tyre_names FROM season_entrants
+                WHERE year = ? AND entrant_id = ? AND f1db_constructor_id = ?
+                ORDER BY id""", (yr, eid, fcid)):
+            names += [n for n in (tn or "").split("+") if n and n not in names]
+        want[f"{yr}|{eid}|{fcid}"] = (" and ".join(names) or None, " and ".join(listed),
+                                      "resolved" if set(names) == set(listed) else "open")
+    got = {r[0]: (r[1], r[2], r[3]) for r in con.execute("""SELECT row_key, stored_value,
+        derived_value, status FROM discrepancies WHERE kind = 'entrant-tyres'""")}
+    check("every entrant-tyres reading is filed against the entry list as it stands",
+          bool(want) and got == want, f"declared {want}, filed {got}")
 
     dist = con.execute("""SELECT category, COUNT(*) n FROM records
         GROUP BY category ORDER BY category""").fetchall()
@@ -3775,9 +3792,12 @@ def the_driver_register():
                           WHERE e.driver_id = d.id) = ?) FROM drivers d WHERE d.id = ?""",
                      (int(sv), int(dv), d)).fetchone()[0]]
     # WK-12's readings of Wikipedia's records lists are written after them,
-    # last of all, so the spans end where those begin.
+    # and AF-94's tyre readings last of all, so the spans end where those
+    # begin.
+    from data import seasons as _S
     _n_list = (len(harvest_module().RECORDS_LIST_READINGS)
-               + len(harvest_module().RECORDS_LIST_CREDITS))
+               + len(harvest_module().RECORDS_LIST_CREDITS)
+               + len(_S.TYRE_READINGS))
     _top = con.execute("SELECT MAX(id) FROM discrepancies").fetchone()[0] - _n_list
     _exp_ids = sorted(r[0] for r in con.execute("""SELECT id FROM discrepancies
         WHERE status = 'explained' AND status_note = ?""", (build.EACH_SIDE_RIGHT,)))
@@ -4124,6 +4144,32 @@ def the_chassis_register():
             _bad_names.append(f"#{sid} {eid}: tyres {tids!r} named {tnames!r}")
     check("every season entrant carries its entrant's name and a name for each tyre, in step",
           not _bad_names, "; ".join(_bad_names[:5]))
+    # AF-94: a season's tyre suppliers, authored in data/seasons.py, are
+    # exactly the makers its entry lists put an entrant on - in alphabetical
+    # order, each once, with "(sole supplier)" after a list of one and no
+    # other. The two were written apart and disagreed in 43 season-and-maker
+    # pairs before anything compared them. A season with no entrant row yet, one not run,
+    # has nothing to hold its list to.
+    _sole = " (sole supplier)"
+    _entered = {}
+    for _yr, _tn in con.execute("SELECT year, tyre_names FROM season_entrants"):
+        _entered.setdefault(_yr, set()).update(n for n in (_tn or "").split("+") if n)
+    _tyres_off, _compared = [], 0
+    for _yr, _listed in con.execute("SELECT year, tyre_suppliers FROM seasons ORDER BY year"):
+        if _yr not in _entered:
+            continue
+        _compared += 1
+        _text = _listed or ""
+        _is_sole = _text.endswith(_sole)
+        _makers = (_text[:-len(_sole)] if _is_sole else _text).split(", ") if _text else []
+        if (set(_makers) != _entered[_yr] or _makers != sorted(set(_makers))
+                or _is_sole != (len(_makers) == 1)):
+            _tyres_off.append(f"{_yr} lists {_listed!r}, its entry lists "
+                              f"{', '.join(sorted(_entered[_yr]))}")
+    check("every season's tyre suppliers are the makers its entry lists name",
+          _compared == len(_entered) and _compared > 0 and not _tyres_off,
+          f"{_compared} seasons compared of {len(_entered)} entered; "
+          + "; ".join(_tyres_off[:5]))
     # The season page names the chassis and engines off their registers, so
     # an id in either list with no register row would be shown as the slug.
     _ch_ids = {r[0] for r in con.execute("SELECT id FROM chassis")}
