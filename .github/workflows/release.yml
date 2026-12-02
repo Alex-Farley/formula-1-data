@@ -48,11 +48,11 @@ jobs:
       # The tag must be pushed first, and pushing a v* tag runs this workflow
       # on its own.
       #
-      # No step pushes or fetches, and the release goes through the API, so
-      # the contents: write token is not left in .git/config for the
-      # pip-installed Parquet writer below to read. The one read of the
-      # remote, the tag check before the release step, goes to the public
-      # URL with no credentials.
+      # No step pushes, and the release goes through the API, so the
+      # contents: write token is not left in .git/config for the
+      # pip-installed Parquet writer below to read. The reads of the remote
+      # - the two tag fetches for the release notes and the tag check before
+      # the release step - go to the public URL with no credentials.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
@@ -175,7 +175,7 @@ jobs:
           fallback() {
             {
               printf '## What moved in the data\n\n'
-              if [ -n "$headline" ]; then printf '**%s**\n\n' "$headline"; fi
+              if [ -n "$headline" ]; then printf '**%s**\n\n' "${headline//[<>]/}"; fi
               printf 'Not compared: %s.\n' "$1"
             } > data-changelog.md
           }

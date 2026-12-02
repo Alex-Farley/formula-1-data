@@ -29,17 +29,21 @@ from tools import data_changelog, release_due  # noqa: E402
 
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
-CREATE TABLE races (id INTEGER PRIMARY KEY, year INTEGER, round INTEGER, name_used TEXT);
+CREATE TABLE races (id INTEGER PRIMARY KEY, year INTEGER, round INTEGER, name_used TEXT,
+                    date_iso TEXT);
 CREATE TABLE race_entries (id INTEGER PRIMARY KEY, race_id INTEGER REFERENCES races(id),
                            driver_id TEXT, finish_position INTEGER);
 CREATE TABLE glossary (term TEXT PRIMARY KEY, definition TEXT);
+CREATE TABLE drivers (id TEXT PRIMARY KEY, wins INTEGER);
 """
 META = [("id_stability_stable", "races, race_entries"), ("version", "2.27"),
         ("built", "2030-03-10")]
-RACES = [(1, 2030, 1, "Bahrain Grand Prix"), (2, 2030, 2, "Saudi Arabian Grand Prix"),
-         (3, 2030, 3, "Australian Grand Prix")]
+RACES = [(1, 2030, 1, "Bahrain Grand Prix", "2030-03-02"),
+         (2, 2030, 2, "Saudi Arabian Grand Prix", "2030-03-09"),
+         (3, 2030, 3, "Australian Grand Prix", "2030-03-23")]
 ENTRIES = [(1, 1, "alpha", 1), (2, 1, "beta", 2)]
 GLOSSARY = [("pole", "First on the grid.")]
+DRIVERS = [("alpha", 1), ("beta", 0)]
 
 
 class Fixture(unittest.TestCase):
@@ -48,12 +52,14 @@ class Fixture(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         self.old = self.write("old.db")
 
-    def write(self, name, schema="", meta=META, races=RACES, entries=ENTRIES, glossary=GLOSSARY):
+    def write(self, name, schema="", meta=META, races=RACES, entries=ENTRIES, glossary=GLOSSARY,
+              drivers=DRIVERS):
         path = os.path.join(self.dir.name, name)
         con = sqlite3.connect(path)
         con.executescript(SCHEMA + schema)
         con.executemany("INSERT INTO meta VALUES (?, ?)", meta)
-        con.executemany("INSERT INTO races VALUES (?, ?, ?, ?)", races)
+        con.executemany("INSERT INTO races VALUES (?, ?, ?, ?, ?)", races)
+        con.executemany("INSERT INTO drivers VALUES (?, ?)", drivers)
         con.executemany("INSERT INTO race_entries VALUES (?, ?, ?, ?)", entries)
         con.executemany("INSERT INTO glossary (term, definition) VALUES (?, ?)", glossary)
         con.commit()
@@ -95,7 +101,7 @@ class NothingMoved(Fixture):
     def test_says_so_on_every_line_and_lists_no_table(self):
         text = self.section()
         self.assertIn("No more races with results: 1, as in v2.27.", self.line(text, "Results"))
-        self.assertIn("Rows moved in 0 of the 4 tables", self.line(text, "Tables"))
+        self.assertIn("Rows moved in 0 of the 5 tables", self.line(text, "Tables"))
         self.assertIn("no table or column was added or removed", self.line(text, "Tables"))
         self.assertIn("No row that v2.27 held in a core table", self.line(text, "Corrections"))
         self.assertNotIn("<details>", text)
@@ -116,7 +122,7 @@ class Moved(Fixture):
         self.assertIn("No row that v2.27 held", self.line(text, "Corrections"))
 
     def test_past_four_races_the_rest_are_counted(self):
-        races = RACES + [(i, 2030, i, f"Race {i}") for i in range(4, 8)]
+        races = RACES + [(i, 2030, i, f"Race {i}", f"2030-04-0{i}") for i in range(4, 8)]
         entries = ENTRIES + [(10 + i, i, "alpha", 1) for i in range(2, 8)]
         self.old = self.write("older.db", races=races)
         text = self.section(races=races, entries=entries)
@@ -134,13 +140,47 @@ class Moved(Fixture):
         # With no new result, career figures cannot be what moved.
         self.assertNotIn("career figures", text)
 
-    def test_with_a_new_result_the_correction_says_career_figures_may_be_why(self):
+    def test_with_a_new_result_the_caveat_names_only_the_career_tables(self):
+        # A changed result beside a new one: the race_entries row is no
+        # career figure, and the caveat must not cover it.
+        text = self.section(entries=[(1, 1, "alpha", 1), (2, 1, "beta", 3), (3, 3, "alpha", 1)],
+                            drivers=[("alpha", 2), ("beta", 0)])
+        line = self.line(text, "Corrections")
+        self.assertIn("`drivers` 1, `race_entries` 1.", line)
+        self.assertTrue(line.endswith(
+            " The `drivers` rows carry career figures, which move with each new result, so "
+            "part of that count may be that."), line)
+        self.assertNotIn("`race_entries` row", line)
+
+    def test_with_no_career_table_corrected_there_is_no_caveat(self):
         text = self.section(entries=[(1, 1, "alpha", 1), (2, 1, "beta", 3), (3, 3, "alpha", 1)])
-        self.assertIn("career figures move with each new result", self.line(text, "Corrections"))
+        self.assertNotIn("career figures", text)
+
+    def test_a_renumbered_round_does_not_name_a_race_that_had_results(self):
+        # F1DB renumbers rounds after a dropped one. Saudi Arabia had results
+        # at round 2 and is round 1 now; Bahrain, dropped, moves to the end;
+        # Australia takes round 2 and has results for the first time.
+        self.old = self.write("older.db", entries=[(1, 2, "alpha", 1)])
+        races = [(1, 2030, 3, "Bahrain Grand Prix", "2030-12-01"),
+                 (2, 2030, 1, "Saudi Arabian Grand Prix", "2030-03-09"),
+                 (3, 2030, 2, "Australian Grand Prix", "2030-03-23")]
+        text = self.section(races=races, entries=[(1, 2, "alpha", 1), (2, 3, "alpha", 1)])
+        self.assertTrue(self.line(text, "Results").endswith(": 2030 Australian Grand Prix."),
+                        text)
+
+    def test_where_race_ids_are_not_stable_the_day_matches_them(self):
+        # Neither copy undertakes to keep race ids, and every id moved.
+        meta = [("id_stability_stable", "race_entries")] + META[1:]
+        self.old = self.write("older.db", meta=meta)
+        races = [(10 + i, *rest) for i, *rest in RACES]
+        text = self.section(meta=meta, races=races,
+                            entries=[(1, 11, "alpha", 1), (2, 11, "beta", 2), (3, 12, "alpha", 1)])
+        self.assertTrue(self.line(text, "Results").endswith(": 2030 Saudi Arabian Grand Prix."),
+                        text)
 
     def test_a_table_outside_core_moves_but_corrects_nothing(self):
         text = self.section(glossary=[("pole", "Fastest in qualifying.")])
-        self.assertIn("Rows moved in 1 of the 4 tables", self.line(text, "Tables"))
+        self.assertIn("Rows moved in 1 of the 5 tables", self.line(text, "Tables"))
         self.assertIn("| `glossary` | 1 | 1 |", text)
         self.assertIn("No row that v2.27 held", self.line(text, "Corrections"))
 

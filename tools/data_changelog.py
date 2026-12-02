@@ -75,17 +75,24 @@ def previous_tag(tag, tags):
 
 def new_races(old_path, new_path):
     """'year name' for each race with results in `new_path` and none in
-    `old_path`, matched on (year, round) rather than on an id; None where
-    either database lacks the columns asked for."""
+    `old_path`; None where either database lacks the columns asked for.
+
+    A race is matched on its id where both copies name `races` in
+    meta.id_stability_stable, and on its ISO day otherwise - never on its
+    round, which F1DB renumbers when a round is dropped (schema.sql, at
+    races.on_f1db_calendar), so a race that had results already could be
+    named for one that has them now. A race with no day is counted in the
+    results line and not named."""
     con = sqlite3.connect(f"file:{new_path}?mode=ro", uri=True)
     try:
         con.execute("ATTACH DATABASE ? AS old", (f"file:{old_path}?mode=ro",))
-        with_results = ("SELECT r.year, r.round FROM {s}.races r WHERE r.id IN "
+        key = "r.id" if "races" in release_due._stable(con) else "r.date_iso"
+        with_results = (f"SELECT {key} FROM {{s}}.races r WHERE r.id IN "
                         "(SELECT race_id FROM {s}.race_entries)")
         return [f"{year} {name}" for year, name in con.execute(
-            "SELECT r.year, r.name_used FROM main.races r JOIN ("
+            f"SELECT r.year, r.name_used FROM main.races r WHERE {key} IN ("
             + with_results.format(s="main") + " EXCEPT " + with_results.format(s="old")
-            + ") n ON n.year = r.year AND n.round = r.round ORDER BY r.year, r.round")]
+            + ") ORDER BY r.year, r.round")]
     except sqlite3.Error:
         return None
     finally:
@@ -98,6 +105,19 @@ def _n(count, noun):
 
 def _cell(text):
     return str(text).replace("|", "\\|").replace("<", "").replace(">", "")
+
+
+def _career(fixed, new_results):
+    """The caveat on the corrections line: career figures are columns of
+    `drivers` and `constructors` alone, so it names those counts and no
+    others, and only where a new result can have moved them."""
+    tables = [t for t in ("drivers", "constructors") if t in fixed]
+    if not (new_results and tables):
+        return ""
+    return (" The " + " and ".join(f"`{t}`" for t in tables)
+            + " rows carry career figures, which move with "
+            "each new result, so part of " + ("those counts" if len(tables) > 1 else "that count")
+            + " may be that.")
 
 
 def notes(since, diff, races, headline=None):
@@ -136,9 +156,7 @@ def notes(since, diff, races, headline=None):
             f"- **Corrections.** {_n(sum(fixed.values()), 'row')} that {since} held in a "
             "core table changed or gone, so a query reading them may now answer "
             "differently: " + ", ".join(f"`{t}` {n:,}" for t, n in sorted(fixed.items()))
-            + "." + (" A driver's or a constructor's career figures move with each new "
-                     "result, so some of this, or all, may be that."
-                     if after > before else ""))
+            + "." + _career(fixed, after > before))
     else:
         lines.append(f"- **Corrections.** No row that {since} held in a core table has "
                      "changed or gone.")
