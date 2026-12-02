@@ -4147,8 +4147,8 @@ def the_chassis_register():
     # AF-94: a season's tyre suppliers, authored in data/seasons.py, are
     # exactly the makers its entry lists put an entrant on - in alphabetical
     # order, each once, with "(sole supplier)" after a list of one and no
-    # other. The two were written apart and disagreed in 20 places before
-    # anything compared them. A season with no entrant row yet, one not run,
+    # other. The two were written apart and disagreed in 43 season-and-maker
+    # pairs before anything compared them. A season with no entrant row yet, one not run,
     # has nothing to hold its list to.
     _sole = " (sole supplier)"
     _entered = {}

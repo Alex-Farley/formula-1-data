@@ -33,9 +33,9 @@ F_16H26 = "1.6 L V6 turbo hybrid, no MGU-H, ~50/50 ICE/electric split, 100% sust
 # per-entrant tyres in season_entrants (AF-94): a season's list is exactly
 # the tyres its entry lists name, so neither can drift from the other
 # unnoticed. The table and F1DB agree in every season but 1956 and 1957,
-# where the table also lists Avon, on an entrant F1DB has on another maker
-# alone; those lists follow the entry lists, and each reading is a
-# discrepancies row (TYRE_READINGS, below).
+# where the table also lists Avon and the season articles put it on an
+# entrant F1DB has on another maker alone; those lists follow the entry
+# lists, and each reading is a discrepancies row (TYRE_READINGS, below).
 TYRES_SOURCE = "https://en.wikipedia.org/w/index.php?oldid=1388840368"
 T_EARLY = "Dunlop, Englebert, Firestone, Pirelli"
 T_54 = "Avon, Continental, Dunlop, Englebert, Firestone, Pirelli"
