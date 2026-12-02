@@ -260,7 +260,7 @@ class TheVersionToBumpTo(unittest.TestCase):
         self.assertEqual(release_due.next_version("2.27", "v2.26"), "2.27")
         advice = release_due.advice("2.27", "v2.26")
         self.assertIn("VERSION is already 2.27 and the last tag is v2.26", advice)
-        self.assertIn("git tag v2.27", advice)
+        self.assertIn("git tag -a v2.27", advice)
 
     def test_the_advice_names_it(self):
         self.assertIn("bump VERSION in build.py to 2.27", release_due.advice("2.26", "v2.26"))
