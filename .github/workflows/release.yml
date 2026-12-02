@@ -13,9 +13,10 @@ name: release the artefacts
 #     the sources builds, rather than a file whose every intermediate state is
 #     kept forever.
 #
-# Tag a version and push it:
+# Tag a version and push it, annotated with one line saying what moved in
+# the data, which the release notes lead with (SD-26):
 #
-#     git tag v2.15 && git push origin v2.15
+#     git tag -a v2.15 -m "v2.15: the 2026 season, finished" && git push origin v2.15
 #
 # or run this by hand to publish a tag that already exists, which builds that
 # tag's sources whichever branch the run is started from (AF-82). The steps
@@ -155,6 +156,56 @@ jobs:
             f1_compat.json f1-parquet.zip schema.sql > SHA256SUMS
           cat SHA256SUMS
 
+      # What moved in the data since the release before this one (SD-26),
+      # to lead the notes ahead of the generated list of pull requests,
+      # much of which is about this project's own tooling. The release before
+      # is the newest v* tag older than this one by version, read from the
+      # public remote with no credentials as the next step reads it, and its
+      # f1.db is the one committed at that tag. The headline is this tag's
+      # own one-line message where the tag is annotated; the tag is fetched
+      # again by name so its annotation is here to read. Never fatal: a
+      # release is not refused because its notes could not be written, and
+      # in place of the comparison the notes say why it was not made.
+      - name: What moved in the data
+        id: changelog
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          fallback() {
+            {
+              printf '## What moved in the data\n\n'
+              if [ -n "$headline" ]; then printf '**%s**\n\n' "$headline"; fi
+              printf 'Not compared: %s.\n' "$1"
+            } > data-changelog.md
+          }
+          git fetch --no-tags --depth 1 "$url" "+refs/tags/$TAG:refs/tags/$TAG" || true
+          headline=""
+          if [ "$(git cat-file -t "refs/tags/$TAG" 2>/dev/null)" = tag ]; then
+            headline=$(git for-each-ref --format='%(contents:subject)' "refs/tags/$TAG")
+          fi
+          if [ ! -f tools/data_changelog.py ]; then
+            fallback "$TAG predates tools/data_changelog.py"
+          elif ! tags=$(git ls-remote --tags --refs "$url" 'refs/tags/v*'); then
+            fallback "the remote's tags could not be read"
+          elif ! since=$(printf '%s\n' "$tags" | sed 's#.*refs/tags/##' \
+              | python3 tools/data_changelog.py previous "$TAG"); then
+            fallback "the release before $TAG could not be chosen"
+          else
+            old=""
+            if [ -n "$since" ] \
+              && git fetch --no-tags --depth 1 "$url" "+refs/tags/$since:refs/tags/$since" \
+              && git show "$since:f1.db" > previous-release.db; then
+              old=previous-release.db
+            fi
+            python3 tools/data_changelog.py notes --since "$since" --old "$old" \
+              --new f1.db --headline "$headline" > data-changelog.md \
+              || fallback "tools/data_changelog.py failed, and this step's log says how"
+          fi
+          cat data-changelog.md
+          delim="EOF_$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          { echo "text<<$delim"; cat data-changelog.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
       # The tag must still name the commit built (AF-165). Given a tag that
       # exists, the release action ignores target_commitish, so a tag deleted
       # and pushed again at another commit while this job ran would carry
@@ -198,6 +249,8 @@ jobs:
             schema.sql
             SHA256SUMS
           body: |
+            ${{ steps.changelog.outputs.text }}
+
             Built from the sources at this tag, and published only after
             `verify.py` passed.
 

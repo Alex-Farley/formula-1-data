@@ -162,13 +162,16 @@ def _races_with_results(con, schema):
 
 
 def compare(old_path, new_path):
-    """What moved between the release's database and this one, as plain data."""
+    """What moved between the release's database and this one, as plain data.
+    `rows` maps each changed table to (rows only this one holds, rows only
+    the release held), distinct rows on the compared columns: a row changed
+    in place counts once on each side. tools/data_changelog.py prints it."""
     con = sqlite3.connect(f"file:{new_path}?mode=ro", uri=True)
     try:
         con.execute("ATTACH DATABASE ? AS old", (f"file:{old_path}?mode=ro",))
         old_t, new_t = set(_tables(con, "old")), set(_tables(con, "main"))
         stable = _stable(con)
-        cols_added, cols_removed, changed, corrections = [], [], [], {}
+        cols_added, cols_removed, changed, corrections, rows = [], [], [], {}, {}
         for table in sorted(old_t & new_t):
             before = [c[0] for c in _columns(con, "old", table)]
             after = [c[0] for c in _columns(con, "main", table)]
@@ -178,15 +181,18 @@ def compare(old_path, new_path):
             if not cols:
                 continue
             gone = _gone(con, table, cols, "old", "main")
-            if gone or _gone(con, table, cols, "main", "old"):
+            added = _gone(con, table, cols, "main", "old")
+            if gone or added:
                 changed.append(table)
+                rows[table] = (added, gone)
             if gone and table in CORE:
                 corrections[table] = gone
         return dict(
             results=(_races_with_results(con, "old"), _races_with_results(con, "main")),
             tables_added=sorted(new_t - old_t), tables_removed=sorted(old_t - new_t),
             columns_added=cols_added, columns_removed=cols_removed,
-            changed=changed, shared=len(old_t & new_t), corrections=corrections)
+            changed=changed, shared=len(old_t & new_t), corrections=corrections,
+            rows=rows)
     finally:
         con.close()
 
@@ -258,11 +264,14 @@ def advice(version, tag):
     to = next_version(version, tag)
     if to == version:
         return (f"VERSION is already {version} and the last tag is {tag}: `make all`, "
-                f"merge, then `git tag v{version} && git push origin v{version}`"
+                f"merge, then `git tag -a v{version}` with a one-line message saying what "
+                f"moved in the data, which the release notes lead with, then "
+                f"`git push origin v{version}`"
                 + AFTER_THE_TAG)
     to = to or "<next>"
     return (f"bump VERSION in build.py to {to}, `make all`, merge, then "
-            f"`git tag v{to} && git push origin v{to}`" + AFTER_THE_TAG)
+            f"`git tag -a v{to}` with a one-line message saying what moved in the data, "
+            f"which the release notes lead with, then `git push origin v{to}`" + AFTER_THE_TAG)
 
 
 # ---------------------------------------------------------------- the effects
