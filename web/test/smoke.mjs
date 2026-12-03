@@ -3237,7 +3237,17 @@ try {
    * chosen again by their dates, not through onThisDay().
    */
   await section('/races/2020/9 /on-this-day  (milestones and on this day, both renderers: PD-42)', async () => {
-    const flatText = (html) => unescaped(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()
+    // Unescaped first, then stripped to a fixed point, as the table
+    // comparison's flat() does, so no tag survives the read.
+    const flatText = (html) => {
+      let read = unescaped(html)
+      let previous
+      do {
+        previous = read
+        read = read.replace(/<[^>]+>/g, '')
+      } while (read !== previous)
+      return read.replace(/\s+/g, ' ').trim()
+    }
     const listed = (html, cls) =>
       [...((html.match(new RegExp(`<ul class="${cls}">([\\s\\S]*?)</ul>`))?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g))].map((m) => flatText(m[1]))
     const appListed = (tab, cls) =>
