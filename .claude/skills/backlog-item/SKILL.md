@@ -505,15 +505,17 @@ above is the only one `[D-44]`.
 
 ## Waiting and merging
 
-- **CI:** `bash .claude/skills/backlog-loop/ci-wait.sh <PR>` exits 0 on pass,
+- **CI:** `bash .claude/skills/backlog-loop/ci-wait.sh <PR>` reads the
+  checks of the commit last pushed to the branch, never the one before it
+  `CR-113`, and exits 0 on pass,
   2 on a failed check, 1 on a twenty-minute timeout, 3 at once when the PR is
   CONFLICTING (no check registers, so CI never started — merge main first),
-  and 4 at once when `gh` itself cannot answer — absent, unauthenticated, or
-  too old for `pr checks --json`. **A 4 is never a defect in the diff:** fix
+  and 4 at once when `gh` itself cannot answer — absent or unauthenticated.
+  **A 4 is never a defect in the diff:** fix
   the environment, do not go looking through the change. Run it in the
   foreground with the Bash tool's maximum timeout
   (600000 ms) and run it again if the tool times out first. Empty output from
-  `gh` is pending.
+  `gh`, or no check yet registered for that commit, is pending.
 - **`ci-wait.sh` exiting 2 or 3, or `merge-step.py before` exiting 3:** read
   `.claude/skills/backlog-item/trouble.md` — a failed check the diff cannot
   reach, and main moved under the branch.

@@ -48,7 +48,6 @@ import sys
 
 MISSING = "gh is not on PATH"
 UNAUTH = "gh ran but could not confirm a working credential"
-TOO_OLD = "gh is on PATH but too old for these scripts"
 LIMITED = "GitHub refused the call, and calling again extends the refusal"
 
 # Two questions, and they are not the same question.
@@ -83,8 +82,7 @@ HELP = """
 These scripts need a `gh` that is both current and authenticated, and the
 credential is for everything, not only the board: `gh` refuses every call
 without one, on this public repository as much as a private one. The board
-needs it twice over, being a ProjectsV2 read and so GraphQL. Separately,
-`ci-wait.sh` needs the newer CLI whether or not a token is present.
+needs it twice over, being a ProjectsV2 read and so GraphQL.
 
 The container a Claude Code web session ran in on 2026-09-14 had no `gh` on
 PATH, and the GH_TOKEN it sets is not one GitHub accepts - `gh auth status`
@@ -100,8 +98,7 @@ lift it. Do not spend one expecting the loop to run there.
 Where GraphQL IS reachable - a machine with direct network access - the
 loop needs both of these:
   1. A current gh, from GitHub's own apt repository or a release tarball -
-     NOT `apt-get install gh`, which gave 2.45 on that image and has no
-     `--json` on `pr checks`, the flag `ci-wait.sh` reads. Put it in the
+     NOT `apt-get install gh`, which gave 2.45 on that image. Put it in the
      environment's setup script so it survives the container being reclaimed.
   2. A classic PAT with `repo`, `project` and `workflow` scope, set as
      GH_TOKEN in the environment's variables. `project` is what the board
@@ -155,9 +152,9 @@ def unauthenticated():
     stderr first, and the note follows it.
 
     Costs one `gh auth status`, a network call. Every caller is already on
-    a failing path bar one: `ci-wait.sh` spends it once per run when no
-    check has registered yet, beside the forty `pr checks` calls that run
-    can make anyway."""
+    a failing path bar one: `ci-wait.sh` spends it once per run when its
+    first read of the check runs fails, beside the forty reads that run can
+    make anyway."""
     try:
         r = subprocess.run(["gh", "auth", "status"],
                            capture_output=True, text=True, check=False)
@@ -172,46 +169,22 @@ def unauthenticated():
 
 
 def require():
-    """Exit 2 with the note if `gh` is not even on PATH. The version and the
-    credential are asked separately - see `too_old`, which is local, and
-    `unauthenticated`, which spends a network call, in the order
-    `--diagnose` runs them."""
+    """Exit 2 with the note if `gh` is not even on PATH. The credential is
+    asked separately - see `unauthenticated`, which spends a network call,
+    and which `--diagnose` runs after this."""
     if shutil.which("gh") is None:
         sys.stderr.write(note(MISSING))
         sys.exit(2)
 
 
-def too_old():
-    """True when `gh pr checks` has no `--json`, which `ci-wait.sh` needs.
-
-    A capability check rather than version arithmetic, because the flag is
-    what matters and the number that introduced it is easy to get wrong.
-    `apt-get install gh` on this image gives 2.45, which does not have it:
-    the call then fails with `unknown flag`, prints usage to stderr, and the
-    empty result reads to `ci-wait.sh` as a check that has not registered -
-    the same twenty minutes of sleeping as an invalid token. Local, so no
-    API call is spent on it."""
-    try:
-        r = subprocess.run(["gh", "pr", "checks", "--help"],
-                           capture_output=True, text=True, check=False)
-    except FileNotFoundError:
-        return False  # MISSING is the better answer, and require() gives it
-    return "--json" not in f"{r.stdout}\n{r.stderr}"
-
-
 if __name__ == "__main__":
-    # `--diagnose` is how the shell scripts ask, on a call that already
-    # returned nothing: exit 2 with the note when gh is too old or cannot
-    # authenticate, 0 when the empty answer means something else.
+    # `--diagnose` is how `ci_wait.py` asks, on a call that already returned
+    # nothing: exit 2 with the note when gh is absent or cannot
+    # authenticate, 0 when the empty answer means something else. It also
+    # asked whether gh was too old for `pr checks --json`, until CR-113 moved
+    # `ci-wait.sh` off `pr checks` and onto `gh api`.
     if "--diagnose" in sys.argv[1:]:
         require()
-        # `too_old` first: it is local, deterministic and free, and it is the
-        # more specific answer for the case that bites hardest - a 2.45 with
-        # a perfectly good token, which `unauthenticated` would clear and
-        # leave the caller none the wiser.
-        if too_old():
-            sys.stderr.write(note(TOO_OLD))
-            sys.exit(2)
         if unauthenticated():
             sys.stderr.write(note(UNAUTH))
             sys.exit(2)
