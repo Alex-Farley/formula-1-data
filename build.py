@@ -4640,7 +4640,8 @@ def _stage_35_link_race_entries_to_the_curated(b):
     # The record's side is read from `records` as it now stands. These,
     # WK-14's title credits after them and AF-94's tyre readings after those
     # are the last discrepancies writes in STAGES, so a row added here
-    # appends and moves no existing id (the PM-30 lesson).
+    # moves no existing id but those of the rows written after it in these
+    # three (the PM-30 lesson).
     # Filed under the holder both named, so the row is shown on that page.
     for key, table, hid, listed, why, status, note in HV.RECORDS_LIST_READINGS:
         rec = cur.execute("SELECT record, holder, value FROM records WHERE key = ?",
