@@ -93,6 +93,8 @@ export const NAMES = {
   compare: () => named('Compare two drivers'),
   comparison: (a, b) => named(`${a} and ${b}`),
   about: () => named('About'),
+  // PD-42: the races run on today's date in earlier seasons.
+  onThisDay: () => named('On this day'),
   notFound: () => named('No such page'),
 }
 

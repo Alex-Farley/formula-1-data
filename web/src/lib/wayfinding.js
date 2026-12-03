@@ -49,6 +49,7 @@ import {
 } from '../queries/records.js'
 import { STAKE_HEADING } from '../queries/season.js'
 import { HISTORY_SAYS_HEADING } from '../queries/circuit.js'
+import { MILESTONES_HEADING } from '../queries/milestones.js'
 import { LABELS, RACE_CARS_TITLE, RACE_PHOTOGRAPHS_TITLE } from './site.js'
 
 /* --------------------------------------------------------------- trails */
@@ -101,6 +102,7 @@ export const TRAIL = {
   sql: () => [HOME, ['/data', 'Data'], ['/data/sql', 'SQL console']],
   compare: () => [HOME, ['/compare', 'Compare two drivers']],
   about: () => [HOME, ['/about', 'About']],
+  onThisDay: () => [HOME, ['/on-this-day', 'On this day']],
   changes: (title) => [HOME, ['/changes', title]],
   /* An id that resolves to nothing. The section above is real and is a link;
      the page itself is the miss, and says so rather than borrowing the
@@ -530,6 +532,16 @@ export const ONWARD = {
     ],
   }),
 
+  // PD-42: from a day's races to the season they were run in, and to the
+  // other two ways through every race.
+  onThisDay: () => ({
+    items: [
+      { to: '/races', label: 'Races', hint: 'Every championship race, the latest first.' },
+      { to: '/seasons', label: 'Seasons', hint: 'Each season’s calendar, round by round.' },
+      { to: '/records', label: 'Records', hint: 'What the races add up to.' },
+    ],
+  }),
+
   about: () => ({
     items: [
       { to: '/data', label: 'Data', hint: 'The file itself, what it holds, and what you may do with it.' },
@@ -643,6 +655,7 @@ export const raceSections = (on) =>
     on.stake && ['stake', STAKE_HEADING],
     on.history && ['history', HISTORY_SAYS_HEADING],
     on.classification && ['classification', CLASSIFICATION_HEADING],
+    on.milestones && ['milestones', MILESTONES_HEADING],
     on.gridFlag && ['grid-to-flag', GRID_FLAG_HEADING],
     on.qualifying && ['qualifying', QUALIFYING_HEADING],
     on.sprint && ['sprint', SPRINT_HEADING],

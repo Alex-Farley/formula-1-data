@@ -3231,6 +3231,141 @@ try {
   })
 
   /*
+   * PD-42: a race's milestones and the races run on a day, in both halves.
+   * Each count is counted again here by hand from the race records, not
+   * read back through queries/milestones.js, and each day's races are
+   * chosen again by their dates, not through onThisDay().
+   */
+  await section('/races/2020/9 /on-this-day  (milestones and on this day, both renderers: PD-42)', async () => {
+    const flatText = (html) => unescaped(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()
+    const listed = (html, cls) =>
+      [...((html.match(new RegExp(`<ul class="${cls}">([\\s\\S]*?)</ul>`))?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g))].map((m) => flatText(m[1]))
+    const appListed = (tab, cls) =>
+      tab.$$eval(`#root main ul.${cls} > li`, (ns) => ns.map((n) => n.textContent.replace(/\s+/g, ' ').trim()))
+    const served = async (route) => (await (await fetch(`${BASE}${route}`)).text()).split('<div id="prerendered">')[1] ?? ''
+    const th = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`
+
+    // The 2020 Tuscan Grand Prix: its winner's and pole-sitter's counts.
+    await go('/races/2020/9', 'Tuscan Grand Prix')
+    await page.waitForSelector('#root main ul.milestones > li', { timeout: 20000 })
+    const app = await appListed(page, 'milestones')
+    const html = await served('/races/2020/9')
+    is(listed(html, 'milestones').join(' | '), app.join(' | '), 'the static race page lists the milestones the app does')
+    const upTo = '(r.year < 2020 OR (r.year = 2020 AND r.round <= 9))'
+    const winner = db
+      .prepare(`SELECT e.driver_id AS id, d.full_name AS name, e.constructor_id AS team, k.name AS team_name
+                  FROM race_entries e JOIN races r ON r.id = e.race_id
+                  JOIN drivers d ON d.id = e.driver_id LEFT JOIN constructors k ON k.id = e.constructor_id
+                 WHERE r.year = 2020 AND r.round = 9 AND e.finish_position = 1`)
+      .get()
+    const wins = one(`SELECT COUNT(*) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.driver_id = ? AND e.finish_position = 1 AND ${upTo}`, winner.id)
+    const teamWins = one(
+      `SELECT COUNT(DISTINCT r.id) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.constructor_id = ? AND e.finish_position = 1 AND ${upTo}`,
+      winner.team,
+    )
+    is(app[0], `${th(wins)} win for ${winner.name}`, 'the first line is the winner’s win, counted to this round')
+    is(app[1], `${th(teamWins)} win for ${winner.team_name}`, 'then the constructor’s, a race counted once')
+    const pole = db
+      .prepare(`SELECT e.driver_id AS id, d.full_name AS name FROM race_entries e JOIN races r ON r.id = e.race_id
+                  JOIN drivers d ON d.id = e.driver_id WHERE r.year = 2020 AND r.round = 9 AND e.pole = 1`)
+      .get()
+    const poles = one(`SELECT COUNT(*) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.driver_id = ? AND e.pole = 1 AND ${upTo}`, pole.id)
+    truthy(app.includes(`${th(poles)} pole for ${pole.name}`), `and the pole-sitter’s pole — ${app.join(' | ')}`)
+    // An entry is a milestone only at a round number, and every one listed is.
+    const entries = app.filter((line) => / entry for /.test(line))
+    // Vettel's 250th, at this round: a list that lost its entries fails here.
+    truthy(
+      entries.length > 0 && entries.every((line) => Number.parseInt(line.replace(/,/g, ''), 10) % 50 === 0),
+      `each entry listed is a 50th — ${entries.join(' | ')}`,
+    )
+    truthy(!app.some((line) => / race for /.test(line)), 'and no constructor’s nth race is claimed')
+    is(
+      await page.$eval('#root main ul.milestones > li a', (a) => a.getAttribute('href')),
+      `/drivers/${winner.id}`,
+      'the name links to the page whose count it is',
+    )
+    // The very first round claims nothing, in either half, and has no section.
+    await go('/races/1950/1')
+    is(await page.$('#root main #milestones'), null, '/races/1950/1 has no milestones section in the app')
+    truthy(!(await served('/races/1950/1')).includes('class="milestones"'), 'nor in the static page')
+
+    // Home: the last race's milestones in its panel, in both halves.
+    const homeHtml = await served('/')
+    await go('/')
+    await page.waitForSelector('#root main .board.index', { timeout: 60000 })
+    is(listed(homeHtml, 'milestones').join(' | '), (await appListed(page, 'milestones')).join(' | '), '/: the last race’s milestones, the same in both halves')
+
+    // On this day: the races run on a date in earlier seasons, at a clock
+    // fixed in UTC so the reader's day is the one asked for.
+    const built = one("SELECT value FROM meta WHERE key = 'built'")
+    const runOn = (day, year) =>
+      db
+        .prepare(`SELECT name_used FROM races WHERE status = 'completed' AND substr(date_iso, 6) = ? AND year < ? ORDER BY year, round`)
+        .all(day, year)
+        .map((r) => r.name_used)
+    const expected = (iso) => {
+      const year = Number(iso.slice(0, 4))
+      const day = iso.slice(5, 10)
+      const here = runOn(day, year)
+      if (here.length) return { none: false, names: here }
+      const next =
+        one(`SELECT MIN(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ? AND substr(date_iso, 6) > ?`, year, day) ??
+        one(`SELECT MIN(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ?`, year)
+      return { none: true, names: runOn(next, year) }
+    }
+    // A day of the build's year with no race on it, for the other branch.
+    const builtYear = Number(built.slice(0, 4))
+    let empty = null
+    for (let t = Date.UTC(builtYear, 0, 1); t < Date.UTC(builtYear + 1, 0, 1) && !empty; t += 86400000) {
+      const iso = new Date(t).toISOString().slice(0, 10)
+      if (runOn(iso.slice(5), builtYear).length === 0) empty = iso
+    }
+    truthy(Boolean(empty), `${builtYear} has a day with no race run on it in an earlier season — ${empty}`)
+    const staticDay = await served('/on-this-day')
+    for (const iso of [built, empty]) {
+      const want = expected(iso)
+      const fixed = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
+      await fixed.clock.setFixedTime(Date.parse(`${iso}T12:00:00Z`))
+      const tab = await fixed.newPage()
+      await tab.goto(`${BASE}/on-this-day`, { waitUntil: 'domcontentloaded' })
+      await tab.waitForSelector('#root main ul.on-this-day > li', { timeout: 60000 })
+      const got = await appListed(tab, 'on-this-day')
+      is(got.length, want.names.length, `/on-this-day on ${iso}: one line per race ${want.none ? 'of the next day with one' : 'run that day'}`)
+      truthy(
+        got.every((line, k) => line.includes(` · ${want.names[k]}`)),
+        `/on-this-day on ${iso}: the races, oldest first — ${got.join(' | ')}`,
+      )
+      is(
+        await tab.$eval('#root main section', (n) => n.textContent.includes('No championship race was run on this day')),
+        want.none,
+        `/on-this-day on ${iso}: says there is no race on the day only where there is none`,
+      )
+      if (iso === built) {
+        is(listed(staticDay, 'on-this-day').join(' | '), got.join(' | '), '/on-this-day: the static page lists the build day’s races, as the app does at that day')
+      }
+      await fixed.close()
+    }
+    // Every race run, once, in the calendar's order of days.
+    const run = one("SELECT COUNT(*) FROM races WHERE status = 'completed' AND date_iso IS NOT NULL")
+    const staticRows = [...(staticDay.split('<tbody>').pop() ?? '').matchAll(/<tr>\s*<th scope="row"[^>]*>([\s\S]*?)<\/th>/g)].map((m) =>
+      flatText(m[1]),
+    )
+    is(staticRows.length, run, '/on-this-day: the static year table holds every race run')
+    await go('/on-this-day', 'On this day')
+    await page.waitForSelector('#root main .table-wrap', { timeout: 20000 })
+    is(
+      await page.$$eval('#root main .table-wrap', (ns) => Number(ns[ns.length - 1].dataset.rows)),
+      run,
+      '/on-this-day: and so does the app’s',
+    )
+    const days = staticRows.map((d) => {
+      const [day, month] = d.split(' ')
+      return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(month) * 100 + Number(day)
+    })
+    truthy(days.every((d, k) => k === 0 || d >= days[k - 1]), '/on-this-day: in the order of the calendar’s days')
+  })
+
+  /*
    * PD-57: a race page leads with the result. The classification's heading
    * sits under the tiles inside the first 900 px at 1440, with at least eight
    * rows showing in the app, and both halves put the rest in one order:
@@ -11564,7 +11699,7 @@ try {
       one(`SELECT COUNT(*) FROM cars c
             WHERE NOT EXISTS (SELECT 1 FROM chassis y WHERE y.id = c.id)
               AND (SELECT COUNT(*) FROM chassis x WHERE x.car_id = c.id) = 1`) +
-      10 + // records, data and its three children, eras, glossary, changes, about, compare (PD-43)
+      11 + // records, data and its three children, eras, glossary, changes, about, compare (PD-43), on-this-day (PD-42)
       one('SELECT COUNT(*) FROM records') + // one per record, at its key (PD-27)
       one('SELECT COUNT(*) FROM eras') + // one per era, at its first season (IA-25)
       // SD-20: feed.xml is listed too. It is not a page, but it is an address
