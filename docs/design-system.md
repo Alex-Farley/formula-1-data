@@ -1836,8 +1836,9 @@ it (§3, *Season cycle*, VD-108), and the tiles where it cannot;
 *On this page* (§3, provisional, IA-30); the classification at full width,
 with the line pointing to a recorded disagreement above it and the box after
 it, closed (§3, *A race's box, folded*, VD-131); *Milestones*, where the
-race was a driver's or a constructor's nth win, pole, entry or race
-(provisional, PD-42, §3 *Line list*); Grid to flag; qualifying; pit
+race was a driver's or a constructor's nth win or pole, or a driver's
+50th, 100th or later round-numbered entry (provisional, PD-42, §3 *Line
+list*); Grid to flag; qualifying; pit
 stops; practice (folded); the timetable, once a result is held;
 photographs. The page of the next round to run, until its results land,
 carries *What's at stake* after the timetable: the season page's answer and

@@ -3293,7 +3293,9 @@ try {
     const homeHtml = await served('/')
     await go('/')
     await page.waitForSelector('#root main .board.index', { timeout: 60000 })
-    is(listed(homeHtml, 'milestones').join(' | '), (await appListed(page, 'milestones')).join(' | '), '/: the last race’s milestones, the same in both halves')
+    const homeLines = await appListed(page, 'milestones')
+    truthy(homeLines.length > 0, `/: the last race’s panel lists its milestones — ${homeLines.join(' | ')}`)
+    is(listed(homeHtml, 'milestones').join(' | '), homeLines.join(' | '), '/: the last race’s milestones, the same in both halves')
 
     // On this day: the races run on a date in earlier seasons, at a clock
     // fixed in UTC so the reader's day is the one asked for.
@@ -3321,8 +3323,13 @@ try {
       if (runOn(iso.slice(5), builtYear).length === 0) empty = iso
     }
     truthy(Boolean(empty), `${builtYear} has a day with no race run on it in an earlier season — ${empty}`)
+    // And the day after the year's last race day, whose next day is in the
+    // next year: the fallback wraps past 31 December.
+    const lastDay = one(`SELECT MAX(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ?`, builtYear)
+    const wrapped = new Date(Date.parse(`${builtYear}-${lastDay}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
+    truthy(wrapped.startsWith(`${builtYear}-`), `the day after the last race day, ${wrapped}, is still in ${builtYear}`)
     const staticDay = await served('/on-this-day')
-    for (const iso of [built, empty]) {
+    for (const iso of [built, empty, wrapped]) {
       const want = expected(iso)
       const fixed = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
       await fixed.clock.setFixedTime(Date.parse(`${iso}T12:00:00Z`))

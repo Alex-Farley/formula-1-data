@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DateText } from '../components/Dates.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
@@ -115,9 +116,9 @@ const withRenders = (columns, renders) =>
 export default function OnThisDay() {
   const state = useQueries({ races: [ON_THIS_DAY] })
   const { headline, title } = NAMES.onThisDay()
-  // The reader's day, once: a page left open past midnight keeps the day it
-  // was opened on, which is the day its reader asked about.
-  const today = readerToday(Date.now())
+  // The reader's day, read once and held: a page left open past midnight
+  // keeps the day it was opened on, which is the day its reader asked about.
+  const [today] = useState(() => readerToday(Date.now()))
   return (
     <Page title={headline} documentName={title} trail={TRAIL.onThisDay()} lede={ON_THIS_DAY_LEDE}>
       <Result state={state}>
