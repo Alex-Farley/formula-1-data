@@ -1729,9 +1729,10 @@ RECORDS_LIST_READINGS = [
      "of pole positions with Lancia, 2 poles from 4 entries, 50.00%, and put Mercedes "
      "second, 156 from 363, 42.98%, the record's figure. The list sets no minimum for the "
      "table; the record ranks only constructors with at least 15 entries, the floor the "
-     "driver list uses for drivers, so Lancia is not ranked. race_entries holds Lancia in "
-     "five races, the 1955 Italian Grand Prix among them, where neither of its two cars "
-     "started; the list's 4 is the number in which a Lancia started. "
+     "driver list uses for drivers, so Lancia is not ranked, whatever its entries. Lancia's "
+     "entries differ as well, and that difference is not accounted for: the list counts "
+     "4, race_entries holds Lancia in 5 races, and the list does not name the one it "
+     "lacks. "
      "Source: https://en.wikipedia.org/w/index.php?oldid=1388862876",
      "explained", "the list sets no floor"),
 ]
