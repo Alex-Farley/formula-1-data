@@ -17,7 +17,8 @@ WHY THIS FILE EXISTS
     as the remote itself reports it (`git ls-remote`, which a push has
     updated by the time it returns), else - for a branch from another
     repository, or a remote that cannot be read - the pull request's own
-    `headRefOid`, where the race above can still occur. Its check runs are
+    `headRefOid`, where the race above can still occur, and stderr says so.
+    Its check runs are
     read by commit (`commits/<sha>/check-runs`), each one's `head_sha`
     compared again, so a run for any other commit is never counted; none
     yet registered is pending, as it always was. A green is reported only
@@ -27,9 +28,11 @@ WHY THIS FILE EXISTS
 
 EXITS, unchanged from before CR-113
     0 all three passed; 2 one finished other than passing; 1 the wait timed
-    out (forty reads, thirty seconds apart); 3 no check registered and the
-    pull request is CONFLICTING; 4 `gh` cannot answer at all - see
-    `ci-wait.sh`, which says why that is not 2.
+    out (forty reads, thirty seconds apart), a pull request that cannot be
+    read included; 3 no check registered and the pull request is
+    CONFLICTING; 4 `gh` is absent or holds no working credential, with gh's
+    own words and gh_preflight's note on stderr - see `ci-wait.sh`, which
+    says why that is not 2.
 """
 import json
 import os
@@ -43,19 +46,27 @@ TRIES, PAUSE = 40, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def run(cmd):
-    """(exit status, stdout); a missing binary is a failure, not a raise."""
+def run(cmd, capture=True):
+    """(exit status, stdout, stderr); a missing binary is a failure, not a
+    raise. Uncaptured, the command writes to this script's own streams."""
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        r = subprocess.run(cmd, capture_output=capture, text=True, check=False)
     except FileNotFoundError:
-        return 127, ""
-    return r.returncode, r.stdout
+        return 127, "", f"{cmd[0]}: not found\n"
+    return r.returncode, r.stdout or "", r.stderr or ""
+
+
+# gh's stderr from its last failed call, which `unusable` prints before the
+# preflight's note, as every caller of gh_preflight does.
+said_by_gh = ""
 
 
 def gh_json(*args):
     """gh's JSON answer, or None when gh failed or answered nothing."""
-    code, out = run(["gh", *args])
+    global said_by_gh
+    code, out, err = run(["gh", *args])
     if code != 0 or not out.strip():
+        said_by_gh = err
         return None
     try:
         return json.loads(out)
@@ -63,11 +74,16 @@ def gh_json(*args):
         return None
 
 
-def diagnose():
-    """True when gh is absent or holds no working credential. A subprocess,
-    not an import: gh_preflight exits 2 for that, and 2 means a failed check
-    here."""
-    return run([sys.executable, os.path.join(HERE, "gh_preflight.py"), "--diagnose"])[0] != 0
+def unusable():
+    """True when gh is absent or holds no working credential, after saying
+    so: gh's own stderr, then gh_preflight's note, which reaches stderr
+    uncaptured. A subprocess, not an import: gh_preflight exits 2 for that,
+    and 2 means a failed check here. Asked once a run, on the first failed
+    read; a failure it clears is waited on like a check not yet
+    registered."""
+    sys.stderr.write(said_by_gh)
+    cmd = [sys.executable, os.path.join(HERE, "gh_preflight.py"), "--diagnose"]
+    return run(cmd, capture=False)[0] != 0
 
 
 def pull_request(n):
@@ -79,7 +95,7 @@ def pushed_sha(pr):
     """The branch's tip as the remote reports it, or None."""
     if pr.get("isCrossRepository") or not pr.get("headRefName"):
         return None
-    code, out = run(["git", "ls-remote", "origin", f"refs/heads/{pr['headRefName']}"])
+    code, out, _ = run(["git", "ls-remote", "origin", f"refs/heads/{pr['headRefName']}"])
     words = out.split()
     return words[0] if code == 0 and words else None
 
@@ -123,21 +139,29 @@ def states(sha, runs):
 
 
 def wait(n, given=None, tries=TRIES, pause=PAUSE, sleep=time.sleep):
-    pr = pull_request(n)
-    if pr is None:
-        if diagnose():
-            return 4
-        print(f"PR {n}: gh could not read the pull request", file=sys.stderr)
-        return 4
-    sha = given or pushed_sha(pr) or pr.get("headRefOid")
-    said = "no check registered"
+    sha, said, asked = given, "no check registered", False
     for i in range(tries):
         if i:
             sleep(pause)
-        runs = check_runs(sha)
+        runs = None
+        if sha is None:
+            pr = pull_request(n)
+            if pr is not None:
+                sha = pushed_sha(pr)
+                if sha is None and pr.get("headRefOid"):
+                    sha = pr["headRefOid"]
+                    print(f"PR {n}: the branch's tip was not read from origin (a branch in "
+                          "another repository or no longer on origin, or a remote that could "
+                          "not be read), so this "
+                          f"reads the pull request's own head, {sha[:7]}, which can lag a "
+                          "push (CR-113)", file=sys.stderr)
+        if sha is not None:
+            runs = check_runs(sha)
         if runs is None:
-            if i == 0 and diagnose():
-                return 4
+            if not asked:
+                asked = True
+                if unusable():
+                    return 4
             continue
         words = states(sha, runs)
         said = ",".join(words)
@@ -159,7 +183,7 @@ def wait(n, given=None, tries=TRIES, pause=PAUSE, sleep=time.sleep):
             continue
         print(f"PR {n} core checks at {sha[:7]}: {said}")
         return 0
-    print(f"PR {n} timeout at {sha[:7]}: {said}")
+    print(f"PR {n} timeout at {(sha or '?')[:7]}: {said}")
     return 1
 
 

@@ -41,42 +41,46 @@ class Fake:
     request's headRefOid on successive reads."""
 
     def __init__(self, checks, heads=(OLD,), tip=NEW, cross=False, mergeable="MERGEABLE",
-                 diagnose_fails=False, gh_down=False):
+                 diagnose_fails=False, gh_down=False, api_down=False):
         self.checks = {k: list(v) for k, v in checks.items()}
         self.heads, self.tip, self.cross = list(heads), tip, cross
         self.mergeable, self.diagnose_fails, self.gh_down = mergeable, diagnose_fails, gh_down
+        self.api_down = api_down
         self.asked = []
 
-    def run(self, cmd):
+    def run(self, cmd, capture=True):
         self.asked.append(cmd)
         if cmd[0] == sys.executable:
-            return (2 if self.diagnose_fails else 0), ""
+            # The preflight's note must reach stderr, so it is never captured.
+            assert capture is False, cmd
+            return (2 if self.diagnose_fails else 0), "", ""
         if cmd[:3] == ["git", "ls-remote", "origin"]:
-            return 0, f"{self.tip}\t{cmd[3]}\n" if self.tip else ""
-        if self.gh_down:
-            return 1, ""
+            return (0, f"{self.tip}\t{cmd[3]}\n", "") if self.tip else (2, "", "")
+        if self.gh_down or (self.api_down and cmd[:2] == ["gh", "api"]):
+            return 1, "", "gh: HTTP 401: Bad credentials\n"
         if cmd[:3] == ["gh", "pr", "view"]:
             head = self.heads.pop(0) if len(self.heads) > 1 else self.heads[0]
             return 0, json.dumps({"headRefOid": head, "headRefName": "claude/x",
-                                  "isCrossRepository": self.cross, "mergeable": self.mergeable})
+                                  "isCrossRepository": self.cross,
+                                  "mergeable": self.mergeable}), ""
         if cmd[:2] == ["gh", "api"]:
             sha = cmd[2].split("/commits/")[1].split("/")[0]
             answers = self.checks.get(sha, [[]])
             got = answers.pop(0) if len(answers) > 1 else answers[0]
-            return 0, json.dumps({"total_count": len(got), "check_runs": got})
+            return 0, json.dumps({"total_count": len(got), "check_runs": got}), ""
         raise AssertionError(cmd)
 
 
-def wait(fake, given=None, tries=3):
+def wait(fake, given=None, tries=3, stderr=False):
     saved = cw.run
     cw.run = fake.run
-    out = io.StringIO()
+    out, err = io.StringIO(), io.StringIO()
     try:
-        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+        with redirect_stdout(out), redirect_stderr(err):
             code = cw.wait(1206, given, tries=tries, pause=0, sleep=lambda s: None)
     finally:
         cw.run = saved
-    return code, out.getvalue()
+    return (code, out.getvalue(), err.getvalue()) if stderr else (code, out.getvalue())
 
 
 class CountsOnlyThePushedCommit(unittest.TestCase):
@@ -142,9 +146,11 @@ class SettlesTheCommit(unittest.TestCase):
         self.assertIn("at 5a5b9cd", said)
         self.assertFalse(any(c[:2] == ["git", "ls-remote"] for c in fake.asked))
 
-    def test_an_unreadable_remote_falls_back_to_the_pull_request(self):
+    def test_an_unreadable_remote_falls_back_to_the_pull_request_and_says_so(self):
         fake = Fake({OLD: [GREEN_OLD]}, heads=(OLD,), tip=None)
-        self.assertEqual(wait(fake)[0], 0)
+        code, _, err = wait(fake, stderr=True)
+        self.assertEqual(code, 0)
+        self.assertIn("5a5b9cd, which can lag a push", err)
 
 
 class OtherExits(unittest.TestCase):
@@ -152,8 +158,23 @@ class OtherExits(unittest.TestCase):
         fake = Fake({NEW: [[]]}, heads=(OLD,), mergeable="CONFLICTING")
         self.assertEqual(wait(fake)[0], 3)
 
-    def test_a_gh_that_cannot_answer_is_4(self):
-        self.assertEqual(wait(Fake({}, gh_down=True, diagnose_fails=True))[0], 4)
+    def test_a_gh_that_cannot_answer_is_4_and_says_why(self):
+        code, _, err = wait(Fake({}, gh_down=True, diagnose_fails=True), stderr=True)
+        self.assertEqual(code, 4)
+        self.assertIn("Bad credentials", err)
+
+    def test_a_failed_first_check_runs_read_is_diagnosed(self):
+        fake = Fake({}, heads=(NEW,), api_down=True, diagnose_fails=True)
+        self.assertEqual(wait(fake)[0], 4)
+        self.assertTrue(any(c[:2] == ["gh", "api"] for c in fake.asked))
+
+    def test_a_failure_the_diagnosis_clears_is_waited_on_not_4(self):
+        # A transient failure, or a wrong PR number: pending, as before CR-113.
+        fake = Fake({}, gh_down=True)
+        self.assertEqual(wait(fake)[0], 1)
+        self.assertEqual(sum(c[0] == sys.executable for c in fake.asked), 1)
+        fake = Fake({}, heads=(NEW,), api_down=True)
+        self.assertEqual(wait(fake)[0], 1)
 
     def test_duplicate_runs_of_one_name(self):
         both = runs(NEW, "success", "success", "success") + runs(NEW, "success", status="in_progress")
@@ -175,13 +196,16 @@ class TheShellWrapper(unittest.TestCase):
     """ci-wait.sh end to end, with gh and git as scripts on PATH: what the
     loop actually runs passes its arguments through and keeps its exits."""
 
-    def run_script(self, check_runs, head, *args):
+    def run_script(self, check_runs, head, *args, signed_in=True):
         with tempfile.TemporaryDirectory() as d:
             for name, body in (
                 ("gh", f"""import json, sys
 a = sys.argv[1:]
 if a[:2] == ["auth", "status"]:
-    sys.exit(0)
+    sys.exit(0 if {signed_in!r} else 1)
+if not {signed_in!r}:
+    sys.stderr.write("gh: HTTP 401: Bad credentials\\n")
+    sys.exit(1)
 if a[:2] == ["pr", "view"]:
     print(json.dumps({{"headRefOid": {head!r}, "headRefName": "claude/x",
                       "isCrossRepository": False, "mergeable": "MERGEABLE"}}))
@@ -205,6 +229,12 @@ else:
         r = self.run_script(GREEN_NEW, NEW)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("at 33fda09: pass,pass,pass", r.stdout)
+
+    def test_no_credential_is_4_with_the_preflight_note(self):
+        r = self.run_script(GREEN_NEW, NEW, signed_in=False)
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("Bad credentials", r.stderr)
+        self.assertIn("could not confirm a working credential", r.stderr)
 
     def test_failed_on_a_named_commit(self):
         r = self.run_script(runs(OLD, "success", "failure", "success"), OLD, OLD)
