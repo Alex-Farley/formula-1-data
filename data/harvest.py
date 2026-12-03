@@ -1521,6 +1521,32 @@ EXPLAINED_SPANS = [
 # start; its next three - Carlos Sainz's 151st entry, Mark Webber's 132nd and
 # Rubens Barrichello's 125th - are each one past the entries the record counts
 # before the win. Perez's is not, and is the last row below.
+#
+# WK-28 re-read the fifty records WK-06, WK-09, WK-10 and WK-11 added, and
+# WK-16's three sprint records with them, on 2026-12-03 against the driver
+# list at revision 1388877375 and the constructor list at revision 1388862876.
+# Both fill a current driver's or constructor's figures from shared templates,
+# so these are the figures they gave that day, when both said they were
+# accurate as of the 2026 Qatar Grand Prix, as the database then was. Each was
+# compared on figure and holder, and fifty-one agree: from WK-06,
+# most-wins-with-one-constructor, highest-season-win-share-driver,
+# most-entries-without-a-win, most-wins-without-a-title,
+# most-wins-at-one-grand-prix, most-wins-from-pole, most-pole-win-fastest-lap,
+# most-poles-in-a-season, most-podiums-in-a-season,
+# most-fastest-laps-in-a-season, most-consecutive-poles,
+# most-consecutive-podiums, most-consecutive-fastest-laps,
+# most-consecutive-starts, most-podiums-without-a-win,
+# most-driver-points-in-a-season, most-consecutive-drivers-titles, the
+# youngest and oldest polesitter, podium and fastest lap, most-sprint-wins,
+# most-constructor-poles, most-constructor-poles-in-a-season,
+# most-constructor-podiums, most-one-two-finishes and the most consecutive
+# constructor wins, poles and podiums; from WK-16, the most sprint podiums,
+# points and poles; from WK-10, all four; from WK-09, highest-podium-rate,
+# highest-fastest-lap-rate, highest-pole-conversion,
+# highest-constructor-win-rate, highest-pole-conversion-constructor and the
+# five season shares; and from WK-11, all three. The two that do not,
+# highest-pole-rate and highest-constructor-pole-rate, are the last two rows
+# below.
 #   record key, holder table, holder id, the list's figure on the day it was read,
 #   why they differ, status, note
 RECORDS_LIST_READINGS = [
@@ -1686,6 +1712,29 @@ RECORDS_LIST_READINGS = [
      "The list does not name them. "
      "Source: https://en.wikipedia.org/w/index.php?oldid=1384674133",
      "open", "sources differ"),
+    ("highest-pole-rate", "drivers", "fangio",
+     "55.77%, 29 poles from 52 entries",
+     "Wikipedia's List of Formula One driver records gave Fangio 29 poles from 52 entries, "
+     "55.77%; race_entries holds 51 entries for him, with the same 29 poles, 56.86%. The "
+     "list's 52 is the entries figure his Wikipedia article gives, which counts the 1958 "
+     "Indianapolis 500, where he did not qualify and race_entries has no row for him; the "
+     "list does not itself name the entries it counts. Its Alberto Ascari figure, 42.42%, "
+     "14 poles from 33 entries, is likewise on more entries than the 32 race_entries "
+     "holds, and on fewer than the 34 his Wikipedia article gives. "
+     "Source: https://en.wikipedia.org/w/index.php?oldid=1388877375",
+     "open", "sources differ"),
+    ("highest-constructor-pole-rate", "constructors", "mercedes",
+     "Lancia, 50.00%, 2 poles from 4 entries",
+     "Wikipedia's List of Formula One constructor records led its table of the percentage "
+     "of pole positions with Lancia, 2 poles from 4 entries, 50.00%, and put Mercedes "
+     "second, 156 from 363, 42.98%, the record's figure. The list sets no minimum for the "
+     "table; the record ranks only constructors with at least 15 entries, the floor the "
+     "driver list uses for drivers, so Lancia is not ranked, whatever its entries. Lancia's "
+     "entries differ as well, and that difference is not accounted for: the list counts "
+     "4, race_entries holds Lancia in 5 races, and the list does not say which races it "
+     "counts. "
+     "Source: https://en.wikipedia.org/w/index.php?oldid=1388862876",
+     "explained", "the list sets no floor"),
 ]
 
 # WK-14: a drivers' title Wikipedia's driver list, read as above, credits to
