@@ -1731,8 +1731,8 @@ RECORDS_LIST_READINGS = [
      "table; the record ranks only constructors with at least 15 entries, the floor the "
      "driver list uses for drivers, so Lancia is not ranked, whatever its entries. Lancia's "
      "entries differ as well, and that difference is not accounted for: the list counts "
-     "4, race_entries holds Lancia in 5 races, and the list does not name the one it "
-     "lacks. "
+     "4, race_entries holds Lancia in 5 races, and the list does not say which races it "
+     "counts. "
      "Source: https://en.wikipedia.org/w/index.php?oldid=1388862876",
      "explained", "the list sets no floor"),
 ]
