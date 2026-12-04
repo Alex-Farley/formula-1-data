@@ -8248,6 +8248,7 @@ try {
       // AF-182 placed the outline on Silverstone's photograph, and the alt
       // says so wherever a placing is stored.
       const drawnOver = Boolean(photoOutline(db.prepare(CIRCUIT_OUTLINES).all('silverstone'), pictured[0]))
+      truthy(drawnOver, 'Silverstone has an outline placed on its photograph')
       is(shown[0].alt, circuitPhotographAlt('Silverstone Circuit', drawnOver), 'its alt names the circuit, not the file')
       truthy(
         shown[0].caption.includes(attribution(pictured[0])) &&
