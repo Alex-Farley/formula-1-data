@@ -916,6 +916,22 @@ main {
   border-top: 1px solid var(--rule);
 }
 
+/* A race's milestones and a day's races (PD-42; docs/design-system.md
+   section 3, *Line list*): a line each, ruled as the weekend's sessions
+   are, no bullets, at the measure, since each line is a sentence. */
+.milestones,
+.on-this-day {
+  list-style: none;
+  padding: 0;
+  max-width: var(--measure);
+}
+
+.milestones > li,
+.on-this-day > li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--rule);
+}
+
 /* The weekend as a lap (AF-156; docs/design-system.md section 3, *Season
    cycle*). The outline as the season strip draws a round to come - faint
    and dashed - with the track drawn in, in ink, to the last session

@@ -1726,6 +1726,21 @@ request inside the weekend at 320 px and before it at 400, holding each
 figure to its own session or day and the credit beside them, refuses it
 once to see nothing drawn, and finds no forecast on the static page.
 
+### Line list (A) — provisional (PD-42 #482)
+
+A short list of sentences, each a line of its own with a link inside it:
+a race's *Milestones* (`components/Milestones.jsx`), and a day's races on
+`/on-this-day` and home (`DayList` in `pages/OnThisDay.jsx`). No bullets
+and no box: each line is ruled above in `--rule` and padded `--space-2`,
+as the weekend's sessions are (§3, *Season cycle*), and the list holds to
+`--measure`, since each line is read as a sentence. The words are the
+queries module's (`queries/milestones.js`, `queries/onthisday.js`) and
+the markup each renderer's; `prerender.js` writes the same `<ul>`
+(`milestonesHtml`, `dayListHtml`). A list that has nothing to say is not
+drawn: a race with no milestone has no section, and a day with no race
+says so in one sentence and lists the next day that has one (§3,
+*States*, Empty).
+
 ### States (core) — built: *Not established* and *Late*; Loading, Empty and Error pending (VD-100 #1023)
 
 | State | Rule |
@@ -1820,7 +1835,10 @@ podium where one can be drawn, with the strip's other tiles on a line under
 it (§3, *Season cycle*, VD-108), and the tiles where it cannot;
 *On this page* (§3, provisional, IA-30); the classification at full width,
 with the line pointing to a recorded disagreement above it and the box after
-it, closed (§3, *A race's box, folded*, VD-131); Grid to flag; qualifying; pit
+it, closed (§3, *A race's box, folded*, VD-131); *Milestones*, where the
+race was a driver's or a constructor's nth win or pole, or a driver's
+50th, 100th or later round-numbered entry (provisional, PD-42, §3 *Line
+list*); Grid to flag; qualifying; pit
 stops; practice (folded); the timetable, once a result is held;
 photographs. The page of the next round to run, until its results land,
 carries *What's at stake* after the timetable: the season page's answer and
@@ -1910,6 +1928,14 @@ this Grand Prix's winners start* between *Most wins* and *Every edition*
   only each leaderboard's table, so it has nothing to stack.
 - Registers keep their address contract.
 - `/data` keeps its sub-navigation.
+
+`/on-this-day` (provisional, PD-42) leads with the races run on the
+reader's date in earlier seasons, as a line list (§3, *Line list*), then
+every race by the day of the year as a reference table, unsorted, in the
+calendar's order. Home carries the same day's list, under *On this day*,
+after the season block and before *Where to start*, with a link to the
+page, and the last race's milestones in its panel, between the podium and
+the link to the classification.
 
 Home's opening is under *Season cycle* (the season plate, built by VD-109), and its
 *Where winners start* figure draws the grid's nine rows at the least, 676 px

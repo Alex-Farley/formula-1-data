@@ -114,6 +114,8 @@ import { currentProgress } from '../data/client.js'
 import { colourForEntry } from '../lib/liveries.js'
 import LiveryMark from '../components/LiveryMark.jsx'
 import RacePodium from '../components/RacePodium.jsx'
+import Milestones from '../components/Milestones.jsx'
+import { MILESTONES_HEADING, MILESTONES_NOTE, RACE_MILESTONES } from '../queries/milestones.js'
 import Figure from '../charts/Figure.jsx'
 import GridFlag from '../charts/GridFlag.jsx'
 import { gridFlagRows, gridFlagShown, undrawnOf } from '../charts/gridFlag.js'
@@ -318,6 +320,8 @@ export default function Race() {
     sources: [RACE_SOURCES, args],
     // CD-39, CD-61: what the standfirst says beyond who won.
     history: [RACE_HISTORY, args],
+    // PD-42: what the race was the nth of, for the people and teams in it.
+    milestones: [RACE_MILESTONES, args],
     title: [TITLE_STANDINGS, args],
     // AF-176: the season's places, which a tie at the round is counted back from.
     titlePlaces: [PLACES, [Number(year)]],
@@ -466,6 +470,7 @@ function RaceBody({ race, data, year, round }) {
           stake: Boolean(stake),
           history: Boolean(historyHere),
           classification: classified.length > 0,
+          milestones: rows(data, 'milestones').length > 0,
           gridFlag: gridFlagShown(flag),
           qualifying: qualifying.length > 0,
           sprint: sprint.length > 0,
@@ -557,6 +562,15 @@ function RaceBody({ race, data, year, round }) {
           />
         )}
       </Slot>
+
+      {/* PD-42: what the race was the nth of, after the result that made
+          it so and the slot that follows it (VD-84); scripts/prerender.js
+          writes the same list. */}
+      {rows(data, 'milestones').length > 0 && (
+        <Section id="milestones" title={MILESTONES_HEADING} note={MILESTONES_NOTE}>
+          <Milestones rows={rows(data, 'milestones')} />
+        </Section>
+      )}
 
       {/* PD-30: the result as a picture, under the table it draws -
           charts/gridFlag.js says what the lines can and cannot claim,

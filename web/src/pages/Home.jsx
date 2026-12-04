@@ -12,6 +12,10 @@ import { drawnColours } from '../charts/gridStarts.js'
 import LiveryMark from '../components/LiveryMark.jsx'
 import Podium from '../components/Podium.jsx'
 import SeasonPlate from '../components/SeasonPlate.jsx'
+import Milestones from '../components/Milestones.jsx'
+import { TodayRaces } from './OnThisDay.jsx'
+import { LATEST_MILESTONES } from '../queries/milestones.js'
+import { ON_THIS_DAY, ON_THIS_DAY_HEADING, ON_THIS_DAY_LINK, readerToday } from '../queries/onthisday.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { number, raceDates } from '../lib/format.js'
 import { colourForEntry } from '../lib/liveries.js'
@@ -249,10 +253,10 @@ function HoldingsLine({ shape }) {
  * The last race run, as a round panel: its name, place and dates, then its
  * podium with where each driver started (VD-109, in every state of the
  * cycle), or, where podium() declines a shared or empty place, who won it
- * for whom. Beside the champion on the season plate, or in the season block
- * where there is no plate.
+ * for whom; then what the race was the nth of (PD-42). Beside the champion
+ * on the season plate, or in the season block where there is no plate.
  */
-function LastRace({ latest, steps }) {
+function LastRace({ latest, steps, milestones }) {
   // The winning car's colour (AF-47 clause 1: the constructor is a
   // first-class attribute of the race), in the race's own season, as
   // /races draws it beside the same name. One mark for the sentence,
@@ -304,6 +308,7 @@ function LastRace({ latest, steps }) {
           .
         </p>
       )}
+      <Milestones rows={milestones} />
       <p>
         <Link to={`/races/${latest.year}/${latest.round}`}>{CLASSIFICATION_LINK}</Link>
       </p>
@@ -346,6 +351,9 @@ export default function Home() {
     nextStarts: [NEXT_STARTS],
     // Where the next round's forecast is asked for (AF-143).
     forecastPoint: [FORECAST_POINT],
+    // PD-42: the last race's milestones, and the races run on today's date.
+    milestones: [LATEST_MILESTONES],
+    onThisDay: [ON_THIS_DAY],
   })
   const clock = useClock()
 
@@ -381,7 +389,7 @@ export default function Home() {
           const forecast = forecastRequest({ cycle: cycle.state, next, sessions, point: data.forecastPoint.rows[0] }, clock)
           // The last race's podium, in every state of the cycle (VD-109).
           const steps = latest ? lastPodium(rows(data, 'podium')) : null
-          const last = latest ? <LastRace latest={latest} steps={steps} /> : null
+          const last = latest ? <LastRace latest={latest} steps={steps} milestones={rows(data, 'milestones')} /> : null
           // The title fight after this race: the first title still fought.
           const reach =
             cycle.state === CYCLE.results && fight
@@ -515,6 +523,16 @@ export default function Home() {
                   </p>
                 </Section>
               ) : null}
+
+              {/* PD-42: the races run on this date in earlier seasons, at the
+                  reader's clock; scripts/prerender.js writes the same block
+                  at the build's day. */}
+              <Section title={ON_THIS_DAY_HEADING}>
+                <TodayRaces races={rows(data, 'onThisDay')} today={readerToday(clock)} />
+                <p>
+                  <Link to="/on-this-day">{ON_THIS_DAY_LINK}</Link>
+                </p>
+              </Section>
 
               <Section title={BOARD_HEADING} note={BOARD_NOTE}>
                 <Board shape={shape} />
