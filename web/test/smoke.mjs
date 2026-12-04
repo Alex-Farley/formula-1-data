@@ -8245,7 +8245,11 @@ try {
     is(shown.length, 1, 'the app draws it in the header')
     is(await page.$$eval('#root main figure.photo', (n) => n.length), 1, 'and nowhere else on the page')
     if (pictured[0] && shown[0]) {
-      is(shown[0].alt, circuitPhotographAlt('Silverstone Circuit'), 'its alt names the circuit, not the file')
+      // AF-182 placed the outline on Silverstone's photograph, and the alt
+      // says so wherever a placing is stored.
+      const drawnOver = Boolean(photoOutline(db.prepare(CIRCUIT_OUTLINES).all('silverstone'), pictured[0]))
+      truthy(drawnOver, 'Silverstone has an outline placed on its photograph')
+      is(shown[0].alt, circuitPhotographAlt('Silverstone Circuit', drawnOver), 'its alt names the circuit, not the file')
       truthy(
         shown[0].caption.includes(attribution(pictured[0])) &&
           shown[0].caption.includes(pictured[0].licence.trim()) &&
