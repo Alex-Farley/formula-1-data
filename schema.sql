@@ -750,8 +750,10 @@ CREATE TABLE circuit_outlines (
 -- what rejects that is published_km, which came from somewhere else.
 CREATE TABLE circuit_geometry (
     circuit_id      TEXT NOT NULL REFERENCES circuits(id),
-    -- NULL where the circuit has no layout timeline at all. Never a historic
-    -- layout: a trace is of the shape that exists now.
+    -- NULL where the circuit has no layout timeline still open, or where
+    -- data/circuits.py TRACE_NOT_CURRENT_LAYOUT declares the trace another
+    -- shape than its current layout. Never a historic layout: a trace is of
+    -- the shape that exists now.
     layout_key      TEXT,
     wikidata_id     TEXT NOT NULL,             -- Q171400; CC0, brokers the id
     osm_relation    INTEGER NOT NULL,          -- 148194

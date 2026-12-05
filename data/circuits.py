@@ -678,6 +678,18 @@ RACE_LAYOUTS = [
 # the track.
 #
 # circuit_id -> (wikidata entity, osm relation)
+#
+# A traced circuit whose timeline is still open names its current layout
+# on the trace, tools/osm_geometry.py writing the key - except where the
+# trace is not that layout, named here with the reason. The trace then names
+# none, and verify.py holds the geometry to this list both ways.
+TRACE_NOT_CURRENT_LAYOUT = {
+    # The trace runs the Mistral straight unbroken and measures 5.764 km:
+    # the article's layout without the Mistral chicane (1A-V2, 5.770 km),
+    # not the 1C-V2 the championship raced from 2018 (PR #1513's review).
+    "paul-ricard": "OpenStreetMap maps the layout without the Mistral chicane",
+}
+
 WIKIDATA_CIRCUITS = {
     "albert-park": ("Q171288", 280443),          # 5.308 km, +0.58%
     "bahrain": ("Q171332", 284538),              # 5.420 km, +0.14%

@@ -7860,6 +7860,24 @@ def illustration_and_geometry():
         check("every geometry layout_key names a real layout", not bad_layout,
               "; ".join(bad_layout[:3]))
 
+        # A trace of a circuit whose timeline is still open names that
+        # layout, unless data/circuits.py declares the trace another shape;
+        # and a declared one names none.
+        from data import circuits as _C
+        unkeyed = []
+        for cid, key, current in con.execute(f"""SELECT g.circuit_id, g.layout_key,
+                (SELECT l.layout_key FROM circuit_layouts l WHERE l.circuit_id = g.circuit_id
+                   AND l.by_year = 1 AND l.to_year IS NULL)
+                FROM {GEO} g ORDER BY g.circuit_id"""):
+            want = None if cid in _C.TRACE_NOT_CURRENT_LAYOUT else current
+            if key != want:
+                unkeyed.append(f"{cid} names {key!r}, not {want!r}")
+        unkeyed += [f"{cid}: declared, but has no trace" for cid in
+                    sorted(set(_C.TRACE_NOT_CURRENT_LAYOUT) - {r[0] for r in con.execute(
+                        f"SELECT circuit_id FROM {GEO}")})]
+        check("every trace names its circuit's current layout, or is declared another shape",
+              not unkeyed, "; ".join(unkeyed[:3]))
+
         # OSM maps what is on the ground. A trace cannot be of a configuration
         # that no longer exists, so it may never be attached to a layout whose
         # timeline has closed.
