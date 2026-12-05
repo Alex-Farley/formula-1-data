@@ -472,7 +472,7 @@ counted in `claims` above, but not by the circuit row's `source`);
 `race_entries.note`, why a finisher inside the paid places scored nothing,
 written from the race's article on rows citing F1DB (each a claim, counted
 the same way); the per-car specifications
-on <!-- fig:wp_chassis_specs -->804<!-- /fig --> `chassis` rows citing F1DB (`spec_source`); the <!-- fig:wp_layouts -->51<!-- /fig --> rows of
+on <!-- fig:wp_chassis_specs -->804<!-- /fig --> `chassis` rows citing F1DB (`spec_source`); the <!-- fig:wp_layouts -->79<!-- /fig --> rows of
 `circuit_layouts`, whose source `table_provenance` declares for the whole
 table; the pole and fastest-lap credits, which came from the season harvest
 wherever it names one, including on rows citing F1DB for their

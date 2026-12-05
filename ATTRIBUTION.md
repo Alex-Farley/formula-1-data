@@ -37,7 +37,7 @@ the current position from the rows themselves.
 | Pit stops | <!-- credit:pit_stops -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:pit_stops -->22,831<!-- /fig --> |
 | Chassis, engine and season-entrant register | <!-- credit:chassis,engines,season_entrants -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:chassis -->1,153<!-- /fig --> chassis, <!-- fig:engines -->424<!-- /fig --> engines, <!-- fig:season_entrants -->1,925<!-- /fig --> entrant rows |
 | Circuit outlines, and the layout each race ran | <!-- credit:circuit_outlines -->[F1DB](https://github.com/f1db/f1db), SVG assets drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit --> | <!-- fig:circuit_outlines -->160<!-- /fig --> layouts, <!-- fig:outline_races -->1,171<!-- /fig --> races |
-| Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->51<!-- /fig --> layouts |
+| Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->79<!-- /fig --> layouts |
 | Car photographs (references and credits, not images) | <!-- credit:article_images -->[Wikimedia Commons](https://commons.wikimedia.org/)<!-- /credit --> | <!-- fig:images -->623<!-- /fig --> articles |
 | Circuit centrelines | [OpenStreetMap](https://www.openstreetmap.org/), ids via [Wikidata](https://www.wikidata.org/) | see `v_geometry_coverage` |
 | Race-day weather: wet or dry as reported, and the day's air temperature, rain and wind as modelled | <!-- credit:race_weather_reported -->Wikipedia per-race articles<!-- /credit -->, for the report; <!-- credit:race_weather_modelled -->[Open-Meteo](https://open-meteo.com/)'s historical weather API, ERA5 reanalysis<!-- /credit -->, for the model | see `race_weather_reported`, `race_weather_modelled` |
@@ -318,7 +318,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->181,556<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->181,584<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -389,9 +389,9 @@ the share-alike above. First, its account of its own sources and state:
 | Column | What it holds | Chars |
 |---|---|---:|
 | `discrepancies.assessment` | this project's reading of a disagreement between two sources — which figure it takes, and why | <!-- fig:prose_assessment -->74,405<!-- /fig --> |
-| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->8,243<!-- /fig --> |
-| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->19,805<!-- /fig --> |
-| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->6,507<!-- /fig --> |
+| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->8,239<!-- /fig --> |
+| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->19,631<!-- /fig --> |
+| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->6,521<!-- /fig --> |
 | `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,245<!-- /fig --> |
 
 Second, the prose of eleven of the twelve reference tables
@@ -413,7 +413,7 @@ Second, the prose of eleven of the twelve reference tables
 | `engine_manufacturers.notes` | notes on each engine manufacturer |
 
 Every figure here is a span this build rewrites from the database
-itself: <!-- fig:prose_kb -->137 KB<!-- /fig --> between all of them, of
+itself: <!-- fig:prose_kb -->136 KB<!-- /fig --> between all of them, of
 which <!-- fig:prose_authored_kb -->29 KB<!-- /fig --> is the eleven tables' prose.
 
 The share-alike on everything else comes from Wikipedia, and

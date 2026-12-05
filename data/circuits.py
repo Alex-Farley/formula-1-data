@@ -592,6 +592,55 @@ LAYOUTS = [
 
     ("yas-marina", "original", "Original layout", 2009, 2020, 1, 5.554, 21, "Twenty-one corners, widely criticised for producing processional races"),
     ("yas-marina", "current", "Reprofiled", 2021, None, 1, 5.281, 16, "Hairpin, banked curve and faster final sector to improve overtaking, in place for the 2021 title decider"),
+
+    # PM-08 (#242): ten circuits more. Which layout each championship race
+    # ran is F1DB's (harvest/race_layouts.txt), so a row's years are the
+    # first and last race F1DB places on it; the name, length and turns are
+    # the layout's own in the infobox of the circuit's article, at the
+    # revision named beside each circuit, and the name carries the
+    # article's years where it gives two layouts one name. A row splits
+    # finer than F1DB where the article does - Kyalami 1967, Suzuka 2002 -
+    # and coarser where it does not, as at Zandvoort in 1979. An open
+    # to_year is a layout the article lists as in use today. No
+    # change_reason: none was written for these rows, and NULL says so.
+    # Kyalami, oldid 1386072378
+    ("kyalami", "original", "Original Grand Prix Circuit", 1967, 1967, 1, 4.094, 9, None),
+    ("kyalami", "gp-1968", "Grand Prix Circuit (1968–1988)", 1968, 1985, 1, 4.104, 9, None),
+    ("kyalami", "gp-1992", "Grand Prix Circuit (1992–1993 and 2009–2015)", 1992, 1993, 1, 4.261, 13, None),
+    # Circuit Zandvoort, oldid 1389468480
+    ("zandvoort", "gp-1948", "Grand Prix Circuit (1948–1971)", 1952, 1971, 1, 4.193, 19, None),
+    ("zandvoort", "gp-1972", "Grand Prix Circuit (1972–1979)", 1973, 1979, 1, 4.226, 19, None),
+    ("zandvoort", "gp-1980", "Grand Prix Circuit (1980–1989)", 1980, 1985, 1, 4.252, 19, None),
+    ("zandvoort", "gp-2020", "Grand Prix Circuit (2020–present)", 2021, None, 1, 4.259, 14, None),
+    # Suzuka Circuit, oldid 1385953632
+    ("suzuka", "gp-1987", "Grand Prix Circuit (1987–2001)", 1987, 2001, 1, 5.860, 18, None),
+    ("suzuka", "gp-2002", "Grand Prix Circuit (2002)", 2002, 2002, 1, 5.821, 18, None),
+    ("suzuka", "gp-2003", "Grand Prix Circuit (2003–present)", 2003, None, 1, 5.807, 18, None),
+    # Imola Circuit, oldid 1388393120
+    ("imola", "gp-1980", "Grand Prix Circuit (1980–1994)", 1980, 1994, 1, 5.040, 22, None),
+    ("imola", "gp-1995", "Grand Prix Circuit (1995–2006)", 1995, 2006, 1, 4.959, 22, None),
+    ("imola", "gp-2008", "Grand Prix Circuit (2008–present)", 2020, None, 1, 4.909, 19, None),
+    # Circuito de Jerez, oldid 1383734809
+    ("jerez", "gp-1985", "Grand Prix Circuit (1985–1991)", 1986, 1990, 1, 4.218, 16, None),
+    ("jerez", "gp-1994", "Grand Prix Circuit (1994–present)", 1994, None, 1, 4.428, 15, None),
+    # Circuito do Estoril, oldid 1389294324
+    ("estoril", "gp-1972", "Grand Prix Circuit (1972–1993)", 1984, 1993, 1, 4.349, 11, None),
+    ("estoril", "gp-1994", "Grand Prix Circuit (1994–1999)", 1994, 1996, 1, 4.360, 13, None),
+    # Circuit Paul Ricard, oldid 1385863685
+    ("paul-ricard", "original", "Original Grand Prix Circuit", 1971, 1985, 1, 5.809, 14, None),
+    ("paul-ricard", "short", "Short Grand Prix Circuit", 1986, 1990, 1, 3.812, 9, None),
+    ("paul-ricard", "1c-v2", "Current layout with Mistral chicane (1C-V2)", 2018, None, 1, 5.842, 15, None),
+    # Circuit Zolder, oldid 1387381968
+    ("zolder", "gp-1973", "Grand Prix Circuit (1973–1974)", 1973, 1973, 1, 4.220, 14, None),
+    ("zolder", "gp-1975", "Grand Prix Circuit (1975–1985)", 1975, 1984, 1, 4.262, 15, None),
+    # Brands Hatch, oldid 1387677483
+    ("brands-hatch", "gp-1960", "Grand Prix Circuit (1960–1975)", 1964, 1974, 1, 4.265, 9, None),
+    ("brands-hatch", "gp-1976", "Grand Prix Circuit (1976–1987)", 1976, 1986, 1, 4.207, 9, None),
+    # Autódromo Oscar y Juan Gálvez, oldid 1389141857
+    ("buenos-aires", "no-2", "No. 2 circuit", 1953, 1960, 1, 3.912, 13, None),
+    ("buenos-aires", "no-9", "No. 9 circuit", 1972, 1973, 1, 3.353, 14, None),
+    ("buenos-aires", "no-15", "No. 15 circuit", 1974, 1981, 1, 5.968, 16, None),
+    ("buenos-aires", "no-6-senna", "No. 6 circuit with Senna S", 1995, None, 1, 4.259, 19, None),
 ]
 
 # circuit_id, layout_key, year, round — races that did not use the layout the
