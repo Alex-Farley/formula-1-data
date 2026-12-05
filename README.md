@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,556<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,584<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -232,7 +232,7 @@ to — Renault's is Enstone — and is not the join.
 and Pescara to the Madring. Every race is linked to one
 (<!-- fig:circuits_raced -->79<!-- /fig --> have held a championship race; the
 Nürburgring Südschleife is in the register and says why it has not),
-and <!-- fig:layout_circuits -->13<!-- /fig --> of them carry a complete, checked
+and <!-- fig:layout_circuits -->23<!-- /fig --> of them carry a complete, checked
 timeline of the configurations actually raced.
 
 **Cars** — <!-- fig:cars -->29<!-- /fig --> landmark chassis from the Alfetta
@@ -600,9 +600,9 @@ against a 1976 race is wrong — Silverstone in 1976 was 4.719 km, not today's
 appears there at all, the rows now form a **complete, non-overlapping timeline**
 of what was actually raced. `verify.py` enforces both properties, so a layout
 cannot be added that leaves a season uncovered or claims one
-twice. <!-- fig:layout_circuits -->13<!-- /fig --> circuits have that
-timeline; <!-- fig:as_raced -->493<!-- /fig --> races
-(<!-- fig:as_raced_pct -->41%<!-- /fig -->) therefore report the layout as
+twice. <!-- fig:layout_circuits -->23<!-- /fig --> circuits have that
+timeline; <!-- fig:as_raced -->700<!-- /fig --> races
+(<!-- fig:as_raced_pct -->59%<!-- /fig -->) therefore report the layout as
 raced, and `v_race_venues.figures` says of every row whether it is `as raced`
 or a fallback to `current layout`. The rest is a declared gap, not silence.
 
@@ -1322,9 +1322,9 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   which an earlier version of this list said were absent, have been held for
   every run race since v2.15.
 - **Circuit configuration for most
-  venues.** <!-- fig:layout_circuits -->13<!-- /fig --> circuits have a complete
+  venues.** <!-- fig:layout_circuits -->23<!-- /fig --> circuits have a complete
   configuration timeline. Everywhere else a race carries the circuit's current
-  length and corner count, which for Kyalami or Zandvoort is not what was
+  length and corner count, which for Montreal or Monaco is not what was
   raced. `v_race_venues.figures` labels every row `as raced` or `current
   layout`, so the fallback is visible rather than silently wrong.
 - **Entry lists before the current season.** `season_entries`

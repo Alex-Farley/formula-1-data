@@ -1785,7 +1785,7 @@ citation, is already one system and is kept.
   header*). **Pending:** one count of wins wherever the
   page and `/records` show them side by side (VD-117 #1339).
 - **Circuit:** the current outline in the slot (VD-74, VD-84) · winners
-  first on **all 80**, not only the 13 with a layout timeline (S2) ·
+  first on **all 80**, not only those with a layout timeline (S2) ·
   Constructors here · *Where winners start here*, the starting grid and the
   chips (provisional, AF-133) · Every layout raced here (the timeline's rows or the
   other drawings behind one disclosure; absent where there are neither, and

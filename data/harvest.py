@@ -682,24 +682,24 @@ KNOWN_GAPS = [
      "local copy, which may not be published (gap 5)."),
     (7, "layout-as-raced", "layout_name", "circuit configuration as raced, for most circuits",
      "open",
-     "For most circuits we hold one shape - the current one - so a 1976 "
-     "Kyalami lap is reported at the length of the 1992 rebuild. Thirteen "
-     "circuits have a full configuration timeline; elsewhere a race page "
-     "says 'current layout' where it cannot say 'as raced'.",
-     "Thirteen circuits have a complete configuration timeline: Spa, Monza, "
-     "Silverstone, Hockenheim, Interlagos, Indianapolis, Catalunya, Albert "
-     "Park, the Spielberg site, the Mexico City site, Bahrain, Marina Bay and "
-     "Yas Marina. For every other circuit the database holds one set of "
-     "figures - the most recent - so a 1976 Kyalami lap is reported at the "
-     "length of the 1992 rebuild. v_race_venues is explicit about this: its "
+     "For most circuits we hold one shape - the current one - so a 1978 "
+     "Montreal lap is reported at the length of the circuit today. "
+     "{{fig:layout_timelines}} circuits have a full configuration timeline; "
+     "elsewhere a race page says 'current layout' where it cannot say 'as "
+     "raced'.",
+     "{{fig:layout_timelines}} circuits have a complete configuration "
+     "timeline. For every other circuit the database holds one set of "
+     "figures - the most recent - so a 1978 Montreal lap is reported at the "
+     "length of the circuit today. v_race_venues is explicit about this: its "
      "'figures' column reads 'as raced' where a layout row covers the year "
-     "and 'current layout' where it does not. Zandvoort, Suzuka, Imola, "
-     "Jerez, Estoril, Paul Ricard, Zolder, Brands Hatch, Kyalami and Buenos "
-     "Aires all changed shape between championship races and are not yet "
-     "broken out.",
-     "Research the configuration history of each remaining multi-race circuit "
-     "and add the rows; verify.py already enforces that a circuit's layout "
-     "rows, once present, form a complete non-overlapping timeline."),
+     "and 'current layout' where it does not. F1DB draws more than one "
+     "layout for the races at {{fig:layouts_not_broken_out}} of the circuits "
+     "with no timeline here, so each of those changed shape between "
+     "championship races and is not yet broken out.",
+     "Research the configuration history of each circuit F1DB draws in more "
+     "than one layout and add the rows; verify.py already enforces that a "
+     "circuit's layout rows, once present, form a complete non-overlapping "
+     "timeline."),
     (8, "fastest-lap-2021-belgian-gp", "fastest_lap", "fastest lap, 2021 round 12 (Belgian Grand Prix)",
      "position",
      "The 2021 Belgian Grand Prix has no fastest lap because none was set: "
@@ -1009,12 +1009,13 @@ KNOWN_GAPS = [
      "to the register's within 0.15 km. Nothing else constrains it: an "
      "outline no race names is skipped by build.py, not refused. A race at "
      "a circuit with no layout timeline here ('current layout') is not "
-     "reached by the length check, so Montreal's six layouts, or "
-     "zandvoort-2 and -3 at one length, could swap unseen. Where it does "
-     "reach, two F1DB layouts of one circuit both within 0.15 km of the "
-     "length raced swap unseen too, as among most of Monza's, Catalunya's and Hockenheim's, "
-     "spa-francorchamps-2 to -4, melbourne-1 and -2, and marina-bay-2 and "
-     "-3, which F1DB gives one length. races_affected counts the completed races the "
+     "reached by the length check, so Montreal's six layouts could swap "
+     "unseen. Where it does reach, two F1DB layouts of one circuit both "
+     "within 0.15 km of the length raced swap unseen too, as among most of "
+     "Monza's, Catalunya's and Hockenheim's, spa-francorchamps-2 to -4, "
+     "melbourne-1 and -2, and marina-bay-2 and -3, which F1DB gives one "
+     "length, and among all of Zandvoort's, Imola's, Suzuka's, Estoril's, "
+     "Zolder's and Brands Hatch's, and paul-ricard-1 and -3. races_affected counts the completed races the "
      "length check would not stop from naming another layout of the same "
      "circuit; a race at a circuit F1DB draws once is held by the circuit "
      "alone.",
