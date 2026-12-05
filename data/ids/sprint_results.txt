@@ -1,7 +1,7 @@
-# The integer ids of `sprint_results` that releases up to 2.26 published, by natural key.
+# The integer ids of `sprint_results` that releases up to 2.27 published, by natural key.
 # Written by tools/id_ledger.py --write after a release is tagged, read by build.py and
 # verify.py, and never edited by hand (DA-55).
-# release: 2.26
+# release: 2.27
 # key: race_id, driver_id
 1|[1045,"verstappen"]
 2|[1045,"hamilton"]
