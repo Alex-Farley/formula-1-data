@@ -93,6 +93,44 @@ jobs:
           fi
           echo "tag $tag matches VERSION $version"
 
+      # The id ledger in data/ids/ must have taken in the release before this
+      # one (DA-56). `tools/id_ledger.py --write` extends it after each tag,
+      # and nothing else does: a release whose ids were never written in
+      # leaves the rows new in it free to be renumbered by the next, and
+      # verify.py cannot see that, because it reads no git ([D-01]). The
+      # release before is the newest v* tag older than this one by version,
+      # chosen as the notes below choose it, from the public remote with no
+      # credentials - not the newest tag, which would be this one. Each
+      # stable table's ledger must name it in its `# release:` line. A tag
+      # whose sources predate the ledger (DA-55) has nothing to check; a
+      # remote whose tags cannot be read, or that does not list this one,
+      # refuses rather than passes.
+      - name: The id ledger must name the release before this one
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if [ ! -f tools/id_ledger.py ]; then
+            echo "$TAG predates the id ledger (DA-55); nothing to check"
+            exit 0
+          fi
+          tags=$(git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY.git" 'refs/tags/v*' \
+            | sed 's#.*refs/tags/##')
+          if ! printf '%s\n' "$tags" | grep -qxF -- "$TAG"; then
+            echo "::error::the remote's v* tags do not include $TAG, so the release before it cannot be chosen"
+            exit 1
+          fi
+          since=$(printf '%s\n' "$tags" | python3 tools/data_changelog.py previous "$TAG")
+          if [ -z "$since" ]; then
+            echo "no release before $TAG; nothing to check"
+            exit 0
+          fi
+          late=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import id_ledger; print(", ".join(id_ledger.behind(sys.argv[1])))' "$since")
+          if [ -n "$late" ]; then
+            echo "::error::the id ledger has not taken in $since for $late: run \`python3 tools/id_ledger.py --write $since\`, \`make all\`, merge, and tag the merge as $TAG in place of this commit"
+            exit 1
+          fi
+          echo "the id ledger names $since, the release before $TAG"
+
       # Rebuilt from data/*.py rather than taken from the checkout, and gated
       # on the checks: a release that carries a database which failed its own
       # verification is worse than no release.

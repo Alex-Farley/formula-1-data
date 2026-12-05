@@ -150,8 +150,10 @@ downstream reads that field and a mismatch would publish silently. Bump
 After the tag, `python3 tools/id_ledger.py --write`, `make all`, and commit
 `data/ids/` with the rebuild: the ledger is what the next release's stable
 ids are held to, and one that missed a release lets that release's new rows
-renumber `DA-55`. Never edit a ledger by hand; a merge conflict in one takes
-`main`'s side and rebuilds, since `main`'s is the one a release published.
+renumber `DA-55`, which is why `release.yml` refuses a tag whose ledger does
+not name the release before it `DA-56`. Never edit a ledger by hand; a merge
+conflict in one takes `main`'s side and rebuilds, since `main`'s is the one a
+release published.
 
 `SHA256SUMS` must digest the files actually uploaded, including the
 compressed export rather than the original.

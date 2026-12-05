@@ -430,7 +430,8 @@ An integer id is **unstable between releases** unless its table is named in
 tables this release undertakes not to renumber. The undertaking is measured.
 Each of those tables has a ledger in `data/ids/` of the ids the releases have
 published, by natural key, which `tools/id_ledger.py --write` extends after
-each release is tagged, and `verify.py` fails a build in which a row holds any
+each release is tagged — the release workflow refuses a tag whose ledger has
+not taken in the release before it — and `verify.py` fails a build in which a row holds any
 id but its key's in the ledger, or an id the ledger gives another key. In
 `qualifying` and `pit_stops` the build hands the published ids back after
 loading, so a row removed or added mid-table renumbers nothing a release
