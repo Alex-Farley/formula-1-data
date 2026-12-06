@@ -1548,6 +1548,17 @@ EXPLAINED_SPANS = [
 # five season shares; and from WK-11, all three. The two that do not,
 # highest-pole-rate and highest-constructor-pole-rate, are the last two rows
 # below.
+#
+# WK-23's two were read on 2026-12-06 against the driver list at revision
+# 1389897499, which said it was accurate as of the 2026 Abu Dhabi Grand Prix,
+# a race after the last the database then held, the 2026 Qatar. Both agree on
+# figure and holder. Lewis Hamilton's 126 races as leader include the 2017
+# Chinese Grand Prix, after which F1DB's table places him and Sebastian
+# Vettel first together; without it he has 125, so the list's 126 counts that
+# joint lead as his, as the record does. Max Verstappen's 63 in a row the
+# list runs to the 2025 Australian Grand Prix, the race at which he lost the
+# lead, and the record to the 2024 Abu Dhabi, the last after which he held
+# it: the same 63 races, named by their other end.
 #   record key, holder table, holder id, the list's figure on the day it was read,
 #   why they differ, status, note
 RECORDS_LIST_READINGS = [

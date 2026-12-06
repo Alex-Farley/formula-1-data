@@ -1978,9 +1978,10 @@ def records_are_derived():
     # season and the first season, WK-12 the eleven 'before first' and
     # 'without' tables, WK-14 the six of a championship career's shape,
     # WK-15 the nine constructor forms and front-row lockouts, WK-17 the six
-    # points-per-race tables, and WK-18 the eight 'other' tables.
+    # points-per-race tables, WK-18 the eight 'other' tables, and WK-23 the
+    # two of races as championship leader.
     # A derivation that silently drops one fails here.
-    FLOOR = 138
+    FLOOR = 140
     check(f"the records table holds at least {FLOOR} derived rows", len(rows) >= FLOOR,
           f"{len(rows)}")
 
@@ -2683,6 +2684,59 @@ def records_are_derived():
             CAST(grid_text AS INTEGER) - CAST(position_text AS INTEGER)
           FROM race_entries WHERE grid_text GLOB '[0-9]*' AND position_text GLOB '[0-9]*'
         """).fetchall()), "drivers", "full_name", "grid_text against position_text")
+
+    # WK-23. The build takes the running table's first place after each
+    # round and walks the races in Python; this finds the leader as the
+    # driver on the round's most points whom no driver on as many is placed
+    # ahead of, picks each round's table by window, and counts the runs as
+    # islands of consecutive race numbers, all in SQL. Where one driver has
+    # the most points outright the leader comes from the points alone; where
+    # drivers are level on them the record takes F1DB's order by definition,
+    # so this reads it too, and the detail's count of those rounds, from the
+    # points alone, is checked below.
+    leaders = """WITH g AS (
+            SELECT year, round, ROW_NUMBER() OVER (ORDER BY date_iso, year, round) g
+              FROM races WHERE status = 'completed'),
+        pick AS (
+            SELECT year, after_round, source, ROW_NUMBER() OVER (
+                     PARTITION BY year, after_round
+                     ORDER BY source = :f1db DESC, source) k
+              FROM standings WHERE basis = 'running' AND table_type = 'drivers'
+             GROUP BY year, after_round, source),
+        t AS (
+            SELECT s.year, s.after_round, s.driver_id, s.points, s.position,
+                   MAX(s.points) OVER (PARTITION BY s.year, s.after_round) top
+              FROM standings s JOIN pick p ON p.year = s.year
+               AND p.after_round = s.after_round AND p.source = s.source AND p.k = 1
+             WHERE s.basis = 'running' AND s.table_type = 'drivers'),
+        led AS (
+            SELECT g.g, t.driver_id d FROM t JOIN g ON g.year = t.year
+               AND g.round = t.after_round
+             WHERE t.points = t.top AND t.position = (
+                   SELECT MIN(u.position) FROM t u WHERE u.year = t.year
+                      AND u.after_round = t.after_round AND u.points = u.top))"""
+    f1db = {"f1db": harvest_module().F1DB_SOURCE}
+    same_set("most-races-as-championship-leader", *top(con.execute(
+        leaders + " SELECT d, COUNT(*) FROM led GROUP BY d", f1db).fetchall()),
+        "drivers", "full_name", "the running tables' leaders found in SQL")
+    same_set("most-consecutive-races-as-championship-leader", *top(con.execute(
+        leaders + """, run AS (SELECT d, g - ROW_NUMBER() OVER (PARTITION BY d ORDER BY g) i
+                                FROM led)
+        SELECT d, COUNT(*) FROM run GROUP BY d, i""", f1db).fetchall()),
+        "drivers", "full_name", "islands of consecutive races in SQL")
+    level, together = con.execute(leaders + """,
+        n AS (SELECT year, after_round, SUM(points = top) k FROM t GROUP BY year, after_round),
+        j AS (SELECT g FROM led GROUP BY g HAVING COUNT(*) > 1)
+        SELECT COUNT(*), (SELECT COUNT(*) FROM j)
+          FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
+         WHERE k > 1""", f1db).fetchone()
+    said = (f"In {level} round{'' if level == 1 else 's'} two or more drivers were level on "
+            f"the most points: the table separates them in {level - together:,} and places "
+            f"them first together in {together:,}. ")
+    detail = rows.get("most-races-as-championship-leader", {"detail": ""})["detail"]
+    check("records.most-races-as-championship-leader says how many rounds were level on the "
+          "most points, and how the table placed them", level > 0 and said in detail,
+          f"recomputed {level} level, {together} led together")
 
     # A reading of Wikipedia's lists is filed against the record as it now
     # stands: every declared reading is a row, and its stored side is the
