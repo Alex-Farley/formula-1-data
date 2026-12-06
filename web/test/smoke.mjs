@@ -8588,7 +8588,8 @@ try {
     for (const { id } of run) if (!(await gpLede(id))?.startsWith('Held at ')) unled.push(id)
     truthy(run.length > 0 && unled.length === 0, `every Grand Prix run opens its static page on where it was held (${run.length}; not: ${unled.join(', ') || 'none'})`)
     // The one driver with the most wins, where one driver alone has more than
-    // one: the case the sentence names a winner by "has won it most".
+    // one: the case the sentence names a winner, by "has won it most" or, for
+    // a sweep, "has won every edition".
     const soleLeader = (id) => {
       const [first, second] = db
         .prepare(
@@ -8609,7 +8610,10 @@ try {
       const staticLede = await gpLede(event.id)
       await go(`/grands-prix/${event.id}`)
       is(await text('#root main .lede'), staticLede, `/grands-prix/${event.id}: the app opens on the static page's words`)
-      truthy(staticLede?.includes(`${soleLeader(event.id)} has won it most`), `/grands-prix/${event.id}: and names who has won it most — "${staticLede}"`)
+      truthy(
+        [`${soleLeader(event.id)} has won it most`, `${soleLeader(event.id)} has won every edition`].some((said) => staticLede?.includes(said)),
+        `/grands-prix/${event.id}: and names who has won it most — "${staticLede}"`,
+      )
       if (written) {
         const note = event.notes.trim()
         truthy(staticLede.endsWith(` ${note}`), `/grands-prix/${event.id}: the note follows the sentence rather than replacing it`)

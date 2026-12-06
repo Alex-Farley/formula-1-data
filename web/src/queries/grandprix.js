@@ -182,8 +182,9 @@ const heldAt = (gp, circuits) => {
  * Every driver level on the most wins is named, up to three; more than that
  * is a count of drivers, which no tile shows. An event run once is "won by",
  * since "most" of one is not a ranking; one run more often with no repeat
- * winner says so. No classified winner leaves the clause out: nothing is
- * established to say.
+ * winner says so, and one whose every edition the same driver won says that
+ * - a sweep, which no count of editions is needed to state. No classified
+ * winner leaves the clause out: nothing is established to say.
  */
 const wonMost = (gp, winners) => {
   if (!winners.length) return null
@@ -191,6 +192,7 @@ const wonMost = (gp, winners) => {
   const level = winners.filter((row) => row.wins === top).map((row) => row.driver)
   if (gp.held === 1) return `won by ${andList(level)}`
   if (top === 1) return 'no driver has won it more than once'
+  if (top === gp.held) return `${andList(level)} ${level.length === 1 ? 'has' : 'have'} won every edition`
   const wins = `${number(top)} wins`
   if (level.length > 3) return `${inWords(level.length)} drivers share the most wins, ${wins} each`
   return level.length === 1
