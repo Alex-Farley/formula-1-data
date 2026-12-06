@@ -166,7 +166,7 @@ import { CONSTRUCTOR_COLUMNS, entered } from '../src/queries/constructors.js'
 import { CIRCUIT_COLUMNS, traced } from '../src/queries/circuits.js'
 import { traceFields } from '../src/lib/trace.js'
 import { GRANDS_PRIX_COLUMNS } from '../src/queries/grandsprix.js'
-import { circuitYears, editionCar, venuesCount } from '../src/queries/grandprix.js'
+import { circuitYears, editionCar, grandPrixLede, venuesCount } from '../src/queries/grandprix.js'
 import { heldAs } from '../src/queries/circuit.js'
 import { CHASSIS_COLUMNS, chassisName } from '../src/queries/cars.js'
 import { driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
@@ -4746,6 +4746,40 @@ describe('a Grand Prix and the venues it has used', () => {
     assert.equal(circuitYears(null, { first_year: null, last_year: null, scheduled: 1 }), 'not yet run')
     assert.equal(venuesCount([{ races: 21 }, { races: 0, scheduled: 1 }]), '1 · 1 to come')
     assert.equal(venuesCount([{ races: 11 }, { races: 18 }]), '2')
+  })
+
+  // CD-49: every Grand Prix page opens on where it was held and who has won it most.
+  it('opens a Grand Prix page on its venues and its most frequent winner, then the note', () => {
+    const venue = (circuit, races, first_year, scheduled = 0) => ({ circuit, races, first_year, scheduled })
+    const won = (driver, wins) => ({ driver, wins })
+    const gp = (held, notes = null) => ({ held, notes })
+    // Most-used first; a tie on races goes to the venue used first.
+    assert.equal(
+      grandPrixLede(gp(77, ' Held every season since 1950. '), [venue('Silverstone', 60, 1950), venue('Aintree', 5, 1955), venue('Brands Hatch', 12, 1964)], [won('A', 9), won('B', 8)]),
+      'Held at Silverstone, Brands Hatch and Aintree; A has won it most, with 9 wins. Held every season since 1950.',
+    )
+    // Past three venues the rest are "elsewhere": a count of them would restate the Circuits tile.
+    // C and D tie on races, and the name would put C first: first use puts D first.
+    const four = [venue('C', 2, 1990), venue('D', 2, 1980), venue('B', 9, 1970), venue('A', 1, 1960)]
+    const lede = grandPrixLede(gp(14), four, [won('X', 3), won('Y', 3)])
+    assert.equal(lede, 'Held at B, D, C and elsewhere; X and Y have won it most, with 3 wins each.')
+    assert.ok(!/\d+ (other )?circuits/.test(lede), 'no count of circuits')
+    // A venue only booked is not one it was held at; one with no name is not guessed at.
+    assert.equal(grandPrixLede(gp(2), [venue('A', 2, 2020), venue('Booked', 0, null, 1), venue(null, 1, 2021)], [won('X', 1), won('Y', 1)]),
+      'Held at A; no driver has won it more than once.')
+    // One driver won every edition: a sweep, said without a count of editions.
+    assert.equal(grandPrixLede(gp(2), [venue('Aida', 2, 1994)], [won('S', 2)]), 'Held at Aida; S has won every edition.')
+    // Run once: "won by", and a shared win names both.
+    assert.equal(grandPrixLede(gp(1), [venue('Pescara', 1, 1957)], [won('Moss', 1)]), 'Held at Pescara; won by Moss.')
+    assert.equal(grandPrixLede(gp(1), [venue('A', 1, 1955)], [won('F', 1), won('M', 1)]), 'Held at A; won by F and M.')
+    // More than three level on the most wins is a count of drivers.
+    assert.equal(grandPrixLede(gp(9), [venue('A', 9, 1990)], [won('P', 2), won('Q', 2), won('R', 2), won('S', 2), won('T', 1)]),
+      'Held at A; four drivers share the most wins, 2 wins each.')
+    // No classified winner says nothing of winners; nothing raced says so, and where it is booked.
+    assert.equal(grandPrixLede(gp(3), [venue('A', 3, 2000)], []), 'Held at A.')
+    assert.equal(grandPrixLede(gp(0), [venue('Madrid', 0, null, 1)], []), 'Not yet run; on the calendar at Madrid.')
+    // A blank note is not a note, and the note never replaces the sentence.
+    assert.equal(grandPrixLede(gp(3, '   '), [venue('A', 3, 2000)], [won('X', 2)]), 'Held at A; X has won it most, with 2 wins.')
   })
 
   // SD-38: the circuit's race list counts what the tile counts, and the rest apart.
