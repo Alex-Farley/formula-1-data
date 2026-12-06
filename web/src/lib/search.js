@@ -180,6 +180,31 @@ export function rank(entry, typed, { fuzzy = false } = {}) {
 }
 
 /**
+ * The entries of `index` that answer `typed`, best first, at most `limit` of
+ * them: as typed first, and only when that finds nothing, the near spellings
+ * (IX-22), so a name spelt right is never crowded by its neighbours. `found`
+ * says which it was - 'exact', 'near', or 'none' with no results. The palette
+ * and the /compare pickers (IX-43) both ask it, so a name found in one is
+ * found in the other.
+ */
+export function find(index, typed, limit) {
+  const scan = (options) => {
+    const hits = []
+    for (const entry of index) {
+      const value = rank(entry, typed, options)
+      if (value > 0) hits.push([value, entry])
+    }
+    hits.sort((a, b) => b[0] - a[0])
+    return hits.slice(0, limit).map(([, entry]) => entry)
+  }
+  const exact = scan()
+  if (exact.length > 0) return { results: exact, found: 'exact' }
+  const near = scan({ fuzzy: true })
+  if (near.length > 0) return { results: near, found: 'near' }
+  return { results: [], found: 'none' }
+}
+
+/**
  * Where a search that found nothing can go instead (IA-21): the console, with
  * a statement that looks for the same words in every name, and the records.
  * The term goes inside a string literal, so a quote in it is doubled; into a

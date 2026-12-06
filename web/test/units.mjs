@@ -86,7 +86,7 @@ import {
   yearList,
   zonedIso,
 } from '../src/lib/format.js'
-import { distance, elsewhere, fold, prepare, rank } from '../src/lib/search.js'
+import { distance, elsewhere, find, fold, prepare, rank } from '../src/lib/search.js'
 import { EXAMPLES, QUESTIONS, TOPICS, questionPath } from '../src/lib/questions.js'
 import { complaint, emptyTimingTableRead, nearestStatement } from '../src/lib/sql.js'
 import { DRIVER_COLUMNS } from '../src/queries/drivers.js'
@@ -417,6 +417,22 @@ describe('search', () => {
     assert.equal(fold('Robert Kubica'), fold('robert kubica'))
     assert.ok(rank(entry('Tom Belsø'), 'belso') >= 0)
     assert.ok(rank(entry('Jo Siffert'), 'siffert') >= 0)
+  })
+
+  // IX-43: the palette and the /compare pickers share this, so its order and
+  // its fall-back to near spellings are what both show.
+  it('finds as typed, best first, and the near spellings only when nothing is spelt so', () => {
+    const index = [entry('Duncan Hamilton', 0), entry('Sir Lewis Hamilton', 106), entry('Alain Prost', 51)]
+    const exact = find(index, 'hamilton', 20)
+    assert.equal(exact.found, 'exact')
+    assert.deepEqual(exact.results.map((e) => e.label), ['Sir Lewis Hamilton', 'Duncan Hamilton'])
+    assert.deepEqual(find(index, 'hamilton', 1).results.map((e) => e.label), ['Sir Lewis Hamilton'], 'and no more than asked for')
+    const near = find(index, 'hamiltom', 20)
+    assert.equal(near.found, 'near')
+    assert.deepEqual(near.results.map((e) => e.label), ['Sir Lewis Hamilton', 'Duncan Hamilton'])
+    assert.deepEqual(find(index, 'zzzz', 20), { results: [], found: 'none' })
+    // A near spelling is not offered beside an exact one.
+    assert.deepEqual(find([entry('Prost'), entry('Frost')], 'prost', 20).results.map((e) => e.label), ['Prost'])
   })
 
   it('offers the winningest driver first among equal matches', () => {

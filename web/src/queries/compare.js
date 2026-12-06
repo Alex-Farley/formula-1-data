@@ -28,12 +28,13 @@ import { number, points, span, text, yearList } from '../lib/format.js'
 
 /**
  * Every driver, for the two pickers. full_name is unique across the register.
- * Ordered by the label itself, because a select answers typing by the start
- * of each label: "Sir Lewis Hamilton" is found by typing what it says.
+ * The span is the one the drivers register shows; the wins only rank two
+ * equal matches (components/Picker.jsx), and are never shown. Ordered by the
+ * name, which the pickers' matching reorders as soon as anything is typed.
  */
 // A driver with no race entry - the practice-only drivers of LV-03, and
 // Maria de Villota - has no race to compare, so is not offered.
-export const COMPARE_DRIVERS = `SELECT id, full_name FROM drivers d
+export const COMPARE_DRIVERS = `SELECT id, full_name, first_season, last_season, wins FROM drivers d
   WHERE EXISTS (SELECT 1 FROM race_entries e WHERE e.driver_id = d.id) ORDER BY full_name`
 
 /** "?a=senna&b=prost", "?a=senna", or "" with neither: the pair as the address holds it. */
@@ -171,8 +172,8 @@ export const closestNote = (name, shown, total) =>
 /** A driver no other driver was ever entered beside for the same constructor. */
 export const noTeamMate = (name) => `${name} had no team-mate on this record. Choose any second driver above.`
 
-/** The picker's empty option, and what a pair of one driver twice is told. */
-export const CHOOSE = 'Choose a driver'
+/** What an empty picker says, and what a pair of one driver twice is told. */
+export const CHOOSE = 'Type a driver’s name'
 export const SAME_DRIVER = 'That is the same driver twice. Choose a second, different driver.'
 
 /** The way from a driver's Team-mates section to this page, in both renderers. */

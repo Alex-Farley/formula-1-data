@@ -10095,14 +10095,40 @@ try {
     await go('/compare?a=senna', 'Compare two drivers')
     const berger = await page.$('#root main a[href="/compare?a=senna&b=berger"]')
     truthy(berger, 'one driver chosen offers their team-mates, each a comparison')
+    // The pickers find a driver by any word of the name, as the palette does
+    // (IX-43): a select answered only the start of each label, so Sir Lewis
+    // was under S and anyone else needed their exact first name.
+    const second = '#root main input[role="combobox"][aria-label="Second driver"]'
+    is(await page.$eval(second, (input) => input.value), '', 'with only the first chosen, the second picker is empty')
+    const options = () =>
+      page.$$eval('#root main [role="listbox"][aria-label="Second driver"] [role="option"]', (lis) =>
+        lis.map((li) => li.firstElementChild.textContent),
+      )
+    await page.fill(second, 'hamilton')
+    const hamiltons = await options()
+    is(hamiltons[0], 'Sir Lewis Hamilton', `a surname typed finds the knighted driver first — ${hamiltons.join(', ')}`)
+    truthy(hamiltons.includes('Duncan Hamilton'), 'and every other driver of that name after him')
+    await page.fill(second, 'räikkönen')
+    is((await options())[0], 'Kimi Raikkonen', 'a name typed with accents finds the register spelling without them')
+    // Escape puts back what the address holds; nothing typed is a choice.
+    await page.press(second, 'Escape')
+    is(await page.$eval(second, (input) => input.value), '', 'Escape puts back the empty choice the address holds')
+    is(await page.evaluate(() => window.location.search), '?a=senna', 'and writes nothing to the address')
     // The picker writes the address, so the pair is shareable by construction.
-    await page.selectOption('#root main select[aria-label="Second driver"]', 'prost')
+    await page.fill(second, 'prost')
+    is(
+      await page.$eval(second, (input) => input.getAttribute('aria-activedescendant') && document.getElementById(input.getAttribute('aria-activedescendant'))?.firstElementChild.textContent),
+      'Alain Prost',
+      'the field points at the highlighted option, the best match',
+    )
+    await page.press(second, 'Enter')
     await page.waitForFunction(() => document.querySelector('#root main h1')?.textContent === 'Ayrton Senna and Alain Prost', null, { timeout: 10000 })
     is(
       await page.evaluate(() => window.location.search),
       '?a=senna&b=prost',
       'choosing the second driver puts the pair in the address',
     )
+    is(await page.$eval(second, (input) => input.value), 'Alain Prost', 'and the field says the name chosen')
 
     // Only the second picker chosen: that driver's team-mates, offered as
     // the first, so the choice the reader made stays where they made it.
@@ -10121,9 +10147,14 @@ try {
     truthy((await text('#root main p.muted'))?.startsWith('That is the same driver twice'), 'the same driver twice is told so')
     await go('/compare?a=nobody&b=prost', 'Compare two drivers')
     is(
-      await page.$eval('#root main select[aria-label="First driver"]', (s) => s.value),
+      await page.$eval('#root main input[role="combobox"][aria-label="First driver"]', (input) => input.value),
       '',
       'an id the register does not hold leaves the picker empty rather than disagreeing with it',
+    )
+    is(
+      await page.$eval('#root main input[role="combobox"][aria-label="Second driver"]', (input) => input.value),
+      'Alain Prost',
+      'while the one it does hold is named in its picker',
     )
   })
 
