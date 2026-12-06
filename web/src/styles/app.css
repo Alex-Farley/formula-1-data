@@ -2717,6 +2717,70 @@ tbody th.strong {
   font-variant-numeric: tabular-nums;
 }
 
+/* A field that finds one entry by typing (IX-43, components/Picker.jsx):
+   the field a search field's width, and the list under it the palette's
+   rows, the career's span set beside each name. */
+.picker {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 200px; /* a search field's narrowest, as above */
+  max-width: 340px; /* a search field's widest, as above */
+}
+
+.picker .field-input {
+  width: 100%;
+}
+
+.picker-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 5; /* over the page under it, as the Columns overlay; under the masthead (30) */
+  margin-top: var(--space-2);
+  background: var(--panel-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  max-height: min(52vh, 440px); /* the palette's list, as an overlay */
+  overflow-y: auto;
+}
+
+.picker-list ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+}
+
+.picker-list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.picker-list li[data-active='true'] {
+  background: var(--panel-sunk);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.picker-list .meta {
+  margin-left: auto;
+  font-size: var(--size-3);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.picker-note {
+  display: block;
+  padding: var(--space-4) var(--space-6) 0;
+  font-size: var(--size-3);
+  color: var(--ink-soft);
+}
+
 .chips {
   display: flex;
   gap: var(--space-3);

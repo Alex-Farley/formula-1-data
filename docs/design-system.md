@@ -1741,6 +1741,25 @@ drawn: a race with no milestone has no section, and a day with no race
 says so in one sentence and lists the next day that has one (§3,
 *States*, Empty).
 
+### Picker — provisional (IX-43 #635)
+
+A field that chooses one entry of a register by typing, for a register too
+long for a select: the two drivers on `/compare`
+(`components/Picker.jsx`). It matches as the search palette does — any word
+of the name, accents either way, the more prominent of two equal matches
+first, near spellings only when nothing is spelt as typed — because both
+ask `find` in `lib/search.js`. It is the WAI-ARIA combobox with a list, as
+the palette is (§7): focus stays on the field, ↑↓ move the highlight, ↵ or
+a click chooses, Escape closes the list. The field is a search field's
+width (`.field-input`, 200 to 340 px, in a `.filters` row); the list hangs
+under it at the field's width on `--panel-raised`, the palette's rows with
+the highlighted one on `--panel-sunk` and an `--accent` edge, and beside each
+name, in `--ink-soft` at `--size-3`, what tells two names apart (a career's
+span). What the field says is always what the address holds: leaving it
+without choosing puts the chosen name back, and leaving it emptied clears
+the choice. A search with no match says so in the list, in one sentence,
+and announces it.
+
 ### States (core) — built: *Not established* and *Late*; Loading, Empty and Error pending (VD-100 #1023)
 
 | State | Rule |

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { elsewhere, prepare, rank } from '../lib/search.js'
+import { elsewhere, find, prepare } from '../lib/search.js'
 import { QUESTIONS, questionPath } from '../lib/questions.js'
 import { NAMES } from '../lib/site.js'
 import { CHANGES_TITLE } from '../lib/changes.js'
@@ -202,20 +202,8 @@ export default function Search({ open, onClose }) {
   const { results, found } = useMemo(() => {
     const needle = term.trim()
     if (!index || needle.length < 2) return { results: [], found: 'none' }
-    const scan = (options) => {
-      const hits = []
-      for (const entry of index) {
-        const value = rank(entry, needle, options)
-        if (value > 0) hits.push([value, entry])
-      }
-      hits.sort((a, b) => b[0] - a[0])
-      return hits.slice(0, 40).map(([, entry]) => entry)
-    }
-    const exact = scan()
-    if (exact.length > 0) return { results: exact, found: 'exact' }
-    const near = scan({ fuzzy: true })
-    if (near.length > 0) return { results: near, found: 'near' }
-    return { results: elsewhere(needle), found: 'none' }
+    const answer = find(index, needle, 40)
+    return answer.found === 'none' ? { results: elsewhere(needle), found: 'none' } : answer
   }, [index, term])
 
   if (!open) return null
