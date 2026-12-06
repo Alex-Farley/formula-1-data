@@ -525,6 +525,7 @@ import {
   WINNERS as GP_WINNERS,
   WINNER_COLUMNS as GP_WINNER_COLUMNS,
   editionCar,
+  grandPrixLede,
   grandPrixStrip,
 } from '../src/queries/grandprix.js'
 import {
@@ -4986,7 +4987,7 @@ page({
       trail: TRAIL.grandPrix(id, gp.name),
       onward: ONWARD.grandPrix({ editions, winners }),
       body: `
-        ${opening({ eyebrow: EYEBROWS.grandPrix(gp.country), title: NAMES.grandPrix(gp.name).headline, lede: gp.notes })}
+        ${opening({ eyebrow: EYEBROWS.grandPrix(gp.country), title: NAMES.grandPrix(gp.name).headline, lede: grandPrixLede(gp, circuitsHere, winners) })}
         ${tiles(grandPrixStrip(gp))}
         <h2>Where it has been held</h2>
         ${fromColumns(GP_CIRCUIT_COLUMNS, circuitsHere, {

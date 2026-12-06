@@ -1877,7 +1877,10 @@ Single column. On these pages a table or a card grid leads. `/records`
 opens on *On this page* (§3, provisional, IA-30) under its header, each
 record family listed by its own address. A Grand Prix's page carries *Where
 this Grand Prix's winners start* between *Most wins* and *Every edition*
-(provisional, AF-139, §3 *Figure*).
+(provisional, AF-139, §3 *Figure*). Its lede is generated, as a race's is:
+where it has been held and who has won it most, with no count a tile beside
+it shows, then the note where one is written (CD-49: `grandPrixLede` in
+`queries/grandprix.js`, which both renderers print).
 
 - Records cards align to the top of their row, so opening one derivation
   does not move its neighbours (I8).

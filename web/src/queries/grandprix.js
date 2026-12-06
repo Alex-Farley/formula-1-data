@@ -12,7 +12,7 @@
  *
  * See queries/drivers.js for what a column's `text` is.
  */
-import { roundResult, span } from '../lib/format.js'
+import { inWords, number, roundResult, span } from '../lib/format.js'
 import { LABELS, NOT_YET_RUN } from '../lib/site.js'
 import { carName } from './race.js'
 import { raceName, raceWinner } from './races.js'
@@ -150,6 +150,81 @@ export const WINNER_COLUMNS = [
   { key: 'wins', label: 'Wins', align: 'num' },
   { key: 'first_win', label: 'Span', align: 'num', text: (_, row) => span(row.first_win, row.last_win) },
 ]
+
+const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
+/**
+ * Where it has been held: the venues raced at, most-used first, three by
+ * name and the rest as "elsewhere" - a count of them would restate the
+ * Circuits tile, and design system section 5 keeps a tile's count out of
+ * the lede. A venue the event is only booked at is not one it has been held
+ * at; an event with none raced is "not yet run", and names where it is
+ * booked. A venue with no name in the register is left out rather than
+ * guessed at. Ties on races go to the venue used first, then the name, so
+ * the cut is the same on every render.
+ */
+const heldAt = (gp, circuits) => {
+  const raced = circuits
+    .filter((row) => row.races > 0 && row.circuit)
+    .sort((a, b) => b.races - a.races || a.first_year - b.first_year || a.circuit.localeCompare(b.circuit))
+  if (!gp.held) {
+    const booked = circuits.filter((row) => row.scheduled > 0 && row.circuit).map((row) => row.circuit)
+    return booked.length ? `not yet run; on the calendar at ${andList(booked)}` : 'not yet run'
+  }
+  if (!raced.length) return null
+  const names = raced.map((row) => row.circuit)
+  return names.length <= 3 ? `held at ${andList(names)}` : `held at ${names.slice(0, 3).join(', ')} and elsewhere`
+}
+
+/**
+ * Who has won it most, from WINNERS - the classification, so each driver of
+ * a shared win before 1958 is counted, as the *Most wins* table counts them.
+ * Every driver level on the most wins is named, up to three; more than that
+ * is a count of drivers, which no tile shows. An event run once is "won by",
+ * since "most" of one is not a ranking; one run more often with no repeat
+ * winner says so. No classified winner leaves the clause out: nothing is
+ * established to say.
+ */
+const wonMost = (gp, winners) => {
+  if (!winners.length) return null
+  const top = winners[0].wins
+  const level = winners.filter((row) => row.wins === top).map((row) => row.driver)
+  if (gp.held === 1) return `won by ${andList(level)}`
+  if (top === 1) return 'no driver has won it more than once'
+  const wins = `${number(top)} wins`
+  if (level.length > 3) return `${inWords(level.length)} drivers share the most wins, ${wins} each`
+  return level.length === 1
+    ? `${level[0]} has won it most, with ${wins}`
+    : `${andList(level)} have won it most, with ${wins} each`
+}
+
+/**
+ * The opening sentence of a Grand Prix's page, in both renderers (CD-49):
+ * where it has been held and who has won it most, from the race records, then
+ * the note where a person wrote one. The note follows rather than replacing
+ * it, as a race's and a season's do (SD-39, VD-90): an event with no note
+ * opened on a table with nothing to say what the reader was looking at, and
+ * a note is written for what makes the event unusual, which says nothing of
+ * who has won it most.
+ *
+ * It states no count a tile beside it shows - times held, the seasons, the
+ * circuits, what is still to come (design system section 5) - so the wins
+ * of the drivers it names are its only figures. `circuits` and `winners` are
+ * the rows of CIRCUITS and WINNERS for the event.
+ *
+ *     Held at Silverstone Circuit, Brands Hatch and Aintree; Sir Lewis
+ *     Hamilton has won it most, with 9 wins. Held every season since 1950 -
+ *     one of only two events with an unbroken run.
+ *
+ * A blank note is not a note: `notes` has no NOT NULL or length constraint.
+ */
+export const grandPrixLede = (gp, circuits, winners) => {
+  const clauses = [heldAt(gp, circuits), gp.held ? wonMost(gp, winners) : null].filter(Boolean)
+  const said = clauses.join('; ')
+  const sentence = said ? `${said.charAt(0).toUpperCase()}${said.slice(1)}.` : ''
+  const note = gp.notes == null ? '' : String(gp.notes).trim()
+  return [sentence, note].filter(Boolean).join(' ') || null
+}
 
 /**
  * The Grand Prix's tile strip, as data (VD-71, after VD-49): read by

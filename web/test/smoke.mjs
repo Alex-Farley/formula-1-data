@@ -8573,6 +8573,49 @@ try {
       'and every edition of it',
     )
 
+    // CD-49: every Grand Prix run opens on where it was held and who has won
+    // it most, from the race records, with any note after it - in both
+    // renderers. An event's note no longer stands in for the sentence.
+    const gpLede = async (id) => {
+      const html = await (await fetch(`${BASE}/grands-prix/${id}`)).text()
+      const found = html.match(/<h1>[^<]*<\/h1>\s*<p class="lede">([^<]*)<\/p>/)
+      return found ? unescaped(found[1]) : null
+    }
+    const run = db
+      .prepare(`SELECT id, notes FROM grands_prix g WHERE EXISTS (SELECT 1 FROM races r WHERE r.gp_id = g.id AND r.status = 'completed') ORDER BY id`)
+      .all()
+    const unled = []
+    for (const { id } of run) if (!(await gpLede(id))?.startsWith('Held at ')) unled.push(id)
+    truthy(run.length > 0 && unled.length === 0, `every Grand Prix run opens its static page on where it was held (${run.length}; not: ${unled.join(', ') || 'none'})`)
+    // The one driver with the most wins, where one driver alone has more than
+    // one: the case the sentence names a winner by "has won it most".
+    const soleLeader = (id) => {
+      const [first, second] = db
+        .prepare(
+          `SELECT d.full_name AS name, COUNT(DISTINCT r.id) AS wins FROM races r
+             JOIN race_entries e ON e.race_id = r.id AND e.finish_position = 1
+             JOIN drivers d ON d.id = e.driver_id
+            WHERE r.gp_id = ? GROUP BY e.driver_id ORDER BY wins DESC LIMIT 2`,
+        )
+        .all(id)
+      return first && first.wins > 1 && first.wins !== second?.wins ? first.name : null
+    }
+    for (const written of [false, true]) {
+      const event = run.find((row) => Boolean(row.notes?.trim()) === written && soleLeader(row.id))
+      if (!event) {
+        pass(`no Grand Prix with one leading winner ${written ? 'has' : 'lacks'} a note`)
+        continue
+      }
+      const staticLede = await gpLede(event.id)
+      await go(`/grands-prix/${event.id}`)
+      is(await text('#root main .lede'), staticLede, `/grands-prix/${event.id}: the app opens on the static page's words`)
+      truthy(staticLede?.includes(`${soleLeader(event.id)} has won it most`), `/grands-prix/${event.id}: and names who has won it most — "${staticLede}"`)
+      if (written) {
+        const note = event.notes.trim()
+        truthy(staticLede.endsWith(` ${note}`), `/grands-prix/${event.id}: the note follows the sentence rather than replacing it`)
+      }
+    }
+
     // A venue booked and not yet raced is a row, marked, and is not counted
     // among the circuits the event has used.
     const booked = db
