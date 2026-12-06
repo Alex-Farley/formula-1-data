@@ -2731,8 +2731,8 @@ def records_are_derived():
           FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
          WHERE k > 1""", f1db).fetchone()
     said = (f"In {level} round{'' if level == 1 else 's'} two or more drivers were level on "
-            f"the most points: the table separates them in {level - together} and places "
-            f"them first together in {together}. ")
+            f"the most points: the table separates them in {level - together:,} and places "
+            f"them first together in {together:,}. ")
     detail = rows.get("most-races-as-championship-leader", {"detail": ""})["detail"]
     check("records.most-races-as-championship-leader says how many rounds were level on the "
           "most points, and how the table placed them", level > 0 and said in detail,
