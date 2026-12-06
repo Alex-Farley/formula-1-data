@@ -8341,29 +8341,45 @@ def derive_records(cur, leave_out=frozenset()):
 
     # WK-23: races as drivers' championship leader, from the running drivers'
     # table after every completed round. The leader is whoever that table
-    # places first: it settles a tie on points as it was settled that weekend,
-    # on countback, and where countback leaves drivers level it places each of
-    # them first, and each leads - as Lewis Hamilton and Sebastian Vettel did
-    # after the 2017 Chinese Grand Prix. The points are the ones the table
-    # counted, so a 1950s shared drive is already split between its drivers and
-    # a season that counted only the best results has already dropped the rest
-    # (Senna leads Prost 90 to 87 after the last round of 1988). One table per
-    # round: F1DB's, and another source's only for a round F1DB has not yet
-    # counted.
+    # places first, and where it places drivers level on points each of them
+    # first, each leads - as Lewis Hamilton and Sebastian Vettel did after the
+    # 2017 Chinese Grand Prix. Level on points, the order is F1DB's and not one
+    # this database settles: the FIA's tie-break places drivers level at the
+    # end of a season, `tie_breaks` holds no rule before 2009 (known_gaps #22),
+    # and F1DB's order after a round is not a countback of race places
+    # throughout - after the 1979 Belgian Grand Prix it places Jacques Laffite
+    # and Jody Scheckter both first on 24, though Laffite had won twice to
+    # Scheckter's once. The detail says in how many rounds that order decides
+    # who leads. The points
+    # are the ones the table counted, so a 1950s shared drive is already split
+    # between its drivers and a season that counted only the best results has
+    # already dropped the rest (Senna leads Prost 90 to 87 after the last round
+    # of 1988). One table per round: F1DB's, and another source's only for a
+    # round F1DB has not yet counted.
     tables = {}
-    for year, rnd, src, did in q("""SELECT year, after_round, source, driver_id
+    for year, rnd, src, did, pos, pts in q("""SELECT year, after_round, source, driver_id,
+                                                     position, points
               FROM standings WHERE basis = 'running' AND table_type = 'drivers'
-               AND position = 1 ORDER BY source, driver_id"""):
-        tables.setdefault((year, rnd), {}).setdefault(src, []).append(did)
-    led, untabled = [], 0
+             ORDER BY source, driver_id"""):
+        tables.setdefault((year, rnd), {}).setdefault(src, []).append((did, pos, pts))
+    led, untabled, level, together = [], 0, 0, 0
     for year, rnd, name in q("""SELECT year, round, name_used FROM races
                                  WHERE status = 'completed' ORDER BY date_iso, year, round"""):
         held = tables.get((year, rnd), {})
-        firsts = held.get(HV.F1DB_SOURCE) or (held[min(held)] if held else [])
+        table = held.get(HV.F1DB_SOURCE) or (held[min(held)] if held else [])
+        firsts = [did for did, pos, _ in table if pos == 1]
+        top = max((pts for *_, pts in table if pts is not None), default=None)
+        if top is not None and sum(pts == top for *_, pts in table) > 1:
+            level += 1
+            together += len(firsts) > 1
         untabled += not firsts
         led.append(((year, name), firsts))
     untabled_note = (f"{_plural(untabled, 'completed race')} {'has' if untabled == 1 else 'have'}"
                      " no running drivers' table and count for nobody. " if untabled else "")
+    rule_from = q("SELECT MIN(from_year) FROM tie_breaks")[0][0]
+    level_note = (f"In {_plural(level, 'round')} two or more drivers were level on the most "
+                  f"points: the table separates them in {_num(level - together)} and places "
+                  f"them first together in {_num(together)}. " if level else "")
 
     counts, shared, seasons = {}, {}, {}
     for (year, _), firsts in led:
@@ -8379,11 +8395,14 @@ def derive_records(cur, leave_out=frozenset()):
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
         "The completed championship races after which the driver stood first in the running "
         "drivers' standings (standings with basis 'running'), the Indianapolis 500 of 1950-60 "
-        "included. A tie on points counts as the table settles it, on countback; drivers it "
-        "still leaves level are each placed first, and each counts as leading. The points are "
-        "the ones the table counted after that round, so a shared drive's are split between "
-        "its drivers and a season that counted only a driver's best results has already "
-        f"dropped the rest. {untabled_note}"
+        "included; drivers the table places first together each count as leading. Level on "
+        "points, the order is F1DB's and not one this database settles: the FIA's tie-break "
+        "places drivers level at the end of a season, the database holds "
+        + (f"its rule only from {rule_from}" if rule_from else "none of its rules")
+        + ", and F1DB's order after a round is not a countback of race places throughout. "
+        f"{level_note}The points are the ones the table counted after that round, so a "
+        "shared drive's are split between its drivers and a season that counted only a "
+        f"driver's best results has already dropped the rest. {untabled_note}"
         + "; ".join(f"{r[1]}: {_plural(r[0], 'race')} in {_plural(len(seasons[r[2]]), 'season')}"
                     + (f", {_num(shared[r[2]])} of the races led jointly" if shared[r[2]] else "")
                     for r in lead)

@@ -2689,7 +2689,11 @@ def records_are_derived():
     # round and walks the races in Python; this finds the leader as the
     # driver on the round's most points whom no driver on as many is placed
     # ahead of, picks each round's table by window, and counts the runs as
-    # islands of consecutive race numbers, all in SQL.
+    # islands of consecutive race numbers, all in SQL. Where one driver has
+    # the most points outright the leader comes from the points alone; where
+    # drivers are level on them the record takes F1DB's order by definition,
+    # so this reads it too, and the detail's count of those rounds, from the
+    # points alone, is checked below.
     leaders = """WITH g AS (
             SELECT year, round, ROW_NUMBER() OVER (ORDER BY date_iso, year, round) g
               FROM races WHERE status = 'completed'),
@@ -2720,6 +2724,14 @@ def records_are_derived():
                                 FROM led)
         SELECT d, COUNT(*) FROM run GROUP BY d, i""", f1db).fetchall()),
         "drivers", "full_name", "islands of consecutive races in SQL")
+    level = con.execute(leaders + """, n AS (SELECT year, after_round, SUM(points = top) k
+                                              FROM t GROUP BY year, after_round)
+        SELECT COUNT(*) FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
+         WHERE k > 1""", f1db).fetchone()[0]
+    detail = rows.get("most-races-as-championship-leader", {"detail": ""})["detail"]
+    check("records.most-races-as-championship-leader names the rounds level on the most "
+          "points", level > 0 and f"In {level} rounds two or more drivers were level" in detail,
+          f"recomputed {level}")
 
     # A reading of Wikipedia's lists is filed against the record as it now
     # stands: every declared reading is a row, and its stored side is the

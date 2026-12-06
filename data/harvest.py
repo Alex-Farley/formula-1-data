@@ -1553,9 +1553,9 @@ EXPLAINED_SPANS = [
 # 1389897499, which said it was accurate as of the 2026 Abu Dhabi Grand Prix,
 # a race after the last the database then held, the 2026 Qatar. Both agree on
 # figure and holder. Lewis Hamilton's 126 races as leader include the 2017
-# Chinese Grand Prix, after which he and Sebastian Vettel were level on
-# points and on countback; without it he has 125, so the list counts a joint
-# lead for each driver, as the record does. Max Verstappen's 63 in a row the
+# Chinese Grand Prix, after which F1DB's table places him and Sebastian
+# Vettel first together; without it he has 125, so the list's 126 counts that
+# joint lead as his, as the record does. Max Verstappen's 63 in a row the
 # list runs to the 2025 Australian Grand Prix, the race at which he lost the
 # lead, and the record to the 2024 Abu Dhabi, the last after which he held
 # it: the same 63 races, named by their other end.
