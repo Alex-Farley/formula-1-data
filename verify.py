@@ -2724,14 +2724,19 @@ def records_are_derived():
                                 FROM led)
         SELECT d, COUNT(*) FROM run GROUP BY d, i""", f1db).fetchall()),
         "drivers", "full_name", "islands of consecutive races in SQL")
-    level = con.execute(leaders + """, n AS (SELECT year, after_round, SUM(points = top) k
-                                              FROM t GROUP BY year, after_round)
-        SELECT COUNT(*) FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
-         WHERE k > 1""", f1db).fetchone()[0]
+    level, together = con.execute(leaders + """,
+        n AS (SELECT year, after_round, SUM(points = top) k FROM t GROUP BY year, after_round),
+        j AS (SELECT g FROM led GROUP BY g HAVING COUNT(*) > 1)
+        SELECT COUNT(*), (SELECT COUNT(*) FROM j)
+          FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
+         WHERE k > 1""", f1db).fetchone()
+    said = (f"In {level} round{'' if level == 1 else 's'} two or more drivers were level on "
+            f"the most points: the table separates them in {level - together} and places "
+            f"them first together in {together}. ")
     detail = rows.get("most-races-as-championship-leader", {"detail": ""})["detail"]
-    check("records.most-races-as-championship-leader names the rounds level on the most "
-          "points", level > 0 and f"In {level} rounds two or more drivers were level" in detail,
-          f"recomputed {level}")
+    check("records.most-races-as-championship-leader says how many rounds were level on the "
+          "most points, and how the table placed them", level > 0 and said in detail,
+          f"recomputed {level} level, {together} led together")
 
     # A reading of Wikipedia's lists is filed against the record as it now
     # stands: every declared reading is a row, and its stored side is the
