@@ -8527,7 +8527,7 @@ def derive_records(cur, leave_out=frozenset()):
             + ("The holder is one pair of drivers, not two drivers level on it: "
                if len(lead) == 1 else
                f"The holders are {_num(len(lead))} pairs level on it, not "
-               f"{_num(len(holders))} drivers: ")
+               f"{_num(len({h[1] for h in holders}))} drivers: ")
             + "; ".join(f"{r[1]}, {_plural(r[0], 'race')} at "
                         f"{pair_where(paired[r[2]][measure])}{said(r)}" for r in lead)
             + f". Next: {_also(rows, lead, 1)}.")
