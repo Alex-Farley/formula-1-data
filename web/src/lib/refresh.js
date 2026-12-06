@@ -42,7 +42,7 @@
  */
 
 /** The last morning the refresh fetched F1DB and the fetch completed. */
-export const LAST_CHECKED = '2026-12-05'
+export const LAST_CHECKED = '2026-12-06'
 
 // ---------------------------------------------------------------- the words
 
