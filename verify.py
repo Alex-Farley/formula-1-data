@@ -1978,10 +1978,11 @@ def records_are_derived():
     # season and the first season, WK-12 the eleven 'before first' and
     # 'without' tables, WK-14 the six of a championship career's shape,
     # WK-15 the nine constructor forms and front-row lockouts, WK-17 the six
-    # points-per-race tables, WK-18 the eight 'other' tables, and WK-23 the
-    # two of races as championship leader.
+    # points-per-race tables, WK-18 the eight 'other' tables, WK-23 the
+    # two of races as championship leader, and WK-25 the four of team-mate
+    # pairs.
     # A derivation that silently drops one fails here.
-    FLOOR = 140
+    FLOOR = 144
     check(f"the records table holds at least {FLOOR} derived rows", len(rows) >= FLOOR,
           f"{len(rows)}")
 
@@ -2737,6 +2738,70 @@ def records_are_derived():
     check("records.most-races-as-championship-leader says how many rounds were level on the "
           "most points, and how the table placed them", level > 0 and said in detail,
           f"recomputed {level} level, {together} led together")
+
+    # WK-25. The build groups each race's entries by constructor in Python
+    # and reads grid and finish_position; this pairs them with a self-join in
+    # SQL and reads grid_text and position_text, as published. The holder is
+    # a pair, so the value and the whole sentence naming the holding pairs -
+    # each pair's figure, constructors and seasons, the races both started
+    # and who was first - are rebuilt here from the join's own rows and
+    # compared whole.
+    full = dict(con.execute("SELECT id, full_name FROM drivers").fetchall())
+    joined = con.execute("""
+        SELECT a.race_id, a.driver_id x, b.driver_id y, a.grid_text ga, b.grid_text gb,
+               a.position_text pa, b.position_text pb, c.name, r.year, r.date_iso
+          FROM race_entries a JOIN race_entries b ON b.race_id = a.race_id
+           AND b.constructor_id = a.constructor_id AND b.driver_id > a.driver_id
+          JOIN constructors c ON c.id = a.constructor_id JOIN races r ON r.id = a.race_id
+         ORDER BY r.date_iso, a.race_id""").fetchall()
+    not_started = ("DNQ", "DNPQ", "DNS", "DNP", "EX")
+    one_two = lambda t: {t["pa"], t["pb"]} == {"1", "2"}         # noqa: E731
+    front = lambda t: {t["ga"], t["gb"]} == {"1", "2"}           # noqa: E731
+
+    def both_started(p, ts):
+        return f", both starting in {sum(t['pa'] not in not_started and t['pb'] not in not_started for t in ts):,}"
+
+    def who_first(p, ts):
+        firsts = [(d, sum((t["x"] if t["pa"] == "1" else t["y"]) == d for t in ts)) for d in p]
+        return ", " + " and ".join(f"{full[d]} first in {n:,}" for d, n in
+                                   sorted(firsts, key=lambda f: (-f[1], full[f[0]])))
+
+    for key, hit, said in (("most-races-as-team-mates", lambda t: True, both_started),
+                           ("most-one-two-finishes-as-team-mates", one_two, who_first),
+                           ("most-front-rows-as-team-mates", front, lambda p, ts: ""),
+                           ("most-one-two-finishes-from-the-front-row-as-team-mates",
+                            lambda t: one_two(t) and front(t), lambda p, ts: "")):
+        races = {}
+        for t in joined:
+            if hit(t):
+                races.setdefault((t["x"], t["y"]), {}).setdefault(t["race_id"], t)
+        best, pairs = top([(p, len(rs)) for p, rs in races.items()])
+        same_set(key, best, {d for p in pairs for d in p}, "drivers", "full_name",
+                 "a self-join of race_entries in SQL")
+        parts = []
+        for p in sorted(pairs, key=lambda p: " and ".join(sorted(full[d] for d in p))):
+            ts = list(races[p].values())
+            teams = {}
+            for t in ts:
+                teams.setdefault(t["name"], []).append(t["year"])
+            where = " and ".join(f"{c} {ys[0]}" + ("" if ys[0] == ys[-1] else f"-{ys[-1]}")
+                                 for c, ys in teams.items())
+            parts.append(" and ".join(full[d] for d in sorted(p, key=lambda d: (full[d], d)))
+                         + f", {best:,} race{'' if best == 1 else 's'} at {where}"
+                         + said(p, ts))
+        drivers = {d for p in pairs for d in p}
+        lead_in = ("The holder is one pair of drivers, not two drivers level on it: "
+                   if len(pairs) == 1 else
+                   f"The holders are {len(pairs):,} pairs level on it, not "
+                   f"{len(drivers):,} drivers: ")
+        sentence = lead_in + "; ".join(parts) + ". Next: "
+        value = (f"{best:,}, at " + " and ".join(teams) if len(pairs) == 1
+                 else f"{best:,} each")
+        r = rows.get(key, {"detail": "", "value": ""})
+        check(f"records.{key} names its pair{'' if len(pairs) == 1 else 's'} as the race "
+              "records do: figure, constructors and seasons, and what the detail adds",
+              bool(pairs) and sentence in r["detail"] and r["value"] == value,
+              f"recomputed {value!r}: {sentence}")
 
     # A reading of Wikipedia's lists is filed against the record as it now
     # stands: every declared reading is a row, and its stored side is the

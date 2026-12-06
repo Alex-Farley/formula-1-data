@@ -1559,6 +1559,13 @@ EXPLAINED_SPANS = [
 # list runs to the 2025 Australian Grand Prix, the race at which he lost the
 # lead, and the record to the 2024 Abu Dhabi, the last after which he held
 # it: the same 63 races, named by their other end.
+#
+# WK-25's four were read on 2026-12-06 against the driver list's Teammates
+# table at the same revision, 1389897499. Three agree on figure and pair:
+# Michael Schumacher and Rubens Barrichello's 104 races together, and Lewis
+# Hamilton and Nico Rosberg's 31 one-two finishes and 27 one-two finishes
+# from the front row. Their front rows together do not, and are the last row
+# below, filed under Hamilton, whom the list puts first in the pair.
 #   record key, holder table, holder id, the list's figure on the day it was read,
 #   why they differ, status, note
 RECORDS_LIST_READINGS = [
@@ -1747,6 +1754,17 @@ RECORDS_LIST_READINGS = [
      "counts. "
      "Source: https://en.wikipedia.org/w/index.php?oldid=1388862876",
      "explained", "the list sets no floor"),
+    ("most-front-rows-as-team-mates", "drivers", "hamilton",
+     "44, Lewis Hamilton and Nico Rosberg at Mercedes, 2013-2016",
+     "Wikipedia's List of Formula One driver records gave Lewis Hamilton and Nico Rosberg "
+     "44 grid front rows together, at Mercedes from 2013 to 2016; race_entries holds 43 "
+     "races in which the two started from grid slots 1 and 2. The qualifying table places "
+     "them first and second at two more races in those seasons, 45 in all: the 2014 "
+     "Singapore Grand Prix, which race_entries has Rosberg start from the pit lane, and the "
+     "2016 Austrian Grand Prix, which it has him start sixth. The list does not name the "
+     "races it counts. "
+     "Source: https://en.wikipedia.org/w/index.php?oldid=1389897499",
+     "open", "sources differ"),
 ]
 
 # WK-14: a drivers' title Wikipedia's driver list, read as above, credits to

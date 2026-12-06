@@ -6198,7 +6198,8 @@ RECORD_FAMILIES = {
         "highest-pole-conversion-constructor", "most-consecutive-wins-from-season-start",
         "most-wins-in-first-season", "won-on-debut-driver",
         "most-races-before-first-win-constructor", "most-constructors-with-a-win",
-        "most-circuits-with-a-win",
+        "most-circuits-with-a-win", "most-one-two-finishes-as-team-mates",
+        "most-one-two-finishes-from-the-front-row-as-team-mates",
     ),
     "Pole positions": (
         "most-poles", "closest-pole-margin", "most-poles-in-a-season", "most-consecutive-poles",
@@ -6213,6 +6214,7 @@ RECORD_FAMILIES = {
         "most-races-without-a-pole-constructor",
         "most-front-row-lockouts", "most-qualifying-one-twos",
         "most-constructors-with-a-pole", "most-circuits-with-a-pole",
+        "most-front-rows-as-team-mates",
     ),
     "Podiums": (
         "most-podiums", "most-podiums-in-a-season", "most-consecutive-podiums",
@@ -6239,7 +6241,7 @@ RECORD_FAMILIES = {
         "most-consecutive-constructor-fastest-laps",
     ),
     "Entries and starts": ("most-race-entries", "most-consecutive-starts",
-                           "longest-career-span"),
+                           "longest-career-span", "most-races-as-team-mates"),
     "Age": (
         "youngest-winner", "oldest-winner", "youngest-starter", "oldest-starter",
         "youngest-polesitter", "oldest-polesitter", "youngest-podium", "oldest-podium",
@@ -8226,9 +8228,9 @@ def derive_records(cur, leave_out=frozenset()):
     # derive - wins, poles and podiums with the most constructors and at the
     # most circuits, the longest span of a career, and the most places gained
     # in a race. Appended after every older record so none is renumbered.
-    # Races as championship leader (WK-23, below) and the team-mate pairs were
-    # split from WK-18 on its reread into items of their own, as was the worst
-    # finishing position, which needs a car running at the flag told from a
+    # Races as championship leader (WK-23) and the team-mate pairs (WK-25),
+    # both below, were split from WK-18 on its reread into items of their
+    # own, as was the worst finishing position, which needs a car running at the flag told from a
     # classified retirement. Where Wikipedia's driver list gave another figure on the
     # day, data/harvest.py RECORDS_LIST_READINGS files it in `discrepancies`.
     def most_distinct(where, col, label, join, first="MIN(r.date_iso)"):
@@ -8451,6 +8453,114 @@ def derive_records(cur, leave_out=frozenset()):
         + "; ".join(f"{r[1]}: {run_text(r)}, and {run_end(r)}" for r in lead)
         + ". Next: " + ", ".join(f"{r[1]} {_num(r[0])} ({run_text(r)})"
                                  for r in _rest(rows, lead)) + ".")
+
+    # WK-25: team-mate pairs, from the Teammates table of Wikipedia's driver
+    # list - races together, one-two finishes, front rows, and one-two
+    # finishes from the front row. A pair is two drivers with entries under
+    # one constructor id in one race, counted once per race. A constructor
+    # running three cars makes three pairs. Two drivers who shared a car each
+    # have an entry, so they are a pair in that race, and each pairs with the
+    # constructor's other drivers. race_entries does not say who entered a
+    # car, so a works car and a private one of the same constructor id are a
+    # pair as well. An entry under no constructor id pairs with nobody. The
+    # holder is two drivers, which `records` holds as it holds a tie; the
+    # detail says it is one pair.
+    started = {(rid, did) for rid, did in q(f"""SELECT e.race_id, e.driver_id
+                                                 FROM race_entries e WHERE {STARTED}""")}
+    race_when = {rid: (date, year) for rid, date, year in q("SELECT id, date_iso, year FROM races")}
+    cars = {}
+    for rid, cid, did, grid, fin in q("""SELECT race_id, constructor_id, driver_id, grid,
+                                                finish_position
+                                           FROM race_entries WHERE constructor_id IS NOT NULL"""):
+        cars.setdefault((rid, cid), []).append((did, grid, fin))
+    paired = {}   # (driver, driver) -> {measure: {race id: constructor id}}
+    first_of = {}  # (driver, driver) -> {race id: the driver placed first}
+    for (rid, cid), entries in cars.items():
+        for i, a in enumerate(entries):
+            for b in entries[i + 1:]:
+                if a[0] == b[0]:
+                    continue
+                pair = tuple(sorted((a[0], b[0]), key=lambda d: (names[d], d)))
+                held = paired.setdefault(pair, {})
+                hit = {"together": True,
+                       "started": (rid, a[0]) in started and (rid, b[0]) in started,
+                       "one-two": {a[2], b[2]} == {1, 2},
+                       "front row": {a[1], b[1]} == {1, 2}}
+                hit["one-two from the front row"] = hit["one-two"] and hit["front row"]
+                for measure, ok in hit.items():
+                    if ok:
+                        held.setdefault(measure, {})[rid] = cid
+                if hit["one-two"]:
+                    first_of.setdefault(pair, {})[rid] = a[0] if a[2] == 1 else b[0]
+
+    def pair_name(pair):
+        return " and ".join(names[d] for d in pair)
+
+    def pair_where(races):
+        """'Ferrari 2000-2005', or 'Brabham 1981 and McLaren 1984-1985': each
+        constructor the pair's races were under, in the order of its first."""
+        by_team = {}
+        for rid, cid in sorted(races.items(), key=lambda x: race_when[x[0]]):
+            by_team.setdefault(cid, []).append(race_when[rid][1])
+        return " and ".join(f"{team_names[c]} {span}" for c, yrs in by_team.items()
+                            for span in [str(yrs[0]) if yrs[0] == yrs[-1]
+                                         else f"{yrs[0]}-{yrs[-1]}"])
+
+    PAIR_RULE = ("A pair is two drivers with entries under one constructor id in the same "
+                 "race, counted once per race: a constructor running three cars makes three "
+                 "pairs, two drivers who shared a car are a pair in that race and each pairs "
+                 "with the constructor's other drivers, and since race_entries does not say who "
+                 "entered a car, a works car and a private one of the same constructor id are a "
+                 "pair too. An entry under no constructor id pairs with nobody. ")
+
+    def pair_record(key, record, measure, rule, said):
+        rows = sorted(((len(h[measure]), pair_name(p), p) for p, h in paired.items()
+                       if h.get(measure)), key=lambda r: (-r[0], r[1]))
+        lead = _leaders(rows)
+        holders = [(names[d], d) for r in lead for d in r[2]]
+        teams = dict.fromkeys(c for _, c in sorted(paired[lead[0][2]][measure].items(),
+                                                    key=lambda x: race_when[x[0]]))
+        add(key, "drivers", record, holders, "drivers", lead[0][0], "races",
+            (f"{_num(lead[0][0])}, at {' and '.join(team_names[c] for c in teams)}"
+             if len(lead) == 1 else f"{_num(lead[0][0])} each"),
+            f"{rule} {PAIR_RULE}"
+            + ("The holder is one pair of drivers, not two drivers level on it: "
+               if len(lead) == 1 else
+               f"The holders are {_num(len(lead))} pairs level on it, not "
+               f"{_num(len({h[1] for h in holders}))} drivers: ")
+            + "; ".join(f"{r[1]}, {_plural(r[0], 'race')} at "
+                        f"{pair_where(paired[r[2]][measure])}{said(r)}" for r in lead)
+            + f". Next: {_also(rows, lead, 1)}.")
+
+    pair_record("most-races-as-team-mates", "Most races as team-mates", "together",
+                "Races in which both drivers have a race_entries row under the same "
+                "constructor id. Entries, as most-race-entries counts them, so a race one of "
+                "the two did not qualify for or did not start counts; the races both started "
+                f"are given beside the holder's figure. {STARTED_RULE}",
+                lambda r: f", both starting in {_num(len(paired[r[2]].get('started', {})))}")
+    pair_record("most-one-two-finishes-as-team-mates", "Most one-two finishes as team-mates",
+                "one-two",
+                "Races in which the pair finished first and second, either way round "
+                "(race_entries.finish_position 1 and 2), as most-one-two-finishes counts a "
+                "constructor's.",
+                lambda r: ", " + " and ".join(
+                    f"{names[d]} first in {_num(n)}" for d, n in sorted(
+                        ((d, sum(w == d for w in first_of[r[2]].values())) for d in r[2]),
+                        key=lambda x: (-x[1], names[x[0]]))))
+    FRONT_ROW = ("The grid is where the cars started, after any penalty, so a car that "
+                 "qualified on the front row and started elsewhere, the pit lane included, "
+                 "does not count. Until the 1973 German Grand Prix a front row could be two, "
+                 "three or four cars wide; the record counts the first two slots throughout, "
+                 "as most-front-row-lockouts does.")
+    pair_record("most-front-rows-as-team-mates", "Most front rows as team-mates", "front row",
+                "Races in which the pair started from race_entries.grid 1 and 2, the first two "
+                f"slots of the starting grid, either way round. {FRONT_ROW}", lambda r: "")
+    pair_record("most-one-two-finishes-from-the-front-row-as-team-mates",
+                "Most one-two finishes from the front row as team-mates",
+                "one-two from the front row",
+                "Races in which the pair started from grid 1 and 2 and finished first and "
+                "second, either way round each time, as most-front-rows-as-team-mates and "
+                f"most-one-two-finishes-as-team-mates count them. {FRONT_ROW}", lambda r: "")
 
     return out
 
