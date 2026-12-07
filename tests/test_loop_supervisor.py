@@ -7,11 +7,19 @@ WHY THIS FILE EXISTS
     restarts a run a person was meant to stop, or sits out a reset it could
     have used - and nobody is watching, which is the point of it (D-42).
 """
+import contextlib
 import datetime as dt
 import importlib.util
+import io
 import json
 import os
+import re
+import shlex
+import sys
+import tempfile
+import tokenize
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, ".claude", "skills", "backlog-loop", "supervise.py")
@@ -127,23 +135,63 @@ class ReadsThePauseTime(unittest.TestCase):
 
 
 class TheCommandItRuns(unittest.TestCase):
-    def test_the_manager_headless_without_mcp(self):
-        cmd = sup.command("claude", "until-paused", "fast", ["AF-9"])
-        self.assertEqual(cmd[:3], ["claude", "--agent", "backlog-manager"])
-        self.assertIn("until-paused fast --skip AF-9", cmd)
-        self.assertIn("--strict-mcp-config", cmd)
-        self.assertNotIn("--strict-mcp-config", sup.command("claude", "next", "balanced", [], keep_mcp=True))
+    DEFAULT = sup.agent_command({})[0]
 
-    def test_always_auto_mode(self):
-        # Auto mode's refusal to merge an unreviewed PR is a control; no
-        # setting chooses another mode (D-42).
-        cmd = sup.command("claude", "next", "balanced", [])
+    def test_the_default_is_the_manager_headless_without_mcp(self):
+        self.assertEqual(sup.agent_command({}), (shlex.split(sup.DEFAULT_AGENT_CMD), None))
+        cmd = sup.command(self.DEFAULT, "AF-9", "fast", ["AF-1"])
+        self.assertEqual(cmd[:3], ["claude", "--agent", "backlog-manager"])
+        self.assertIn("--strict-mcp-config", cmd)
+        # The item's arguments are one last argument, after -p.
+        self.assertEqual(cmd[-2:], ["-p", "AF-9 fast --skip AF-1"])
+
+    def test_the_default_is_auto_mode(self):
+        # Auto mode's refusal to merge an unreviewed PR is a control (D-42);
+        # any other command is a run a person merges (D-70, test_merge_step).
+        cmd = self.DEFAULT
         self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "auto")
         with open(PATH) as f:
             self.assertNotIn("LOOP_PERMISSION_MODE", f.read())
 
-    def test_the_agent_it_names_exists(self):
-        self.assertTrue(os.path.exists(os.path.join(ROOT, ".claude", "agents", f"{sup.AGENT}.md")))
+    def test_a_process_is_given_one_item_never_until_paused(self):
+        self.assertEqual(sup.command(["a"], "until-paused", "balanced", []), ["a", "next balanced"])
+        self.assertEqual(sup.command(["a"], "next", "thorough", ["AF-2", "AF-9"]),
+                         ["a", "next thorough --skip AF-2,AF-9"])
+
+    def test_loop_agent_cmd_is_taken_whole_and_never_quietly_defaulted(self):
+        self.assertEqual(sup.agent_command({"LOOP_AGENT_CMD": "my-agent --rules 'AGENTS.md here'"}),
+                         (["my-agent", "--rules", "AGENTS.md here"], None))
+        for bad in ("", "   ", "my-agent 'unclosed"):
+            argv, why = sup.agent_command({"LOOP_AGENT_CMD": bad})
+            self.assertIsNone(argv, bad)
+            self.assertIn("LOOP_AGENT_CMD", why)
+
+    def test_the_agent_the_default_names_exists(self):
+        name = self.DEFAULT[self.DEFAULT.index("--agent") + 1]
+        self.assertTrue(os.path.exists(os.path.join(ROOT, ".claude", "agents", f"{name}.md")))
+
+    def test_no_vendor_is_named_in_the_driver_outside_the_documented_default(self):
+        # AF-116's "done when": an agent is a value, never a branch. The
+        # docstring and comments document; the code may name one only in
+        # DEFAULT_AGENT_CMD. `.claude/` is this repository's folder, not a vendor.
+        vendor = re.compile(r"(?i)(?<![.\w])(claude|anthropic|openai|codex|gemini)\b")
+        with open(PATH, "rb") as f:
+            tokens = list(tokenize.tokenize(f.readline))
+        strings = [t for t in tokens if t.type == tokenize.STRING]
+        docstring = strings[0]
+        default = [i for i, t in enumerate(tokens) if t.string == "DEFAULT_AGENT_CMD"][0]
+        default_lines = set()
+        for t in tokens[default:]:
+            default_lines.add(t.start[0])
+            if t.type == tokenize.NEWLINE:
+                break
+        named = [(t.start[0], t.string) for t in tokens
+                 if t.type in (tokenize.NAME, tokenize.STRING) and t is not docstring
+                 and t.start[0] not in default_lines and vendor.search(t.string)]
+        self.assertEqual(named, [])
+        # Not vacuous: the scan does see the default, and the docstring.
+        self.assertTrue(any(vendor.search(t.string) for t in tokens if t.start[0] in default_lines))
+        self.assertTrue(vendor.search(docstring.string))
 
     def test_arguments_either_order(self):
         self.assertEqual(sup.parse_args(["fast", "AF-12"]), ("AF-12", "fast"))
@@ -171,6 +219,99 @@ class AnAlarmLine(unittest.TestCase):
     def test_the_time_it_sleeps_to_is_the_line_s(self):
         now = dt.datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
         self.assertEqual(sup.until_at(self.LINE, now), dt.datetime(2026, 10, 27, 9, 0, tzinfo=UTC))
+
+
+# A stand-in agent: each run prints the next of the outputs it was given and
+# writes down the argument it was handed.
+STUB = """
+import json, sys
+queue, calls = sys.argv[1], sys.argv[2]
+with open(queue) as f:
+    outputs = json.load(f)
+with open(queue, "w") as f:
+    json.dump(outputs[1:], f)
+with open(calls, "a") as f:
+    f.write(json.dumps(sys.argv[3:]) + "\\n")
+out = outputs[0] if outputs else ""
+print(json.dumps(out) if isinstance(out, dict) else out)
+"""
+
+
+class DrivesAStubAgent(unittest.TestCase):
+    """AF-116: the driver run end to end against an agent command that is
+    not any vendor's - a script printing each contract line in turn."""
+
+    def drive(self, target, outputs, cmd=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            stub, queue, calls = (os.path.join(tmp, n) for n in ("stub.py", "queue.json", "calls"))
+            with open(stub, "w") as f:
+                f.write(STUB)
+            with open(queue, "w") as f:
+                json.dump(outputs, f)
+            if cmd is None:
+                cmd = " ".join(shlex.quote(x) for x in (sys.executable, stub, queue, calls, "--as-an-adapter"))
+            slept, out = [], io.StringIO()
+            with mock.patch.dict(os.environ, {"LOOP_AGENT_CMD": cmd}), \
+                    mock.patch.object(sup, "start_check", lambda: True), \
+                    mock.patch.object(sup, "progress", lambda stage: None), \
+                    mock.patch.object(sup, "sleep_until", slept.append), \
+                    mock.patch.object(sup.loop_usage, "check", lambda now: ("GO - a stub's window", 0)), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = sup.main([target, "balanced"])
+            given = []
+            if os.path.exists(calls):
+                with open(calls) as f:
+                    given = [json.loads(ln) for ln in f]
+            with open(queue) as f:
+                left = json.load(f)
+        self.assertTrue(all(g[0] == "--as-an-adapter" and len(g) == 2 for g in given), given)
+        return code, [g[1] for g in given], slept, left, out.getvalue()
+
+    def test_each_contract_line_ends_a_one_item_run_with_its_own_exit(self):
+        for line, code in (("MERGED #1 AF-1", 0), ("SKIPPED AF-1: gh down", 3), ("DECIDE AF-1: which", 5),
+                           ("STOP: a person's", 2), ("Waiting on CI.", 1)):
+            got, given, _, left, _ = self.drive("next", [line + "\nstock-take", "MERGED #9 AF-9"])
+            self.assertEqual((got, given, len(left)), (code, ["next balanced"], 1), line)
+
+    def test_json_and_plain_text_both_read(self):
+        got, _, _, _, out = self.drive("AF-4", [{"result": "MERGED #2 AF-4", "session_id": "s-1"}])
+        self.assertEqual(got, 0)
+        self.assertIn("session s-1", out)
+
+    def test_a_limit_and_a_pause_start_a_fresh_process_after_the_wait(self):
+        got, given, slept, left, _ = self.drive("AF-4", [
+            "LIMIT: resets 1:30pm (Europe/London)", "PAUSE: until 2026-10-14T21:59+00:00 - session 95% used",
+            "MERGED #3 AF-4"])
+        self.assertEqual((got, given, len(slept), left), (0, ["AF-4 balanced"] * 3, 2, []))
+
+    def test_until_paused_repeats_with_the_skip_list_and_stops_on_two_skips(self):
+        # A hold between two skips neither counts as one nor resets the count.
+        got, given, _, left, out = self.drive("until-paused", [
+            "MERGED #1 AF-1", "SKIPPED AF-2: gh down", "DECIDE AF-3: which", "SKIPPED AF-4: gh down",
+            "MERGED #5 AF-5"])
+        self.assertEqual(got, 2)
+        self.assertEqual(given, ["next balanced", "next balanced", "next balanced --skip AF-2",
+                                 "next balanced --skip AF-2"])
+        self.assertEqual(len(left), 1)
+        self.assertIn("STOP: two consecutive skips (AF-2, AF-4)", out)
+        self.assertIn("Skipped: AF-2, AF-4", out)
+
+    def test_until_paused_stops_on_three_holds_with_no_merge_between(self):
+        got, given, _, left, out = self.drive("until-paused", [
+            "DECIDE AF-1: a", "DECIDE AF-2: b", "MERGED #3 AF-3", "DECIDE AF-4: c", "DECIDE AF-5: d",
+            "DECIDE AF-6: e", "MERGED #7 AF-7"])
+        self.assertEqual((got, len(given), len(left)), (2, 6, 1))
+        self.assertIn("STOP: 3 holds with no merge between them", out)
+
+    def test_until_paused_ends_on_a_stop_or_no_contract_line(self):
+        for line, code in (("STOP: start-check refused", 2), ("", 1)):
+            got, given, _, left, _ = self.drive("until-paused", ["MERGED #1 AF-1", line, "MERGED #2 AF-2"])
+            self.assertEqual((got, len(given), len(left)), (code, 2, 1), line)
+
+    def test_a_command_that_is_not_there_is_the_environment(self):
+        for cmd in ("", "no-such-agent-af116 --flag"):
+            got, given, _, left, _ = self.drive("next", ["MERGED #1 AF-1"], cmd=cmd)
+            self.assertEqual((got, given, len(left)), (4, [], 1), cmd)
 
 
 if __name__ == "__main__":

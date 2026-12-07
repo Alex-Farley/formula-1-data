@@ -2070,7 +2070,10 @@ thread (`claude --agent`) rather than a skill somebody has to type.
   `bypassPermissions` was not enough, since any other mode can meet an allow
   rule in the account's own settings that skips the refusal, and a supervisor
   that could switch a control off to keep going would be the loop weakening
-  a control (found in review, #666).
+  a control (found in review, #666). *Revised 2026-12-07 by `[D-70]`:* the
+  command is a setting now, and any value of it takes the merge away from
+  the run, so the default is still the only unattended merge and it is still
+  auto mode.
 - **What a headless session returns when a limit kills it was not probed**,
   for the same reason as the allowlist. The supervisor reads the interactive
   wording of 2026-09-13 and an epoch form; an error naming a limit with no
@@ -2080,6 +2083,40 @@ thread (`claude --agent`) rather than a skill somebody has to type.
   doubling the wait, so a long run is not ended by its ordinary resets and a
   late one is not retried every minute (both found in review, #666). Probe
   the headless form on the first real limit and correct `supervise.py` to it.
+
+### D-70 · The supervisor starts one process per item, from a configured command — 2026-12-07 (`AF-116`, #1051)
+Piece 2 of AF-114 (#1049): an agent is an adapter, configured and never
+coded. `supervise.py` named Claude Code in its code — the CLI it looked for,
+the flags it built, an MCP switch — and handed one manager session the whole
+of an `until-paused` run. Now it runs `LOOP_AGENT_CMD`, a command line, once
+per item, with the item's arguments as its last argument, and reads the
+contract line from its output, JSON or plain. The old invocation is the
+documented default value, `DEFAULT_AGENT_CMD`, and a test refuses any other
+vendor name in the driver's code.
+
+- **The supervisor repeats, not the agent.** A process is given `next` or an
+  id, never `until-paused`, so the item's context is discarded at the process
+  boundary for any agent — what `[D-16]` measured a fork for — and the
+  default's manager no longer carries one item's stock-take into the next.
+  The driver's two stops, two consecutive skips and three holds with no
+  merge `[D-52]`, are counted in the supervisor for that reason; the
+  interactive driver still counts its own.
+- **A run under `LOOP_AGENT_CMD` does not merge.** `[D-42]` refused any
+  setting of the permission mode, because auto mode refusing an unreviewed
+  merge is a control. The command is such a setting, and nothing can see
+  inside one, so `merge-step.py before` exits 6 whenever the variable is in
+  its environment — set to anything, the default's own text included — and
+  the fork stops at a reviewed, green PR for a person to merge. That is
+  AF-114's "a non-Claude agent may run items only with a person merging",
+  and with server-side enforcement declined (AF-115, #1050) it is the
+  standing rule, not a stage. It is a procedural refusal, like the advisory
+  review's (AF-117), not a harness one: an agent that ignores the procedure
+  is not stopped by it, which is why the default stays the only unattended
+  path.
+- **`CLAUDE_BIN` and `LOOP_KEEP_MCP` left the supervisor.** Each was one
+  agent's knob; the command now carries both. `loop_usage.py` still reads
+  `CLAUDE_BIN` for its default reader, which `LOOP_USAGE_CMD` replaces
+  (AF-118).
 
 ### D-43 · A ruling goes in the body; ranking is a person's command — 2026-09-25
 Two of the rules `[D-42]` moved out of one account's memory had a cheaper

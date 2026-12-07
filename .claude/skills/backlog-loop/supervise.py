@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the backlog loop unattended, from any checkout and any Claude account.
+"""Run the backlog loop unattended, from any checkout, one agent process per item.
 
     python3 .claude/skills/backlog-loop/supervise.py [next | <ITEM-ID> | until-paused] [fast | balanced | thorough]
     make loop ARGS="until-paused balanced"
@@ -16,62 +16,95 @@ WHY THIS EXISTS
     process is the one thing that outlives a session hitting its limit.
 
 WHAT IT DOES
-    Runs the `backlog-manager` agent (.claude/agents/backlog-manager.md)
-    headless, with no MCP servers (D-18), reads the first line of what it
-    returns - the driver's contract, MERGED / SKIPPED / DECIDE / STOP / LIMIT
-    - and on a usage limit sleeps until the reset and starts a fresh session
-    with the same target and the run's skip list. A PAUSE is the same without
-    the dead session: the manager's usage check (loop_usage.py) found too
-    little left for an item, so this sleeps until the time it names and
-    starts again. Everything else ends the run: a STOP is a person's, and a result with no contract line is not a
-    merge. A DECIDE reaches this script only as the result of a one-item run,
-    because under `until-paused` the manager carries on past it (D-52).
+    Starts the agent command (below) once per item, as a fresh process, and
+    reads the first line of what it returns - the driver's contract, MERGED /
+    SKIPPED / DECIDE / STOP / LIMIT / PAUSE. The item's context is discarded
+    at the process boundary, which is what D-16 measured a fork for (AF-116,
+    piece 2 of AF-114). Under `until-paused` this script is what repeats: each
+    process is given `next`, never `until-paused`, and the run's skip list,
+    and the driver's own stops apply here - two consecutive skips of
+    different items, or three holds with no merge between them, end the run,
+    because a blocker that meets every item is the environment
+    (.claude/skills/backlog-loop/SKILL.md, step 3; D-52).
 
-    Before each session it runs the same usage check itself, and sleeps
-    through a WAIT rather than start a session only to pause it (D-55). An
+    On a usage limit it sleeps until the reset and starts a fresh process
+    with the same target and the run's skip list. A PAUSE is the same without
+    the dead session: the agent's usage check (loop_usage.py) found too
+    little left for an item, so this sleeps until the time it names and
+    starts again. Everything else ends a one-item run, and STOP or a result
+    with no contract line ends any run: a STOP is a person's, and a result
+    with no contract line is not a merge.
+
+    Before each process it runs the same usage check itself, and sleeps
+    through a WAIT rather than start a process only to pause it (D-55). An
     ALARM - the race-weekend reserve is held but may go on the refresh
-    alarm it names - starts the session, whose own check gives the fork
-    that one item, when the target is `next`, `until-paused` or that alarm;
+    alarm it names - starts the process, whose own check gives the item
+    that one alarm, when the target is `next`, `until-paused` or that alarm;
     a run given some other item sleeps through it as through a WAIT, since
     the reserve goes on nothing else (AF-130).
 
-    It never merges, reviews or edits anything. The manager drives, the fork
-    (backlog-item, or backlog-item-sonnet under the AF-144 trial, D-60 - the
-    manager chooses per item, so no model is set here) does the item, and this only decides whether to start the
-    manager again.
+    It never merges, reviews or edits anything. The process does the item
+    and this only decides whether to start another.
 
-    NOT PROBED: the exact text `claude -p --output-format json` returns when
-    a usage limit kills the session headless. The forms read here are the
-    interactive wording of 2026-09-13 and an epoch form; anything else that
-    is an error naming a limit waits FALLBACK_WAIT and tries again, and
-    anything that names no limit ends the run. Both fail towards stopping.
+THE AGENT COMMAND
+    LOOP_AGENT_CMD, a command line split like a shell's and run without one,
+    from the checkout this runs in. The item's arguments - `<target> <pace>`,
+    then `--skip A,B` when the run has skipped any - are appended to it as
+    one last argument, and its standard output is read for the contract
+    line: either JSON with the result text under "result" (and "is_error",
+    "session_id" when it has them), or that text plain. Unset, it is the
+    documented default, DEFAULT_AGENT_CMD:
 
-PERMISSIONS
-    Always `--permission-mode auto`, and there is no setting to change it.
-    Auto mode refuses `gh pr merge` on a pull request with no recorded
-    verdict, which is one of the loop's controls; any other mode can be
-    combined with an allow rule somewhere in the account's settings that
-    skips it, and a supervisor able to switch a control off to keep going is
-    the loop weakening a control (D-42). An account without auto mode cannot
-    run the loop unattended; it runs /backlog-loop by hand.
+        claude --agent backlog-manager --output-format json --permission-mode auto --strict-mcp-config -p
+
+    the `backlog-manager` agent (.claude/agents/backlog-manager.md) headless,
+    with no MCP servers (D-18), driving one forked `backlog-item` per process
+    (or backlog-item-sonnet under the AF-144 trial, D-60 - the manager
+    chooses, so no model is set here). Its session id is printed after the
+    result; `claude --resume <id>` reads that session. Another agent's
+    command names its own instructions in its own way: the item procedure is
+    .claude/skills/backlog-item/SKILL.md, the rules are AGENTS.md, and the
+    argument is that procedure's target, pace and skip list. Set but empty,
+    or not splittable, it is refused (exit 4) rather than read as the
+    default. There is no other setting: the program, its flags and its
+    permission mode are all the command's.
+
+PERMISSIONS, AND WHO MERGES
+    The default runs in auto mode, and auto mode refuses `gh pr merge` on a
+    pull request with no recorded verdict - one of the loop's controls, and
+    the one the maintainer kept when server-side review enforcement was
+    declined (AF-115, #1050). A command this script cannot see inside cannot
+    be held to that, so a run with LOOP_AGENT_CMD set at all, to any value,
+    does not merge: the process inherits it, and `merge-step.py before`
+    exits 6 on it, as it does on an advisory review. The fork leaves the PR
+    reviewed and green and returns STOP, and a person merges it (D-70). Unset
+    LOOP_AGENT_CMD is the only way back to an unattended merge, and it is
+    the default command, in auto mode.
 
 ENVIRONMENT
-    CLAUDE_BIN            the Claude Code CLI; default `claude` on PATH
+    LOOP_AGENT_CMD        the agent command above; unset, DEFAULT_AGENT_CMD
     LOOP_MAX_RESTARTS     consecutive limits with no work between them before
                           giving up; default 6
-    LOOP_KEEP_MCP=1       keep the account's MCP servers (off by default, D-18)
     LOOP_USAGE_*          the usage check's thresholds; loop_usage.py says which
-    LOOP_USAGE_CMD        the usage reader, in place of `claude -p /usage`: a
-                          command printing the two `Current ...: N% used ·
+    LOOP_USAGE_CMD        the usage reader, in place of the default agent's own:
+                          a command printing the two `Current ...: N% used ·
                           resets ...` lines; loop_usage.py documents the format
+
+    NOT PROBED: the exact text the default returns, headless, when a usage
+    limit kills the session. The forms read here are the interactive wording
+    of 2026-09-13 and an epoch form; anything else that is an error naming a
+    limit waits FALLBACK_WAIT and tries again, and anything that names no
+    limit ends the run. Both fail towards stopping.
 
 EXIT
     0  MERGED - the one item (`next` or an id) landed
-    1  a result with no contract line, or the CLI failed - look at open PRs
-    2  STOP - a person's decision, a condition no fork can work around, or
-       the way an `until-paused` run ends when the manager stops it
+    1  a result with no contract line, or the command failed - look at open PRs
+    2  STOP - a person's decision, a condition no process can work around, or
+       the way an `until-paused` run ends: two consecutive skips, three holds
+       with no merge between them, or a process that returned STOP
     3  SKIPPED - the one item asked for was recorded as blocked
-    4  the environment: no CLI, or limits that did not lift
+    4  the environment: the command's program is not there, LOOP_AGENT_CMD
+       is empty or not splittable, or limits that did not lift
     5  DECIDE - the one item asked for is held on a person's decision,
        labelled, with the repository left clean
 """
@@ -79,6 +112,7 @@ import datetime as dt
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -91,13 +125,16 @@ sys.path.append(HERE)  # behind the stdlib
 import loop_usage  # noqa: E402  (a sibling script, not an installed package)
 from loop_usage import EPOCH, RESET, reset_at  # noqa: E402,F401  (reset_at: tests and callers read it here)
 
-AGENT = "backlog-manager"
+# The documented default (the docstring's THE AGENT COMMAND), and the only
+# place an agent is named. A value, not code: the driver below runs whatever
+# command it is given.
+DEFAULT_AGENT_CMD = ("claude --agent backlog-manager --output-format json "
+                     "--permission-mode auto --strict-mcp-config -p")
 PACES = ("fast", "balanced", "thorough")
-PERMISSION_MODE = "auto"
 CONTRACT = re.compile(r"^(MERGED #\d+ \S+|SKIPPED \S+:.*|DECIDE \S+:.*|STOP:.*|LIMIT:.*|PAUSE:.*)$")
 SKIPS = re.compile(r"^Skipped:\s*(\S.*)$", re.M)
 ITEM_ID = re.compile(r"^[A-Z]{2,4}-\d+$")
-# The manager's own pause: "PAUSE: until 2026-10-14T21:59+00:00 - <why>",
+# The agent's own pause: "PAUSE: until 2026-10-14T21:59+00:00 - <why>",
 # the time loop_usage.py printed in its WAIT line.
 UNTIL = re.compile(r"\buntil\s+(\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:[+-]\d\d:\d\d)?)")
 LIMIT_WORDS = re.compile(r"\b(usage|session|weekly|5-hour)\s+limit\b|\blimit reached\b", re.I)
@@ -108,6 +145,10 @@ FALLBACK_WAIT = dt.timedelta(minutes=30)
 # every minute.
 NO_WORK = dt.timedelta(minutes=5)
 BACKOFF = dt.timedelta(minutes=5)
+# The driver's step 3: two consecutive skips of different items, or three
+# holds with no merge between them, end an `until-paused` run.
+SKIPS_TO_STOP = 2
+HOLDS_TO_STOP = 3
 
 
 def parse_args(argv):
@@ -124,8 +165,25 @@ def parse_args(argv):
     return target, pace
 
 
+def agent_command(env=None):
+    """(argv, None) for the agent command, or (None, why). LOOP_AGENT_CMD
+    unset is the default; set, it is taken whole, and empty or unsplittable
+    is refused rather than quietly read as the default."""
+    env = os.environ if env is None else env
+    text = env.get("LOOP_AGENT_CMD")
+    if text is None:
+        return shlex.split(DEFAULT_AGENT_CMD), None
+    try:
+        argv = shlex.split(text)
+    except ValueError as e:
+        return None, f"LOOP_AGENT_CMD is not a command line ({e})"
+    if not argv:
+        return None, "LOOP_AGENT_CMD is set but empty"
+    return argv, None
+
+
 def alarm_is_for(target, usage):
-    """Whether an ALARM line may start a session of this run: one choosing
+    """Whether an ALARM line may start a process of this run: one choosing
     its items, or one given that alarm by id."""
     if target in ("next", "until-paused"):
         return True
@@ -150,28 +208,40 @@ def until_at(text, now):
     return max(when, now)
 
 
-def classify(stdout, returncode):
-    """(kind, line, skips) from what `claude -p --output-format json` printed.
-
-    kind is MERGED, SKIPPED, DECIDE, STOP, LIMIT, PAUSE or NONE. A usage limit arrives in
-    one of two forms, as it does for the driver: the manager's own LIMIT
-    line, or text naming a limit and a reset - the CLI's error for a session
-    the limit killed, or a manager that repeated the error instead of writing
-    the line. An error naming a limit with no readable reset is still a
-    limit; reset_at() gives it none and the caller waits FALLBACK_WAIT."""
+def result_text(stdout, returncode):
+    """(text, is_error, session) from what the command printed: JSON with the
+    text under "result", or the text plain."""
     try:
         data = json.loads(stdout)
-        text = data.get("result") or ""
-        is_error = bool(data.get("is_error"))
-    except (ValueError, AttributeError):
-        text, is_error = stdout or "", returncode != 0
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        text = data.get("result")
+        return (text if isinstance(text, str) else ""), bool(data.get("is_error")), data.get("session_id")
+    except ValueError:
+        return stdout or "", returncode != 0, None
+
+
+def classify(stdout, returncode):
+    """(kind, line, skips) from what the agent command printed.
+
+    kind is MERGED, SKIPPED, DECIDE, STOP, LIMIT, PAUSE or NONE. A usage limit arrives in
+    one of two forms, as it does for the driver: the agent's own LIMIT
+    line, or text naming a limit and a reset - the command's error for a session
+    the limit killed, or an agent that repeated the error instead of writing
+    the line. An error naming a limit with no readable reset is still a
+    limit; reset_at() gives it none and the caller waits FALLBACK_WAIT."""
+    text, is_error, _ = result_text(stdout, returncode)
     skips = []
     s = SKIPS.search(text)
     if s:
         skips = [x for x in re.split(r"[,\s]+", s.group(1)) if ITEM_ID.match(x)]
     first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
     if CONTRACT.match(first):
-        return first.split()[0].rstrip(":"), first, skips
+        kind = first.split()[0].rstrip(":")
+        if kind == "SKIPPED":
+            # The one item this process was given; a group's ids are joined by +.
+            skips += [x for x in first.split()[1].rstrip(":").split("+") if ITEM_ID.match(x)]
+        return kind, first, skips
     if LIMIT_WORDS.search(first) and (RESET.search(first) or EPOCH.search(first)):
         return "LIMIT", first, skips
     if (is_error or returncode != 0) and LIMIT_WORDS.search(text):
@@ -179,14 +249,15 @@ def classify(stdout, returncode):
     return "NONE", first or f"(no result; exit {returncode})", skips
 
 
-def command(claude, target, pace, skips, keep_mcp=False):
-    prompt = f"{target} {pace}" + (f" --skip {','.join(skips)}" if skips else "")
-    cmd = [claude, "--agent", AGENT, "-p", prompt, "--output-format", "json",
-           "--permission-mode", PERMISSION_MODE]
-    if not keep_mcp:
-        # No --mcp-config beside it, so no servers at all: the loop uses none (D-18).
-        cmd.append("--strict-mcp-config")
-    return cmd
+def prompt(target, skips):
+    """What one process is given after the pace: `until-paused` is this
+    script's to repeat, so a process is given `next`."""
+    return ("next" if target == "until-paused" else target), (f" --skip {','.join(skips)}" if skips else "")
+
+
+def command(argv, target, pace, skips):
+    one, skip = prompt(target, skips)
+    return list(argv) + [f"{one} {pace}{skip}"]
 
 
 def log_path():
@@ -202,6 +273,11 @@ def progress(stage):
     subprocess.run(["bash", os.path.join(HERE, "progress.sh"), "supervisor", stage], check=False)
 
 
+def start_check():
+    """Whether start-check.sh lets an item start in the primary checkout."""
+    return subprocess.run(["bash", os.path.join(HERE, "start-check.sh")], check=False).returncode == 0
+
+
 def sleep_until(when):
     # In short steps against the wall clock, so a laptop that slept through
     # the reset wakes up and goes, rather than serving out a stale timer.
@@ -212,31 +288,68 @@ def sleep_until(when):
         time.sleep(min(left, 60))
 
 
+class Run:
+    """What an `until-paused` run counts between processes: the skip list it
+    hands each one, and the driver's two stops."""
+
+    def __init__(self):
+        self.skips, self.skipped, self.holds = [], [], 0
+
+    def after(self, kind, line, more):
+        """None to start the next process, or the STOP line that ends the run."""
+        self.skips = sorted(set(self.skips) | set(more))
+        if kind == "MERGED":
+            self.skipped, self.holds = [], 0
+        elif kind == "SKIPPED":
+            # The item this process skipped - not the run's whole list, which
+            # an agent may repeat. A hold between two skips neither counts as
+            # one nor resets the count.
+            item = line.split()[1].rstrip(":")
+            if item not in self.skipped:
+                self.skipped.append(item)
+            if len(self.skipped) >= SKIPS_TO_STOP:
+                return (f"STOP: two consecutive skips ({', '.join(self.skipped)}) - a blocker that "
+                        "meets unrelated items is the environment, not the items")
+        elif kind == "DECIDE":
+            self.holds += 1
+            if self.holds >= HOLDS_TO_STOP:
+                return (f"STOP: {self.holds} holds with no merge between them - a rule or a classifier "
+                        "refusing every item would otherwise label the whole queue")
+        return None
+
+
 def main(argv):
     target, pace = parse_args(argv)
     # Line by line, so its output interleaves with progress.sh's in order.
-    sys.stdout.reconfigure(line_buffering=True)
-    claude = os.environ.get("CLAUDE_BIN") or shutil.which("claude")
-    if not claude:
-        print("supervise: no Claude Code CLI - put `claude` on PATH or set CLAUDE_BIN", file=sys.stderr)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+    agent, problem = agent_command()
+    if problem:
+        print(f"supervise: {problem}", file=sys.stderr)
+        return 4
+    if not shutil.which(agent[0]):
+        print(f"supervise: the agent command's program {agent[0]!r} is not there - put it on PATH, "
+              "or set LOOP_AGENT_CMD", file=sys.stderr)
         return 4
     max_restarts = int(os.environ.get("LOOP_MAX_RESTARTS", "6"))
-    keep_mcp = os.environ.get("LOOP_KEEP_MCP") == "1"
 
-    # The fork runs this too; running it here first costs nothing and saves
+    # The process runs this too; running it here first costs nothing and saves
     # starting a whole session only for its first command to refuse.
-    if subprocess.run(["bash", os.path.join(HERE, "start-check.sh")], check=False).returncode != 0:
+    if not start_check():
         print("STOP: start-check.sh refused the primary checkout (above) - a person's to clear")
         return 2
 
-    skips, idle = [], 0
-    print(f"Loop: {target} at {pace}, supervised. The manager shows nothing until it returns; "
-          f"its forks' stages appear in {log_path()} - `tail -f` it from another terminal.")
+    run, idle = Run(), 0
+    print(f"Loop: {target} at {pace}, supervised, one process per item. A process shows nothing until "
+          f"it returns; its stages appear in {log_path()} - `tail -f` it from another terminal.")
+    if "LOOP_AGENT_CMD" in os.environ:
+        print("supervise: LOOP_AGENT_CMD is set, so this run does not merge - each item stops at a "
+              "reviewed, green PR, and a person merges it (merge-step.py before exits 6)")
     while True:
-        # Look before starting: a session started with too little left would
+        # Look before starting: a process started with too little left would
         # only pause, or die mid-item on the limit (D-55).
         now = dt.datetime.now(dt.timezone.utc)
-        usage, code = loop_usage.check(now, claude)
+        usage, code = loop_usage.check(now)
         progress(f"usage: {usage[:200]}")
         if code == loop_usage.EXIT["WAIT"] or (code == loop_usage.EXIT["ALARM"]
                                                  and not alarm_is_for(target, usage)):
@@ -244,34 +357,31 @@ def main(argv):
             print(f"supervise: {usage}")
             sleep_until(when + dt.timedelta(minutes=1))
             continue
-        progress(f"manager started: {target} {pace}" + (f" --skip {','.join(skips)}" if skips else ""))
+        cmd = command(agent, target, pace, run.skips)
+        progress(f"agent started: {cmd[-1]}")
         started = dt.datetime.now(dt.timezone.utc)
-        run = subprocess.run(command(claude, target, pace, skips, keep_mcp),
-                             stdout=subprocess.PIPE, text=True, check=False)
-        kind, line, more = classify(run.stdout, run.returncode)
-        skips = sorted(set(skips) | set(more))
-        try:
-            session = json.loads(run.stdout).get("session_id")
-        except (ValueError, AttributeError):
-            session = None
+        done = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, errors="replace", check=False)
+        kind, line, more = classify(done.stdout, done.returncode)
+        session = result_text(done.stdout, done.returncode)[2]
         print(line)
         if session:
-            print(f"  manager session {session} (claude --resume {session} to read it)")
-        progress(f"manager returned: {line[:120]}")
+            print(f"  session {session}")
+        progress(f"agent returned: {line[:120]}")
 
         if kind == "LIMIT":
+            run.skips = sorted(set(run.skips) | set(more))
             now = dt.datetime.now(dt.timezone.utc)
             idle = idle + 1 if now - started < NO_WORK else 0
             if idle > max_restarts:
                 print(f"supervise: {idle} limits in a row with no work between them; stopping", file=sys.stderr)
                 return 4
-            when = reset_at(line, now) or reset_at(run.stdout, now)
+            when = reset_at(line, now) or reset_at(done.stdout, now)
             if when is None:
                 when, note = now + FALLBACK_WAIT, "reset time not readable"
             else:
                 when, note = when + dt.timedelta(minutes=1), "reset"
             if idle:
-                # The limit had not lifted when the last session started.
+                # The limit had not lifted when the last process started.
                 when = max(when, now + BACKOFF * 2 ** (idle - 1))
                 note += f", still in force ({idle} of {max_restarts})"
             note = f"{note} - resuming at {when.astimezone().isoformat(timespec='minutes')}"
@@ -280,10 +390,11 @@ def main(argv):
             sleep_until(when)
             continue
         if kind == "PAUSE":
-            # The manager stopped before a fork because the usage check said
+            # The agent stopped before an item because the usage check said
             # wait: no limit was hit, so this is not one of the limits
             # LOOP_MAX_RESTARTS counts - and no work was done either, so it
             # leaves the count of those as it found it.
+            run.skips = sorted(set(run.skips) | set(more))
             now = dt.datetime.now(dt.timezone.utc)
             when = until_at(line, now)
             note = "pause" if when else "pause, time not readable"
@@ -293,12 +404,20 @@ def main(argv):
             progress(f"usage {note}")
             sleep_until(when)
             continue
-        if kind == "MERGED":
-            return 0
-        if kind == "SKIPPED":
-            return 3
-        if kind == "DECIDE":
-            return 5
+        if kind in ("MERGED", "SKIPPED", "DECIDE"):
+            idle = 0
+            if target == "until-paused":
+                stop = run.after(kind, line, more)
+                if stop is None:
+                    continue
+                print(stop)
+                progress(stop[:120])
+                if run.skips:
+                    print(f"Skipped: {', '.join(run.skips)}")
+                return 2
+            return {"MERGED": 0, "SKIPPED": 3, "DECIDE": 5}[kind]
+        if run.skips or more:
+            print(f"Skipped: {', '.join(sorted(set(run.skips) | set(more)))}")
         if kind == "STOP":
             return 2
         print("supervise: no contract line - not a merge and not a PASS. Check `gh pr list --state open` "
