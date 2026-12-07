@@ -5189,9 +5189,11 @@ def normalise_result_statuses(cur):
     a car among them - then counted the five as a cause of their own. Within
     each group of values that differ only in case, every row takes the
     spelling most rows across both tables already hold; a tie takes the one
-    that sorts first, so the result is a function of the sources alone. Only
-    case is folded: a value spelled differently in any other way is left as it
-    stands, and verify.py holds the vocabulary to having no case-only pair.
+    that sorts first, so the result is a function of the sources alone. Values
+    are matched by str.casefold(), which folds case and a few equivalences
+    such as German sharp s; a value spelled differently in any other way is
+    left as it stands, and verify.py holds the vocabulary to having no pair
+    that casefold() matches.
     """
     counts = {}
     for table, column in RESULT_STATUS_COLUMNS:

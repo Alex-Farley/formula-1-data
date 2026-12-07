@@ -6606,7 +6606,7 @@ def the_full_classification():
                 f'WHERE "{column}" IS NOT NULL'):
             spelled.setdefault(value.casefold(), set()).add(value)
     pairs = sorted(" / ".join(sorted(f)) for f in spelled.values() if len(f) > 1)
-    check("no result status is spelled two ways that differ only in case",
+    check("no two result statuses are one value under casefold()",
           not pairs, "; ".join(pairs[:3]) or f"{len(spelled)} statuses")
 
     if nqual:
