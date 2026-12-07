@@ -6594,6 +6594,21 @@ def the_full_classification():
           codes <= {"NC", "DNF", "DNQ", "DNPQ", "DNP", "DNS", "DSQ", "EX"},
           ", ".join(sorted(codes)))
 
+    # One reason, one spelling (CR-138): 'Spun Off' beside 'Spun off' made
+    # five cars a retirement cause of their own wherever status is grouped.
+    # Read across both tables the build folds together, from the rows, not
+    # from build.normalise_result_statuses.
+    import build
+    spelled = {}
+    for table, column in build.RESULT_STATUS_COLUMNS:
+        for (value,) in con.execute(
+                f'SELECT DISTINCT "{column}" FROM "{table}" '
+                f'WHERE "{column}" IS NOT NULL'):
+            spelled.setdefault(value.casefold(), set()).add(value)
+    pairs = sorted(" / ".join(sorted(f)) for f in spelled.values() if len(f) > 1)
+    check("no result status is spelled two ways that differ only in case",
+          not pairs, "; ".join(pairs[:3]) or f"{len(spelled)} statuses")
+
     if nqual:
         # A qualifying row with no race entry is a car that took part in the
         # weekend and is missing from the classification. Two are declared:

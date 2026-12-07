@@ -4817,6 +4817,7 @@ def _stage_35_link_race_entries_to_the_curated(b):
           AND EXISTS (SELECT 1 FROM race_entries e WHERE e.constructor_id = constructors.id)""")
 
     normalise_countries(cur)
+    normalise_result_statuses(cur)
 
     # The coverage claim inside the artefact is read off the season register,
     # so a new season cannot leave it saying last year's range (SD-12).
@@ -5171,6 +5172,50 @@ def normalise_countries(cur):
           f"vocabulary, {coded} driver code(s) reset from it, "
           f"{len(COUNTRY_EXCEPTIONS)} declared exception(s)")
 
+
+
+# The two tables whose `status` is a result's own wording - how a car finished
+# or why it stopped - held to one vocabulary between them, so a reason is
+# spelled one way whether the car stopped in a race or a sprint.
+RESULT_STATUS_COLUMNS = (("race_entries", "status"), ("sprint_results", "status"))
+
+
+def normalise_result_statuses(cur):
+    """Give each result status one spelling, whatever its case (CR-138).
+
+    F1DB has spelled one reason two ways: its 1982 round 3 brought 'Spun Off'
+    for five cars beside the 'Spun off' every other such row holds, and
+    anything that groups by status - the SQL console's question on what stops
+    a car among them - then counted the five as a cause of their own. Within
+    each group of values that differ only in case, every row takes the
+    spelling most rows across both tables already hold; a tie takes the one
+    that sorts first, so the result is a function of the sources alone. Only
+    case is folded: a value spelled differently in any other way is left as it
+    stands, and verify.py holds the vocabulary to having no case-only pair.
+    """
+    counts = {}
+    for table, column in RESULT_STATUS_COLUMNS:
+        for value, n in cur.execute(
+                f'SELECT "{column}", COUNT(*) FROM "{table}" '
+                f'WHERE "{column}" IS NOT NULL GROUP BY "{column}"'):
+            counts[value] = counts.get(value, 0) + n
+    spellings = {}
+    for value in counts:
+        spellings.setdefault(value.casefold(), []).append(value)
+    renamed = 0
+    for forms in spellings.values():
+        if len(forms) < 2:
+            continue
+        kept = min(forms, key=lambda v: (-counts[v], v))
+        for table, column in RESULT_STATUS_COLUMNS:
+            for value in forms:
+                if value != kept:
+                    cur.execute(f'UPDATE "{table}" SET "{column}" = ? '
+                                f'WHERE "{column}" = ?', (kept, value))
+                    renamed += cur.rowcount
+    print(f"  result statuses: {renamed} row(s) respelled to the form most "
+          f"rows hold, {sum(len(f) > 1 for f in spellings.values())} "
+          f"case-only pair(s) folded")
 
 
 def split_geometry(con):
