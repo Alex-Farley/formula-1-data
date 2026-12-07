@@ -532,9 +532,11 @@ def standings():
               f"drivers {d}, constructors {c}")
 
     # The check the whole per-round load is worth having. `seasons` holds the
-    # champion, the runner-up and both their point totals for 76 of 77 seasons,
+    # champion, the runner-up and both their point totals for every season run,
     # entered independently of F1DB. The final standings table must reproduce
-    # all four, every year - which is a far stronger test than one season's.
+    # the champion, the champion's points and the runner-up, every year -
+    # which is a far stronger test than one season's. The runner-up's points
+    # are not compared here.
     season_rows = con.execute("""SELECT year, drivers_champion, champion_points,
         runner_up, runner_up_points FROM seasons
         WHERE drivers_champion IS NOT NULL AND champion_points IS NOT NULL
