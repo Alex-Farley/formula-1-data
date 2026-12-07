@@ -6332,7 +6332,7 @@ try {
       await rowsAre(count('SELECT COUNT(*) FROM drivers'))
       const entries = one('SELECT COUNT(*) FROM race_entries WHERE driver_id = (SELECT id FROM drivers ORDER BY wins DESC, podiums DESC LIMIT 1)')
       is(
-        await page.$eval('#root main tbody tr td:nth-child(4)', (td) => Number(td.textContent.replace(/[^0-9]/g, ''))),
+        await page.$eval('#root main tbody tr td:nth-child(5)', (td) => Number(td.textContent.replace(/[^0-9]/g, ''))),
         entries,
         `${top.full_name}'s Entries is the race-record count`,
       )
@@ -6362,6 +6362,58 @@ try {
         -1,
         `the static register is in the app's order for all ${appOrder.length} rows (first difference at)`,
       )
+
+      // AF-193: Born, after Nationality - the date in a <time>, then the age
+      // on the app's own day for a driver with no date of death and the age
+      // at death, marked, for one with. The ages are worked out here in SQL,
+      // not by the bornAge() the page uses. The static half writes its ages
+      // on the build's day, and is compared with the app at that clock in
+      // *Static tables are the app's tables*.
+      const appDay = await page.evaluate(() => {
+        const d = new Date()
+        const two = (v) => String(v).padStart(2, '0')
+        return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+      })
+      const heads2 = await page.$$eval('#root main thead th', (ths) => ths.map((th) => th.textContent.replace(/[▲▼]/g, '').trim()))
+      is(heads2.indexOf('Born'), heads2.indexOf('Nationality') + 1, 'Born is the column after Nationality')
+      const bornCells = await page.$$eval(
+        '#root main tbody tr',
+        (trs, at) =>
+          trs.map((tr) => ({
+            id: tr.querySelector('a[href^="/drivers/"]')?.getAttribute('href').slice('/drivers/'.length),
+            text: tr.children[at].textContent.replace(/\s+/g, ' ').trim(),
+            time: tr.children[at].querySelector('time')?.getAttribute('datetime') ?? null,
+          })),
+        heads2.indexOf('Born'),
+      )
+      const aged = new Map(
+        db
+          .prepare(
+            `SELECT id, born, died,
+                    CAST(strftime('%Y', COALESCE(died, ?1)) AS INTEGER) - CAST(strftime('%Y', born) AS INTEGER)
+                      - (strftime('%m-%d', COALESCE(died, ?1)) < strftime('%m-%d', born)) AS age
+               FROM drivers`,
+          )
+          .all(appDay)
+          .map((d) => [d.id, d]),
+      )
+      const wrongBorn = bornCells.filter(({ id, text: shown, time }) => {
+        const d = aged.get(id)
+        if (!d) return true
+        if (d.born === null) return shown !== '—' || time !== null
+        return time !== d.born || shown !== `${houseDate(d.born)} (${d.died === null ? '' : 'died '}${d.age})`
+      })
+      is(bornCells.length, count('SELECT COUNT(*) FROM drivers'), 'every row of the register carries a Born cell')
+      is(
+        wrongBorn.map((c) => `${c.id}: ${c.text}`).slice(0, 3).join('; '),
+        '',
+        `each Born cell is the date in a <time> and the age on ${appDay}, or at death (the wrong ones)`,
+      )
+      truthy(
+        bornCells.some((c) => c.text.includes('(died ')) && bornCells.some((c) => /\(\d+\)$/.test(c.text)),
+        'the register holds both kinds of age: a living driver’s and one at death',
+      )
+      truthy(/<th scope="col"[^>]*>Born<\/th>/.test(html), 'the static register has the Born column too')
     }
     // Filtering the register to nothing is an ordinary act and must not crash
     // the page: the first cut of the scroll fade declared its hooks after the
@@ -10668,9 +10720,10 @@ try {
   // that column off the register.)
   await section('Sorting', async () => {
     await go('/drivers', 'Drivers')
-    // One click: a numeric column opens descending.
-    await page.click('#root main th:nth-child(3) button')
-    const firstEntries = await page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim())
+    // One click: a numeric column opens descending. Seasons, the fourth
+    // column since Born took the third (AF-193).
+    await page.click('#root main th:nth-child(4) button')
+    const firstEntries = await page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim())
     truthy(
       firstEntries !== '—' && firstEntries !== '',
       `descending sort leads with a value, not a blank — "${firstEntries}"`,
@@ -10678,7 +10731,7 @@ try {
     // The register pages at 150 rows; the unestablished ones are beyond that.
     await page.click('#root main .table-foot button.more')
     await page.waitForFunction(() => document.querySelectorAll('#root main tbody tr').length > 150, null, { timeout: 20000 })
-    const lastEntries = await page.$$eval('#root main tbody tr td:nth-child(3)', (nodes) =>
+    const lastEntries = await page.$$eval('#root main tbody tr td:nth-child(4)', (nodes) =>
       nodes[nodes.length - 1].textContent.trim(),
     )
     is(lastEntries, '—', 'and sinks the unestablished ones')
@@ -11053,13 +11106,13 @@ try {
     // direction with it: a first season ascending is not one descending. The
     // first click takes the column at the direction that column opens in,
     // which is the table's own and so is not written down; the second turns
-    // it round, which is.
-    const topCell = () => page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim())
-    await page.click('#root main th:nth-child(3) button')
+    // it round, which is. Seasons is the fourth column, after Born (AF-193).
+    const topCell = () => page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim())
+    await page.click('#root main th:nth-child(4) button')
     await page.waitForFunction(() => new URL(window.location.href).searchParams.has('sort'), null, { timeout: 10000 })
     await settle()
     const descending = await topCell()
-    await page.click('#root main th:nth-child(3) button')
+    await page.click('#root main th:nth-child(4) button')
     await page.waitForFunction(() => new URL(window.location.href).searchParams.get('dir') === 'asc', null, { timeout: 10000 })
     await settle()
     const sorted = await topCell()
@@ -11073,7 +11126,7 @@ try {
     await settle()
     is((await tableRows())[0], champions, 'the address alone reproduces the filtered register')
     is(
-      await page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim()),
+      await page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim()),
       sorted,
       'sorted the same way',
     )
@@ -13089,8 +13142,8 @@ try {
 
       // The app's table under the same heading, or its first table that is not
       // a chart's own. The sort arrow is markup, not part of a header.
-      const appTable = (heading) =>
-        page.evaluate((heading) => {
+      const appTable = (heading, tab = page) =>
+        tab.evaluate((heading) => {
           const main = document.querySelector('#root main')
           const clean = (node) => node.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim()
           let scope = main
@@ -13121,11 +13174,28 @@ try {
       // `prefix`: the static table is a declared leading slice of the app's,
       // as /races says in its lede ("the 200 most recently run"); every other
       // static table holds every row.
-      const same = async (route, h1, heading, { prefix = false } = {}) => {
+      //
+      // `clock`: read the app at that instant, in a tab of its own, for a
+      // table whose cells follow the calendar - the register's ages (AF-193)
+      // - so the comparison is of the static half's day (STATIC_NOW) and does
+      // not depend on the day it runs. UTC, so the reader's day is that day.
+      const same = async (route, h1, heading, { prefix = false, clock = null } = {}) => {
         const html = await (await fetch(`${BASE}${route}`)).text()
         const served = staticTable(html, heading)
-        await go(route, h1)
-        const app = await appTable(heading)
+        let app = null
+        if (clock === null) {
+          await go(route, h1)
+          app = await appTable(heading)
+        } else {
+          const at = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
+          await at.clock.setFixedTime(clock)
+          const tab = await at.newPage()
+          await tab.goto(`${BASE}${route}`, { waitUntil: 'domcontentloaded' })
+          await tab.waitForFunction(() => !document.getElementById('prerendered'), null, { timeout: 60000 })
+          await tab.waitForSelector('#root main .table-wrap', { timeout: 20000 })
+          app = await appTable(heading, tab)
+          await at.close()
+        }
         const where = heading ? `${route} “${heading}”` : route
         truthy(served && app, `${where}: both renderers carry the table`)
         if (!served || !app) return
@@ -13154,7 +13224,7 @@ try {
           )
       }
 
-      await same('/drivers', 'Drivers')
+      await same('/drivers', 'Drivers', undefined, { clock: STATIC_NOW })
       // Hamilton, not a driver who split a season between two teams: the
       // Amon's four two-team seasons put a group_concat in the constructor
       // cell; sql.js and node:sqlite agree on its order today, and this is

@@ -21,7 +21,7 @@
  * `optional: true` one it holds for a reader to ask for and does not open
  * on; lib/table.js says what both renderers do with them (IA-23).
  */
-import { span } from '../lib/format.js'
+import { missing, span, wholeYears } from '../lib/format.js'
 import { CURRENT_SEASON_SQL } from '../lib/season.js'
 import { PRACTICE_ONLY_MARK } from './race.js'
 import { erasRaced } from './eras.js'
@@ -43,7 +43,7 @@ import { erasRaced } from './eras.js'
  * order the table opens in: the static page can print the rows as they come.
  */
 export const DRIVERS = `
-  SELECT d.id, d.full_name, d.nationality, d.first_season, d.last_season,
+  SELECT d.id, d.full_name, d.nationality, d.born, d.died, d.first_season, d.last_season,
          d.wins, d.podiums, d.poles, d.fastest_laps, d.career_points,
          d.titles, d.title_years, d.status, d.confidence, d.practice_only,
          (SELECT COUNT(*) FROM race_entries e WHERE e.driver_id = d.id) AS entries,
@@ -78,6 +78,26 @@ export const registerCount = (rows) => ({
   practice: rows.filter((r) => r.practice_only === 1).length,
 })
 
+/**
+ * The age the register prints after a date of birth (AF-193, ruled by the
+ * maintainer 2026-12-04): "(41)", the age on `today`, for a driver with no
+ * date of death, and "(died 34)", the age at death, for one with. Whole
+ * years from the two ISO days. `today` is the caller's: the app's is the
+ * reader's day, the static page's the database's build day, which the app
+ * replaces on load.
+ *
+ * Null - no age - where `born` is not a whole day, and where a date of death
+ * is held but is not one: a driver who has died is never given today's age.
+ * A NULL `died` is read as living; a death nobody recorded is not this
+ * column's to guess.
+ */
+export const bornAge = (row, today) => {
+  const dead = !missing(row.died)
+  const years = wholeYears(row.born, dead ? row.died : today)
+  if (years === null) return null
+  return dead ? `(died ${years})` : `(${years})`
+}
+
 export const REGISTER_FOOTER =
   'Most wins first; sort by any column. Entries is every race a driver was entered for, counted from the race records — an entry is not a start. A blank is a figure nobody has established, not a zero, and those rows sink to the bottom whichever way you sort. An era holds every driver with a race entry in it; one with no race entry at all is placed by Seasons. † Drove in practice and never started a Grand Prix.'
 
@@ -89,6 +109,11 @@ export const DRIVER_COLUMNS = [
     text: (name, row) => (row.practice_only === 1 ? `${name} ${PRACTICE_ONLY_MARK}` : name),
   },
   { key: 'nationality', label: 'Nationality' },
+  // The date of birth, with the age beside it (bornAge, below). Each renderer
+  // draws the cell - the date in a <time>, the age in --ink-soft - because
+  // the age is today's and each half has its own today; the value, and so
+  // the sort and a file taken from the table, is the ISO day.
+  { key: 'born', label: 'Born', align: 'num' },
   {
     key: 'first_season',
     label: 'Seasons',
