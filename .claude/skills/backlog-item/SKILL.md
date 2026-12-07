@@ -470,7 +470,10 @@ not merged an hour after its last push is stuck, and is not waited on
 `AF-105`. It exits 3 when main has moved under the branch, a refresh having
 merged included: that is *Main moved under the branch*, in `trouble.md`, then
 CI again, then `before` again. It exits 6 on an advisory review, which is the
-`STOP` above. **A refused `gh pr merge` is not a merge**, and the
+`STOP` above, and on any run whose agent `supervise.py` started through
+`LOOP_AGENT_CMD`: with the verdict on the PR as a comment and CI green, put
+the status back, leave the PR open, and return `STOP: #<N> is reviewed and
+green; under LOOP_AGENT_CMD a person merges it` `AF-116` `[D-70]`. **A refused `gh pr merge` is not a merge**, and the
 answer to one is never the post-merge steps: `after` reads the PR's state
 back from GitHub and does nothing unless it is `MERGED` `AF-99`. Never delete
 a PR's remote branch by hand — the repository deletes it on merge, and a

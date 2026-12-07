@@ -27,7 +27,9 @@ are it.
 
 Your prompt is the driver's arguments: a target, a pace, and optionally
 `--skip A,B` for items an earlier session of this run already skipped. Start
-your own skip list from it.
+your own skip list from it. Under `supervise.py` the target is `next` or an
+item id, never `until-paused`: it starts one session per item and repeats
+them itself, so a session of yours runs one item and returns `AF-116`.
 
 ## Where you differ from the interactive driver
 

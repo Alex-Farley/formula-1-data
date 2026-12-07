@@ -107,9 +107,11 @@ ci:                               ## exactly what ci.yml's Python job runs (QUIE
 	$(call run,$(PYTHON) ./f1 gaps)
 	@echo "ci: everything ci.yml's Python job runs passed on this interpreter, and the committed artefacts are current"
 
-# The backlog loop, unattended, from any clone and any Claude account: the
-# backlog-manager agent under a supervisor that restarts it after a usage
-# limit. Needs `claude` and a signed-in `gh` on PATH. docs/DECISIONS.md D-42.
+# The backlog loop, unattended, from any clone: one process per item of the
+# agent command in LOOP_AGENT_CMD - by default the backlog-manager agent -
+# under a supervisor that restarts it after a usage limit. Needs that
+# command's program and a signed-in `gh` on PATH; a run with LOOP_AGENT_CMD
+# set does not merge. supervise.py's docstring; docs/DECISIONS.md D-42, D-70.
 loop:                             ## run the backlog loop unattended (ARGS="until-paused balanced")
 	$(PYTHON) .claude/skills/backlog-loop/supervise.py $(ARGS)
 
