@@ -52,7 +52,7 @@ WHY THIS EXISTS
     could start an M item with 5 % of the 5-hour window left, or spend a
     week's allowance in its first two days (docs/DECISIONS.md D-55). This
     looks ahead, before each fork: the driver runs it between items and
-    supervise.py before each manager session.
+    supervise.py before each process it starts.
 
 WHAT IT READS
     The agent's own usage reader, by default `claude -p /usage`, and any other

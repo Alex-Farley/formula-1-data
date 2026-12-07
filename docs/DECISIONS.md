@@ -2100,13 +2100,20 @@ vendor name in the driver's code.
   default's manager no longer carries one item's stock-take into the next.
   The driver's two stops, two consecutive skips and three holds with no
   merge `[D-52]`, are counted in the supervisor for that reason; the
-  interactive driver still counts its own.
-- **A run under `LOOP_AGENT_CMD` does not merge.** `[D-42]` refused any
+  interactive driver still counts its own. One item skipped twice counts as
+  two here, where the driver's rule says different items: an agent that did
+  not pass over its `--skip` would otherwise be restarted on it forever
+  (found in review, #1524).
+- **A run under `LOOP_AGENT_CMD` is not to merge.** `[D-42]` refused any
   setting of the permission mode, because auto mode refusing an unreviewed
   merge is a control. The command is such a setting, and nothing can see
   inside one, so `merge-step.py before` exits 6 whenever the variable is in
-  its environment — set to anything, the default's own text included — and
-  the fork stops at a reviewed, green PR for a person to merge. That is
+  its environment — set to anything, the default's own text included — or
+  the marker `supervise.py` keeps in `.claude/loop/agent-cmd` for the length
+  of the run is there, which reaches an agent whose tool shells do not
+  inherit the variable (found in review, #1524). The fork stops at a
+  reviewed, green PR for a person to merge, and its `STOP` ends the run, so
+  `until-paused` under the command comes to one item. That is
   AF-114's "a non-Claude agent may run items only with a person merging",
   and with server-side enforcement declined (AF-115, #1050) it is the
   standing rule, not a stage. It is a procedural refusal, like the advisory

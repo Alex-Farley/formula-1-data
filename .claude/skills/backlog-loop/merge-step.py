@@ -20,7 +20,8 @@ would put the merge where that check cannot see it.
     6  a person merges this PR, not the loop: a reviewer started through
        LOOP_REVIEW_CMD (review.py) reviewed it - its label, or a pass marked
        in this checkout, says so, and that verdict is advisory - or this
-       run's agent was started through LOOP_AGENT_CMD (supervise.py).
+       run's agent was started through LOOP_AGENT_CMD (supervise.py): the
+       variable, or the marker supervise.py keeps in .claude/loop, says so.
     1  anything else GitHub reports - BLOCKED, DRAFT, UNKNOWN after retries,
        or this PR not open - with GitHub's word for it.
     4  gh cannot do this job at all.
@@ -62,7 +63,12 @@ WHY `before` REFUSES A RUN UNDER LOOP_AGENT_CMD (AF-116)
     recorded verdict (D-42). Nothing here can see whether another command
     keeps it, so with LOOP_AGENT_CMD set to anything at all - a session
     started by hand with it exported included - `before` exits 6 before it
-    waits on anything, and a person merges (D-70).
+    waits on anything, and a person merges (D-70). An agent whose tool
+    shells do not inherit the supervisor's environment still runs in this
+    repository, so supervise.py also keeps a marker, `.claude/loop/agent-cmd`
+    beside the main checkout, for as long as its run lasts, and `before`
+    refuses on that too. Like the advisory refusal, it binds an agent that
+    follows the procedure, not one that runs `gh pr merge` around it.
 
 WHY `before` WAITS FOR A REFRESH (AF-105)
     On 2026-10-14 UR-14 (#973) merged while the refresh's PR (#975) was open
@@ -190,11 +196,19 @@ def advisory(n, verdicts):
                   if f.startswith(f"{n}-") and f.endswith(".external"))
 
 
-def before(n, now=None, sleep=time.sleep, verdicts=None, env=None):
-    if "LOOP_AGENT_CMD" in (os.environ if env is None else env):
-        print(f"This run's agent was started through LOOP_AGENT_CMD (supervise.py), and nothing "
-              f"here can see whether that command refuses an unreviewed merge: a person merges "
-              f"PR #{n}.")
+def agent_marker():
+    """supervise.py's marker for a run under LOOP_AGENT_CMD, beside the
+    verdicts; None when git cannot say where that is."""
+    verdicts = verdicts_dir()
+    return os.path.join(os.path.dirname(verdicts), "agent-cmd") if verdicts else None
+
+
+def before(n, now=None, sleep=time.sleep, verdicts=None, env=None, marker=None):
+    marker = agent_marker() if marker is None else marker
+    if "LOOP_AGENT_CMD" in (os.environ if env is None else env) or (marker and os.path.exists(marker)):
+        print(f"This run's agent was started through LOOP_AGENT_CMD (supervise.py; the variable, or "
+              f"{marker or 'its marker'}), and nothing here can see whether that command refuses an "
+              f"unreviewed merge: a person merges PR #{n}.")
         return 6
     label = _sibling("review").ADVISORY
     names = [lb.get("name") for lb in (gh("pr", "view", str(n), "--json", "labels") or {}).get("labels") or []]

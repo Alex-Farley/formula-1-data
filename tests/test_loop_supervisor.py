@@ -1,4 +1,4 @@
-"""What supervise.py decides from what a manager session returns.
+"""What supervise.py decides from what an agent process returns.
 
 WHY THIS FILE EXISTS
     The supervisor is the only part of the unattended loop that acts without
@@ -185,8 +185,10 @@ class TheCommandItRuns(unittest.TestCase):
             default_lines.add(t.start[0])
             if t.type == tokenize.NEWLINE:
                 break
+        # From 3.12 an f-string's text is FSTRING_MIDDLE, not one STRING.
+        kinds = {tokenize.NAME, tokenize.STRING, getattr(tokenize, "FSTRING_MIDDLE", tokenize.STRING)}
         named = [(t.start[0], t.string) for t in tokens
-                 if t.type in (tokenize.NAME, tokenize.STRING) and t is not docstring
+                 if t.type in kinds and t is not docstring
                  and t.start[0] not in default_lines and vendor.search(t.string)]
         self.assertEqual(named, [])
         # Not vacuous: the scan does see the default, and the docstring.
@@ -224,14 +226,14 @@ class AnAlarmLine(unittest.TestCase):
 # A stand-in agent: each run prints the next of the outputs it was given and
 # writes down the argument it was handed.
 STUB = """
-import json, sys
+import json, os, sys
 queue, calls = sys.argv[1], sys.argv[2]
 with open(queue) as f:
     outputs = json.load(f)
 with open(queue, "w") as f:
     json.dump(outputs[1:], f)
 with open(calls, "a") as f:
-    f.write(json.dumps(sys.argv[3:]) + "\\n")
+    f.write(json.dumps(sys.argv[3:] + [os.path.exists(os.environ["STUB_MARKER"])]) + "\\n")
 out = outputs[0] if outputs else ""
 print(json.dumps(out) if isinstance(out, dict) else out)
 """
@@ -250,8 +252,9 @@ class DrivesAStubAgent(unittest.TestCase):
                 json.dump(outputs, f)
             if cmd is None:
                 cmd = " ".join(shlex.quote(x) for x in (sys.executable, stub, queue, calls, "--as-an-adapter"))
-            slept, out = [], io.StringIO()
-            with mock.patch.dict(os.environ, {"LOOP_AGENT_CMD": cmd}), \
+            slept, out, marker = [], io.StringIO(), os.path.join(tmp, "loop", "agent-cmd")
+            with mock.patch.dict(os.environ, {"LOOP_AGENT_CMD": cmd, "STUB_MARKER": marker}), \
+                    mock.patch.object(sup, "marker_path", lambda: marker), \
                     mock.patch.object(sup, "start_check", lambda: True), \
                     mock.patch.object(sup, "progress", lambda stage: None), \
                     mock.patch.object(sup, "sleep_until", slept.append), \
@@ -264,7 +267,10 @@ class DrivesAStubAgent(unittest.TestCase):
                     given = [json.loads(ln) for ln in f]
             with open(queue) as f:
                 left = json.load(f)
-        self.assertTrue(all(g[0] == "--as-an-adapter" and len(g) == 2 for g in given), given)
+            # The marker merge-step.py refuses on is there while each process
+            # runs, and gone when the run ends (D-70).
+            self.assertFalse(os.path.exists(marker))
+        self.assertTrue(all(g[0] == "--as-an-adapter" and len(g) == 3 and g[2] for g in given), given)
         return code, [g[1] for g in given], slept, left, out.getvalue()
 
     def test_each_contract_line_ends_a_one_item_run_with_its_own_exit(self):
@@ -295,6 +301,13 @@ class DrivesAStubAgent(unittest.TestCase):
         self.assertEqual(len(left), 1)
         self.assertIn("STOP: two consecutive skips (AF-2, AF-4)", out)
         self.assertIn("Skipped: AF-2, AF-4", out)
+
+    def test_until_paused_stops_on_one_item_skipped_twice(self):
+        # An agent that did not pass over its --skip is not restarted on it forever.
+        got, given, _, left, out = self.drive("until-paused", [
+            "SKIPPED AF-2: gh down", "SKIPPED AF-2: gh down", "MERGED #5 AF-5"])
+        self.assertEqual((got, given, len(left)), (2, ["next balanced", "next balanced --skip AF-2"], 1))
+        self.assertIn("STOP: two consecutive skips (AF-2, AF-2)", out)
 
     def test_until_paused_stops_on_three_holds_with_no_merge_between(self):
         got, given, _, left, out = self.drive("until-paused", [

@@ -23,7 +23,8 @@ WHAT IT DOES
     piece 2 of AF-114). Under `until-paused` this script is what repeats: each
     process is given `next`, never `until-paused`, and the run's skip list,
     and the driver's own stops apply here - two consecutive skips of
-    different items, or three holds with no merge between them, end the run,
+    different items, or of one item twice (an agent that did not pass over
+    its --skip), or three holds with no merge between them, end the run,
     because a blocker that meets every item is the environment
     (.claude/skills/backlog-loop/SKILL.md, step 3; D-52).
 
@@ -75,11 +76,17 @@ PERMISSIONS, AND WHO MERGES
     the one the maintainer kept when server-side review enforcement was
     declined (AF-115, #1050). A command this script cannot see inside cannot
     be held to that, so a run with LOOP_AGENT_CMD set at all, to any value,
-    does not merge: the process inherits it, and `merge-step.py before`
-    exits 6 on it, as it does on an advisory review. The fork leaves the PR
-    reviewed and green and returns STOP, and a person merges it (D-70). Unset
-    LOOP_AGENT_CMD is the only way back to an unattended merge, and it is
-    the default command, in auto mode.
+    is not to merge. Two things tell `merge-step.py before` so, and it exits
+    6 on either, as it does on an advisory review: the variable, which the
+    process inherits, and a marker this script writes beside the progress
+    log for as long as the run lasts (.claude/loop/agent-cmd, AGENT_MARKER),
+    which reaches an agent whose tool shells do not inherit the variable.
+    The fork leaves the PR reviewed and green and returns STOP, and a person
+    merges it (D-70). A STOP ends any run, so `until-paused` under
+    LOOP_AGENT_CMD comes to one item: the next process would inherit that
+    PR. Unset LOOP_AGENT_CMD is the only way back to an unattended merge,
+    and it is the default command, in auto mode. A marker left by a run
+    that was killed refuses every merge until a person deletes it.
 
 ENVIRONMENT
     LOOP_AGENT_CMD        the agent command above; unset, DEFAULT_AGENT_CMD
@@ -145,10 +152,13 @@ FALLBACK_WAIT = dt.timedelta(minutes=30)
 # every minute.
 NO_WORK = dt.timedelta(minutes=5)
 BACKOFF = dt.timedelta(minutes=5)
-# The driver's step 3: two consecutive skips of different items, or three
-# holds with no merge between them, end an `until-paused` run.
+# The driver's step 3: two consecutive skips, or three holds with no merge
+# between them, end an `until-paused` run.
 SKIPS_TO_STOP = 2
 HOLDS_TO_STOP = 3
+# Written in .claude/loop for as long as a run under LOOP_AGENT_CMD lasts;
+# merge-step.py refuses a merge while it is there (D-70).
+AGENT_MARKER = "agent-cmd"
 
 
 def parse_args(argv):
@@ -273,6 +283,11 @@ def progress(stage):
     subprocess.run(["bash", os.path.join(HERE, "progress.sh"), "supervisor", stage], check=False)
 
 
+def marker_path():
+    """AGENT_MARKER beside the progress log, where merge-step.py looks."""
+    return os.path.join(os.path.dirname(log_path()), AGENT_MARKER)
+
+
 def start_check():
     """Whether start-check.sh lets an item start in the primary checkout."""
     return subprocess.run(["bash", os.path.join(HERE, "start-check.sh")], check=False).returncode == 0
@@ -302,11 +317,11 @@ class Run:
             self.skipped, self.holds = [], 0
         elif kind == "SKIPPED":
             # The item this process skipped - not the run's whole list, which
-            # an agent may repeat. A hold between two skips neither counts as
-            # one nor resets the count.
-            item = line.split()[1].rstrip(":")
-            if item not in self.skipped:
-                self.skipped.append(item)
+            # an agent may repeat. The same item twice counts too: an agent
+            # that did not pass over its --skip would otherwise be restarted
+            # on it forever. A hold between two skips neither counts as one
+            # nor resets the count.
+            self.skipped.append(line.split()[1].rstrip(":"))
             if len(self.skipped) >= SKIPS_TO_STOP:
                 return (f"STOP: two consecutive skips ({', '.join(self.skipped)}) - a blocker that "
                         "meets unrelated items is the environment, not the items")
@@ -329,7 +344,8 @@ def main(argv):
         return 4
     if not shutil.which(agent[0]):
         print(f"supervise: the agent command's program {agent[0]!r} is not there - put it on PATH, "
-              "or set LOOP_AGENT_CMD", file=sys.stderr)
+              "or set LOOP_AGENT_CMD to a command that is (a run under which a person merges)",
+              file=sys.stderr)
         return 4
     max_restarts = int(os.environ.get("LOOP_MAX_RESTARTS", "6"))
 
@@ -339,12 +355,28 @@ def main(argv):
         print("STOP: start-check.sh refused the primary checkout (above) - a person's to clear")
         return 2
 
-    run, idle = Run(), 0
     print(f"Loop: {target} at {pace}, supervised, one process per item. A process shows nothing until "
           f"it returns; its stages appear in {log_path()} - `tail -f` it from another terminal.")
+    marker = None
     if "LOOP_AGENT_CMD" in os.environ:
-        print("supervise: LOOP_AGENT_CMD is set, so this run does not merge - each item stops at a "
-              "reviewed, green PR, and a person merges it (merge-step.py before exits 6)")
+        marker = marker_path()
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        with open(marker, "w") as f:
+            f.write(f"supervise.py pid {os.getpid()} is running under LOOP_AGENT_CMD; a person merges. "
+                    "Delete this file only if that process is gone.\n")
+        print("supervise: LOOP_AGENT_CMD is set, so this run does not merge - its item stops at a "
+              "reviewed, green PR, a person merges it (merge-step.py before exits 6), and the STOP "
+              "that returns ends the run, `until-paused` included")
+    try:
+        return drive(target, pace, agent, max_restarts)
+    finally:
+        if marker and os.path.exists(marker):
+            os.remove(marker)
+
+
+def drive(target, pace, agent, max_restarts):
+    """Start processes until a result ends the run; the exit status."""
+    run, idle = Run(), 0
     while True:
         # Look before starting: a process started with too little left would
         # only pause, or die mid-item on the limit (D-55).
