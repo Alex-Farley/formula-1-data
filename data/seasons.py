@@ -228,11 +228,14 @@ SEASONS = [
     (2025, 24, "norris", "mclaren", 423, 7, "verstappen", 421, "mclaren", 833, F_16H, T_PIR,
      "Norris beat Verstappen by two points with team-mate Piastri third on 410 — the closest top-three in the sport's history. McLaren's 833 points set a constructors' record. Last season of the 2014-25 power-unit formula.", "verified"),
     # The drivers' title was decided at round 19 of 23 (LV-15) and the
-    # constructors' at round 20 (LV-17). The champions are facts now; the
-    # points, wins, the runner-up and the margin are not final until the last
-    # round, so they stay NULL. verify.py holds both halves.
-    (2026, 23, "antonelli", "mercedes", None, None, None, None, "mercedes", None, F_16H26, T_PIR,
-     "Season in progress. New chassis and power-unit regulations; Audi and Cadillac join as the 11th and 12th entries. Active aerodynamics replace DRS.", "verified"),
+    # constructors' at round 20 (LV-17), and both were on the record from
+    # then. The points, the runner-up and the constructors' total are
+    # formula1.com's 2026 standings as read on 7 December 2026, the day after
+    # the last round, the Abu Dhabi Grand Prix (AF-195); the wins are counted
+    # from the race records. verify.py holds the champion's points and the
+    # runner-up to F1DB's final table, and the wins to the race records.
+    (2026, 23, "antonelli", "mercedes", 442, 10, "verstappen", 341, "mercedes", 736, F_16H26, T_PIR,
+     "New chassis and power-unit regulations; Audi and Cadillac join as the 11th and 12th entries. Active aerodynamics replace DRS.", "verified"),
     # Calendar only. Announced 2026-09-16 after World Motor Sport Council
     # approval, so the round count is a fact; nothing else about the season
     # is established yet and every championship field stays NULL.

@@ -12,8 +12,7 @@ Tuple order:
 
 Career totals for champions are career-final where the driver has
 retired. For active drivers the figures are stated as at the end of the
-2025 season unless the note says otherwise; 2026 is in progress and
-these will move.
+2025 season unless the note says otherwise.
 """
 
 CHAMPIONS = [

@@ -3075,13 +3075,16 @@ try {
 
   // ---------------------------------------------------------------- a race
 
-  // 2026 carries two tables as it stands — formula1.com's snapshot records the
-  // team, F1DB's running table the position — so a page that does not
-  // collapse them lists every driver twice.
+  // 2026 carries two tables — formula1.com's snapshot records the team,
+  // F1DB's table the position — so a page that does not collapse them lists
+  // every driver twice. The heading is the season's state: "Drivers'
+  // standings after round N" while a round is scheduled, "Final drivers'
+  // standings" once none is (AF-195).
   await section('/seasons/2026  (the same fact from two sources)', async () => {
     await go('/seasons/2026', '2026')
+    const running = count(`SELECT COUNT(*) FROM races WHERE year = 2026 AND status = 'scheduled'`) > 0
     is(
-      await rowsUnder("Drivers'"),
+      await rowsUnder(running ? "Drivers'" : "Final drivers'"),
       count(
         `SELECT COUNT(DISTINCT s.driver_id) FROM standings s
         WHERE s.year = 2026 AND s.table_type = 'drivers'
@@ -7849,12 +7852,17 @@ try {
         }
       }
     }
-    // 2026's title was settled with rounds to run, and the pill names the round.
+    // 2026's title was settled with rounds to run, and while a round is still
+    // scheduled the pill names the round it was settled at; once none is,
+    // the season is over and the pill says champion and nothing more, as
+    // crownedTitles() says nothing of a finished season (AF-195).
+    const running = count(`SELECT COUNT(*) FROM races WHERE year = 2026 AND status = 'scheduled'`) > 0
     await page.setViewportSize({ width: 1280, height: 900 })
     await go('/seasons/2026', '2026')
     await page.waitForFunction(() => document.querySelector('#root main .pill-champion') !== null, null, { timeout: 10000 }).catch(() => null)
     const pill = await page.$eval('#root main .pill-champion', (el) => el.textContent.trim()).catch(() => null)
-    truthy(/^champion · settled R\d+$/.test(pill ?? ''), `/seasons/2026: the champion's pill names the round the title was settled at (${pill})`)
+    if (running) truthy(/^champion · settled R\d+$/.test(pill ?? ''), `/seasons/2026: the champion's pill names the round the title was settled at (${pill})`)
+    else is(pill, 'champion', '/seasons/2026: a season run to its end names no settling round in the pill')
     await noJs.close()
   })
 
