@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
+import { DateText } from '../components/Dates.jsx'
 import { Chips, Filters, NoMatch, SearchField, Select } from '../components/Filters.jsx'
 import { rows as pick, useQueries } from '../data/useQuery.js'
+import { readerDay } from '../lib/refresh.js'
 import { anyThisSeason, gridLabel, seasonOf } from '../lib/season.js'
 import { oneOf, useUrlState } from '../lib/urlstate.js'
-import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, DRIVERS_LEDE } from '../queries/drivers.js'
+import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, DRIVERS_LEDE, bornAge } from '../queries/drivers.js'
 import { PRACTICE_ONLY_MARK } from '../queries/race.js'
 import { ERAS, eraByKey, eraKey, eraOptions, eraWhen, racedIn } from '../queries/eras.js'
 
@@ -15,7 +17,8 @@ import { ONWARD, TRAIL } from '../lib/wayfinding.js'
 import { NAMES } from '../lib/site.js'
 /**
  * What only the app adds to the shared column list: the link on a name, the
- * sort key behind the Seasons span, the title years behind a titles count.
+ * date of birth and the age today, the sort key behind the Seasons span, the
+ * title years behind a titles count.
  * The query and the columns themselves are in queries/drivers.js, read by
  * scripts/prerender.js too, so the static register is this one.
  */
@@ -33,6 +36,24 @@ const APP = {
         )}
       </>
     ),
+  },
+  // The date in the reader's format and the age on the reader's own day
+  // (AF-193); the static page wrote the age on its build day.
+  born: {
+    render: (born, row) => {
+      const age = bornAge(row, readerDay())
+      return (
+        <>
+          <DateText iso={born} />
+          {age && (
+            <>
+              {' '}
+              <span className="muted">{age}</span>
+            </>
+          )}
+        </>
+      )
+    },
   },
   first_season: { sort: (row) => row.first_season },
   titles: {

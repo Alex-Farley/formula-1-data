@@ -83,13 +83,14 @@ import {
   roundResult,
   span,
   text,
+  wholeYears,
   yearList,
   zonedIso,
 } from '../src/lib/format.js'
 import { distance, elsewhere, find, fold, prepare, rank } from '../src/lib/search.js'
 import { EXAMPLES, QUESTIONS, TOPICS, questionPath } from '../src/lib/questions.js'
 import { complaint, emptyTimingTableRead, nearestStatement } from '../src/lib/sql.js'
-import { DRIVER_COLUMNS } from '../src/queries/drivers.js'
+import { DRIVER_COLUMNS, bornAge } from '../src/queries/drivers.js'
 import { KEY_SHAPE, holderPath, recordPath } from '../src/queries/records.js'
 import { EXPLAINED_FOOTER, OPEN_FOOTER, allExplained, byReading } from '../src/lib/disagreement.js'
 import { SESSION_COLUMNS, clock, eventDay, nextSession, raceStage, until, utc, yourTimeColumn } from '../src/queries/sessions.js'
@@ -993,6 +994,24 @@ describe('the queries a page and the prerenderer share', () => {
     assert.equal(season.points.text(null), EMPTY)
     assert.equal(by(DRIVER_COLUMNS).first_season.text(null, { first_season: 1963, last_season: 1976 }), '1963–1976')
     assert.equal(by(DRIVER_COLUMNS).first_season.text(null, { first_season: 2024, last_season: null }), '2024–')
+  })
+
+  // AF-193: today's age for a driver with no date of death, the age at
+  // death for one with, and none where either day is not whole.
+  it('ages a date of birth on the register: today, or at death, and never both', () => {
+    assert.equal(bornAge({ born: '1985-01-07', died: null }, '2026-12-07'), '(41)')
+    assert.equal(bornAge({ born: '1985-01-07', died: null }, '2027-01-07'), '(42)')
+    assert.equal(bornAge({ born: '1925-05-18', died: '1960-03-21' }, '2026-12-07'), '(died 34)')
+    assert.equal(bornAge({ born: null, died: null }, '2026-12-07'), null)
+    assert.equal(bornAge({ born: null, died: '1960-03-21' }, '2026-12-07'), null)
+    // A death held as less than a day is still a death: no age, not today's.
+    assert.equal(bornAge({ born: '1925-05-18', died: '1960' }, '2026-12-07'), null)
+    const born = by(DRIVER_COLUMNS).born
+    assert.equal(born.label, 'Born')
+    assert.equal(born.align, 'num')
+    assert.ok(!born.phone, 'Born is off on phones')
+    const order = DRIVER_COLUMNS.map((c) => c.key)
+    assert.equal(order.indexOf('born'), order.indexOf('nationality') + 1, 'Born follows Nationality')
   })
 
   it('shows Titles only where there is one, and Best finish only where a finish was classified', () => {
@@ -5474,6 +5493,22 @@ describe('dates are words on the page and ISO in the data (CD-57)', () => {
     assert.equal(houseDate('1997-03-09', 'long'), '9 March 1997')
     assert.equal(houseDate('1911'), null)
     assert.equal(houseDate(null), null)
+  })
+
+  // AF-193: an age is whole years, and turns over on the birthday itself.
+  it('counts whole years between two days, turning on the birthday', () => {
+    assert.equal(wholeYears('1985-01-07', '2026-12-07'), 41)
+    assert.equal(wholeYears('1985-01-07', '2027-01-06'), 41)
+    assert.equal(wholeYears('1985-01-07', '2027-01-07'), 42)
+    assert.equal(wholeYears('1985-12-08', '2026-12-07'), 40)
+    // A 29 February birthday turns on 1 March in a common year.
+    assert.equal(wholeYears('2000-02-29', '2026-02-28'), 25)
+    assert.equal(wholeYears('2000-02-29', '2026-03-01'), 26)
+    assert.equal(wholeYears('2026-12-07', '2026-12-07'), 0)
+    assert.equal(wholeYears('2026-12-08', '2026-12-07'), null)
+    assert.equal(wholeYears('1985', '2026-12-07'), null)
+    assert.equal(wholeYears(null, '2026-12-07'), null)
+    assert.equal(wholeYears('1985-01-07', null), null)
   })
 
   it('writes the reader’s own format for en-US and de-DE, and keeps the house format for en-GB', () => {

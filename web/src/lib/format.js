@@ -200,6 +200,20 @@ export function houseDate(iso, length = 'short') {
 export const longDate = (iso) => houseDate(iso, 'long')
 
 /**
+ * Whole years from one ISO day to another - an age (AF-193): 41 from
+ * "1985-01-07" to "2026-12-07", and 40 on "2026-01-06", the day before the
+ * birthday. Null where either is not a whole day, or where `to` is before
+ * `from`, so the caller leaves the age out rather than guessing at it.
+ */
+export function wholeYears(from, to) {
+  const a = dayParts(from)
+  const b = dayParts(to)
+  if (!a || !b) return null
+  const years = b.year - a.year - (b.month < a.month || (b.month === a.month && b.day < a.day) ? 1 : 0)
+  return years < 0 ? null : years
+}
+
+/**
  * The reader's locale, in the browser: what the app writes dates in. The
  * static page never asks - Node has a `navigator` too, and its answer is the
  * build machine's, not the reader's.

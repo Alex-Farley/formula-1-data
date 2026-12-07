@@ -224,7 +224,7 @@ import { RACE_SESSIONS, SEASON_SESSIONS, SESSION_COLUMNS, TIMETABLE_NOTE, eventD
 // The pages' own queries and column lists (PD-02). A page and this script
 // read the same module, so the static table is the app's table by
 // construction; the rest of the pages follow these.
-import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, registerCount, DRIVERS_LEDE } from '../src/queries/drivers.js'
+import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, registerCount, DRIVERS_LEDE, bornAge } from '../src/queries/drivers.js'
 import { SEASONS, SEASONS_COLUMNS, SEASON_LIST_FOOTER, SEASONS_LEDE } from '../src/queries/seasons.js'
 import {
   CALENDAR,
@@ -4309,6 +4309,12 @@ const seasonsTable = (rows) =>
         full_name: (name, d) =>
           link(`drivers/${d.id}`, name) +
           (d.practice_only === 1 ? ` <span aria-hidden="true">${PRACTICE_ONLY_MARK}</span><span class="sr-only">(never started a Grand Prix)</span>` : ''),
+        // The age on the build's day (AF-193), as STATIC_NOW reads the
+        // calendar; the app writes the reader's when it takes over.
+        born: (born, d) => {
+          const age = bornAge(d, BUILT)
+          return dateHtml(born) + (age ? ` <span class="muted">${esc(age)}</span>` : '')
+        },
       }, { unfolded: UNFOLDED.register, footer: REGISTER_FOOTER })}`,
   })
 
