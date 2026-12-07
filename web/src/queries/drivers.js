@@ -109,7 +109,7 @@ export const DRIVER_COLUMNS = [
     text: (name, row) => (row.practice_only === 1 ? `${name} ${PRACTICE_ONLY_MARK}` : name),
   },
   { key: 'nationality', label: 'Nationality' },
-  // The date of birth, with the age beside it (bornAge, below). Each renderer
+  // The date of birth, with the age beside it (bornAge, above). Each renderer
   // draws the cell - the date in a <time>, the age in --ink-soft - because
   // the age is today's and each half has its own today; the value, and so
   // the sort and a file taken from the table, is the ISO day.
