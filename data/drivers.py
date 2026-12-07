@@ -12,9 +12,10 @@ Tuple order:
 
 Career totals for champions are career-final where the driver has
 retired. For active drivers the figures typed in these tuples are of no
-single date; VERIFIED_STATS below (formula1.com's, as at STATS_AS_OF) and
-F1DB's published career totals (PM-57, in build.py) are what the build
-stores or checks them against.
+single date. The build overwrites some of them with VERIFIED_STATS below
+(formula1.com's, as at STATS_AS_OF, for the drivers it names) and checks
+the wins, poles and fastest laps against F1DB's published career totals
+(PM-57, in build.py).
 """
 
 CHAMPIONS = [
