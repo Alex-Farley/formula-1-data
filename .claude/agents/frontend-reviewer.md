@@ -154,11 +154,11 @@ twelve pages, one of each kind, three ways — in the app at 1280 px and at
 and once on the search palette, open with results (`CR-30`). axe reads the
 accessibility tree; it does not decide keyboard operability — an `onClick` on
 a `div` or an SVG `rect` with no key handler passes axe and fails WCAG 2.1.1 —
-and it does not see a page off that list, the static page at a phone's width
-or a control only an interaction opens, the palette apart. Those are yours. So is the rest of the judgement — a
-NULL turned into a number by a formatter rather than a fallback, a heading
-that reads wrong to a person though it passes axe, a credit that is present
-but misleading.
+and it does not see a page off that list, the static page at a phone's
+width or a control only an interaction opens, the palette apart. Those are
+yours. So is the rest of the judgement — a NULL turned into a number by a
+formatter rather than a fallback, a heading that reads wrong to a person
+though it passes axe, a credit that is present but misleading.
 
 ## Useful commands
 

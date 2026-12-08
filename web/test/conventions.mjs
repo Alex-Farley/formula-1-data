@@ -178,8 +178,9 @@ describe('a NULL is "not established", never zero (frontend-reviewer, item 2)', 
   // fallback put on it included - is a new site. A new site anywhere fails
   // until it is added here with its reason, or written as `missing()`; a
   // declared line no file holds any more fails too, so the list cannot
-  // outlive what it declares. `?? 0.5` and the like fall back to a number
-  // that is not zero, and are not read.
+  // outlive what it declares. A zero written as `0.0` or `0.` is read as a
+  // zero; `?? 0.5` and the like fall back to a number that is not zero, and
+  // are not.
   const DECLARED = new Map([
     // IA-03 moved the two sorts that pick an onward band's car and season out
     // of Constructor.jsx and Driver.jsx and into one module both renderers
@@ -356,12 +357,15 @@ describe('a NULL is "not established", never zero (frontend-reviewer, item 2)', 
     ]],
   ])
 
-  // A zero, not the first digit of another number: `?? 0.5`, `|| 0x10`.
-  const ZERO = /\?\? 0(?![\w.])|\|\| 0(?![\w.])/
+  // A zero, `0`, `0.` or `0.0`, and not the first digit of another number:
+  // `?? 0.5`, `|| 0x10`.
+  const ZERO = /(?:\?\?|\|\|) 0(?:\.0*)?(?![\w.])/
 
   it('the zero-fallback pattern reads a zero and nothing else', () => {
-    for (const site of ['a ?? 0', 'f(a ?? 0)', 'a || 0,', '(a ?? 0) - 1']) assert.ok(ZERO.test(site), site)
-    for (const site of ['a ?? 0.5', 'a || 0x10', 'a ?? 01', 'a ?? 10', 'a ?? null']) assert.ok(!ZERO.test(site), site)
+    for (const site of ['a ?? 0', 'f(a ?? 0)', 'a || 0,', '(a ?? 0) - 1', 'a ?? 0.0', 'a || 0.', 'f(a ?? 0.00)', 'a ?? 0;']) {
+      assert.ok(ZERO.test(site), site)
+    }
+    for (const site of ['a ?? 0.5', 'a ?? 0.05', 'a || 0x10', 'a ?? 01', 'a ?? 10', 'a ?? null']) assert.ok(!ZERO.test(site), site)
   })
 
   it('every zero fallback is a declared count or weight', () => {

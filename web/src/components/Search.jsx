@@ -161,8 +161,8 @@ function loadIndex() {
  * So the field is the only stop. The rows are options of a listbox that the
  * field points into with `aria-activedescendant` — the WAI-ARIA combobox
  * pattern — and each option is its real link, for a click, a middle-click
- * or a copied address, taken out of the tab order. Tab has nowhere to go and stays
- * put. Closing without a navigation hands focus back to whatever had it when
+ * or a copied address, taken out of the tab order. Tab has nowhere to go and
+ * stays put. Closing without a navigation hands focus back to whatever had it when
  * the palette opened; a navigation leaves it to Page.jsx, which focuses the
  * new heading.
  */

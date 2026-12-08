@@ -13439,19 +13439,21 @@ try {
     // modal on the site and none of the pages has it open.
     const { default: AxeBuilder } = await import('@axe-core/playwright')
     // What fails today, each with the item that will fix it: [the rule, the
-    // label of the one read it is declared on, the item]. A declared
-    // violation is reported as declared rather than failed; a declaration
-    // that matches nothing on a run fails, so the list cannot outlive its
-    // cause. Every read here runs whenever this section does, so a run that
-    // misses a declaration has fixed it.
-    const DECLARED = [['scrollable-region-focusable', '/circuits/silverstone, the static page', 'AX-33 (#1529)']]
+    // label of the one read it is declared on, how many nodes it fails on
+    // there, the item]. A declared violation is passed over rather than
+    // failed, and only at that count, so a second node failing the same rule
+    // on the same read is not hidden behind the first; a declaration that
+    // matches nothing on a run fails, so the list cannot outlive its cause.
+    // Every read here runs whenever this section does, so a run that misses
+    // a declaration has fixed it.
+    const DECLARED = [['scrollable-region-focusable', '/circuits/silverstone, the static page', 1, 'AX-33 (#1529)']]
     const declaredSeen = new Set()
     const audit = async (tab, label) => {
       const { violations } = await new AxeBuilder({ page: tab })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       const open = violations.filter((v) => {
-        const declared = DECLARED.find(([rule, at]) => rule === v.id && at === label)
+        const declared = DECLARED.find(([rule, at, nodes]) => rule === v.id && at === label && nodes === v.nodes.length)
         if (declared) declaredSeen.add(declared)
         return !declared
       })
@@ -13520,14 +13522,19 @@ try {
       const plain = await noApp.newPage()
       for (const [route] of pages) {
         await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
+        // Both, because the app's handover removes #prerendered only once
+        // the database is ready, seconds after load: a prerendered main
+        // alone would also be there with the app running beside it, were the
+        // abort above ever to stop matching the bundle.
         truthy(await plain.$('#prerendered main'), `${route}, the static page: served with its prerendered main`)
+        is(await plain.$eval('#root', (root) => root.childElementCount), 0, `${route}, the static page: and nothing of the app's in #root`)
         await audit(plain, `${route}, the static page`)
       }
     } finally {
       await noApp.close()
     }
     for (const declared of DECLARED) {
-      truthy(declaredSeen.has(declared), `the declared ${declared[0]} on ${declared[1]} is still there to declare (${declared[2]})`)
+      truthy(declaredSeen.has(declared), `the declared ${declared[0]} on ${declared[1]}, ${declared[2]} node, is still there to declare (${declared[3]})`)
     }
   })
 

@@ -8618,10 +8618,11 @@ def main(argv):
 
     # --quiet prints a section only if something in it failed or warned, and
     # then only those lines and the section's [info] lines, plus a summary
-    # with the count of what passed. The [info] lines stay because a section
-    # that warned may have said why in one: REDISTRIBUTION under
-    # F1_LOCAL_TIMING=1 warns on each table and says once, as [info], that
-    # the database must not be committed (CR-30).
+    # with the count of what passed. The [info] lines of a shown section
+    # come with it because one can be what its warnings mean: REDISTRIBUTION
+    # under F1_LOCAL_TIMING=1 warns on each table and says once, as [info],
+    # that the database must not be committed (CR-30). Most are context that
+    # does not explain the warning beside it, and cost a few lines a run.
     # The full run prints one line per check — about 400 PASS lines — which
     # is the right record for CI's log and the wrong thing to hand an agent
     # that runs this after every edit and reads the output back: at roughly
