@@ -8649,7 +8649,8 @@ def checks_report(results, version, built):
         "",
         "Written by `python3 verify.py --write-checks`, which `make all` runs.",
         "CI runs verify.py again and fails when this file is not the list its",
-        "own run produced. The checks themselves:",
+        "own run produced; that comparison is the one check not listed here,",
+        "nor in the counts above. The checks themselves:",
         CHECKS_SOURCE,
     ]
     heading = None
@@ -8686,8 +8687,9 @@ def served_checks(write):
             stored = f.read()
     except FileNotFoundError:
         stored = None
-    # Under F1_LOCAL_TIMING the licence checks are warnings, so the list
-    # differs from the committed one by design; the rule there is warn.
+    # Under F1_LOCAL_TIMING a licence check that fails is a warning, so a
+    # copy holding timing rows lists a WARN where the committed list has a
+    # PASS; the rule there is warn, not fail.
     (warn if LOCAL_TIMING else check)(
         "checks.txt is the list this run produced, which the site serves",
         stored == report,

@@ -9,7 +9,8 @@ is not one CI passed.
 
 Written by `python3 verify.py --write-checks`, which `make all` runs.
 CI runs verify.py again and fails when this file is not the list its
-own run produced. The checks themselves:
+own run produced; that comparison is the one check not listed here,
+nor in the counts above. The checks themselves:
 https://github.com/Alex-Farley/formula-1-data/blob/main/verify.py
 
 REFERENTIAL INTEGRITY
