@@ -23,10 +23,11 @@ ran npm, however early it was packed. It copies a file into the checkout
 only if the path is one a refresh writes and the content is the kind of
 change a refresh makes:
 
-- harvest/*.txt and the three built artefacts, whole. ci.yml rebuilds the
+- harvest/*.txt and the four built artefacts, whole. ci.yml rebuilds the
   artefacts from the sources on the pull request and refuses any byte that
-  differs, and verify.py gates the harvest; and no harvest file that is code
-  (harvest/append.py) is on the list.
+  differs - checks.txt by verify.py, which fails when it is not the list its
+  own run produced (AF-02) - and verify.py gates the harvest; and no harvest
+  file that is code (harvest/append.py) is on the list.
 - build.py and web/src/lib/refresh.js only where the one dated line differs
   and the rest of the file is the checkout's, byte for byte.
 - the documents tools/readme_figures.py writes only where the text outside
@@ -45,7 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import readme_figures  # noqa: E402  (the documents it writes, and its span syntax)
 
-ARTEFACTS = ("f1.db", "f1-geometry.db", "f1_compat.json")
+ARTEFACTS = ("f1.db", "f1-geometry.db", "f1_compat.json", "checks.txt")
 HARVEST = re.compile(r"harvest/[A-Za-z0-9_-]+\.txt")
 DOCUMENTS = tuple(os.path.relpath(p, readme_figures.ROOT).replace(os.sep, "/")
                   for p in readme_figures.DOCUMENTS)

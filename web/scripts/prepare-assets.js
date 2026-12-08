@@ -7,9 +7,10 @@
  *   db-manifest.json  what the above are           ~200 B    fetched first
  *   SHA256SUMS        the SHA-256 of each file      ~600 B    shasum -c
  *                     it names, not of the above
- *   schema.sql        what the tables mean          ~92 KB   the three documents
+ *   schema.sql        what the tables mean          ~92 KB   the four documents
  *   ATTRIBUTION.md    where the data came from      ~15 KB   that explain the above
  *   LICENSE-DATA      what you may do with it        ~4 KB
+ *   checks.txt        what verify.py said of it      ~72 KB
  *
  * WHY A MANIFEST
  *     The database is now twenty megabytes. Downloading that on every visit is
@@ -189,9 +190,10 @@ if (existsSync(geoPath)) {
 //     refuses ODbL rows, the build refuses an unclassified source. A missing
 //     licence document is the same class of failure, and a deploy that quietly
 //     drops it is the one shape this project has decided it will not ship.
-//     These three are committed files at the repository root, so absence means
-//     a renamed or truncated checkout, not an ordinary Monday.
-for (const name of ['schema.sql', 'ATTRIBUTION.md', 'LICENSE-DATA']) {
+//     These are committed files at the repository root, so absence means a
+//     renamed or truncated checkout, not an ordinary Monday. checks.txt is
+//     the fourth (AF-02): verify.py writes it, and holds it to its own run.
+for (const name of ['schema.sql', 'ATTRIBUTION.md', 'LICENSE-DATA', 'checks.txt']) {
   const from = join(repo, name)
   if (!existsSync(from)) {
     die(`${name} not found at the repository root.\nThe site serves it beside the data it explains; it cannot be published without it.`)
@@ -329,7 +331,7 @@ writeFileSync(
     '/assets/*',
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
-    // The three documents are read, not downloaded. Left to the host, a host
+    // The four documents are read, not downloaded. Left to the host, a host
     // guesses: LICENSE-DATA has no extension at all and .md is a type several
     // browsers save rather than show, so the licence a reader followed a link
     // to would land in their downloads folder unopened. They change with the
@@ -348,6 +350,9 @@ writeFileSync(
     '  Content-Type: text/plain; charset=utf-8',
     '',
     '/LICENSE-DATA',
+    '  Content-Type: text/plain; charset=utf-8',
+    '',
+    '/checks.txt',
     '  Content-Type: text/plain; charset=utf-8',
     '',
   ].join('\n'),

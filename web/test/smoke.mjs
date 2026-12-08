@@ -9413,7 +9413,7 @@ try {
     // at the repository root. A status alone would pass on the SPA fallback,
     // which answers any unknown path with index.html and a 200. The list is
     // site.js's, so the app, the static page and this test cannot disagree
-    // about which three.
+    // about which ones.
     const headers = readFileSync(join(here, '..', 'dist', '_headers'), 'utf8')
     for (const [file] of DOCUMENTS) {
       atLeast(

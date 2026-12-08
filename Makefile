@@ -53,8 +53,11 @@ release-due:                      ## say whether a release is due: the last tag'
 readme:                           ## regenerate the figures README.md states from f1.db
 	$(PYTHON) tools/readme_figures.py --write
 
-verify:                           ## integrity and consistency checks on the data
-	$(PYTHON) verify.py $(VERIFY_FLAGS)
+# --write-checks writes checks.txt, every check's result, which the site
+# serves beside f1.db (AF-02). `make ci`, like CI, runs verify.py without it,
+# and so fails when the committed checks.txt is not the list it produced.
+verify:                           ## integrity and consistency checks on the data, written to checks.txt
+	$(PYTHON) verify.py $(VERIFY_FLAGS) --write-checks
 
 test:                             ## unit tests for the code (not the data)
 	$(PYTHON) -m unittest discover -s tests $(TEST_FLAGS)

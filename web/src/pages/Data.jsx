@@ -29,6 +29,7 @@ import {
   NOT_HELD_ANCHOR,
   RAW_DATABASE_URL,
   REPOSITORY,
+  REPRODUCIBLE,
   SELF_DESCRIBING,
   TWO_FILES,
 } from '../lib/site.js'
@@ -237,7 +238,7 @@ function Body({ data }) {
 
       <Section
         title="What explains it"
-        note="The schema, the attribution and the terms, served from here beside the files they describe."
+        note="The schema, the attribution, the terms and the checks, served from here beside the files they describe."
       >
         <div className="board">
           {DOCUMENTS.map(([file, what]) => (
@@ -250,10 +251,12 @@ function Body({ data }) {
             </a>
           ))}
         </div>
+        <p className="measure">{DOCUMENTS_NOTE}</p>
+        {/* AF-02: the build reproduces, and the page now says so. */}
         <p className="measure">
-          {DOCUMENTS_NOTE} <a href={REPOSITORY}>The repository</a> holds the build, the checks that
-          gate it and the source data they read, so the cross-checking claimed above can be read
-          rather than taken on trust.
+          {REPRODUCIBLE[0]}
+          <a href={REPOSITORY}>{REPRODUCIBLE[1]}</a>
+          <Coded text={REPRODUCIBLE[2]} />
         </p>
       </Section>
 

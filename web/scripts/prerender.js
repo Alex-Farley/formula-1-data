@@ -139,6 +139,7 @@ import {
   REPORT_URL,
   RAW_DATABASE_URL,
   REPOSITORY,
+  REPRODUCIBLE,
   SELF_DESCRIBING,
   SETTLE_ASK,
   SETTLE_LINK,
@@ -5800,9 +5801,12 @@ page({
       <ul class="cards">
         ${DOCUMENTS.map(([file, what]) => `<li><a href="${esc(href(file))}"><code>${esc(file)}</code></a> — ${esc(what)}</li>`).join('')}
       </ul>
-      <p class="measure">${esc(DOCUMENTS_NOTE)} <a href="${esc(REPOSITORY)}">The repository</a> holds the build, the
-        checks that gate it and the source data they read, so the cross-checking claimed above can
-        be read rather than taken on trust.</p>
+      <p class="measure">${esc(DOCUMENTS_NOTE)}</p>
+      <p class="measure">${esc(REPRODUCIBLE[0])}<a href="${esc(REPOSITORY)}">${esc(REPRODUCIBLE[1])}</a>${codeSpans(
+        REPRODUCIBLE[2],
+      )
+        .map(({ text, code }) => (code ? `<code>${esc(text)}</code>` : esc(text)))
+        .join('')}</p>
       <h2>${esc(ID_HEADING)}</h2>
       <p class="note">${esc(ID_INTRO)}</p>
       ${idPolicyHtml(idPolicy(META))}
