@@ -239,15 +239,18 @@ jobs:
         working-directory: web
         run: npm run build
 
-      # prepare-assets.js stages four files. If any is missing the site loads
-      # and then fails at the first query, which is exactly the failure that is
-      # easy to ship. The gzip is checked by decompressing it and comparing
+      # prepare-assets.js stages these four. If the database, the engine or the
+      # manifest is missing the site loads and then fails at the first query,
+      # which is exactly the failure that is easy to ship; if f1-geometry.db is,
+      # the site ships f1.db without the centrelines AGENTS.md says must travel
+      # beside it, and prepare-assets.js prints one line about it and carries
+      # on (CR-30). The gzip is checked by decompressing it and comparing
       # against the database it claims to be, because a stale or truncated .gz
       # is the one that opens as a corrupt database rather than as a 404.
       - name: Check the site carries the database and the engine
         working-directory: web
         run: |
-          for f in f1.db.gz sql-wasm.wasm db-manifest.json; do
+          for f in f1.db.gz f1-geometry.db sql-wasm.wasm db-manifest.json; do
             test -s "dist/$f" || { echo "::error::dist/$f is missing"; exit 1; }
           done
           # Cloudflare will not host a single file over 25 MiB, and a deploy

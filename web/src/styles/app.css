@@ -3343,12 +3343,12 @@ p.faint {
   color: var(--ink);
 }
 
-.palette li[data-active='true'] a,
+.palette li a[data-active='true'],
 .palette li a:hover {
   background: var(--panel-sunk);
 }
 
-.palette li[data-active='true'] a {
+.palette li a[data-active='true'] {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
