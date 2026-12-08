@@ -6,8 +6,8 @@ repository can resolve safely, and leaving every other one to a person.
     python3 .claude/skills/backlog-loop/merge-main.py
 
 What it resolves:
-- f1.db, f1-geometry.db, f1_compat.json: fully generated. Main's copy is
-  taken and `make all` rebuilds them (AGENTS.md: take either side, rebuild,
+- f1.db, f1-geometry.db, f1_compat.json, checks.txt: fully generated. Main's
+  copy is taken and `make all` rebuilds them (AGENTS.md: take either side, rebuild,
   commit the rebuild).
 - README.md, docs/COMMERCIAL-READINESS.md: half-generated. A conflict whose
   two sides differ only inside `<!-- fig:name -->value<!-- /fig -->` spans is
@@ -27,7 +27,7 @@ import re
 import subprocess
 import sys
 
-GENERATED = {"f1.db", "f1-geometry.db", "f1_compat.json"}
+GENERATED = {"f1.db", "f1-geometry.db", "f1_compat.json", "checks.txt"}
 HALF = {"README.md", "docs/COMMERCIAL-READINESS.md"}
 # The queue was docs/BACKLOG.md until 2026-09-13 and its both-sides-appended
 # conflict was resolved here; it is GitHub Issues now, and nothing in the

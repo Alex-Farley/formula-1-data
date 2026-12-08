@@ -475,11 +475,11 @@ export const SELF_DESCRIBING =
   'and SELECT * FROM source_registry for the licence of every row.'
 
 /**
- * The claim `/data` makes, in the words the project settled on when the
- * repository stayed private (docs/LANDED.md, Declined: "Making the repository
- * public"). Not "audited": the pipeline half of that word — the checks, the
- * source literals, rebuild-and-compare — is not readable by anyone outside.
- * What remains checkable from the artefact alone is what is claimed, and the
+ * The claim `/data` makes, in the words the project settled on while the
+ * repository was private (docs/LANDED.md, Declined: "Making the repository
+ * public"): what was checkable from the artefact alone. The repository went
+ * public on 2026-09-14, and REPRODUCIBLE, further down /data, now says what
+ * that adds - the checks, the sources and a rebuild to compare (AF-02). The
  * app and the static page must claim the same thing.
  */
 export const CROSS_CHECKED =
@@ -722,7 +722,7 @@ export const SETTLE_ASK = 'If you can settle it against a source that can be che
 export const SETTLE_LINK = 'report what you have'
 
 /**
- * The three documents that explain the database, served from the site beside
+ * The four documents that explain the database, served from the site beside
  * the files they describe.
  *
  * The obligation follows the file, not the repository: lapledger.org serves
@@ -732,9 +732,15 @@ export const SETTLE_LINK = 'report what you have'
  * row and each release body already name these files; until now those names
  * resolved to nothing a downloader could reach.
  *
+ * checks.txt joined them under AF-02: what verify.py said of the committed
+ * f1.db, check by check. CI's result is in Actions, not where the file is
+ * taken, and the deploy reports nothing ([D-10]); verify.py writes the list
+ * and holds the committed copy to its own run, so the gate stays in CI
+ * ([D-11]) and the site serves its result.
+ *
  * One list, read by both renderers, so the static page and the app cannot
  * offer different documents. `web/scripts/prepare-assets.js` stages exactly
- * these three and refuses to build without them.
+ * these four and refuses to build without them.
  */
 export const DOCUMENTS = [
   [
@@ -749,10 +755,37 @@ export const DOCUMENTS = [
     'LICENSE-DATA',
     'The terms the data is offered under \u2014 CC BY-SA 4.0; CC BY 4.0 for the columns holding this project\u2019s own writing: its reading of each disagreement, its account of each gap and the prose of eleven of its twelve reference tables; and CC BY 4.0 for f1-facts.db, the facts alone \u2014 and why share-alike rather than something looser.',
   ],
+  [
+    'checks.txt',
+    'What verify.py said of this build of f1.db: every check by name, in the order it ran, with whether it held, and what it found where it did not.',
+  ],
 ]
 
 export const DOCUMENTS_NOTE =
   'The database is served from here, so the documents that explain it are served from here too.'
+
+/**
+ * AF-02, part (3): the build is public and reproduces, which is the
+ * strongest thing this project can say about the file, and /data said
+ * nothing of it. Split around the repository link, as ABOUT_REPOSITORY is,
+ * so each renderer draws the anchor in its own markup; backticks are code,
+ * read by codeSpans in both.
+ *
+ * Each clause is one something holds: `make all` needs only the standard
+ * library (README, "No dependencies"); ci.yml rebuilds on every pull
+ * request and every push to main, and fails when the committed f1.db is not
+ * the rebuild's bytes; db-manifest.json's `sha256` is the digest of the uncompressed file
+ * (prepare-assets.js); and checks.txt is held to verify.py's own run.
+ */
+export const REPRODUCIBLE = [
+  'The build is public, and it reproduces. ',
+  'The repository',
+  ' holds the build, the checks that gate it and the source data they read. On a clone of it, ' +
+    '`make all` rebuilds `f1.db` from those sources on Python 3.9 or later and its standard ' +
+    'library alone, and CI does the same on every pull request and every push to main, failing ' +
+    'any commit whose `f1.db` differs from the rebuild by a byte. So the file served here can be checked rather than taken on trust: gunzipped, its ' +
+    'SHA-256 is the `sha256` in `db-manifest.json`, and `checks.txt` is what `verify.py` said of it.',
+]
 
 /**
  * Who publishes this, and what the site is willing to promise about it.

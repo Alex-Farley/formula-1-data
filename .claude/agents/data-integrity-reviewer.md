@@ -27,10 +27,12 @@ against a fresh build, and so the browser can cache on a digest. A diff that
 non-reproducible — a timestamp, a random ordering, an iteration over an unsorted
 set that reaches the file.
 
-**3. Generated artefacts are regenerated, never merged.** Three are committed:
-`f1.db`, `f1-geometry.db`, `f1_compat.json`. The first two come from `build.py`;
-**`f1_compat.json` comes from `export_json.py --compat`**, which is why a rebuild
-alone does not refresh it. So: **`make all`, not `make check`** — `check` is
+**3. Generated artefacts are regenerated, never merged.** Four are committed:
+`f1.db`, `f1-geometry.db`, `f1_compat.json`, `checks.txt`. The first two come
+from `build.py`; **`f1_compat.json` comes from `export_json.py --compat`**, which
+is why a rebuild alone does not refresh it; `checks.txt` comes from
+`verify.py --write-checks`, and CI's run of `verify.py` fails on a stale
+one. So: **`make all`, not `make check`** — `check` is
 `build verify test` and leaves the export stale, and CI compares the committed
 copy against a fresh one. Anything touching `VERSION` or the data changes that
 file too. Flag a diff that touches data or `VERSION` without a matching
