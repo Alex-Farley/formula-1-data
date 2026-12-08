@@ -5272,7 +5272,7 @@ page({
     const entries = raced.get(ch.id) ?? []
     const variants = all(VARIANTS, ch.id)
     const carEntries = all(CAR_ENTRIES, ch.id)
-    const constructor = ch.constructor ?? ch.constructor_id
+    const maker = ch.constructor ?? ch.constructor_id
     const photos = photographs(ch.id)
     // A chassis that is the whole of a curated car is a copy of the car's
     // page, and says so (IA-06); queries/car.js holds the rule for both halves.
@@ -5287,7 +5287,7 @@ page({
       title: NAMES.car(name, ...run).title,
       image: photos.image,
       description: summarise(
-        `${name}, ${constructor && !namesItsMaker(name, constructor) ? `built by ${constructor}, ` : ''}${years}. ` +
+        `${name}, ${maker && !namesItsMaker(name, maker) ? `built by ${maker}, ` : ''}${years}. ` +
           `${entries.length ? `${entries.length} championship ${entries.length === 1 ? 'entry' : 'entries'}` : 'No championship entry recorded'}` +
           `${ch.wins ? `, ${ch.wins} ${ch.wins === 1 ? 'win' : 'wins'}` : ''}` +
           `${ch.engine_name ? `. ${ch.engine_name} engine` : ''}.`,

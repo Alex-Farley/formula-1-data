@@ -369,6 +369,7 @@ function Footer() {
  */
 function CloseSearchOnNavigate({ setSearching }) {
   const { pathname } = useLocation()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pathname is the trigger, not an input - the effect runs on each navigation, as above
   useEffect(() => {
     setSearching(false)
   }, [pathname, setSearching])

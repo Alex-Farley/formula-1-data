@@ -260,6 +260,7 @@ export default function Search({ open, onClose }) {
   const shown = results.length > 0
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is the pointer's way out, and Escape is the keyboard's; the rest only holds focus on the field
     <div
       className="palette-backdrop"
       role="presentation"
