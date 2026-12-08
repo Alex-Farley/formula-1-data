@@ -6417,7 +6417,7 @@ describe('where winners start at a circuit (AF-133)', async () => {
   } = await import('../src/queries/circuit.js')
   const { GRID_MIN_SLOTS, STARTS_CAP, dotStrip, gridDiagram, slotsDrawn } = await import('../src/charts/gridStarts.js')
   // One STARTS row: a winning entry of a race run here.
-  const won = (year, grid, driver, constructor, extra = {}) => ({
+  const won = (year, grid, driver, team, extra = {}) => ({
     year,
     round: 1,
     name_used: 'Grand Prix',
@@ -6425,8 +6425,8 @@ describe('where winners start at a circuit (AF-133)', async () => {
     grid_text: grid === null ? null : String(grid),
     driver_id: driver.toLowerCase().replace(/\W+/g, '-'),
     driver,
-    constructor_id: constructor.toLowerCase().replace(/\W+/g, '-'),
-    constructor,
+    constructor_id: team.toLowerCase().replace(/\W+/g, '-'),
+    constructor: team,
     constructor_country: null,
     winners: 1,
     ...extra,
@@ -6598,7 +6598,7 @@ describe('what history says: one layout or all, a race and a Grand Prix (AF-139)
   const { SCOPE, grandPrixLine, historyBlock, historyScope, layoutOf, seasonsOver, startsFigures, winnerStarts, winsBy } = await import(
     '../src/queries/circuit.js'
   )
-  const won = (year, grid, driver, constructor, extra = {}) => ({
+  const won = (year, grid, driver, team, extra = {}) => ({
     year,
     round: 1,
     name_used: 'Grand Prix',
@@ -6608,8 +6608,8 @@ describe('what history says: one layout or all, a race and a Grand Prix (AF-139)
     grid_text: String(grid),
     driver_id: driver.toLowerCase(),
     driver,
-    constructor_id: constructor.toLowerCase(),
-    constructor,
+    constructor_id: team.toLowerCase(),
+    constructor: team,
     constructor_country: null,
     winners: 1,
     ...extra,

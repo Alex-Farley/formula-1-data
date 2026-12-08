@@ -313,7 +313,7 @@ export const ONWARD = {
     ],
   }),
 
-  constructor: ({ constructor, designs, bySeason }) => {
+  constructor: ({ constructor: team, designs, bySeason }) => {
     const bestCar = bestDesignOf(designs)
     const lastSeason = lastSeasonOf(bySeason)
     return {
@@ -331,7 +331,7 @@ export const ONWARD = {
         ? {
             to: `/seasons/${lastSeason.year}`,
             label: `The ${lastSeason.year} season`,
-            hint: constructor.active ? 'The championship as it stands.' : 'Their last season in the championship.',
+            hint: team.active ? 'The championship as it stands.' : 'Their last season in the championship.',
           }
         : null,
         { to: '/records', label: 'Records', hint: 'Most wins by constructor, and every title.' },

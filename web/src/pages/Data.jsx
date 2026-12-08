@@ -69,6 +69,7 @@ const SPEC = {
 
 /** A sentence from `meta`, its backticked pieces set as code. */
 const Coded = ({ text }) =>
+  // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence in reading order, never reordered, and a piece may repeat
   codeSpans(text).map(({ text: part, code }, i) => (code ? <code key={i}>{part}</code> : part))
 
 /**

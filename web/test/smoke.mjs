@@ -5255,7 +5255,7 @@ try {
       const paragraph = staticBlock(html)?.match(/<p>([\s\S]*?)<\/p>/)[1]
       return paragraph === undefined ? null : [...paragraph.matchAll(/(?:^|>)([^<]*)/g)].map((t) => t[1]).join('')
     }
-    const unescape = (s) => s?.replaceAll('&#39;', "'")
+    const apostrophes = (s) => s?.replaceAll('&#39;', "'")
     const weather = raceWeather(db.prepare(RACE_WEATHER).get(1951, 3))
     truthy(weather?.modelled && weather.mark, 'the 1951 Belgian Grand Prix has a report and a model row')
     await go('/races/1951/3', 'Belgian Grand Prix')
@@ -5281,7 +5281,7 @@ try {
     is(app.how, false, 'the method is folded')
     truthy(weather.method?.includes('Copernicus'), 'the database holds the Copernicus credit')
     is(app.credit, weather.method, 'with the credit inside it in the app')
-    is(unescape(staticBlock(html)).includes(weather.method), true, 'and on the static page')
+    is(apostrophes(staticBlock(html)).includes(weather.method), true, 'and on the static page')
     is(
       [app.afterLede, app.beforeStepper].join(' '),
       'lede stepper',
@@ -5289,7 +5289,7 @@ try {
     )
     truthy(/<header>[\s\S]*race-weather[\s\S]*<\/header>/.test(html.slice(html.indexOf('<article'), html.indexOf('class="section"'))), 'and in the static header too')
     for (const halfHtml of [await page.content(), html]) {
-      truthy(unescape(halfHtml).includes('Two sources disagree about this race'), 'the model and the report disagree here, and the box says so in both halves')
+      truthy(apostrophes(halfHtml).includes('Two sources disagree about this race'), 'the model and the report disagree here, and the box says so in both halves')
     }
     const behind = db.prepare(RACE_SOURCES).all(1951, 3).map((s) => s.source)
     const cited = (sql) => db.prepare(`SELECT s.source FROM source_registry s JOIN ${sql} t ON t.source_id = s.id JOIN races r ON r.id = t.race_id WHERE r.year = 1951 AND r.round = 3`).get().source
@@ -8993,7 +8993,7 @@ try {
     if (uncredited.length === 0) {
       pass(`all ${shown.length} photograph(s) carry their licence and their credit`)
     } else {
-      uncredited.forEach((figure) => fail(`photograph shown without full credit: ${figure.file}`))
+      for (const figure of uncredited) fail(`photograph shown without full credit: ${figure.file}`)
     }
 
   })
@@ -13621,7 +13621,7 @@ try {
     // failure inside the app is not.
     const real = consoleErrors.filter(siteError)
     if (real.length === 0) pass('no errors logged during the run')
-    else real.forEach((message) => fail(`console error: ${message}`))
+    else for (const message of real) fail(`console error: ${message}`)
 
     // The policy, as the host is given it and as this run was served it
     // (AF-76). The second is what makes the refusal count below mean

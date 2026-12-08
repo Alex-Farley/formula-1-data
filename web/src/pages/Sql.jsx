@@ -163,16 +163,16 @@ export default function Sql() {
   // so a move to the bare address ran START beneath whatever the editor last
   // showed. And what the reader had typed and not run is kept to put back,
   // as an example button keeps it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new address runs - the text read here is what the reader has typed, and a keystroke must not run it
   useEffect(() => {
     const statement = arrived || START
     if (statement === ran.current) return
     if (text.trim() && text !== statement && text !== START && text !== ran.current) setReplaced(text)
     setText(statement)
     run(statement)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrived])
 
-  const useExample = (statement) => {
+  const loadExample = (statement) => {
     if (text.trim() && text !== statement && text !== START) setReplaced(text)
     setText(statement)
     run(statement)
@@ -326,7 +326,7 @@ export default function Sql() {
                       key={entry.q}
                       type="button"
                       className="example"
-                      onClick={() => useExample(entry.sql)}
+                      onClick={() => loadExample(entry.sql)}
                     >
                       <b>{entry.q}</b>
                       <span className="faint">{entry.sql.split('\n')[0].slice(0, 46)}…</span>

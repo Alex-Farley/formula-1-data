@@ -140,6 +140,7 @@ export default function Picker({ value, onChange, entries, label, placeholder, n
       </span>
       {/* Pressing in the list would take focus off the field, and its blur
           would put the chosen name back before the click could choose. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: not a control - it only keeps focus on the field, which the keyboard never leaves (IX-43, as AX-02) */}
       <div className="picker-list" hidden={!open || !needle} onMouseDown={(event) => event.preventDefault()}>
         {found !== 'exact' && needle && (
           <span className="picker-note" aria-hidden="true">
