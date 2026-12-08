@@ -172,15 +172,28 @@ describe('a NULL is "not established", never zero (frontend-reviewer, item 2)', 
   // below was read on 2026-09-13 and is a COUNT or a WEIGHT — a driver with
   // no wins has zero wins, a download has zero bytes so far — where zero is
   // the true value when nothing matches, and none of them touches a stored
-  // fact. The number is the most a file may carry; a new site anywhere fails
-  // until it is added here with its reason, or written as `missing()`.
+  // fact. Each site is declared by the text of its line, trimmed, once per
+  // line however many fallbacks it holds (CR-30): a per-file count let a
+  // removed site pay for a new one, and a line changed in any way - another
+  // fallback put on it included - is a new site. A new site anywhere fails
+  // until it is added here with its reason, or written as `missing()`; a
+  // declared line no file holds any more fails too, so the list cannot
+  // outlive what it declares. `?? 0.5` and the like fall back to a number
+  // that is not zero, and are not read.
   const DECLARED = new Map([
     // IA-03 moved the two sorts that pick an onward band's car and season out
     // of Constructor.jsx and Driver.jsx and into one module both renderers
-    // read. Same eight comparisons, same reason: every key is a COUNT over the
-    // race records, where nothing matched IS zero - a design with no win has
-    // no wins, not an unknown number of them - and none reads a stored column.
-    ['src/lib/wayfinding.js', [8, 'sort keys over derived win, podium and race counts']],
+    // read. Same eight comparisons, on two lines, same reason: every key is
+    // a COUNT over the race records, where nothing matched IS zero - a design
+    // with no win has no wins, not an unknown number of them - and none reads
+    // a stored column.
+    ['src/lib/wayfinding.js', [
+      'sort keys over derived win, podium and race counts',
+      [
+        '[...bySeason].sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0) || (b.podiums ?? 0) - (a.podiums ?? 0) || b.year - a.year)[0] ??',
+        '[...designs].sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0) || (b.races ?? 0) - (a.races ?? 0))[0] ?? null',
+      ],
+    ]],
     // PD-15 added six: entries, starts, the four results figures tested
     // together, recorded grids and retirements. Every one is a COUNT over
     // race_entries, where SUM and COUNT are NULL only when no row matched
@@ -189,70 +202,186 @@ describe('a NULL is "not established", never zero (frontend-reviewer, item 2)', 
     // VD-73 moved the championship chart's ceiling here from Driver.jsx, with
     // the figure the static page draws too: a season with no position
     // raises no ceiling, and the axis runs to P10 at the least.
-    ['src/queries/driver.js', [14, 'derived career counts; seasons with an entry; PD-15 substitutes; a chart ceiling']],
+    ['src/queries/driver.js', [
+      'derived career counts; seasons with an entry; PD-15 substitutes; a chart ceiling',
+      [
+        'const yMax = Math.max(10, ...standings.map((s) => s.position ?? 0))',
+        'const entries = derived.entries ?? 0',
+        'const starts = derived.starts ?? 0',
+        '(figure) => (figure ?? 0) > 0,',
+        "{ label: 'Wins', value: number(derived.wins ?? 0) },",
+        "{ label: 'Podiums', value: number(derived.podiums ?? 0) },",
+        "{ label: 'Poles', value: number(derived.poles ?? 0) },",
+        "{ label: 'Fastest laps', value: number(derived.fastest_laps ?? 0) },",
+        'const noGrid = derived.starts_without_grid ?? 0',
+        'const noLaps = derived.starts_without_laps ?? 0',
+        'const unnamed = derived.entries_without_constructor ?? 0',
+        'value: number(derived.retirements ?? 0),',
+        "note: (derived.retirements ?? 0) > 0 ? 'DNF' : undefined,",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a line of source quoted as text, its template included
+        'const n = `${derived.seasons ?? 0} with an entry`',
+      ],
+    ]],
     // PD-43: /compare's careers table reads DERIVED, whose SUM of a
     // comparison is NULL only where no entry matched - a driver never
     // classified has no win - which is strip()'s reading above. One helper,
     // six figures; none reads a stored column.
-    ['src/queries/compare.js', [1, 'derived career counts, as queries/driver.js']],
-    ['src/data/worker.js', [3, 'download progress in bytes']],
-    ['src/lib/search.js', [1, 'a ranking weight']],
+    ['src/queries/compare.js', [
+      'derived career counts, as queries/driver.js',
+      [
+        'const count = (value) => number(value ?? 0)',
+      ],
+    ]],
+    ['src/data/worker.js', [
+      'download progress in bytes',
+      [
+        "const declared = Number(response.headers.get('content-length')) || 0",
+        'let total = declared || expected || 0',
+        'if (loaded > total) total = ceiling || 0',
+      ],
+    ]],
+    ['src/lib/search.js', [
+      'a ranking weight',
+      [
+        'const prominence = Math.min(Number(entry.weight) || 0, 100) / 100',
+      ],
+    ]],
     // PD-30: how many of the cars one grid-to-flag figure draws carry each
     // three-letter abbreviation, counted as they are read; one not yet seen
     // has been seen by none.
-    ['src/charts/gridFlag.js', [1, 'drivers in one figure sharing an abbreviation']],
+    ['src/charts/gridFlag.js', [
+      'drivers in one figure sharing an abbreviation',
+      [
+        'for (const entry of entries) if (entry.abbreviation) codes.set(entry.abbreviation, (codes.get(entry.abbreviation) ?? 0) + 1)',
+      ],
+    ]],
     // VD-123: a column's rounds still to run, which a datum carries only
     // where its season is part run; every other column has none ahead of
     // it. A count of a calendar's rows, never a stored figure.
-    ['src/charts/columnChart.js', [1, "rounds still to run over a season's column"]],
+    ['src/charts/columnChart.js', [
+      "rounds still to run over a season's column",
+      [
+        'const y = linear(niceDomain(data.map((d) => d.value + (d.ahead ?? 0))), [height - M.bottom, M.top])',
+      ],
+    ]],
     // AF-134: the pit wave's stops on one lap, counted as the race's stops
     // are read; a lap no stop has been seen on has none so far. It counts
     // pit_stops rows, never reads a stored column as a figure.
-    ['src/charts/stints.js', [1, 'stops on one lap, in the pit wave']],
+    ['src/charts/stints.js', [
+      'stops on one lap, in the pit wave',
+      [
+        'counts.set(lap, (counts.get(lap) ?? 0) + 1)',
+      ],
+    ]],
     // IX-19: how many rows the static page drew for a table of this name.
     // A name the static half does not hold - a table it never drew, or one
     // heading over two tables, which is dropped rather than guessed at -
     // drew none of them, and none IS the zero. It counts <tr> in a document,
     // never a stored column, and the table pages as it always did.
-    ['src/lib/handover.js', [1, 'rows a static table drew; a name it does not hold drew none']],
+    ['src/lib/handover.js', [
+      'rows a static table drew; a name it does not hold drew none',
+      [
+        'return drawn.get(key(name)) ?? 0',
+      ],
+    ]],
     // VD-87 moved it from Quality.jsx with the figure's rows, which the
     // static page prints too: a rung no row sits on is counted, and holds none.
-    ['src/queries/quality.js', [1, 'rows in a confidence class']],
-    ['src/pages/Data.jsx', [1, 'sources in a licence class']],
+    ['src/queries/quality.js', [
+      'rows in a confidence class',
+      [
+        'const rows = mix.find((row) => row.confidence === name)?.n ?? 0',
+      ],
+    ]],
+    ['src/pages/Data.jsx', [
+      'sources in a licence class',
+      [
+        "<b>{number(classes[key] ?? 0)}</b> {classes[key] === 1 ? 'source' : 'sources'} — {meaning}",
+      ],
+    ]],
     // VD-49 moved the circuit's strip, and its one count with it, from
     // Circuit.jsx: v_circuits' seasons_used is a COUNT over the races held
     // there, and a venue with none was used in no season.
-    ['src/queries/circuit.js', [1, 'seasons a circuit was used, in its strip']],
+    ['src/queries/circuit.js', [
+      'seasons a circuit was used, in its strip',
+      [
+        'note: seasonCount(circuit.seasons_used ?? 0),',
+      ],
+    ]],
     // CD-34: a constructor's Wins and Poles beside the published figure.
     // DERIVED's SUM over race_entries is NULL where the team has no entry
     // (rob-walker), and where every entry's finish position (for wins) or
     // pole flag (for poles) is NULL - some 30 teams that never classified.
     // Either way no entry compared true, and a team none of whose cars won
     // has no win.
-    // The static page's description reads the same derived wins, which is
-    // its fourth, and states them only for a team with an entry.
+    // The static page's description reads the same derived wins, and states
+    // them only for a team with an entry, with no fallback (CD-11).
     // VD-49 moved the constructor's strip here from Constructor.jsx with its
     // four: seasons, wins, podiums and poles, each a COUNT over DERIVED's
     // race entries, where a team none of whose cars won has no win.
-    ['src/queries/constructor.js', [6, "derived wins and poles in a constructor's record; the strip's derived career counts"]],
-    ['scripts/prerender.js', [4, "sources in a licence class, the static copy of Data.jsx; a constructor's derived wins"]],
+    ['src/queries/constructor.js', [
+      "derived wins and poles in a constructor's record; the strip's derived career counts",
+      [
+        "['Wins', derivedAndPublished(derived.wins ?? 0, team.wins)],",
+        "['Poles', derivedAndPublished(derived.poles ?? 0, team.poles)],",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a line of source quoted as text, its template included
+        "note: `${derived.seasons ?? 0} ${derived.seasons === 1 ? 'season' : 'seasons'}`,",
+        "{ label: 'Wins', value: number(derived.wins ?? 0), lead: Number(derived.wins) > 0 },",
+        "{ label: 'Podiums', value: number(derived.podiums ?? 0) },",
+        "{ label: 'Poles', value: number(derived.poles ?? 0) },",
+      ],
+    ]],
+    ['scripts/prerender.js', [
+      'sources in a licence class, the static copy of Data.jsx',
+      [
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a line of source quoted as text, its template included
+        "['Redistributable', `${(classes.yes ?? 0).toLocaleString()} sources — their rows may be passed on under the licence shown beside them.`],",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a line of source quoted as text, its template included
+        "['Facts only', `${(classes['facts-only'] ?? 0).toLocaleString()} sources — the facts are used; nothing is copied.`],",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a line of source quoted as text, its template included
+        "['Not redistributable', `${(classes.no ?? 0).toLocaleString()} sources — on the register so the position is on record; no row may cite one.`],",
+      ],
+    ]],
     // AF-137: the countback's places, each a COUNT over race_entries in
     // PLACES, read only once every round run has its result. A place no row
     // holds is one nobody finished in, and none IS the zero; a running count
     // starts there too. Neither reads a stored column as a figure. AF-138's
     // clinch strip counts the same places, a round on.
-    ['src/queries/season.js', [3, 'Grand Prix places counted for the countback, the clinch strip\'s included (AF-138)']],
+    ['src/queries/season.js', [
+      "Grand Prix places counted for the countback, the clinch strip's included (AF-138)",
+      [
+        'counts.get(p.id).set(p.place, (counts.get(p.id).get(p.place) ?? 0) + p.n)',
+        'const at = (id, place) => tie.counts.get(id)?.get(place) ?? 0',
+        'const at = (id, place) => tie.counts.get(id)?.get(place) ?? 0',
+      ],
+    ]],
   ])
+
+  // A zero, not the first digit of another number: `?? 0.5`, `|| 0x10`.
+  const ZERO = /\?\? 0(?![\w.])|\|\| 0(?![\w.])/
+
+  it('the zero-fallback pattern reads a zero and nothing else', () => {
+    for (const site of ['a ?? 0', 'f(a ?? 0)', 'a || 0,', '(a ?? 0) - 1']) assert.ok(ZERO.test(site), site)
+    for (const site of ['a ?? 0.5', 'a || 0x10', 'a ?? 01', 'a ?? 10', 'a ?? null']) assert.ok(!ZERO.test(site), site)
+  })
 
   it('every zero fallback is a declared count or weight', () => {
     const undeclared = []
+    const stale = []
+    const read_ = new Set()
     for (const file of [...sourceFiles(join(web, 'src'), /\.jsx?$/), ...sourceFiles(join(web, 'scripts'), /\.m?js$/)]) {
-      const hits = (read(file).match(/\?\? 0\b|\|\| 0\b/g) ?? []).length
-      if (hits === 0) continue
-      const [allowed] = DECLARED.get(rel(file)) ?? [0]
-      if (hits > allowed) undeclared.push(`${rel(file)}: ${hits} zero fallbacks, ${allowed} declared`)
+      read_.add(rel(file))
+      const left = [...(DECLARED.get(rel(file))?.[1] ?? [])]
+      for (const line of read(file).split('\n').map((l) => l.trim())) {
+        if (!ZERO.test(line)) continue
+        const at = left.indexOf(line)
+        if (at === -1) undeclared.push(`${rel(file)}: ${line}`)
+        else left.splice(at, 1)
+      }
+      for (const line of left) stale.push(`${rel(file)}: ${line}`)
     }
-    assert.deepEqual(undeclared, [], 'a `?? 0` or `|| 0` that is not declared above')
+    for (const name of DECLARED.keys()) if (!read_.has(name)) stale.push(`${name}: no such file is read`)
+    assert.deepEqual(undeclared, [], 'a `?? 0` or `|| 0` on a line not declared above')
+    assert.deepEqual(stale, [], 'a declared line that no file holds any more: take it out')
   })
 })
 

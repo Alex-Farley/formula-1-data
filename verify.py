@@ -8617,7 +8617,11 @@ def main(argv):
         return 0
 
     # --quiet prints a section only if something in it failed or warned, and
-    # then only those lines, plus a summary with the count of what passed.
+    # then only those lines and the section's [info] lines, plus a summary
+    # with the count of what passed. The [info] lines stay because a section
+    # that warned may have said why in one: REDISTRIBUTION under
+    # F1_LOCAL_TIMING=1 warns on each table and says once, as [info], that
+    # the database must not be committed (CR-30).
     # The full run prints one line per check — about 400 PASS lines — which
     # is the right record for CI's log and the wrong thing to hand an agent
     # that runs this after every edit and reads the output back: at roughly
@@ -8662,8 +8666,9 @@ def main(argv):
             fn()
             continue
         # Run the section against a buffer; show it only if it said FAIL or
-        # WARN, and then only those lines. The [info] lines and the passes
-        # are in the buffer and are dropped with it.
+        # WARN, and then only those lines and its [info] lines, in the order
+        # it printed them. The passes are in the buffer and are dropped with
+        # it, and so is a section that neither failed nor warned.
         before = (len(fails), len(warns))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -8671,7 +8676,7 @@ def main(argv):
         if (len(fails), len(warns)) != before:
             print(f"\n{title}")
             for line in buf.getvalue().splitlines():
-                if "[FAIL]" in line or "[WARN]" in line:
+                if "[FAIL]" in line or "[WARN]" in line or "[info]" in line:
                     print(line)
 
     print("\n" + "=" * 60)

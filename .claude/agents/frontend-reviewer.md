@@ -148,12 +148,14 @@ every `npm test` and in CI's `web` job:
   extends it coherently or duplicates a core one.
 
 **Item 7**, the accessibility floor, is checked as rendered: the smoke test's
-*Accessibility* section runs axe-core's WCAG 2.0/2.1/2.2 A and AA rules on ten
-pages, one of each kind, at 1280 px with JavaScript on. axe reads the
+*Accessibility* section runs axe-core's WCAG 2.0/2.1/2.2 A and AA rules on
+twelve pages, one of each kind, three ways — in the app at 1280 px and at
+375 px, and as the static page with the app's bundle refused, at 1280 px —
+and once on the search palette, open with results (`CR-30`). axe reads the
 accessibility tree; it does not decide keyboard operability — an `onClick` on
 a `div` or an SVG `rect` with no key handler passes axe and fails WCAG 2.1.1 —
-and it does not see the no-JS `#prerendered` half, the search palette or the
-375 px layout (`CR-30`). Those are yours. So is the rest of the judgement — a
+and it does not see a page off that list, the static page at a phone's width
+or a control only an interaction opens, the palette apart. Those are yours. So is the rest of the judgement — a
 NULL turned into a number by a formatter rather than a fallback, a heading
 that reads wrong to a person though it passes axe, a credit that is present
 but misleading.

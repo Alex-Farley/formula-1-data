@@ -152,6 +152,18 @@ class TheGateRefuses(unittest.TestCase):
         code, out = self.run_gate(local_timing=True)
         self.assertEqual(code, 0, out)
         self.assertIn("[WARN] laps holds no FOM-owned per-lap timing", out)
+        # CR-30: --quiet keeps the [info] line of a section that warned, and
+        # this is the line that says what the warning means.
+        self.assertIn("[info] F1_LOCAL_TIMING=1", out)
+        self.assertIn("must not be committed", out)
+
+    def test_quiet_drops_the_info_of_a_section_that_passed(self):
+        # The other half: a clean section stays silent under --quiet, [info]
+        # lines included, so the line above is there because the section
+        # warned and not because --quiet stopped filtering.
+        code, out = self.run_gate(local_timing=True)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("[info]", out)
 
     def test_local_timing_does_not_relax_an_unclassified_source(self):
         self.planted("race_entries", race_id=1, driver_id="senna",

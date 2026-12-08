@@ -71,12 +71,13 @@ jobs:
         run: npm run build
 
       # The same check ci.yml makes: the site is useless without the database
-      # and the engine beside it, and a truncated .gz is the failure that opens
+      # and the engine beside it, must carry f1-geometry.db wherever it carries
+      # f1.db, and a truncated .gz is the failure that opens
       # as a corrupt database rather than as a 404.
       - name: Check the site carries the database and the engine
         working-directory: web
         run: |
-          for f in f1.db.gz sql-wasm.wasm db-manifest.json; do
+          for f in f1.db.gz f1-geometry.db sql-wasm.wasm db-manifest.json; do
             test -s "dist/$f" || { echo "::error::dist/$f is missing"; exit 1; }
           done
           # Cloudflare will not host a single file over 25 MiB, and a deploy

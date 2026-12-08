@@ -11342,6 +11342,11 @@ try {
   // to offer Ralf, on six wins, above Michael on ninety-one, because the only
   // tie-break was the length of the name.
   await section('Search  (prominence)', async () => {
+    // The page this section ends on is Rindt's, which it asserts is still
+    // behind the palette once Escape closes it. The section before leaves
+    // that page open, but --only can run this one alone, so it goes there
+    // itself rather than assert a page it never opened (CR-30).
+    await go('/drivers/rindt', 'Rindt')
     // Whatever has focus at the press that opens the palette, read in the
     // capture phase so it is taken before App.jsx's listener acts on the key.
     await page.evaluate(() => {
@@ -13424,7 +13429,41 @@ try {
     //
     // A violation names the rule, the count and the first node, which is
     // what a fix needs.
+    //
+    // Each page is read three ways (CR-30): in the app at 1280 px; in the app
+    // at 375 px, the phone width, where a control drawn smaller is where
+    // target-size (2.5.8) is likeliest to fail; and as the static page the
+    // server sends, with none of the app run, which is the whole of the site
+    // to a reader whose script never runs and what everyone else reads until
+    // the app takes over. And the search palette is read once, open, since it is the one
+    // modal on the site and none of the pages has it open.
     const { default: AxeBuilder } = await import('@axe-core/playwright')
+    // What fails today, each with the item that will fix it: [the rule, the
+    // label of the one read it is declared on, the item]. A declared
+    // violation is reported as declared rather than failed; a declaration
+    // that matches nothing on a run fails, so the list cannot outlive its
+    // cause. Every read here runs whenever this section does, so a run that
+    // misses a declaration has fixed it.
+    const DECLARED = [['scrollable-region-focusable', '/circuits/silverstone, the static page', 'AX-33 (#1529)']]
+    const declaredSeen = new Set()
+    const audit = async (tab, label) => {
+      const { violations } = await new AxeBuilder({ page: tab })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      const open = violations.filter((v) => {
+        const declared = DECLARED.find(([rule, at]) => rule === v.id && at === label)
+        if (declared) declaredSeen.add(declared)
+        return !declared
+      })
+      if (open.length === 0) {
+        pass(`${label}: no ${open.length < violations.length ? 'undeclared ' : ''}WCAG 2.2 AA violations`)
+        return
+      }
+      for (const v of open) {
+        const where = v.nodes[0]?.target?.join(' ') ?? ''
+        fail(`${label}: ${v.id} (${v.impact}) — ${v.help}; ${v.nodes.length} node${v.nodes.length === 1 ? '' : 's'}, e.g. ${where}`)
+      }
+    }
     const race = one('SELECT name_used FROM races WHERE year = 1976 AND round = 9')
     const pages = [
       ['/', null],
@@ -13447,17 +13486,48 @@ try {
     ]
     for (const [route, heading] of pages) {
       await go(route, heading)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      if (violations.length === 0) {
-        pass(`${route}: no WCAG 2.2 AA violations`)
-        continue
+      await audit(page, route)
+    }
+
+    // The palette open with results in it, over the last page above: the
+    // field, the listbox and the options are what is read, and none of them
+    // exists until a search has run.
+    await openPalette(page)
+    await page.fill('.palette input', 'senna')
+    await page.waitForSelector('#palette-results li a[href^="/drivers/"]', { timeout: 10000 })
+    await audit(page, 'the search palette, open with results')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('.palette'), null, { timeout: 5000 })
+
+    await page.setViewportSize({ width: 375, height: 812 })
+    try {
+      for (const [route, heading] of pages) {
+        await go(route, heading)
+        await audit(page, `${route} at 375 px`)
       }
-      for (const v of violations) {
-        const where = v.nodes[0]?.target?.join(' ') ?? ''
-        fail(`${route}: ${v.id} (${v.impact}) — ${v.help}; ${v.nodes.length} node${v.nodes.length === 1 ? '' : 's'}, e.g. ${where}`)
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 })
+    }
+
+    // The static page as served. Not a context with JavaScript off, the way
+    // the sections above read it: axe-core runs inside the page, and on one
+    // with script off it ran for six minutes and did not finish. So script
+    // stays on and the app's bundle is refused, which leaves nothing of the
+    // app's to run and the prerendered HTML as the whole of the page.
+    const noApp = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' })
+    await noApp.route(`${BASE}/assets/*.js`, (route) => route.abort())
+    try {
+      const plain = await noApp.newPage()
+      for (const [route] of pages) {
+        await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
+        truthy(await plain.$('#prerendered main'), `${route}, the static page: served with its prerendered main`)
+        await audit(plain, `${route}, the static page`)
       }
+    } finally {
+      await noApp.close()
+    }
+    for (const declared of DECLARED) {
+      truthy(declaredSeen.has(declared), `the declared ${declared[0]} on ${declared[1]} is still there to declare (${declared[2]})`)
     }
   })
 
