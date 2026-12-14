@@ -1,0 +1,1264 @@
+Lap Ledger: what verify.py said of f1.db v2.27, built 2026-12-07
+1,142 checks: 1,136 passed, 6 warned, 0 failed.
+
+Every check verify.py ran against this build of f1.db, in the order it
+ran them, under the heading of its section. PASS: the check held. WARN:
+it did not hold, and the build goes on; what it found is beside it.
+FAIL: it did not hold, and the build is refused; a list with one in it
+is not one CI passed.
+
+Written by `python3 verify.py --write-checks`, which `make all` runs.
+CI runs verify.py again and fails when this file is not the list its
+own run produced; that comparison is the one check not listed here,
+nor in the counts above. The checks themselves:
+https://github.com/Alex-Farley/formula-1-data/blob/main/verify.py
+
+REFERENTIAL INTEGRITY
+  PASS  foreign keys resolve
+  PASS  seasons.drivers_champion -> drivers
+  PASS  seasons.runner_up -> drivers
+  PASS  seasons.champion_team -> constructors
+  PASS  seasons.constructors_champion -> constructors
+  PASS  season_entries.driver_id -> drivers
+  PASS  season_entries.constructor_id -> constructors
+  PASS  race_entries.driver_id -> drivers
+  PASS  race_entries.constructor_id -> constructors
+  PASS  races.circuit_id -> circuits
+  PASS  races.gp_id -> grands_prix
+  PASS  circuit_layouts.circuit_id -> circuits
+
+COVERAGE
+  PASS  every season 1950-2027 present
+  PASS  meta.current_season is the season the rows are in
+  PASS  meta.current_season is a season the entry list covers
+  PASS  meta.coverage_seasons is the span the register holds
+  PASS  every completed season has a champion
+  PASS  every season from 1958 has a constructors' champion
+  PASS  no constructors' champion before 1958
+
+TITLES DECIDED BEFORE THE LAST ROUND
+  PASS  a champion recorded before the last round is out of every rival's reach
+  PASS  a season's final figures wait for its last round
+  PASS  every title the arithmetic has decided is on the record
+  PASS  a season past has its champions and final figures
+  PASS  a season fully run has its champions and final figures
+
+CROSS-TABULATION: title counts vs season records
+  PASS  driver title counts agree with the seasons table
+  PASS  no driver claims a title with no season behind it
+  PASS  constructor title counts agree with the seasons table
+  PASS  constructor drivers'-title counts agree with seasons.champion_team
+  PASS  every engine maker counts its titles under F1DB ids no other maker holds
+  PASS  every title's engine is found in the race records, and only one
+  PASS  engine maker title counts agree with the race records
+  PASS  the titles of engines the register does not hold are the ones declared
+
+TITLE-YEAR STRINGS
+  PASS  title_years match the seasons table exactly
+
+DUPLICATES AND UNIQUENESS
+  PASS  drivers ids unique
+  PASS  constructors ids unique
+  PASS  circuits ids unique
+  PASS  grands_prix ids unique
+  PASS  personnel ids unique
+  PASS  no duplicate driver names
+
+ARITHMETIC
+  PASS  season margins equal champion minus runner-up
+  PASS  no champion scored fewer points than the runner-up
+
+STANDINGS
+  PASS  formula1.com's rows are one table per season
+  PASS  2025 drivers standings positions are 1..n with no gaps
+  PASS  2025 drivers points are non-increasing down the order
+  PASS  2025 constructors standings positions are 1..n with no gaps
+  PASS  2025 constructors points are non-increasing down the order
+  PASS  2026 drivers standings positions are 1..n with no gaps
+  PASS  2026 drivers points are non-increasing down the order
+  PASS  2026 constructors standings positions are 1..n with no gaps
+  PASS  2026 constructors points are non-increasing down the order
+  PASS  2025 driver points total equals constructor points total
+  PASS  2026 driver points total equals constructor points total
+  PASS  every season's champion and runner-up match the final standings
+  PASS  every final standings row stands after its season's last round
+  PASS  every official snapshot carries one publication date, and no other row one
+  PASS  every snapshot's date falls between the round it stands after and the next
+  PASS  v_standings_final shows each entity from one source
+  PASS  v_standings_final keeps every entity the final table holds
+  PASS  each season's table in v_standings_final stands after one round
+  PASS  2025 drivers' final table is one row per driver
+  PASS  2026 drivers' final table is one row per driver
+  PASS  v_standings_final keeps the source that has counted the most rounds
+  PASS  v_standings_final fills a blank from the other source's one row, and only from that
+  PASS  v_standings_final keeps every entry the kept source asserts
+  PASS  every points disagreement between the official snapshot and F1DB is filed
+  PASS  a points disagreement caused by one race is filed on that race
+  PASS  v_standings_final 2025 drivers positions are 1..n with no gaps
+  PASS  v_standings_final 2025 drivers points are non-increasing
+  PASS  v_standings_final 2025 constructors positions are 1..n with no gaps
+  PASS  v_standings_final 2025 constructors points are non-increasing
+  PASS  v_standings_final 2026 drivers positions are 1..n with no gaps
+  PASS  v_standings_final 2026 drivers points are non-increasing
+  PASS  v_standings_final 2026 constructors positions are 1..n with no gaps
+  PASS  v_standings_final 2026 constructors points are non-increasing
+  PASS  2025 published drivers' and constructors' totals agree
+  PASS  2026 published drivers' and constructors' totals agree
+  PASS  2018 force-india keeps its 2 entries in the final table
+  PASS  1960 cooper keeps its 3 entries in the final table
+  PASS  only 2018 Force India's final pair needs position_text to tell two rows apart
+  PASS  every standings engine_id is an F1DB engine-manufacturer id
+  PASS  every standings entity is the register's name for its entrant
+
+STANDINGS ARE THE SUM OF THE RESULTS
+  PASS  every championship table joins to the results it is the sum of
+  PASS  every championship total is the sum of what the cars scored
+  PASS  every declared adjustment is still one
+  PASS  the multi-engine exemption is the size it is declared to be
+  PASS  constructors standings are the plain sum from 1979 and not before
+  PASS  drivers standings are the plain sum from 1991 and not before
+
+RACE RESULTS
+  PASS  2025 has 24 completed races
+  PASS  2025 completed rounds run 1..24 with no gaps
+  PASS  2026 has run no more rounds than its calendar holds
+  PASS  2026 completed rounds run 1..23 with no gaps
+  PASS  2025 win tally sums to 24
+  PASS  2025 champion appears in the 2025 race winners
+  PASS  every results code the tables print is defined in the glossary
+
+HARVESTED RACE RESULTS
+  PASS  races cover every season 1950-2027
+  PASS  completed race count per season matches the rounds recorded
+  PASS  rounds are contiguous 1..n in every season
+  PASS  every completed race has a winner
+  PASS  only the Indianapolis 500 winners lack a constructor
+  PASS  all constructor-less winners are Indianapolis 500s
+  PASS  no shared drive after 1964, when the practice ended
+  PASS  every shared drive is a classified finish
+
+WIN TALLIES: stored figures vs figures derived from race results
+  PASS  every driver win total equals the number of races they won
+  PASS  every constructor win total equals the number of races it won
+  PASS  F1DB's constructor totals are from the release the harvest was read from
+  PASS  every constructor still racing holds the win total F1DB publishes
+  PASS  no entry is credited to a constructor that was not racing that season
+  PASS  every championship-table entrant has a race entry under the same id that season
+
+POLE POSITION AND FASTEST LAP
+  PASS  every completed race has a classification, and vice versa
+  PASS  pole recorded for every completed race before the current season
+  PASS  pole recorded for every 2026 race run so far
+  PASS  the only settled race without a fastest lap is 2021 Belgium
+  PASS  fastest lap recorded for every 2026 race run so far
+  PASS  every entry resolves to a driver
+  PASS  every entry resolves to a race
+  PASS  every race resolves to a grand prix
+  PASS  every race circuit resolves
+  PASS  a driver appears at most once per race
+  PASS  no race has two drivers on pole
+  PASS  no race has two cars at grid 1
+  PASS  every completed race has a credited pole-sitter
+  PASS  grid 1 is empty only where the pole-sitter did not start
+  PASS  the credited pole-sitter started elsewhere only in the one known race
+  PASS  the pole-sitter has no grid slot only where they did not start
+  PASS  a pole credited from grid 1 rather than the season record is only ever in the current season
+  WARN  every pole comes from the season record — 11 credited from F1DB's grid 1 awaiting the harvest: 2026 r13; 2026 r14; 2026 r15; 2026 r16; 2026 r17
+  PASS  pole and the fastest qualifier part company only where they should
+  PASS  a race has one winner, unless the drive was shared
+  PASS  the shared drives are the three known ones
+  PASS  shared fastest laps are recorded as such
+  PASS  every race name resolves to the event it is linked to
+  PASS  every gap's race count is its measure, re-run
+  PASS  a gap with no measure holds no race count
+  PASS  every measure in GAP_RACES names a known gap
+  PASS  a measured gap touches races exactly when it is not closed
+  PASS  every known gap has a reader sentence
+  PASS  every closed gap's resolution says which version or PR closed it
+  PASS  a gap about a table kept empty by licence is filed as a position, not as open
+  PASS  the closed gaps are closed in the data: fastest laps and entries cover every completed race
+  PASS  known_gaps ids are 1..N, written and contiguous
+  PASS  every known gap's key is lower-case words and digits joined by hyphens
+  PASS  every known_gaps #N cited in the tree names a row that exists
+  PASS  every hold in harvest/held.txt is an open known_gaps row, word for word, after the written ones, and no other row follows them
+  PASS  a hold is of a race in the season being run, or its opening weekend's successor
+
+STRUCTURE
+  PASS  (year, round) is unique across races
+  PASS  every constructor resolves to a lineage chain
+  PASS  champion_wins matches the race records in every season
+
+EMPTY COLUMNS ARE DECLARED
+  PASS  every column EMPTY_COLUMNS declares exists
+  PASS  every column NULL on every row is declared in EMPTY_COLUMNS
+  PASS  no column EMPTY_COLUMNS declares holds a value
+  PASS  meta.empty_columns publishes the declaration with its reasons
+
+IDENTIFIER STABILITY
+  PASS  every surrogate id is classified stable or unstable
+  PASS  meta.id_stability_stable names exactly the tables declared stable
+  PASS  meta.id_stability_keys publishes every declared natural key
+  PASS  meta.id_stability states the policy
+  PASS  circuit_layouts natural key (circuit_id, layout_key) identifies one row
+  PASS  discrepancies natural key (key) identifies one row
+  PASS  known_gaps natural key (key) identifies one row
+  PASS  pit_stops natural key (race_id, source, driver_key, stop_number) identifies one row
+  PASS  practice natural key (race_id, session, driver_id) identifies one row
+  PASS  qualifying natural key (race_id, driver_id) identifies one row
+  PASS  race_entries natural key (race_id, driver_id) identifies one row
+  PASS  race_weather_modelled natural key (race_id) identifies one row
+  PASS  race_weather_reported natural key (race_id) identifies one row
+  PASS  races natural key (year, round) identifies one row
+  PASS  records natural key (key) identifies one row
+  PASS  season_entrants natural key (year, entrant_id, f1db_constructor_id, engine_manufacturer_id) identifies one row
+  PASS  sprint_qualifying natural key (race_id, driver_id) identifies one row
+  PASS  sprint_results natural key (race_id, driver_id) identifies one row
+  PASS  standings natural key (year, table_type, after_round, basis, driver_id, constructor_id, engine_id, source, position_text) identifies one row
+  PASS  every ledger in data/ids/ is a stable table's
+  PASS  circuit_layouts ledger is keyed on its natural key
+  PASS  circuit_layouts ids are the ones the releases up to 2.27 published
+  PASS  circuit_layouts gives no published id to another key
+  PASS  pit_stops ledger is keyed on its natural key
+  PASS  pit_stops ids are the ones the releases up to 2.27 published
+  PASS  pit_stops gives no published id to another key
+  PASS  qualifying ledger is keyed on its natural key
+  PASS  qualifying ids are the ones the releases up to 2.27 published
+  PASS  qualifying gives no published id to another key
+  PASS  race_entries ledger is keyed on its natural key
+  PASS  race_entries ids are the ones the releases up to 2.27 published
+  PASS  race_entries gives no published id to another key
+  PASS  races ledger is keyed on its natural key
+  PASS  races ids are the ones the releases up to 2.27 published
+  PASS  races gives no published id to another key
+  PASS  season_entrants ledger is keyed on its natural key
+  PASS  season_entrants ids are the ones the releases up to 2.27 published
+  PASS  season_entrants gives no published id to another key
+  PASS  sprint_results ledger is keyed on its natural key
+  PASS  sprint_results ids are the ones the releases up to 2.27 published
+  PASS  sprint_results gives no published id to another key
+  PASS  every ledger names the same release
+  PASS  pit_stops ids are cited by no other row, so the build may hand them back
+  PASS  qualifying ids are cited by no other row, so the build may hand them back
+
+EXTERNAL FIGURES VS THE RACE RECORDS
+  PASS  every external-vs-derived difference is accounted for
+  PASS  every driver's wins, poles and fastest laps equal the race records
+  PASS  every stored entries, starts or points figure that differs from the race records is filed carrying both
+  PASS  every stored figure explained as older equals the race records on the day it was read
+  PASS  every corrected stored figure holds its correction, with the typed one on the record
+  PASS  every race result a second source classifies otherwise is filed on its race, as stored, and every career row pointing at a race finds it
+  WARN  no open discrepancies awaiting an official check — 87 open - see the discrepancies table
+  PASS  every recorded disagreement the site shows can be shown beside the fact it is about
+  PASS  F1DB's career totals are from the release the harvest was read from
+  PASS  headline career records match the official figures: typed for a retired driver, F1DB's published total for one still racing
+  PASS  grand slams (pole + win + fastest lap) found
+
+RECORDS ARE DERIVED, AND RECOMPUTED HERE BY ANOTHER ROUTE
+  PASS  the records table holds at least 144 derived rows
+  PASS  every record is filed under a family
+  PASS  the headline records are few enough to lead /records (1 to 15)
+  PASS  every record is as of the last completed race the database holds
+  PASS  no record carries a confidence outside the ladder
+  PASS  no record outranks the race records it is computed from
+  PASS  holder_id is NULL exactly when the record is shared
+  PASS  every holder_id is a row in its holder_table
+  PASS  records.most-wins agrees with the race_results view
+  PASS  records.most-drivers-titles agrees with drivers.titles
+  PASS  records.most-constructors-titles agrees with constructors.constructors_titles
+  PASS  records.most-wins-in-a-season agrees with race_results by season
+  PASS  records.closest-championship-margin agrees with seasons.margin
+  PASS  records.most-consecutive-constructors-titles agrees with a window query over seasons
+  PASS  records.fewest-classified-finishers agrees with position_text
+  PASS  records.lowest-grid-position-for-a-winner agrees with race_results and the grid
+  PASS  records.longest-circuit agrees with circuits.length_km
+  PASS  records.highest-win-rate applies the floor its detail states
+  PASS  records.highest-pole-conversion applies the floor its detail states
+  PASS  records.highest-constructor-win-rate applies the floor its detail states
+  PASS  records.highest-season-pole-share-driver agrees with race_results.pole_id by season
+  PASS  records.most-wins-from-pole agrees with race_results' pole and winner
+  PASS  records.most-poles-in-a-season agrees with race_results by season
+  PASS  records.most-wins-at-one-grand-prix agrees with race_results by Grand Prix
+  PASS  records.most-consecutive-drivers-titles agrees with a window query over seasons
+  PASS  records.most-consecutive-poles agrees with a window query over race_results
+  PASS  records.most-constructor-poles agrees with constructors.poles
+  PASS  records.most-poles-at-one-grand-prix agrees with race_results by Grand Prix
+  PASS  records.most-consecutive-poles-at-one-grand-prix agrees with a window query over race_results.pole_id
+  PASS  records.most-consecutive-wins-at-one-grand-prix agrees with a window query over race_results' winner and co-winner
+  PASS  records.most-seasons-with-a-win agrees with race_results' winner and co-winner
+  PASS  records.most-consecutive-seasons-with-a-win agrees with a window query over race_results' winner and co-winner
+  PASS  records.most-seasons-with-a-pole agrees with race_results.pole_id
+  PASS  records.most-consecutive-seasons-with-a-pole agrees with a window query over race_results.pole_id
+  PASS  records.most-constructor-seasons-with-a-win agrees with race_results.constructor_id
+  PASS  records.most-consecutive-constructor-seasons-with-a-win agrees with a window query over race_results.constructor_id
+  PASS  records.most-sprint-podiums agrees with sprint_results.position_text
+  PASS  every season with a sprint classification has exactly one sprint points scale
+  PASS  records.most-sprint-points agrees with the sprint points scale applied to each finish
+  PASS  records.most-consecutive-wins-from-season-start agrees with a window query over race_results by season
+  PASS  records.most-wins-in-first-season agrees with race_results winners in each driver's first year of entries
+  PASS  records.won-on-debut-driver agrees with a ranking of each driver's entries against race_results winners
+  PASS  records.most-entries-before-first-pole agrees with a ranking of each driver's entries by date
+  PASS  records.most-entries-before-first-fastest-lap agrees with a ranking of each driver's entries by date
+  PASS  records.most-entries-before-first-podium agrees with a ranking of each driver's entries by date
+  PASS  records.most-entries-before-first-points agrees with a ranking of each driver's entries by date
+  PASS  records.most-entries-without-a-pole agrees with drivers.poles = 0
+  PASS  records.most-entries-without-a-fastest-lap agrees with drivers.fastest_laps = 0
+  PASS  records.most-entries-without-a-podium agrees with drivers.podiums = 0
+  PASS  records.most-entries-without-points agrees with v_driver_season_points, every season's race points 0
+  PASS  records.most-races-before-first-win-constructor agrees with the race_results view's winning constructors
+  PASS  records.most-races-without-a-pole-constructor agrees with no entry with pole = 1
+  PASS  records.most-races-without-a-podium-constructor agrees with no entry with position_text IN ('1', '2', '3')
+  PASS  every drivers' title is credited to a constructor, its seasons.champion_team among them
+  PASS  records.most-drivers-titles-with-one-constructor agrees with a grouping of the champions' scoring entries by constructor
+  PASS  records.most-drivers-titles-by-constructor agrees with a grouping of the champions' scoring entries
+  PASS  records.fewest-seasons-before-first-title agrees with a count of the race records' seasons, from after 1950
+  PASS  records.most-seasons-before-first-title agrees with a count of the race records' seasons
+  PASS  records.largest-gap-between-drivers-titles agrees with the years between one seasons.drivers_champion title and the next
+  PASS  records.largest-gap-between-constructors-titles agrees with the years between one seasons.constructors_champion title and the next
+  PASS  records.most-one-two-finishes-in-a-season agrees with position_text 1 and 2 to one constructor, by season
+  PASS  records.most-front-row-lockouts agrees with grid_text 1 and 2 to one constructor
+  PASS  records.most-qualifying-one-twos agrees with qualifying.position_text 1 and 2 to one constructor
+  PASS  records.most-qualifying-one-twos states the qualifying it covers
+  PASS  qualifying holds a first and second place for every completed race (#643: a shortfall is a known_gaps row)
+  PASS  records.most-consecutive-one-two-finishes agrees with a window over position_text 1 and 2 to one constructor
+  PASS  records.most-consecutive-constructor-fastest-laps agrees with a window over the fastest_lap entries
+  PASS  records.most-constructor-fastest-laps agrees with races with a fastest_lap entry, per constructor
+  PASS  records.most-constructor-fastest-laps-in-a-season agrees with races with a fastest_lap entry, per constructor and season
+  PASS  records.most-constructor-podiums-in-a-season agrees with podium places by position_text, per constructor and season
+  PASS  records.most-constructor-podiums-without-a-win agrees with podium places by position_text where constructors.wins is 0
+  PASS  records.most-career-points agrees with v_driver_season_points summed by season
+  PASS  records.most-points-without-a-win agrees with v_driver_season_points for drivers the race_results view names no winner
+  PASS  records.most-points-finishes agrees with each driver's entries grouped by race
+  PASS  records.most-consecutive-points-finishes agrees with a window query over the races with points
+  PASS  records.youngest-points-scorer agrees with each scoring entry's age counted by the calendar
+  PASS  records.oldest-points-scorer agrees with each scoring entry's age counted by the calendar
+  PASS  records.most-constructors-with-a-win agrees with the wins' distinct ids gathered in Python
+  PASS  records.most-circuits-with-a-win agrees with the wins' distinct ids gathered in Python
+  PASS  records.most-constructors-with-a-pole agrees with the poles' distinct ids gathered in Python
+  PASS  records.most-circuits-with-a-pole agrees with the poles' distinct ids gathered in Python
+  PASS  records.most-constructors-with-a-podium agrees with the podiums' distinct ids gathered in Python
+  PASS  records.most-circuits-with-a-podium agrees with the podiums' distinct ids gathered in Python
+  PASS  records.longest-career-span agrees with julianday() over each driver's starts
+  PASS  records.most-positions-gained-in-a-race agrees with grid_text against position_text
+  PASS  records.most-races-as-championship-leader agrees with the running tables' leaders found in SQL
+  PASS  records.most-consecutive-races-as-championship-leader agrees with islands of consecutive races in SQL
+  PASS  records.most-races-as-championship-leader says how many rounds were level on the most points, and how the table placed them
+  PASS  records.most-races-as-team-mates agrees with a self-join of race_entries in SQL
+  PASS  records.most-races-as-team-mates names its pair as the race records do: figure, constructors and seasons, and what the detail adds
+  PASS  records.most-one-two-finishes-as-team-mates agrees with a self-join of race_entries in SQL
+  PASS  records.most-one-two-finishes-as-team-mates names its pair as the race records do: figure, constructors and seasons, and what the detail adds
+  PASS  records.most-front-rows-as-team-mates agrees with a self-join of race_entries in SQL
+  PASS  records.most-front-rows-as-team-mates names its pair as the race records do: figure, constructors and seasons, and what the detail adds
+  PASS  records.most-one-two-finishes-from-the-front-row-as-team-mates agrees with a self-join of race_entries in SQL
+  PASS  records.most-one-two-finishes-from-the-front-row-as-team-mates names its pair as the race records do: figure, constructors and seasons, and what the detail adds
+  PASS  every records-list reading is filed against the record as it stands
+  PASS  every records-list title credit is filed with the race records' credit
+  PASS  every entrant-tyres reading is filed against the entry list as it stands
+
+CALENDAR
+  PASS  2026 calendar rounds are 1..23
+  PASS  2026 has six sprint events
+  PASS  completed 2026 rounds match the recorded results
+  PASS  2025 champion_wins matches the race records
+  PASS  2026 champion_wins matches the race records
+  PASS  every 2026 round maps to a circuit
+  PASS  every completed race has a date
+  PASS  every race has an ISO date
+  PASS  every ISO race date is a well-formed day
+  PASS  every race says whether F1DB's calendar lists it, as the harvest does
+  PASS  a weekend has both ends or neither
+  PASS  every weekend's ends are real days
+  PASS  every weekend runs forwards over four days at most
+  PASS  every race still to come states its weekend
+  PASS  every circuit whose race day may follow its weekend is in the register
+  PASS  the race day is the last day of its weekend, or the next at a declared circuit
+  PASS  no race note states a figure the page derives
+
+ENTRIES
+  PASS  2026 has 22 race seats
+  PASS  2026 has 11 teams
+  PASS  every 2026 team has exactly two race drivers
+  PASS  2026 car numbers are unique
+  PASS  every 2026 driver in the standings has an entry
+  PASS  every 2026 substitute raced for its team, in its number and car
+  PASS  every 2026 substitute carries its source's tier, reference
+
+TIMELINE SANITY
+  PASS  nobody died before they were born
+  PASS  every driver keyed to F1DB has the dates of birth and death F1DB gives
+  PASS  every driver with a date of death is deceased
+  PASS  driver careers run forwards
+  PASS  constructor entries run forwards
+  PASS  circuit usage runs forwards
+  PASS  nobody started before turning 16
+  PASS  lineage periods run forwards
+
+LINEAGE: A RACE ENTRY IN EXACTLY ONE PERIOD
+  PASS  every race entry under a chained constructor lies in exactly one of its lineage periods
+  PASS  every lineage period holds a race entry of its constructor
+  PASS  constructors.lineage_chain is the chain of its latest lineage period
+
+POINTS SYSTEMS: THE FIGURES AGAINST THE PROSE
+  PASS  scale is the scoring rule figure by figure, as long as its 'top n'
+  PASS  win_points is the leading figure of the scoring rule it sits beside
+  PASS  fastest_lap_points is the figure its fastest-lap rule opens on, or 0 where it says 'No point'
+  PASS  dropped_scores says 'Every result counts' exactly where no result was dropped - every sprint and every season from 1991
+  PASS  no points system leaves a rule blank or says 'None' for it
+  PASS  no fastest lap has ever been worth more than a point
+  PASS  no sprint carries a fastest-lap point
+  PASS  no winner scored more than the season's win and fastest-lap points, bar 2014's double-points finale
+  PASS  2014 Abu Dhabi is still the double-points race the exception is for
+  PASS  every season is covered by at most one grand prix points system and no fewer
+  PASS  every season is covered by at most one sprint points system
+
+QUALIFYING FORMATS: THE PERIODS AGAINST THE SHEETS
+  PASS  the qualifying periods tile each session with no hole or overlap, the race from 1996 and the sprint from its first season
+  PASS  a qualifying period starting mid-season names the Grand Prix at that round
+  PASS  every qualifying sheet from 1996 has Q1/Q2/Q3 times exactly where its period is a knockout
+  PASS  qualifying_formats counts two sessions exactly where the grid was an aggregate
+  PASS  rule_107 is set exactly on the qualifying periods read from the FIA's regulations
+  PASS  rule_107 is set in every season regulation_limits holds a 107% rule for
+  PASS  every season with a sprint has a sprint qualifying period
+  PASS  known_gaps declares the qualifying formats before 1996
+  PASS  known_gaps declares the unread 107% column exactly while a period holds NULL
+
+TIE BREAKS: THE RULE AGAINST THE FINAL TABLES
+  PASS  the tie-break periods tile from the first with no hole or overlap
+  PASS  every tie-break period cites the FIA's own text
+  PASS  the season being run has a tie-break period
+  PASS  known_gaps declares the tie-break before the first period read
+  PASS  every tie on points in a finished season a tie-break period covers is placed by its count of Grand Prix places
+
+FINISHING ORDER AND PODIUMS
+  PASS  no finishing position is claimed twice except by a shared drive
+  PASS  finishing positions are positive
+  PASS  no result is recorded against an unrun race
+  PASS  every race with a second place has a winner
+  PASS  no driver has fewer podiums than the official figure
+  PASS  no retired driver has more podiums than the official figure
+
+CARS
+  PASS  every supersedes_id resolves
+  PASS  a car does not predate the one it supersedes
+  PASS  car years run forwards
+  PASS  linked cars belong to the entry's constructor
+  PASS  no entry is dated outside the seasons its chassis was entered
+  PASS  no car has more wins or poles than its published total
+  PASS  fully linked cars match their published win total exactly
+  PASS  fully linked cars match their published pole total exactly
+
+THE DRIVER REGISTER
+  PASS  no two F1DB drivers normalise onto one register entry
+  PASS  every driver that entered a championship race is in the register
+  PASS  every driver the F1DB match resolves stores the id it resolved to
+  PASS  every three-letter code is three capital letters
+  PASS  every permanent number is one a car may carry
+  PASS  no two drivers hold the same permanent number
+  PASS  every entry number is the driver's permanent number, or the reigning champion's 1
+  PASS  every number F1DB contradicts itself on is withheld and filed open
+  PASS  no two register rows share a driver's full name
+  PASS  no driver note opens with how the row entered the register
+  PASS  no driver note states a figure the page derives
+  PASS  every driver note citation is for a written note
+  PASS  every practice-only driver's page says who they were
+  PASS  every subset figure in a driver note counts against the race records
+  PASS  every subset figure in a driver note names a Grand Prix or is declared
+  PASS  the explained span rows are the last discrepancies written before the records-list readings, so adding one moves no id but theirs
+  PASS  each explained span row carries the register's and the records' figure for its end
+  PASS  every active driver has an entry in 2026 (pre-season: 2027 has no completed race yet)
+  PASS  every driver entered in 2026 is still active
+  PASS  the register's seasons differ from the race records' only for the drivers with an explained row
+  PASS  every driver with a race entry has a first season, and a last one unless active
+
+THE WEEKEND TIMETABLE
+  PASS  sessions holds the season in progress and nothing else
+  PASS  every session start is YYYY-MM-DDTHH:MMZ, so a browser reads it as UTC
+  PASS  every 2026 round has a timetable
+  PASS  each weekend's sessions are the five its sprint flag implies
+  PASS  each weekend's sessions run in the order they are named
+  PASS  every zone is an IANA tz database name
+  PASS  each race's local day is the last day of its weekend
+  PASS  each race's UTC day is its date_iso
+
+RACE-DAY WEATHER
+  PASS  race weather is held only for races that have been run
+  PASS  every reported race's wet or dry is data/harvest.py's reading of its words
+  PASS  the reported readings that overrule the words are exactly the declared ones
+  PASS  every reported row cites the article it names, at a revision
+  PASS  every reported row's article is its own race's
+  PASS  every modelled row is the race's local day
+  PASS  every modelled row cites the model, point and day it was asked for
+  PASS  every modelled day is a possible day
+  PASS  meta.copernicus_credit is the credit with the harvest's year
+  PASS  ATTRIBUTION.md gives the Copernicus credit word for word, the harvest's year in it
+  PASS  LICENSE-DATA gives the Copernicus credit word for word, the harvest's year in it
+  PASS  the race-weather disagreements filed are exactly the ones the two tables hold
+
+THE CONSTRUCTOR REGISTER
+  PASS  every constructor that entered a non-Indianapolis race is in the register, aliased, or declared
+  PASS  every constructor alias points at a team in the register
+  PASS  no constructor is both admitted and aliased or excluded
+  PASS  every constructor's base ends in a country the F1DB registry names
+
+THE CHASSIS REGISTER
+  PASS  every season entrant carries its entrant's name and a name for each tyre, in step
+  PASS  every season's tyre suppliers are the makers its entry lists name
+  PASS  every chassis and engine a season entrant lists is in its register
+  PASS  every chassis a car claims is in the register
+  PASS  a claimed chassis belongs to the car's constructor
+  PASS  no chassis is claimed by two cars
+  PASS  no claimed chassis was entered before its car existed
+  PASS  the chassis entered after their car's works career are the three declared privateer cases
+  PASS  every figure a car and its one chassis give differently is an open disagreement carrying both
+  PASS  a chassis that shares a car's id names that car as its design
+  PASS  chassis.car_id -> cars
+  PASS  race_entries.chassis_id -> chassis
+  PASS  a linked chassis belongs to the entry's constructor
+  PASS  a linked chassis was entered in that season
+  PASS  every linked chassis is in an entry list for that season, and for that constructor where one is known
+  PASS  no chassis has more derived wins than its article publishes
+  PASS  the curated and harvested engine capacities agree
+  PASS  no regulation limit is stored as a car's own figure
+  PASS  no harvested power note names a power without a number
+  PASS  no text column holds markup
+  PASS  no text column holds a wiki link's bracket
+  PASS  no two spans of one regulation limit overlap
+  PASS  the cost cap has a figure for every year from 2021 to the current season
+  PASS  the 2026 cost cap prose repeats the schedule's figures
+  PASS  v_season_grid has one row per season
+  PASS  v_season_grid agrees with direct counts for 1950, 1959, 1994 and 2026
+  PASS  1950's grid counts the Indianapolis builders among its constructors
+  PASS  no season shows more than twice as many engine makers as constructors
+  PASS  no classified finisher fell below the season's classification threshold
+
+PRACTICE AND SPRINT QUALIFYING (LV-03)
+  PASS  every practice row cites F1DB
+  PASS  every sprint_qualifying row cites F1DB
+  PASS  every practice row in the harvest is loaded
+  PASS  every sprint_qualifying row in the harvest is loaded
+  PASS  no practice session puts two drivers on one place
+  PASS  every practice session's places run from 1 with no gap
+  PASS  no sprint_qualifying session puts two drivers on one place
+  PASS  every sprint_qualifying session's places run from 1 with no gap
+  PASS  within every practice session a later place is never quicker, and no timed driver sits below an untimed one
+  PASS  every practice gap is the lap minus the leader's
+  PASS  every practice interval is the lap minus the car ahead's
+  PASS  every sprint qualifying sheet is knockout-shaped, SQ3 first
+  PASS  within SQ3 a later place is never quicker
+  PASS  every sprint qualifying gap is the SQ3 lap minus the leader's
+  PASS  every SQ3 interval is the lap minus the car ahead's
+  PASS  within the SQ2 and SQ1 bands a later place is never quicker
+  PASS  every SQ3 driver's SQ2 lap beats every SQ2 eliminee's
+  PASS  every practice team was entered for that weekend
+  PASS  in pre-qualifying, nobody who failed it sits above a driver who went through
+  PASS  every race result F1DB's sheets contradict is filed, as stored
+  PASS  everyone on a warm-up sheet qualified for that race
+  PASS  no team ran more cars in a practice session than it entered
+  PASS  no two drivers carry one number in a practice session
+  PASS  a driver's practice number is their qualifying number that weekend
+  PASS  every timed practice row from 1994 ran at least one lap
+  PASS  every practice driver's team is their team in that weekend's race
+  PASS  every sprint_qualifying driver's team is their team in that weekend's race
+  PASS  every qualifying driver's team is their team in that weekend's race
+  PASS  every declared qualifying team exception is one the data still holds
+  PASS  sprint qualifying is held only on a sprint weekend
+  PASS  every practice session on a timetabled weekend is on its timetable
+  PASS  practice_only is exactly the drivers with a practice session, no race entry and no qualifying row
+  PASS  no practice-only driver is held active
+
+TIMING AND RADIO
+  PASS  every lap belongs to a race
+  PASS  lap times are positive
+  PASS  no driver has more long laps than a race has had red flags
+  PASS  no fastf1 lap predates 2018, where the live timing API starts
+  PASS  no jolpica lap predates 1996, where Jolpica's dump starts
+  PASS  no jolpica pit stop predates 2011
+  PASS  where two sources hold the same race they agree on the lap count
+  PASS  the fastest lap derived from lap times matches the one already stored
+  PASS  stints run forwards
+  PASS  every radio row has a clip or a transcript
+  PASS  a race fastest lap is not wildly quicker than pole
+
+CIRCUITS AND VENUES
+  PASS  every race has a circuit
+  PASS  circuit first/last GP agree with the race records
+  PASS  circuits.gp_count equals the races held there
+  PASS  circuit race counts sum to the race table
+  PASS  every circuit cites the page it was read against: formula1.com's race page from 2019, its article before
+  PASS  no table but circuits cites an article revision the circuit pattern resolves
+  PASS  every length read from a formula1.com race page is F1DB's within 5 metres
+  PASS  the by-year layout timelines do not overlap
+  PASS  every race at a multi-layout circuit falls in the timeline
+  PASS  v_race_venues returns one row per race
+  PASS  v_race_venues covers every race
+  PASS  every one-off layout is claimed by a race
+  PASS  every race layout override resolves
+  PASS  every layout hosted at least one championship race
+  PASS  every completed race names the F1DB layout it ran
+  WARN  every scheduled race names the F1DB layout it will run — 24 of 24 without one; F1DB publishes a round's layout with its calendar, so this closes on a refresh
+  PASS  no race is drawn with another circuit's outline
+  PASS  no layout is drawn with another circuit's outline
+  PASS  every outline is SVG path data and nothing else
+  PASS  every outline lies inside its 500-unit box
+  PASS  every circuit that has hosted a race has an outline
+  PASS  every outline was run by a race here
+  PASS  every race's F1DB layout is the length the register says it raced, within 0.15 km
+  PASS  every outline drawn over a photograph is placed within 24 px of its marked points, on the file it was marked on
+  PASS  every outline placed on a photograph is drawn
+  WARN  every circuit in the register has hosted a race — 1 with none (expected: 1, the Nurburgring Sudschleife, plus any venue on a future calendar)
+
+CIRCUIT ARTICLES
+  PASS  the circuit-article harvest is present
+  PASS  every row names one circuit in the register, once
+  PASS  every row cites a permanent revision of the list
+  PASS  every circuit is mapped or declared, unless all its races postdate the list
+  PASS  no declared circuit is also mapped, and each declaration has its known_gaps row
+  PASS  every mapped circuit is in the country its list row names
+  PASS  every list row's seasons and races are its circuits' own
+  PASS  every list row's country, seasons and races fit no other circuit
+  PASS  only a declared split shares one list row
+  PASS  no two list rows name the same article
+  PASS  every article is the Wikidata entity admitted for its circuit
+  PASS  circuits.article and article_section are the harvest's mapping
+  PASS  every circuit declared not to be its article's subject is mapped
+  PASS  every circuit in the register is mapped or declared
+
+OVERLAP CHECKS
+  PASS  lineage periods do not overlap
+
+CONFIDENCE DISTRIBUTION
+  PASS  all confidence values are in the provenance ladder
+
+PROVENANCE RESOLVES
+  PASS  every source resolves to a registry entry
+  PASS  no row cites a forbidden source
+  PASS  every table carrying confidence declares a provenance
+  PASS  no authored row sits above 'medium'
+  PASS  every table carrying `source` carries `source_id`
+  PASS  every row with a source has its source_id
+  PASS  every stored source_id is the entry its source resolves to
+  PASS  no row without a source carries a source_id
+  PASS  no sourced row in f1.db cites OpenStreetMap
+  PASS  every formula1.com season page is cited by its own season's rows
+
+TIER DEFINITIONS NAME THEIR SOURCES
+  PASS  every tier declaring its sources is on the ladder
+  PASS  every source a tier declares is named in its definition
+  PASS  every row at a tier that names its sources cites one
+  PASS  every source a tier's rows cite is named in its definition
+  PASS  every source a tier's definition names is cited at that tier
+
+CLAIMS
+  PASS  every claim is of a kind CLAIM_FIELDS declares
+  PASS  every kind CLAIM_FIELDS declares holds a claim
+  PASS  car_seasons.other_chassis is exactly its claims
+  PASS  chassis.published_poles is exactly its claims
+  PASS  chassis.published_races is exactly its claims
+  PASS  chassis.published_wins is exactly its claims
+  PASS  circuits.article is exactly its claims
+  PASS  circuits.article_section is exactly its claims
+  PASS  drivers.fastest_laps_external is exactly its claims
+  PASS  drivers.podiums_external is exactly its claims
+  PASS  drivers.poles_external is exactly its claims
+  PASS  drivers.wins_external is exactly its claims
+  PASS  race_entries.note is exactly its claims
+  PASS  every declared column's table has a key a claim can name
+  PASS  every declared kind names a column of its table
+  PASS  every claim's row_key names exactly one row
+  PASS  every driver claim is a figure its data module names a source for, citing that source, or F1DB's published career total, equal to it
+  PASS  every typed career figure no named source gives is removed (known gap 17)
+  PASS  every typed figure F1DB replaced, and every one a second source kept, is a disagreement on the record
+  PASS  every chassis claim cites the article its figures came from
+  PASS  every car season has a claim, and its remainder is what season_entrants names beyond the car
+  PASS  car_seasons.corroborated is 1 exactly where the remainder is empty
+
+A DISAGREEMENT NAMES THE VALUE IT IS ABOUT
+  PASS  every disagreement names a table the database holds
+  PASS  every disagreement's field is a column of its table
+  PASS  every disagreement's row key names a row of its table
+  PASS  every disagreement's key is made from what it is about
+  PASS  no disagreement holds the string 'NULL' for an absent value
+
+THE FULL CLASSIFICATION
+  PASS  every race entry that is not a winner's cites F1DB
+  PASS  every table known_gaps calls empty is empty
+  PASS  meta.coverage_note is what the counts say
+  PASS  every completed race has a qualifying classification
+  PASS  every circuit's direction is one of the two spellings
+  PASS  every chassis's and car's aspiration agrees with an engine F1DB entered it with
+  PASS  constructors.last_entry is NULL exactly for the still-competing
+  PASS  constructors.active is exactly the 2026 entry list
+  PASS  race_entries holds at least the 27,482 rows of the last release
+  PASS  qualifying holds at least the 26,997 rows of the last release
+  PASS  standings holds at least the 34,563 rows of the last release
+  PASS  pit_stops holds at least the 22,481 rows of the last release
+  PASS  sprint_results holds at least the 590 rows of the last release
+  PASS  season_entrants holds at least the 1,925 rows of the last release
+  PASS  chassis holds at least the 1,153 rows of the last release
+  PASS  engines holds at least the 424 rows of the last release
+  PASS  practice holds at least the 49,664 rows of the last release
+  PASS  sprint_qualifying holds at least the 466 rows of the last release
+  PASS  chassis.weight_kg is filled at least 197 times, as harvest/car_specs.txt fills it
+  PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
+  PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
+  PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
+  PASS  article_images.circuit_id is filled at least 19 times, as harvest/circuit_images.txt fills it
+  PASS  article_images.race_id is filled at least 3,916 times, as harvest/race_images.txt fills it
+  PASS  circuits.article is filled at least 79 times, as harvest/circuit_articles.txt fills it
+  PASS  pit_stops.pit_lane_seconds is filled at least 22,654 times, as harvest/f1db_pit_stops.txt fills it
+  PASS  every F1DB pit-lane time is at least 5 s, and their median 15-40 s
+  PASS  every completed race carries a fastest-lap credit, bar 2021 Belgium
+  PASS  every completed race has a classified finisher
+  PASS  finish_position and position_text never contradict each other
+  PASS  no two drivers hold one finishing position unless they shared the car
+  PASS  no shared drive is recorded after the practice ended in 1964
+  PASS  every non-numeric result code is one this database knows
+  PASS  no two result statuses are one value under casefold()
+  PASS  every qualifying row without a race entry is the declared 2011 Melbourne pair
+  PASS  the 2011 Melbourne pair is an open row in known_gaps
+  PASS  no qualifying row invents a single time for a knockout session
+  PASS  constructors entered under more than one engine are kept apart
+  PASS  every final standings table runs from most points to fewest
+
+REDISTRIBUTION
+  PASS  laps holds no FOM-owned per-lap timing
+  PASS  stints holds no FOM-owned tyre stints
+  PASS  race_timing holds no FOM-owned race timing summaries
+  PASS  race_control_messages holds no FOM-owned race control messages
+  PASS  every pit stop comes from F1DB
+  PASS  no team radio row was indexed from the live timing API
+  PASS  f1.db carries no ODbL geometry — it ships as f1-geometry.db
+  PASS  registry entries sharing a host agree on what it permits
+  PASS  every cited source is one the registry classifies
+  PASS  every stored source_id carries the licence its citation's host does
+  PASS  no row cites a source that may not be redistributed
+
+THE PROJECT'S OWN PROSE
+  PASS  every column offered under CC BY 4.0 exists
+  PASS  no column offered under CC BY 4.0 sits in a table that cites a source
+  PASS  an authored table is granted whole: every column the prose pass measures
+  PASS  every granted field of an authored table is the text the prose pass read as original
+  PASS  every field the prose pass measures carries a current label
+  PASS  meta.project_prose_columns publishes every column granted
+  PASS  meta.project_prose states the grant
+  PASS  LICENSE-DATA names every column offered under CC BY 4.0
+  PASS  LICENSE-DATA states the grant under one heading
+  PASS  LICENSE-DATA offers no column that PROJECT_PROSE_COLUMNS does not
+  PASS  ATTRIBUTION.md names every column offered under CC BY 4.0
+  PASS  ATTRIBUTION.md states the grant under one heading
+  PASS  ATTRIBUTION.md offers no column that PROJECT_PROSE_COLUMNS does not
+  PASS  web/src/lib/site.js states the grant where it did at PM-50 (at least 2 sentences)
+  PASS  web/src/lib/site.js scopes every CC BY 4.0 grant of this project's writing
+  PASS  web/src/pages/Data.jsx states the grant where it did at PM-50 (at least 1 sentence)
+  PASS  web/src/pages/Data.jsx scopes every CC BY 4.0 grant of this project's writing
+  PASS  web/scripts/prerender.js states the grant where it did at PM-50 (at least 1 sentence)
+  PASS  web/scripts/prerender.js scopes every CC BY 4.0 grant of this project's writing
+
+THE FACTS ARTEFACT
+  PASS  the facts artefact leaves out the four FOM timing tables by name
+  PASS  every table has a declared place in the facts artefact
+  PASS  every facts-artefact declaration names a table and column that exist
+  PASS  no row the facts artefact carries cites an unclassified source
+  PASS  no table the facts artefact carries whole has a share-alike or barred provenance
+  PASS  every authored table the facts artefact carries is one the prose pass measures
+  PASS  every table the facts artefact rebuilds selects its rows by source class
+  PASS  every share-alike row of a table the facts artefact rebuilds is rebuilt from F1DB
+  PASS  every row a rebuilt table leaves out is share-alike, and neither rebuilt nor carried
+  PASS  every circuit the facts artefact leaves out held no race
+  PASS  every column of a table the facts artefact rebuilds says what it is on a rebuilt row
+  PASS  every class of a rebuilt column is what the rebuild does with it
+  PASS  every claimed value on a rebuilt row has a claim citing a source carried
+  PASS  the facts artefact carries no prose the prose pass measures that is not granted
+  PASS  no other text column the facts artefact carries runs past 20 words
+  PASS  the facts artefact holds NULL every value a claim cites a share-alike source for
+  PASS  every claim the facts artefact carries is about a column it carries
+  PASS  every discrepancies row the facts artefact carries is about a column it carries
+  PASS  the facts artefact carries no discrepancy's compared values
+  PASS  every discrepancy the facts artefact carries is about a column it carries
+  PASS  every race whose circuit is not F1DB's layout's is on a formula1.com calendar
+  PASS  every column of chassis's article..published_poles span is held only where spec_source cites a source
+  PASS  every key the facts artefact carries names a row it carries
+  PASS  no column the facts artefact carries is named for a table it leaves out
+  PASS  every rebuilt fastest lap is F1DB's, a tie shared as F1DB shares it
+  PASS  every rebuilt circuit is F1DB's, through the layout its last race ran
+  PASS  every difference the F1DB rebuild makes from f1.db is one a rule predicts
+  PASS  every declared driver difference is still one
+  PASS  every F1DB grand prix a rebuilt race ran under is one row of grands_prix
+
+WHERE EACH COLUMN HAS ITS VALUES FROM
+  PASS  column_origin is the facts artefact's declaration, derived again
+  PASS  column_origin has one row for every column of every table, and no other
+  PASS  no column the declarations do not name has an origin
+  PASS  every derived origin is a figure RECOUNTED names
+  PASS  every span origin names a column of its own table
+
+ILLUSTRATION AND GEOMETRY
+  PASS  every linked image is on Wikimedia Commons, not a local upload
+  PASS  every image names someone to attribute it to
+  PASS  no image is credited with Commons boilerplate instead of a name
+  PASS  every image's artist and credit are as the credit rule leaves them
+  PASS  no image is credited with a licence paragraph
+  PASS  no image is credited 'Unknown author' where its credit names the source
+  PASS  every stored thumbnail address is its own row's file on Wikimedia's media servers
+  PASS  every image states its own licence
+  PASS  every image belongs to an article a chassis claims
+  PASS  every category image belongs to a chassis no article describes
+  PASS  every circuit image is an aerial photograph naming its circuit, from an article about the circuit as a whole, at 'unverified'
+  PASS  every race image is a JPEG filed under its own race's Commons category, of a race that was run
+  PASS  no article-route image sits at 'catalogued'
+  PASS  no image has been promoted above 'unverified' without a person
+  PASS  no category image has left 'catalogued' without a person
+  PASS  no race image has left 'catalogued' without a person
+  PASS  every centreline re-measures to its published length
+  WARN  every centreline closes into a loop — las-vegas (1 loose ends); monaco (4 loose ends); montjuic (2 loose ends)
+  PASS  the stored lap topology matches the geometry
+  PASS  every geometry layout_key names a real layout
+  PASS  every trace names its circuit's current layout, or is declared another shape
+  PASS  no centreline claims to be a historic layout
+  PASS  every trace drawn over a photograph is placed within 6 px of its marked points, on the file it was fitted on
+  PASS  every placing in PHOTO_TRACE is drawn
+
+VIEWS
+  PASS  view v_champions returns rows
+  PASS  view v_title_count returns rows
+  PASS  view v_constructor_titles returns rows
+  PASS  view v_current_grid returns rows
+  PASS  view v_season_timeline returns rows
+  PASS  view v_unverified returns rows
+  PASS  view v_standings_final returns rows
+  PASS  view v_race_classification returns rows
+  PASS  view v_driver_season_points returns rows
+  PASS  v_race_classification is one row per race entry
+  PASS  v_race_classification carries every sprint result and every qualifying result an entry has
+  PASS  v_race_classification's weekend_points are both sessions', NULL where either is
+  PASS  v_driver_season_points is one row per driver per season
+  PASS  v_driver_season_points sums every point the results hold
+  PASS  v_driver_season_points is NULL for a season with no established points
+  PASS  v_driver_season_points is the championship wherever every result counted
+  PASS  every view can be selected from
+  PASS  sprint results are held
+  PASS  no sprint result before 2021
+  PASS  every sprint result sits on a round flagged as a sprint
+  WARN  every round flagged as a sprint has a classification — 2027 r1 (scheduled); 2027 r3 (scheduled); 2027 r4 (scheduled); 2027 r7 (scheduled); 2027 r8 (scheduled)
+  PASS  every sprint has exactly one winner
+  PASS  sprint points are non-negative and go to classified finishers
+
+RACE TIMES AND GAPS (AF-157)
+  PASS  race times and gaps are held
+  PASS  every race time reads as a clock, minutes and seconds in two digits to the millisecond
+  PASS  every race gap is a + and seconds to the millisecond, or a + and laps
+  PASS  every race gap in seconds is the entry's time less the first car home's, to the millisecond
+  PASS  a race time with no gap is the race's first car home, and a gap in seconds has a time
+  PASS  the first car home is the winner, or was disqualified
+  PASS  every race gap in laps is the race's most laps less the entry's, but those declared in RACE_GAP_LAPS_DISAGREE
+  PASS  down a race's classified order no gap is smaller than the one above it
+  PASS  a race time or gap is held only beside the laps it was run over
+
+POINTS: ZERO WHERE NOTHING WAS PAID, NULL ONLY WHERE NOT ESTABLISHED
+  PASS  no grand prix finisher below the paid places holds NULL points
+  PASS  no grand prix entry that was not classified holds NULL points
+  PASS  a grand prix 0 is only ever below the paid places, for an entry not classified in a race that has a classification, or for a declared cause
+  PASS  no sprint finisher below the paid places holds NULL points
+  PASS  no sprint entry that was not classified holds NULL points
+  PASS  a sprint 0 is only ever below the paid places, for an entry not classified in a race that has a classification, or for a declared cause
+  PASS  no finisher inside the paid places holds NULL points
+  PASS  the 13 finishers inside the paid places who scored nothing are the ones declared, each with its cause as the note
+  PASS  race_entries.note is held only for a declared cause
+
+THE README STATES WHAT THE DATABASE HOLDS
+  PASS  no figure is stated twice with different values
+  PASS  every figure a document states is one the tool computes
+  PASS  every figure the tool computes is stated somewhere
+  PASS  fig:version = 2.27
+  PASS  fig:built = 2026-12-07
+  PASS  fig:verified_on = 2026-12-07
+  PASS  fig:f1db_version = v2026.23.0
+  PASS  fig:tables = 57
+  PASS  fig:views = 43
+  PASS  fig:rows = 181,810
+  PASS  fig:stages = 42
+  PASS  fig:stable_id_tables = 7
+  PASS  fig:id_keys = table
+  PASS  fig:seasons = 78
+  PASS  fig:season_span = 1950–2027
+  PASS  fig:completed_season_span = 1950–2025
+  PASS  fig:races = 1,196
+  PASS  fig:races_run = 1,172
+  PASS  fig:first_race = 1950 British Grand Prix
+  PASS  fig:last_race = 2026 Abu Dhabi Grand Prix
+  PASS  fig:races_without_fastest_lap = 1
+  PASS  fig:indy = 11
+  PASS  fig:drivers = 919
+  PASS  fig:practice = 50,125
+  PASS  fig:practice_weekends = 795
+  PASS  fig:sprint_qualifying = 488
+  PASS  fig:drivers_practice_only = 56
+  PASS  fig:constructors = 150
+  PASS  fig:lineage_chains = 40
+  PASS  fig:circuits = 80
+  PASS  fig:circuits_raced = 79
+  PASS  fig:layout_circuits = 23
+  PASS  fig:circuit_outlines = 160
+  PASS  fig:outline_circuits = 79
+  PASS  fig:outline_races = 1,172
+  PASS  fig:cars = 29
+  PASS  fig:chassis = 1,153
+  PASS  fig:engines = 424
+  PASS  fig:season_entrants = 1,925
+  PASS  fig:regulation_changes = 69
+  PASS  fig:innovations = 26
+  PASS  fig:engine_eras = 11
+  PASS  fig:safety_milestones = 26
+  PASS  fig:eras = 10
+  PASS  fig:points_systems = 10
+  PASS  fig:qualifying_formats = 19
+  PASS  fig:personnel = 32
+  PASS  fig:records = 144
+  PASS  fig:glossary = 55
+  PASS  fig:governance = 18
+  PASS  fig:race_entries = 27,702
+  PASS  fig:qualifying = 27,214
+  PASS  fig:standings = 34,915
+  PASS  fig:sprint_results = 612
+  PASS  fig:sprint_races = 30
+  PASS  fig:pit_stops = 22,867
+  PASS  fig:classification_rows = 112,698
+  PASS  fig:season_entries = 25
+  PASS  fig:season_entries_year = 2026
+  PASS  fig:grands_prix = 53
+  PASS  fig:race_name_strings = 56
+  PASS  fig:as_raced = 700
+  PASS  fig:as_raced_pct = 59%
+  PASS  fig:chassis_with_spec = 804
+  PASS  fig:chassis_published_wins = 785
+  PASS  fig:chassis_wins_match = 636
+  PASS  fig:chassis_wins_exceed = 0
+  PASS  fig:cars_checked = 19
+  PASS  fig:cars_fully_linked = 10
+  PASS  fig:races_with_winning_chassis = 885
+  PASS  fig:linked_1950s = 76%
+  PASS  fig:linked_1960s = 51%
+  PASS  fig:linked_1970s = 49%
+  PASS  fig:linked_1980s = 64%
+  PASS  fig:linked_1990s = 77%
+  PASS  fig:linked_2000s = 83%
+  PASS  fig:linked_2010s = 99%
+  PASS  fig:linked_2020s = 100%
+  PASS  fig:ambiguous_seasons = 321
+  PASS  fig:poles = 1,172
+  PASS  fig:poles_without_constructor = 11
+  PASS  fig:entries_with_car = 1,635
+  PASS  fig:images = 623
+  PASS  fig:image_licences = 16
+  PASS  fig:images_named = 280
+  PASS  fig:images_unnamed = 343
+  PASS  fig:images_catalogued = 122
+  PASS  fig:images_circuit = 19
+  PASS  fig:images_race = 3,916
+  PASS  fig:races_with_images = 514
+  PASS  fig:circuits_with_article = 79
+  PASS  fig:chassis_without_article = 349
+  PASS  fig:centrelines = 25
+  PASS  fig:centrelines_closed = 22
+  PASS  fig:open_centrelines = table
+  PASS  fig:notable_radio = 6
+  PASS  fig:races_classified = 1,172
+  PASS  fig:races_classified_span = 1950–2026
+  PASS  fig:qualifying_span = 1950–2026
+  PASS  fig:drivers_verified = 7
+  PASS  fig:podiums_compared = 7
+  PASS  fig:podiums_match = 1
+  PASS  fig:dnf = 8,743
+  PASS  fig:dnq = 1,041
+  PASS  fig:dnpq = 338
+  PASS  fig:dns = 383
+  PASS  fig:dsq = 160
+  PASS  fig:drivers_with_external = 233
+  PASS  fig:external_comparisons = 392
+  PASS  fig:external_differences = 4
+  PASS  fig:discrepancies = 175
+  PASS  fig:discrepancies_open = 87
+  PASS  fig:discrepancies_explained = 30
+  PASS  fig:known_gaps = 24
+  PASS  fig:known_gaps_open = 17
+  PASS  fig:sourced_rows = 175,484
+  PASS  fig:yes_rows = 174,773
+  PASS  fig:yes_share = 99.6%
+  PASS  fig:facts_only_rows = 711
+  PASS  fig:facts_only_share = 0.4%
+  PASS  fig:no_rows = 0
+  PASS  fig:facts_only_formula1 = 598
+  PASS  fig:facts_only_fia = 113
+  PASS  fig:facts_only_tables = 13
+  PASS  fig:fo_current_season_rows = 172
+  PASS  fig:no_share = 0.0%
+  PASS  fig:prose_assessment = 75,247
+  PASS  fig:prose_gap_reader = 8,239
+  PASS  fig:prose_gap_description = 19,714
+  PASS  fig:prose_gap_resolution = 6,521
+  PASS  fig:prose_gap_area = 1,245
+  PASS  fig:prose_kb = 137 KB
+  PASS  fig:authored_tables = 12
+  PASS  fig:authored_rows = 342
+  PASS  fig:prose_authored_kb = 29 KB
+  PASS  fig:wp_rows = 6,003
+  PASS  fig:wp_races = 1,125
+  PASS  fig:wp_race_entries = 1,128
+  PASS  fig:wp_race_rows = 2,253
+  PASS  fig:wp_claims = 2,466
+  PASS  fig:wp_drivers = 64
+  PASS  fig:wp_circuits = 47
+  PASS  fig:wp_drivers_seasons = 15
+  PASS  fig:wp_drivers_polesitters = 49
+  PASS  fig:wp_cars = 29
+  PASS  fig:wp_regulation_limits = 16
+  PASS  fig:wp_radio = 6
+  PASS  fig:wp_note_sources = 55
+  PASS  fig:wp_weather = 1,067
+  PASS  fig:wp_entry_notes = 13
+  PASS  fig:wp_first_season = 1950
+  PASS  fig:wp_last_season = 2024
+  PASS  fig:results_first_season = 2025
+  PASS  fig:results_last_season = 2026
+  PASS  fig:results_winners_f1 = 36
+  PASS  fig:results_winners_f1db = 11
+  PASS  fig:wp_races_f1db = 1,125
+  PASS  fig:wp_winners_f1db = 1,128
+  PASS  fig:wp_poles = 483
+  PASS  fig:wp_fastest_laps = 404
+  PASS  fig:wp_pole_races = 1,161
+  PASS  fig:wp_fl_races = 1,160
+  PASS  fig:wp_venue_races = 1,161
+  PASS  fig:wp_poles_first = 1950
+  PASS  fig:wp_poles_last = 2026
+  PASS  fig:wp_venues_first = 1950
+  PASS  fig:wp_venues_last = 2026
+  PASS  fig:wp_dependent_rows = 126,299
+  PASS  fig:wp_chassis_specs = 804
+  PASS  fig:wp_layouts = 79
+  PASS  fig:wp_claim_car_totals = 2,365
+  PASS  fig:wp_claim_circuit_articles = 79
+  PASS  fig:wp_claim_circuit_sections = 3
+  PASS  fig:wp_claim_driver_totals = 6
+  PASS  fig:wp_claim_race_notes = 13
+  PASS  fig:wp_claim_cars = 794
+  PASS  fig:wp_claim_car_articles = 657
+  PASS  fig:wp_notes_original = 55
+  PASS  fig:wp_races_circuit_f1db = 1,125
+  PASS  fig:pole_credits = 1,172
+  PASS  fig:pole_credits_elsewhere = 689
+  PASS  fig:pole_grid_one = 1,169
+  PASS  fig:pole_not_grid_one = 3
+  PASS  fig:fl_credit_races = 1,171
+  PASS  fig:fl_f1db_same = 1,169
+  PASS  fig:fl_f1db_names_one = 0
+  PASS  fig:fl_f1db_other = 0
+  PASS  fig:fl_f1db_shares = 2
+  PASS  fig:fl_credits_elsewhere = 782
+  PASS  fig:wp_winners_no_constructor = 11
+  PASS  fig:wp_winners_beyond_f1db = 3
+  PASS  fig:gp_f1db_ids = 53
+  PASS  fig:gp_ids_ours = 52
+  PASS  fig:gp_pairs_named = 51
+  PASS  fig:gp_pairs_apart = 2
+  PASS  fig:gp_split_races = 4
+  PASS  fig:name_f1db_same = 1,117
+  PASS  fig:name_f1db_accents = 4
+  PASS  fig:name_f1db_other = 4
+  PASS  fig:name_in_official = 444
+  PASS  fig:edition_rows = 169,481
+  PASS  fig:f1db_rows = 167,602
+  PASS  fig:meteo_rows = 1,168
+  PASS  fig:fo_drivers = 118
+  PASS  fig:fo_circuits = 33
+  PASS  fig:fo_seasons = 78
+  PASS  fig:fo_standings = 65
+  PASS  fig:fo_constructors = 55
+  PASS  fig:fo_races = 71
+  PASS  fig:fo_race_entries = 36
+  PASS  fig:fo_regulation_changes = 69
+  PASS  fig:fo_regulation_limits = 29
+  PASS  fig:fo_qualifying_formats = 19
+  PASS  fig:fo_tie_breaks = 3
+  PASS  fig:fo_sessions = 115
+  PASS  fig:fo_claims = 20
+  PASS  fig:copernicus_year = 2026
+
+THE CREDITS NAME THE SOURCES THE ROWS CITE
+  PASS  the credits mark their statements of source
+  PASS  every credited source is cited by its tables, and every large one credited
+
+THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
+  PASS  source_registry.use (priority 1) is what the counts say
+  PASS  source_registry.licence (priority 1) is what the counts say
+  PASS  source_registry.cadence (priority 1) is what the counts say
+  PASS  source_registry.checkability (priority 1) is what the counts say
+  PASS  source_registry.use (priority 2) is what the counts say
+  PASS  source_registry.licence (priority 2) is what the counts say
+  PASS  source_registry.cadence (priority 2) is what the counts say
+  PASS  source_registry.checkability (priority 2) is what the counts say
+  PASS  source_registry.use (priority 3) is what the counts say
+  PASS  source_registry.licence (priority 3) is what the counts say
+  PASS  source_registry.cadence (priority 3) is what the counts say
+  PASS  source_registry.checkability (priority 3) is what the counts say
+  PASS  source_registry.use (priority 4) is what the counts say
+  PASS  source_registry.licence (priority 4) is what the counts say
+  PASS  source_registry.cadence (priority 4) is what the counts say
+  PASS  source_registry.checkability (priority 4) is what the counts say
+  PASS  source_registry.use (priority 5) is what the counts say
+  PASS  source_registry.licence (priority 5) is what the counts say
+  PASS  source_registry.cadence (priority 5) is what the counts say
+  PASS  source_registry.checkability (priority 5) is what the counts say
+  PASS  source_registry.use (priority 6) is what the counts say
+  PASS  source_registry.licence (priority 6) is what the counts say
+  PASS  source_registry.cadence (priority 6) is what the counts say
+  PASS  source_registry.checkability (priority 6) is what the counts say
+  PASS  source_registry.use (priority 7) is what the counts say
+  PASS  source_registry.licence (priority 7) is what the counts say
+  PASS  source_registry.cadence (priority 7) is what the counts say
+  PASS  source_registry.checkability (priority 7) is what the counts say
+  PASS  source_registry.use (priority 8) is what the counts say
+  PASS  source_registry.licence (priority 8) is what the counts say
+  PASS  source_registry.cadence (priority 8) is what the counts say
+  PASS  source_registry.checkability (priority 8) is what the counts say
+  PASS  source_registry.use (priority 9) is what the counts say
+  PASS  source_registry.licence (priority 9) is what the counts say
+  PASS  source_registry.cadence (priority 9) is what the counts say
+  PASS  source_registry.checkability (priority 9) is what the counts say
+  PASS  source_registry.use (priority 10) is what the counts say
+  PASS  source_registry.licence (priority 10) is what the counts say
+  PASS  source_registry.cadence (priority 10) is what the counts say
+  PASS  source_registry.checkability (priority 10) is what the counts say
+  PASS  source_registry.use (priority 11) is what the counts say
+  PASS  source_registry.licence (priority 11) is what the counts say
+  PASS  source_registry.cadence (priority 11) is what the counts say
+  PASS  source_registry.checkability (priority 11) is what the counts say
+  PASS  source_registry.use (priority 12) is what the counts say
+  PASS  source_registry.licence (priority 12) is what the counts say
+  PASS  source_registry.cadence (priority 12) is what the counts say
+  PASS  source_registry.checkability (priority 12) is what the counts say
+  PASS  source_registry.use (priority 13) is what the counts say
+  PASS  source_registry.licence (priority 13) is what the counts say
+  PASS  source_registry.cadence (priority 13) is what the counts say
+  PASS  source_registry.checkability (priority 13) is what the counts say
+  PASS  source_registry.use (priority 14) is what the counts say
+  PASS  source_registry.licence (priority 14) is what the counts say
+  PASS  source_registry.cadence (priority 14) is what the counts say
+  PASS  source_registry.checkability (priority 14) is what the counts say
+  PASS  source_registry.use (priority 15) is what the counts say
+  PASS  source_registry.licence (priority 15) is what the counts say
+  PASS  source_registry.cadence (priority 15) is what the counts say
+  PASS  source_registry.checkability (priority 15) is what the counts say
+  PASS  source_registry.use (priority 16) is what the counts say
+  PASS  source_registry.licence (priority 16) is what the counts say
+  PASS  source_registry.cadence (priority 16) is what the counts say
+  PASS  source_registry.checkability (priority 16) is what the counts say
+  PASS  source_registry.use (priority 17) is what the counts say
+  PASS  source_registry.licence (priority 17) is what the counts say
+  PASS  source_registry.cadence (priority 17) is what the counts say
+  PASS  source_registry.checkability (priority 17) is what the counts say
+  PASS  source_registry.use (priority 18) is what the counts say
+  PASS  source_registry.licence (priority 18) is what the counts say
+  PASS  source_registry.cadence (priority 18) is what the counts say
+  PASS  source_registry.checkability (priority 18) is what the counts say
+  PASS  source_registry.use (priority 19) is what the counts say
+  PASS  source_registry.licence (priority 19) is what the counts say
+  PASS  source_registry.cadence (priority 19) is what the counts say
+  PASS  source_registry.checkability (priority 19) is what the counts say
+  PASS  known_gaps.area (id 1) is what the counts say
+  PASS  known_gaps.reader (id 1) is what the counts say
+  PASS  known_gaps.description (id 1) is what the counts say
+  PASS  known_gaps.resolution (id 1) is what the counts say
+  PASS  known_gaps.area (id 2) is what the counts say
+  PASS  known_gaps.reader (id 2) is what the counts say
+  PASS  known_gaps.description (id 2) is what the counts say
+  PASS  known_gaps.resolution (id 2) is what the counts say
+  PASS  known_gaps.area (id 3) is what the counts say
+  PASS  known_gaps.reader (id 3) is what the counts say
+  PASS  known_gaps.description (id 3) is what the counts say
+  PASS  known_gaps.resolution (id 3) is what the counts say
+  PASS  known_gaps.area (id 4) is what the counts say
+  PASS  known_gaps.reader (id 4) is what the counts say
+  PASS  known_gaps.description (id 4) is what the counts say
+  PASS  known_gaps.resolution (id 4) is what the counts say
+  PASS  known_gaps.area (id 5) is what the counts say
+  PASS  known_gaps.reader (id 5) is what the counts say
+  PASS  known_gaps.description (id 5) is what the counts say
+  PASS  known_gaps.resolution (id 5) is what the counts say
+  PASS  known_gaps.area (id 6) is what the counts say
+  PASS  known_gaps.reader (id 6) is what the counts say
+  PASS  known_gaps.description (id 6) is what the counts say
+  PASS  known_gaps.resolution (id 6) is what the counts say
+  PASS  known_gaps.area (id 7) is what the counts say
+  PASS  known_gaps.reader (id 7) is what the counts say
+  PASS  known_gaps.description (id 7) is what the counts say
+  PASS  known_gaps.resolution (id 7) is what the counts say
+  PASS  known_gaps.area (id 8) is what the counts say
+  PASS  known_gaps.reader (id 8) is what the counts say
+  PASS  known_gaps.description (id 8) is what the counts say
+  PASS  known_gaps.resolution (id 8) is what the counts say
+  PASS  known_gaps.area (id 9) is what the counts say
+  PASS  known_gaps.reader (id 9) is what the counts say
+  PASS  known_gaps.description (id 9) is what the counts say
+  PASS  known_gaps.resolution (id 9) is what the counts say
+  PASS  known_gaps.area (id 10) is what the counts say
+  PASS  known_gaps.reader (id 10) is what the counts say
+  PASS  known_gaps.description (id 10) is what the counts say
+  PASS  known_gaps.resolution (id 10) is what the counts say
+  PASS  known_gaps.area (id 11) is what the counts say
+  PASS  known_gaps.reader (id 11) is what the counts say
+  PASS  known_gaps.description (id 11) is what the counts say
+  PASS  known_gaps.resolution (id 11) is what the counts say
+  PASS  known_gaps.area (id 12) is what the counts say
+  PASS  known_gaps.reader (id 12) is what the counts say
+  PASS  known_gaps.description (id 12) is what the counts say
+  PASS  known_gaps.resolution (id 12) is what the counts say
+  PASS  known_gaps.area (id 13) is what the counts say
+  PASS  known_gaps.reader (id 13) is what the counts say
+  PASS  known_gaps.description (id 13) is what the counts say
+  PASS  known_gaps.resolution (id 13) is what the counts say
+  PASS  known_gaps.area (id 14) is what the counts say
+  PASS  known_gaps.reader (id 14) is what the counts say
+  PASS  known_gaps.description (id 14) is what the counts say
+  PASS  known_gaps.resolution (id 14) is what the counts say
+  PASS  known_gaps.area (id 15) is what the counts say
+  PASS  known_gaps.reader (id 15) is what the counts say
+  PASS  known_gaps.description (id 15) is what the counts say
+  PASS  known_gaps.resolution (id 15) is what the counts say
+  PASS  known_gaps.area (id 16) is what the counts say
+  PASS  known_gaps.reader (id 16) is what the counts say
+  PASS  known_gaps.description (id 16) is what the counts say
+  PASS  known_gaps.resolution (id 16) is what the counts say
+  PASS  known_gaps.area (id 17) is what the counts say
+  PASS  known_gaps.reader (id 17) is what the counts say
+  PASS  known_gaps.description (id 17) is what the counts say
+  PASS  known_gaps.resolution (id 17) is what the counts say
+  PASS  known_gaps.area (id 18) is what the counts say
+  PASS  known_gaps.reader (id 18) is what the counts say
+  PASS  known_gaps.description (id 18) is what the counts say
+  PASS  known_gaps.resolution (id 18) is what the counts say
+  PASS  known_gaps.area (id 19) is what the counts say
+  PASS  known_gaps.reader (id 19) is what the counts say
+  PASS  known_gaps.description (id 19) is what the counts say
+  PASS  known_gaps.resolution (id 19) is what the counts say
+  PASS  known_gaps.area (id 20) is what the counts say
+  PASS  known_gaps.reader (id 20) is what the counts say
+  PASS  known_gaps.description (id 20) is what the counts say
+  PASS  known_gaps.resolution (id 20) is what the counts say
+  PASS  known_gaps.area (id 21) is what the counts say
+  PASS  known_gaps.reader (id 21) is what the counts say
+  PASS  known_gaps.description (id 21) is what the counts say
+  PASS  known_gaps.resolution (id 21) is what the counts say
+  PASS  known_gaps.area (id 22) is what the counts say
+  PASS  known_gaps.reader (id 22) is what the counts say
+  PASS  known_gaps.description (id 22) is what the counts say
+  PASS  known_gaps.resolution (id 22) is what the counts say
+  PASS  known_gaps.area (id 23) is what the counts say
+  PASS  known_gaps.reader (id 23) is what the counts say
+  PASS  known_gaps.description (id 23) is what the counts say
+  PASS  known_gaps.resolution (id 23) is what the counts say
+  PASS  known_gaps.area (id 24) is what the counts say
+  PASS  known_gaps.reader (id 24) is what the counts say
+  PASS  known_gaps.description (id 24) is what the counts say
+  PASS  known_gaps.resolution (id 24) is what the counts say
+  PASS  no figure token survived into the database
+  PASS  every figure computed is stated in some prose

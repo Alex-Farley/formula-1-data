@@ -53,8 +53,11 @@ release-due:                      ## say whether a release is due: the last tag'
 readme:                           ## regenerate the figures README.md states from f1.db
 	$(PYTHON) tools/readme_figures.py --write
 
-verify:                           ## integrity and consistency checks on the data
-	$(PYTHON) verify.py $(VERIFY_FLAGS)
+# --write-checks writes checks.txt, every check's result, which the site
+# serves beside f1.db (AF-02). `make ci`, like CI, runs verify.py without it,
+# and so fails when the committed checks.txt is not the list it produced.
+verify:                           ## integrity and consistency checks on the data, written to checks.txt
+	$(PYTHON) verify.py $(VERIFY_FLAGS) --write-checks
 
 test:                             ## unit tests for the code (not the data)
 	$(PYTHON) -m unittest discover -s tests $(TEST_FLAGS)
@@ -107,9 +110,11 @@ ci:                               ## exactly what ci.yml's Python job runs (QUIE
 	$(call run,$(PYTHON) ./f1 gaps)
 	@echo "ci: everything ci.yml's Python job runs passed on this interpreter, and the committed artefacts are current"
 
-# The backlog loop, unattended, from any clone and any Claude account: the
-# backlog-manager agent under a supervisor that restarts it after a usage
-# limit. Needs `claude` and a signed-in `gh` on PATH. docs/DECISIONS.md D-42.
+# The backlog loop, unattended, from any clone: one process per item of the
+# agent command in LOOP_AGENT_CMD - by default the backlog-manager agent -
+# under a supervisor that restarts it after a usage limit. Needs that
+# command's program and a signed-in `gh` on PATH; a run with LOOP_AGENT_CMD
+# set does not merge. supervise.py's docstring; docs/DECISIONS.md D-42, D-70.
 loop:                             ## run the backlog loop unattended (ARGS="until-paused balanced")
 	$(PYTHON) .claude/skills/backlog-loop/supervise.py $(ARGS)
 

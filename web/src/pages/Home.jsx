@@ -12,6 +12,10 @@ import { drawnColours } from '../charts/gridStarts.js'
 import LiveryMark from '../components/LiveryMark.jsx'
 import Podium from '../components/Podium.jsx'
 import SeasonPlate from '../components/SeasonPlate.jsx'
+import Milestones from '../components/Milestones.jsx'
+import { TodayRaces } from './OnThisDay.jsx'
+import { LATEST_MILESTONES } from '../queries/milestones.js'
+import { ON_THIS_DAY, ON_THIS_DAY_HEADING, ON_THIS_DAY_LINK, readerToday } from '../queries/onthisday.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { number, raceDates } from '../lib/format.js'
 import { colourForEntry } from '../lib/liveries.js'
@@ -55,6 +59,7 @@ import {
   sessionsClock,
   startsHeadingAt,
   BOARD,
+  ARCHIVE_HEADING,
   BOARD_HEADING,
   BOARD_NOTE,
   CHART_COLUMNS,
@@ -249,10 +254,10 @@ function HoldingsLine({ shape }) {
  * The last race run, as a round panel: its name, place and dates, then its
  * podium with where each driver started (VD-109, in every state of the
  * cycle), or, where podium() declines a shared or empty place, who won it
- * for whom. Beside the champion on the season plate, or in the season block
- * where there is no plate.
+ * for whom; then what the race was the nth of (PD-42). Beside the champion
+ * on the season plate, or in the season block where there is no plate.
  */
-function LastRace({ latest, steps }) {
+function LastRace({ latest, steps, milestones }) {
   // The winning car's colour (AF-47 clause 1: the constructor is a
   // first-class attribute of the race), in the race's own season, as
   // /races draws it beside the same name. One mark for the sentence,
@@ -304,6 +309,7 @@ function LastRace({ latest, steps }) {
           .
         </p>
       )}
+      <Milestones rows={milestones} />
       <p>
         <Link to={`/races/${latest.year}/${latest.round}`}>{CLASSIFICATION_LINK}</Link>
       </p>
@@ -346,6 +352,9 @@ export default function Home() {
     nextStarts: [NEXT_STARTS],
     // Where the next round's forecast is asked for (AF-143).
     forecastPoint: [FORECAST_POINT],
+    // PD-42: the last race's milestones, and the races run on today's date.
+    milestones: [LATEST_MILESTONES],
+    onThisDay: [ON_THIS_DAY],
   })
   const clock = useClock()
 
@@ -381,7 +390,7 @@ export default function Home() {
           const forecast = forecastRequest({ cycle: cycle.state, next, sessions, point: data.forecastPoint.rows[0] }, clock)
           // The last race's podium, in every state of the cycle (VD-109).
           const steps = latest ? lastPodium(rows(data, 'podium')) : null
-          const last = latest ? <LastRace latest={latest} steps={steps} /> : null
+          const last = latest ? <LastRace latest={latest} steps={steps} milestones={rows(data, 'milestones')} /> : null
           // The title fight after this race: the first title still fought.
           const reach =
             cycle.state === CYCLE.results && fight
@@ -392,25 +401,121 @@ export default function Home() {
           const startsRows = startsTable(starts)
           const history = Boolean(next?.circuit) && startsRows.some((row) => row.key.startsWith('slot-'))
 
+          // The season being run (PD-48): who is in the cars, then the next
+          // round and the figures it brings. Inside the plate's main column,
+          // beside the last race, where there is a plate with a last race to
+          // stand beside (the homepage flow review); its own section, with
+          // the last race in it, where there is not.
+          const merged = Boolean(now && plate && last)
+          const nextPanel = now ? (
+            <div className="round-panel">
+              <p className="eyebrow">{cycle.state === CYCLE.weekend ? THIS_WEEKEND : NEXT_RACE}</p>
+              {next && cycle.state === CYCLE.weekend ? (
+                <>
+                  <h3>
+                    <Link to={`/races/${next.year}/${next.round}`}>
+                      {next.year} {next.name_used}
+                    </Link>
+                  </h3>
+                  <p className="muted small">
+                    <RaceDates race={next} /> · round {next.round}
+                  </p>
+                  {cycle.run && (
+                    <p>
+                      <Dated>{resultsPending(next)}</Dated>
+                    </p>
+                  )}
+                  <WeekendLap race={next} lap={lap} zone={zone} until={lap?.next ? until(lap.next.start_utc, clock) : null} />
+                  {sessions.length > 0 && (
+                    <WeekendSessions sessions={sessions} lap={lap} zone={zone} request={forecast} clock={clock} />
+                  )}
+                  {ahead && <p>{ahead}</p>}
+                  <p>
+                    <Link to={`/seasons/${next.year}`}>{calendarLink(next.year)}</Link>
+                  </p>
+                </>
+              ) : next ? (
+                <>
+                  <h3>
+                    <Link to={`/races/${next.year}/${next.round}`}>
+                      {next.year} {next.name_used}
+                    </Link>
+                  </h3>
+                  <p className="muted small">
+                    <RaceDates race={next} /> · round {next.round}
+                  </p>
+                  <p className="muted">{stillToRunNote(now)}</p>
+                  {forecast && <Outlook request={forecast} zone={zone} clock={clock} />}
+                  {ahead && <p>{ahead}</p>}
+                  <p>
+                    <Link to={`/seasons/${next.year}`}>{calendarLink(next.year)}</Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="muted">{seasonComplete(now.year)}</p>
+                  {after ? (
+                    <p>
+                      <Link to={`/seasons/${after}`}>{calendarLink(after)}</Link>
+                    </p>
+                  ) : (
+                    <p className="muted">{NOTHING_SCHEDULED}</p>
+                  )}
+                </>
+              )}
+            </div>
+          ) : null
+          const seasonBody = now ? (
+            <>
+              <Stats items={seasonStrip(now, plate)} />
+              {merged ? (
+                nextPanel
+              ) : (
+                <div className="split">
+                  {plate ? null : last}
+                  {nextPanel}
+                </div>
+              )}
+              {reach && (
+                <FigurePart title={reachHeading(reach.title)}>
+                  <Figure note={reach.note} table={{ rows: reach.rows, columns: reach.columns }}>
+                    <ReachChart data={reach.data} lead={reach.lead} label={reach.label} />
+                  </Figure>
+                </FigurePart>
+              )}
+              {history && (
+                <FigurePart title={startsHeadingAt(next.circuit)}>
+                  <Figure note={startsNote(drawnColours(starts))} table={{ rows: startsRows, columns: STARTS_COLUMNS }}>
+                    <GridStarts races={starts} label={startsLabel(startsRows)} />
+                  </Figure>
+                </FigurePart>
+              )}
+              <p className="season-more">
+                <Link to={`/seasons/${now.year}`}>{seasonLink(now.year)}</Link>
+              </p>
+            </>
+          ) : null
+
           return (
             <>
-              {/* The season plate (VD-109) with the last race beside it,
-                  and under them what the database holds, in a line.
-                  scripts/prerender.js draws the same block from the same
-                  module, so the static half opens on it too. */}
-              <Section>
-                <SeasonPlate plate={plate} aside={last} heading />
-                <HoldingsLine shape={shape} />
-              </Section>
+              {/* Three bands (the homepage flow review, 14 Dec 2026): the
+                  season now, the ways in, then history and the method.
+                  scripts/prerender.js draws the same blocks in the same
+                  order from the same module, so the static half opens on
+                  them too. */}
+              {plate ? (
+                <Section>
+                  <SeasonPlate plate={plate} aside={last} heading more={merged ? seasonBody : null} />
+                </Section>
+              ) : null}
 
               {/* The opening slot (VD-92, DR-06): the outline of the last
                   race run, or of the opener before a season has run one
-                  (openingRace), beside the header from 1180 px. Written
-                  after the plate, as a race writes its outline after its
-                  classification, so below 1180 it follows the block that
-                  names the race rather than standing between the header
-                  and the season. scripts/prerender.js writes the same card. */}
-              <Slot>
+                  (openingRace), beside the header from 1180 px. Below that
+                  it is dropped (`band`): written after the plate, it was a
+                  second naming of the race the plate's panel names.
+                  scripts/prerender.js writes the same card. */}
+              <Slot band>
                 {opening && (
                   <OutlineCard
                     path={opening.race.outline}
@@ -431,122 +536,54 @@ export default function Home() {
                 )}
               </Slot>
 
-              {/* The season being run: who is in the cars (PD-48), then the
-                  round either side of today - the last one here only where
-                  there is no plate to stand beside. */}
-              {now ? (
-                <Section title={seasonHeading(now.year)}>
-                  <Stats items={seasonStrip(now, plate)} />
-                  <div className="split">
-                    {plate ? null : last}
-                    <div className="round-panel">
-                      <p className="eyebrow">{cycle.state === CYCLE.weekend ? THIS_WEEKEND : NEXT_RACE}</p>
-                      {next && cycle.state === CYCLE.weekend ? (
-                        <>
-                          <h3>
-                            <Link to={`/races/${next.year}/${next.round}`}>
-                              {next.year} {next.name_used}
-                            </Link>
-                          </h3>
-                          <p className="muted small">
-                            <RaceDates race={next} /> · round {next.round}
-                          </p>
-                          {cycle.run && (
-                            <p>
-                              <Dated>{resultsPending(next)}</Dated>
-                            </p>
-                          )}
-                          <WeekendLap race={next} lap={lap} zone={zone} until={lap?.next ? until(lap.next.start_utc, clock) : null} />
-                          {sessions.length > 0 && (
-                            <WeekendSessions sessions={sessions} lap={lap} zone={zone} request={forecast} clock={clock} />
-                          )}
-                          {ahead && <p>{ahead}</p>}
-                          <p>
-                            <Link to={`/seasons/${next.year}`}>{calendarLink(next.year)}</Link>
-                          </p>
-                        </>
-                      ) : next ? (
-                        <>
-                          <h3>
-                            <Link to={`/races/${next.year}/${next.round}`}>
-                              {next.year} {next.name_used}
-                            </Link>
-                          </h3>
-                          <p className="muted small">
-                            <RaceDates race={next} /> · round {next.round}
-                          </p>
-                          <p className="muted">{stillToRunNote(now)}</p>
-                          {forecast && <Outlook request={forecast} zone={zone} clock={clock} />}
-                          {ahead && <p>{ahead}</p>}
-                          <p>
-                            <Link to={`/seasons/${next.year}`}>{calendarLink(next.year)}</Link>
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <p className="muted">{seasonComplete(now.year)}</p>
-                          {after ? (
-                            <p>
-                              <Link to={`/seasons/${after}`}>{calendarLink(after)}</Link>
-                            </p>
-                          ) : (
-                            <p className="muted">{NOTHING_SCHEDULED}</p>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {reach && (
-                    <FigurePart title={reachHeading(reach.title)}>
-                      <Figure note={reach.note} table={{ rows: reach.rows, columns: reach.columns }}>
-                        <ReachChart data={reach.data} lead={reach.lead} label={reach.label} />
-                      </Figure>
-                    </FigurePart>
-                  )}
-                  {history && (
-                    <FigurePart title={startsHeadingAt(next.circuit)}>
-                      <Figure note={startsNote(drawnColours(starts))} table={{ rows: startsRows, columns: STARTS_COLUMNS }}>
-                        <GridStarts races={starts} label={startsLabel(startsRows)} />
-                      </Figure>
-                    </FigurePart>
-                  )}
-                  <p className="season-more">
-                    <Link to={`/seasons/${now.year}`}>{seasonLink(now.year)}</Link>
-                  </p>
-                </Section>
-              ) : null}
+              {now && !merged ? <Section title={seasonHeading(now.year)}>{seasonBody}</Section> : null}
 
+              {/* The index (VD-93), home's one way on, straight after the
+                  season, with what the database holds as its last line. */}
               <Section title={BOARD_HEADING} note={BOARD_NOTE}>
                 <Board shape={shape} />
+                <HoldingsLine shape={shape} />
               </Section>
 
-              <Section title={CHART_HEADING}>
-                {(() => {
-                  // The finding, the notes and where their markers stand,
-                  // worked out from the rows (VD-123): the static page reads
-                  // the same function.
-                  const shown = chartNotes(seasons)
-                  return (
-                    <Figure
-                      note={chartNote(seasons)}
-                      finding={shown.finding}
-                      kicker={shown.kicker}
-                      annotations={shown.notes}
-                      keyBeside
-                      table={{ rows: seasons, columns: CHART_COLUMNS }}
-                    >
-                      <ColumnChart
-                        data={chartData(seasons)}
-                        labelEvery={1}
-                        labelPeak={false}
-                        height={CHART_HEIGHT}
-                        label={chartLabel(shape)}
-                        marks={shown.marks}
-                        bands={shown.bands}
-                      />
-                    </Figure>
-                  )
-                })()}
+              {/* History: PD-42's races run on this date, at the reader's
+                  clock (scripts/prerender.js writes the same block at the
+                  build's day), and the rounds per season. */}
+              <Section title={ARCHIVE_HEADING}>
+                <div className="archive-part">
+                  <h3>{ON_THIS_DAY_HEADING}</h3>
+                  <TodayRaces races={rows(data, 'onThisDay')} today={readerToday(clock)} />
+                  <p>
+                    <Link to="/on-this-day">{ON_THIS_DAY_LINK}</Link>
+                  </p>
+                </div>
+                <FigurePart title={CHART_HEADING}>
+                  {(() => {
+                    // The finding, the notes and where their markers stand,
+                    // worked out from the rows (VD-123): the static page reads
+                    // the same function.
+                    const shown = chartNotes(seasons)
+                    return (
+                      <Figure
+                        note={chartNote(seasons)}
+                        finding={shown.finding}
+                        kicker={shown.kicker}
+                        annotations={shown.notes}
+                        keyBeside
+                        table={{ rows: seasons, columns: CHART_COLUMNS }}
+                      >
+                        <ColumnChart
+                          data={chartData(seasons)}
+                          labelEvery={1}
+                          labelPeak={false}
+                          height={CHART_HEIGHT}
+                          label={chartLabel(shape)}
+                          marks={shown.marks}
+                          bands={shown.bands}
+                        />
+                      </Figure>
+                    )
+                  })()}
+                </FigurePart>
               </Section>
 
               <Section title={READING_HEADING} note={READING_NOTE}>

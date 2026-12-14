@@ -22,4 +22,6 @@ applies as written: the fix is to this diff, the confirmation is a fresh
 agent on the model the pace table names, and nothing merges without a
 recorded `PASS`. A PR labelled `review: advisory` was reviewed through
 `LOOP_REVIEW_CMD`, and `merge-step.py before` exits 6 on it: that is
-*Review*'s `STOP`, and a person merges it `AF-117`.
+*Review*'s `STOP`, and a person merges it `AF-117`. It exits 6 the same way
+on any PR while a run under `LOOP_AGENT_CMD` is going, and *Review* says
+what that `STOP` is `AF-116`.

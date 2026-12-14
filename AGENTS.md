@@ -42,7 +42,8 @@ database must be a pure function of its sources `[D-01]`. Do not "fix" it.
 
 ## Generated artefacts are regenerated, never merged
 
-Three are committed: **`f1.db`**, **`f1-geometry.db`**, **`f1_compat.json`**.
+Four are committed: **`f1.db`**, **`f1-geometry.db`**, **`f1_compat.json`**,
+**`checks.txt`**.
 (`f1_database.json` is *not* — it is gitignored and published as a release
 asset instead, being some 25 MB (at v2.25) that does not delta-compress.
 Nor is `f1-facts.db`, the CC BY 4.0 facts artefact `tools/facts_export.py`
@@ -50,9 +51,12 @@ writes, for the same reason; CI builds it twice and compares the two.)
 
 `f1.db` and `f1-geometry.db` come from `build.py`; **`f1_compat.json` comes
 from `export_json.py --compat`**, which is why a rebuild alone does not
-refresh it.
+refresh it. **`checks.txt` comes from `verify.py --write-checks`**, which
+`make all` runs: every check's result, served on the site beside `f1.db`.
+Every other full run of `verify.py`, CI's included, fails when it is not the
+list that run produced (and warns, under `F1_LOCAL_TIMING=1`).
 
-A fourth is half-generated: every count **`README.md`** states about the
+A fifth is half-generated: every count **`README.md`** states about the
 database is a marked span that `tools/readme_figures.py --write` rewrites
 from `f1.db` (`make all` runs it) and `verify.py` checks. Edit the prose,
 never a figure inside a span; a figure that disagrees with the database fails
@@ -150,8 +154,10 @@ downstream reads that field and a mismatch would publish silently. Bump
 After the tag, `python3 tools/id_ledger.py --write`, `make all`, and commit
 `data/ids/` with the rebuild: the ledger is what the next release's stable
 ids are held to, and one that missed a release lets that release's new rows
-renumber `DA-55`. Never edit a ledger by hand; a merge conflict in one takes
-`main`'s side and rebuilds, since `main`'s is the one a release published.
+renumber `DA-55`, which is why `release.yml` refuses a tag whose ledger does
+not name the release before it `DA-56`. Never edit a ledger by hand; a merge
+conflict in one takes `main`'s side and rebuilds, since `main`'s is the one a
+release published.
 
 `SHA256SUMS` must digest the files actually uploaded, including the
 compressed export rather than the original.

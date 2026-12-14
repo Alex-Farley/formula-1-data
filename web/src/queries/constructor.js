@@ -56,9 +56,9 @@ export const DERIVED = `
  * the static page's facts list, which is how the two say the same thing; the
  * Stats strip's Wins is the derived half.
  */
-export const recordFigures = (constructor, derived) => [
-  ['Wins', derivedAndPublished(derived.wins ?? 0, constructor.wins)],
-  ['Poles', derivedAndPublished(derived.poles ?? 0, constructor.poles)],
+export const recordFigures = (team, derived) => [
+  ['Wins', derivedAndPublished(derived.wins ?? 0, team.wins)],
+  ['Poles', derivedAndPublished(derived.poles ?? 0, team.poles)],
 ]
 
 export const BY_SEASON = `
@@ -144,10 +144,10 @@ export const CHAMPIONS = `
  * notes in the key, so the peak - every season tied at it - is a marker
  * rather than a figure printed over the first of them.
  */
-export function winsFigure(constructor, bySeason, { standings = [], champions = [], colour = null } = {}) {
+export function winsFigure(team, bySeason, { standings = [], champions = [], colour = null } = {}) {
   if (bySeason.filter((s) => s.wins > 0).length <= 1) return null
   const seasons = [...bySeason].sort((a, b) => a.year - b.year)
-  const story = winsStory(constructor, seasons, { standings, champions, colour })
+  const story = winsStory(team, seasons, { standings, champions, colour })
   const lead = seasons.length <= SLOT_MARKS
   return {
     rows: seasons,
@@ -176,7 +176,7 @@ export function winsFigure(constructor, bySeason, { standings = [], champions = 
     integer: true,
     // Ten more where a title's square takes the room under the baseline.
     height: story.titles.size ? 210 : 200,
-    label: `Race wins per season for ${constructor.name}, ${seasons[0].year} to ${seasons[seasons.length - 1].year}${
+    label: `Race wins per season for ${team.name}, ${seasons[0].year} to ${seasons[seasons.length - 1].year}${
       story.titles.size ? '; a square under a season is a constructors’ title' : ''
     }${story.notes.length ? `; ${inWords(story.notes.length)} numbered ${story.notes.length === 1 ? 'note' : 'notes'} in the key` : ''}`,
   }
@@ -245,8 +245,8 @@ const TIE_REACH = 2
  * is not Ferrari's: his 2001 (nine) and 2003 (eight) are no higher than
  * 2006-07 and 2008.
  */
-export function winsStory(constructor, seasons, { standings = [], champions = [], colour = null } = {}) {
-  const name = constructor.name
+export function winsStory(team, seasons, { standings = [], champions = [], colour = null } = {}) {
+  const name = team.name
   const titles = new Set(standings.filter((s) => s.position === 1 && s.basis === 'final').map((s) => s.year))
   const entered = new Set(seasons.map((s) => s.year))
   const winsIn = new Map(seasons.map((s) => [s.year, s.wins]))
@@ -473,7 +473,7 @@ export const LINEAGE = `
  * row, and not by `entity_name`, which is the name as raced and differs from
  * the register's for Williams, Jordan, Racing Bulls, BAR and Midland (DA-32).
  */
-export function lineageChains(rows, constructor) {
+export function lineageChains(rows, team) {
   const chains = new Map()
   for (const step of rows) {
     if (!chains.has(step.chain_id)) chains.set(step.chain_id, [])
@@ -481,7 +481,7 @@ export function lineageChains(rows, constructor) {
   }
   const start = (steps) => steps[0].from_year ?? Infinity
   return [...chains.entries()]
-    .sort(([ia, a], [ib, b]) => (ib === constructor.lineage_chain) - (ia === constructor.lineage_chain) || start(a) - start(b) || (ia < ib ? -1 : 1))
+    .sort(([ia, a], [ib, b]) => (ib === team.lineage_chain) - (ia === team.lineage_chain) || start(a) - start(b) || (ia < ib ? -1 : 1))
     .map(([, steps]) => steps.sort((a, b) => a.sequence - b.sequence))
 }
 
@@ -648,11 +648,11 @@ export const DESIGN_COLUMNS = [
  * and leading their 0 would point the emphasis at what is not there. A strip
  * with no lead keeps the one rank it always had.
  */
-export const teamStrip = (constructor, derived) =>
+export const teamStrip = (team, derived) =>
   [
     {
       label: LABELS.seasons,
-      value: span(constructor.first_entry, constructor.active ? null : constructor.last_entry),
+      value: span(team.first_entry, team.active ? null : team.last_entry),
       note: `${derived.seasons ?? 0} ${derived.seasons === 1 ? 'season' : 'seasons'}`,
     },
     { label: LABELS.entries, value: number(derived.entries) },
@@ -660,13 +660,13 @@ export const teamStrip = (constructor, derived) =>
     { label: 'Podiums', value: number(derived.podiums ?? 0) },
     { label: 'Poles', value: number(derived.poles ?? 0) },
     { label: 'Drivers', value: number(derived.drivers) },
-    constructor.constructors_titles
+    team.constructors_titles
       ? {
           label: "Constructors' titles",
-          value: number(constructor.constructors_titles),
-          note: missing(constructor.title_years) ? undefined : yearList(constructor.title_years),
+          value: number(team.constructors_titles),
+          note: missing(team.title_years) ? undefined : yearList(team.title_years),
           lead: true,
         }
       : null,
-    constructor.drivers_titles ? { label: "Drivers' titles", value: number(constructor.drivers_titles) } : null,
+    team.drivers_titles ? { label: "Drivers' titles", value: number(team.drivers_titles) } : null,
   ].filter(Boolean)

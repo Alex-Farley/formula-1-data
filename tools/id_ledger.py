@@ -36,7 +36,10 @@ The ledger is a source, committed, and the build reads nothing else to keep
 it: no tag, no git, no clock ([D-01]). What moves it on is this tool, run
 after each release is tagged, which reads the f1.db committed at the tag and
 adds the ids that release published - the rows new since the one before -
-to every stable table's ledger. An entry already in a ledger is never
+to every stable table's ledger; release.yml refuses to publish a tag
+whose ledgers do not name the release before it (DA-56), since a release
+missed here leaves its new rows free to be renumbered by the next one. An
+entry already in a ledger is never
 changed: a tag that published another id for a key the ledger holds is a
 promise already broken, and the tool refuses it rather than record it.
 

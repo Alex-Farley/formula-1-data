@@ -130,11 +130,12 @@ Worked if: `ls` shows `build.py`, `f1.db` and a `web` folder.
 ### 3. Install `gh`, but not the easy way
 
 This is the one step with a trap in it. On Linux, `apt-get install gh`
-installs version 2.45, which is too old: it is missing a feature
-(`--json` on `pr checks`) that the loop uses to watch CI. It will look
-installed, and then the first time the loop waits for CI it stops with
-`gh is on PATH but too old for these scripts`. Before that check existed it
-slept silently for twenty minutes instead, which is why this step is here.
+installs version 2.45, an old release. Until CR-113 it was too old for the
+loop, which watched CI with a feature (`--json` on `pr checks`) that 2.45
+lacks, and before the loop checked for that feature it slept silently for
+twenty minutes instead, which is why this step is here. The loop now reads
+CI through `gh api` and no longer refuses 2.45, but nothing here is checked
+against a release that old: install a current one.
 
 Install a current one instead. This is GitHub's own Debian and Ubuntu
 instruction, copied as it is published: it adds GitHub's package repository
@@ -174,23 +175,16 @@ That block is kept up to date at
 *Recommended (Official)*, and is worth checking against if it ever fails.
 On a Mac, `brew install gh` and none of this applies.
 
-Then check you got one new enough, by asking `gh` whether it has the
-feature rather than by reading its version number:
+Then check it installed:
 
 ```bash
-gh pr checks --help | grep -- --json
+gh --version
 ```
 
-Worked if: it prints a line describing `--json`. **Nothing at all means
-your `gh` is too old — or is not installed at all**, whatever number
-`gh --version` reports. If the shell answered `gh: command not found`, the
-install above did not finish; start it again.
-
-This is the same test the loop itself runs, and it tests for the feature on
-purpose: the release that introduced it is easy to get wrong, and a version
-number you half-remember is not evidence. If you have just installed a
-newer `gh` and still get nothing, the old one is earlier in your `PATH` —
-`which -a gh` will show you both.
+Worked if: it prints a version. If the shell answered `gh: command not
+found`, the install above did not finish; start it again. If it still
+prints 2.45, the old one is earlier in your `PATH` — `which -a gh` will
+show you both.
 
 ### 4. Sign `gh` in
 
@@ -600,16 +594,11 @@ ensurepath`, and then a new terminal.
 **`npm ci` complains about the Node version** — step 6. You need 22.13 or
 newer, and Ubuntu's own package is older.
 
-The queue scripts check `gh` before they trust it, and name which of three
+The queue scripts check `gh` before they trust it, and name which of two
 things is wrong. If you see:
 
 **`gh is not on PATH`** — step 3 did not happen, or the terminal cannot
 find it. Try `gh --version`.
-
-**`gh is on PATH but too old for these scripts`** — step 3's trap: your
-`gh` has no `--json` on `pr checks`. Ubuntu's own package (2.45) is the
-usual culprit. Install a current one and make sure it is the one found
-first (`which -a gh`).
 
 **`gh ran but could not confirm a working credential`** — step 4. Run
 `gh auth status`. Note that this message can also appear when GitHub is

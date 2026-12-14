@@ -435,6 +435,13 @@ export const BOARD = [
   { to: '/data', label: 'Data', count: null, blurb: 'The database itself: download it, query it, and see how far to trust it.' },
 ]
 
+/**
+ * Home's third band (the homepage flow review, 14 Dec 2026): the races run
+ * on this date and the rounds per season, under one heading, after the
+ * season and the index, so the page reads now, ways in, then history.
+ */
+export const ARCHIVE_HEADING = 'From the archive'
+
 export const CHART_HEADING = 'The shape of the championship'
 /** What the chart plots, under its finding (VD-123). */
 export const CHART_KICKER = 'Championship rounds per season'

@@ -85,7 +85,7 @@ VERSION = "2.27"
 # pages. So the refresh workflow now bumps it whenever it commits a new
 # harvest — the only time the data actually changes — and a hand edit to
 # data/*.py should bump it too.
-BUILT = "2026-11-30"
+BUILT = "2026-12-07"
 
 
 def _haversine(a, b):
@@ -4637,10 +4637,11 @@ def _stage_35_link_race_entries_to_the_curated(b):
                           str(derived), why, "explained",
                           EACH_SIDE_RIGHT)
     # WK-12: a record against the figure Wikipedia's list gave on the day.
-    # The record's side is read from `records` as it now stands. These, and
-    # WK-14's title credits after them, are the last discrepancies writes in
-    # STAGES, so a row added here appends and moves no existing id (the PM-30
-    # lesson).
+    # The record's side is read from `records` as it now stands. These,
+    # WK-14's title credits after them and AF-94's tyre readings after those
+    # are the last discrepancies writes in STAGES, so a row added here
+    # moves no existing id but those of the rows written after it in these
+    # three (the PM-30 lesson).
     # Filed under the holder both named, so the row is shown on that page.
     for key, table, hid, listed, why, status, note in HV.RECORDS_LIST_READINGS:
         rec = cur.execute("SELECT record, holder, value FROM records WHERE key = ?",
@@ -4683,6 +4684,30 @@ def _stage_35_link_race_entries_to_the_curated(b):
                           _full_name(cur, "drivers", did),
                           f"{year} credited to " + " and ".join(teams), listed, why, status,
                           note)
+    # AF-94: an entrant's tyres as another source lists them, where F1DB's
+    # entry list names others. Written after WK-14's, last of all, so they
+    # move no existing id. F1DB's side is the entrant's rows as they now
+    # stand - an engine split is two rows, so their makers are pooled - and a
+    # reading F1DB has come round to is filed resolved.
+    for yr, eid, fcid, listed, why in S.TYRE_READINGS:
+        held = cur.execute("""SELECT tyre_names, constructor_id FROM season_entrants
+                              WHERE year = ? AND entrant_id = ? AND f1db_constructor_id = ?
+                              ORDER BY id""", (yr, eid, fcid)).fetchall()
+        cids = {c for _t, c in held}
+        if not held or len(cids) != 1 or None in cids:
+            raise SystemExit(f"TYRE_READINGS: {yr} {eid} {fcid} is not one constructor's "
+                             f"entry in season_entrants")
+        names = []
+        for tnames, _c in held:
+            names += [n for n in (tnames or "").split("+") if n and n not in names]
+        name = cur.execute("SELECT name FROM constructors WHERE id = ?",
+                           (cids.pop(),)).fetchone()[0]
+        agree = set(names) == set(listed)
+        _file_discrepancy(cur, "entrant-tyres", "season_entrants", f"{yr}|{eid}|{fcid}",
+                          "tyre_names", name, " and ".join(names) or None,
+                          " and ".join(listed), why,
+                          "resolved" if agree else "open",
+                          "the entry list now agrees" if agree else None)
     print(f"  car linkage: {len(CR.CAR_SEASONS) - len(uncorroborated)} of "
           f"{len(CR.CAR_SEASONS)} CAR_SEASONS claims corroborated by the "
           f"entry lists")
@@ -4792,6 +4817,7 @@ def _stage_35_link_race_entries_to_the_curated(b):
           AND EXISTS (SELECT 1 FROM race_entries e WHERE e.constructor_id = constructors.id)""")
 
     normalise_countries(cur)
+    normalise_result_statuses(cur)
 
     # The coverage claim inside the artefact is read off the season register,
     # so a new season cannot leave it saying last year's range (SD-12).
@@ -5146,6 +5172,52 @@ def normalise_countries(cur):
           f"vocabulary, {coded} driver code(s) reset from it, "
           f"{len(COUNTRY_EXCEPTIONS)} declared exception(s)")
 
+
+
+# The two tables whose `status` is a result's own wording - how a car finished
+# or why it stopped - held to one vocabulary between them, so a reason is
+# spelled one way whether the car stopped in a race or a sprint.
+RESULT_STATUS_COLUMNS = (("race_entries", "status"), ("sprint_results", "status"))
+
+
+def normalise_result_statuses(cur):
+    """Give each result status one spelling, whatever its case (CR-138).
+
+    F1DB has spelled one reason two ways: its 1982 round 3 brought 'Spun Off'
+    for five cars beside the 'Spun off' every other such row holds, and
+    anything that groups by status - the SQL console's question on what stops
+    a car among them - then counted the five as a cause of their own. Within
+    each group of values that differ only in case, every row takes the
+    spelling most rows across both tables already hold; a tie takes the one
+    that sorts first, so the result is a function of the sources alone. Values
+    are matched by str.casefold(), which folds case and a few equivalences
+    such as German sharp s; a value spelled differently in any other way is
+    left as it stands, and verify.py holds the vocabulary to having no pair
+    that casefold() matches.
+    """
+    counts = {}
+    for table, column in RESULT_STATUS_COLUMNS:
+        for value, n in cur.execute(
+                f'SELECT "{column}", COUNT(*) FROM "{table}" '
+                f'WHERE "{column}" IS NOT NULL GROUP BY "{column}"'):
+            counts[value] = counts.get(value, 0) + n
+    spellings = {}
+    for value in counts:
+        spellings.setdefault(value.casefold(), []).append(value)
+    renamed = 0
+    for forms in spellings.values():
+        if len(forms) < 2:
+            continue
+        kept = min(forms, key=lambda v: (-counts[v], v))
+        for table, column in RESULT_STATUS_COLUMNS:
+            for value in forms:
+                if value != kept:
+                    cur.execute(f'UPDATE "{table}" SET "{column}" = ? '
+                                f'WHERE "{column}" = ?', (kept, value))
+                    renamed += cur.rowcount
+    print(f"  result statuses: {renamed} row(s) respelled to the form most "
+          f"rows hold, {sum(len(f) > 1 for f in spellings.values())} "
+          f"case-only pair(s) folded")
 
 
 def split_geometry(con):
@@ -6154,6 +6226,7 @@ RECORD_FAMILIES = {
         "most-drivers-titles-with-one-constructor", "most-drivers-titles-by-constructor",
         "fewest-seasons-before-first-title", "most-seasons-before-first-title",
         "largest-gap-between-drivers-titles", "largest-gap-between-constructors-titles",
+        "most-races-as-championship-leader", "most-consecutive-races-as-championship-leader",
     ),
     "Wins": (
         "most-wins", "highest-win-rate", "most-wins-in-a-season", "most-consecutive-wins",
@@ -6172,7 +6245,8 @@ RECORD_FAMILIES = {
         "highest-pole-conversion-constructor", "most-consecutive-wins-from-season-start",
         "most-wins-in-first-season", "won-on-debut-driver",
         "most-races-before-first-win-constructor", "most-constructors-with-a-win",
-        "most-circuits-with-a-win",
+        "most-circuits-with-a-win", "most-one-two-finishes-as-team-mates",
+        "most-one-two-finishes-from-the-front-row-as-team-mates",
     ),
     "Pole positions": (
         "most-poles", "closest-pole-margin", "most-poles-in-a-season", "most-consecutive-poles",
@@ -6187,6 +6261,7 @@ RECORD_FAMILIES = {
         "most-races-without-a-pole-constructor",
         "most-front-row-lockouts", "most-qualifying-one-twos",
         "most-constructors-with-a-pole", "most-circuits-with-a-pole",
+        "most-front-rows-as-team-mates",
     ),
     "Podiums": (
         "most-podiums", "most-podiums-in-a-season", "most-consecutive-podiums",
@@ -6213,7 +6288,7 @@ RECORD_FAMILIES = {
         "most-consecutive-constructor-fastest-laps",
     ),
     "Entries and starts": ("most-race-entries", "most-consecutive-starts",
-                           "longest-career-span"),
+                           "longest-career-span", "most-races-as-team-mates"),
     "Age": (
         "youngest-winner", "oldest-winner", "youngest-starter", "oldest-starter",
         "youngest-polesitter", "oldest-polesitter", "youngest-podium", "oldest-podium",
@@ -8200,10 +8275,10 @@ def derive_records(cur, leave_out=frozenset()):
     # derive - wins, poles and podiums with the most constructors and at the
     # most circuits, the longest span of a career, and the most places gained
     # in a race. Appended after every older record so none is renumbered.
-    # Races as championship leader and the team-mate pairs were split from
-    # WK-18 on its reread into items of their own, as was the worst finishing
-    # position, which needs a car running at the flag told from a classified
-    # retirement. Where Wikipedia's driver list gave another figure on the
+    # Races as championship leader (WK-23) and the team-mate pairs (WK-25),
+    # both below, were split from WK-18 on its reread into items of their
+    # own, as was the worst finishing position, which needs a car running at the flag told from a
+    # classified retirement. Where Wikipedia's driver list gave another figure on the
     # day, data/harvest.py RECORDS_LIST_READINGS files it in `discrepancies`.
     def most_distinct(where, col, label, join, first="MIN(r.date_iso)"):
         """(n, driver, id, [labels]) for every driver with an entry meeting
@@ -8312,6 +8387,227 @@ def derive_records(cur, leave_out=frozenset()):
                     for r in lead)
         + ". Next: " + ", ".join(f"{r[1]} {_num(r[0])} ({race_name(r[3], r[4])})"
                                  for r in _rest(rows, lead)) + ".")
+
+    # WK-23: races as drivers' championship leader, from the running drivers'
+    # table after every completed round. The leader is whoever that table
+    # places first, and where it places drivers level on points each of them
+    # first, each leads - as Lewis Hamilton and Sebastian Vettel did after the
+    # 2017 Chinese Grand Prix. Level on points, the order is F1DB's and not one
+    # this database settles: the FIA's tie-break places drivers level at the
+    # end of a season, `tie_breaks` holds no rule before 2009 (known_gaps #22),
+    # and F1DB's order after a round is not a countback of race places
+    # throughout - after the 1979 Belgian Grand Prix it places Jacques Laffite
+    # and Jody Scheckter both first on 24, though Laffite had won twice to
+    # Scheckter's once. The detail says in how many rounds that order decides
+    # who leads. The points
+    # are the ones the table counted, so a 1950s shared drive is already split
+    # between its drivers and a season that counted only the best results has
+    # already dropped the rest (Senna leads Prost 90 to 87 after the last round
+    # of 1988). One table per round: F1DB's, and another source's only for a
+    # round F1DB has not yet counted.
+    tables = {}
+    for year, rnd, src, did, pos, pts in q("""SELECT year, after_round, source, driver_id,
+                                                     position, points
+              FROM standings WHERE basis = 'running' AND table_type = 'drivers'
+             ORDER BY source, driver_id"""):
+        tables.setdefault((year, rnd), {}).setdefault(src, []).append((did, pos, pts))
+    led, untabled, level, together = [], 0, 0, 0
+    for year, rnd, name in q("""SELECT year, round, name_used FROM races
+                                 WHERE status = 'completed' ORDER BY date_iso, year, round"""):
+        held = tables.get((year, rnd), {})
+        table = held.get(HV.F1DB_SOURCE) or (held[min(held)] if held else [])
+        firsts = [did for did, pos, _ in table if pos == 1]
+        top = max((pts for *_, pts in table if pts is not None), default=None)
+        if top is not None and sum(pts == top for *_, pts in table) > 1:
+            level += 1
+            together += len(firsts) > 1
+        untabled += not firsts
+        led.append(((year, name), firsts))
+    untabled_note = (f"{_plural(untabled, 'completed race')} {'has' if untabled == 1 else 'have'}"
+                     " no running drivers' table and count for nobody. " if untabled else "")
+    rule_from = q("SELECT MIN(from_year) FROM tie_breaks")[0][0]
+    level_note = (f"In {_plural(level, 'round')} two or more drivers were level on the most "
+                  f"points: the table separates them in {_num(level - together)} and places "
+                  f"them first together in {_num(together)}. " if level else "")
+
+    counts, shared, seasons = {}, {}, {}
+    for (year, _), firsts in led:
+        for did in firsts:
+            counts[did] = counts.get(did, 0) + 1
+            shared[did] = shared.get(did, 0) + (len(firsts) > 1)
+            seasons.setdefault(did, set()).add(year)
+    rows = sorted(((n, names[d], d) for d, n in counts.items()), key=lambda r: (-r[0], r[1]))
+    lead = _leaders(rows)
+    add("most-races-as-championship-leader", "drivers",
+        "Most races as drivers' championship leader",
+        [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
+        _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
+        "The completed championship races after which the driver stood first in the running "
+        "drivers' standings (standings with basis 'running'), the Indianapolis 500 of 1950-60 "
+        "included; drivers the table places first together each count as leading. Level on "
+        "points, the order is F1DB's and not one this database settles: the FIA's tie-break "
+        "places drivers level at the end of a season, the database holds "
+        + (f"its rule only from {rule_from}" if rule_from else "none of its rules")
+        + ", and F1DB's order after a round is not a countback of race places throughout. "
+        f"{level_note}The points are the ones the table counted after that round, so a "
+        "shared drive's are split between its drivers and a season that counted only a "
+        f"driver's best results has already dropped the rest. {untabled_note}"
+        + "; ".join(f"{r[1]}: {_plural(r[0], 'race')} in {_plural(len(seasons[r[2]]), 'season')}"
+                    + (f", {_num(shared[r[2]])} of the races led jointly" if shared[r[2]] else "")
+                    for r in lead)
+        + f". Next: {_also(rows, lead, 1)}.")
+
+    # A run: consecutive completed races, in date order, after each of which
+    # the driver led. It carries over a winter, as the list's does, and a
+    # completed race with no table ends every run, since nobody is known to
+    # lead after it.
+    best_run, runs, now = {}, [], {}
+    for i, (race, firsts) in enumerate(led):
+        for did in list(now):
+            if did not in firsts:
+                runs.append((now.pop(did), i))
+        for did in firsts:
+            now.setdefault(did, (did, i))
+    runs += [(r, len(led)) for r in now.values()]
+    for (did, start), stop in runs:
+        n = stop - start
+        if n > best_run.get(did, (0,))[0]:
+            best_run[did] = (n, start, stop)
+    rows = sorted(((n, names[d], d, a, b) for d, (n, a, b) in best_run.items()),
+                  key=lambda r: (-r[0], r[1]))
+    lead = _leaders(rows)
+    run_text = lambda r: f"{race_name(*led[r[3]][0])} to {race_name(*led[r[4] - 1][0])}"  # noqa: E731
+
+    def run_end(r):
+        if r[4] == len(led):
+            return "still held after the last race run"
+        after = led[r[4]]
+        if not after[1]:
+            return f"the {race_name(*after[0])} has no table"
+        return (f"the lead passed to {' and '.join(names[d] for d in after[1])} "
+                f"at the {race_name(*after[0])}")
+
+    add("most-consecutive-races-as-championship-leader", "drivers",
+        "Most consecutive races as drivers' championship leader",
+        [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
+        (f"{_num(lead[0][0])}, {run_text(lead[0])}" if len(lead) == 1
+         else f"{_num(lead[0][0])} each"),
+        "Consecutive completed championship races, in date order (races.date_iso, then "
+        "round), after each of which the driver stood first in the running drivers' "
+        "standings, counted as most-races-as-championship-leader counts them. A run carries "
+        "over a winter: leading after a season's last race and after the next season's first "
+        f"continues it. {untabled_note}"
+        + "; ".join(f"{r[1]}: {run_text(r)}, and {run_end(r)}" for r in lead)
+        + ". Next: " + ", ".join(f"{r[1]} {_num(r[0])} ({run_text(r)})"
+                                 for r in _rest(rows, lead)) + ".")
+
+    # WK-25: team-mate pairs, from the Teammates table of Wikipedia's driver
+    # list - races together, one-two finishes, front rows, and one-two
+    # finishes from the front row. A pair is two drivers with entries under
+    # one constructor id in one race, counted once per race. A constructor
+    # running three cars makes three pairs. Two drivers who shared a car each
+    # have an entry, so they are a pair in that race, and each pairs with the
+    # constructor's other drivers. race_entries does not say who entered a
+    # car, so a works car and a private one of the same constructor id are a
+    # pair as well. An entry under no constructor id pairs with nobody. The
+    # holder is two drivers, which `records` holds as it holds a tie; the
+    # detail says it is one pair.
+    started = {(rid, did) for rid, did in q(f"""SELECT e.race_id, e.driver_id
+                                                 FROM race_entries e WHERE {STARTED}""")}
+    race_when = {rid: (date, year) for rid, date, year in q("SELECT id, date_iso, year FROM races")}
+    cars = {}
+    for rid, cid, did, grid, fin in q("""SELECT race_id, constructor_id, driver_id, grid,
+                                                finish_position
+                                           FROM race_entries WHERE constructor_id IS NOT NULL"""):
+        cars.setdefault((rid, cid), []).append((did, grid, fin))
+    paired = {}   # (driver, driver) -> {measure: {race id: constructor id}}
+    first_of = {}  # (driver, driver) -> {race id: the driver placed first}
+    for (rid, cid), entries in cars.items():
+        for i, a in enumerate(entries):
+            for b in entries[i + 1:]:
+                if a[0] == b[0]:
+                    continue
+                pair = tuple(sorted((a[0], b[0]), key=lambda d: (names[d], d)))
+                held = paired.setdefault(pair, {})
+                hit = {"together": True,
+                       "started": (rid, a[0]) in started and (rid, b[0]) in started,
+                       "one-two": {a[2], b[2]} == {1, 2},
+                       "front row": {a[1], b[1]} == {1, 2}}
+                hit["one-two from the front row"] = hit["one-two"] and hit["front row"]
+                for measure, ok in hit.items():
+                    if ok:
+                        held.setdefault(measure, {})[rid] = cid
+                if hit["one-two"]:
+                    first_of.setdefault(pair, {})[rid] = a[0] if a[2] == 1 else b[0]
+
+    def pair_name(pair):
+        return " and ".join(names[d] for d in pair)
+
+    def pair_where(races):
+        """'Ferrari 2000-2005', or 'Brabham 1981 and McLaren 1984-1985': each
+        constructor the pair's races were under, in the order of its first."""
+        by_team = {}
+        for rid, cid in sorted(races.items(), key=lambda x: race_when[x[0]]):
+            by_team.setdefault(cid, []).append(race_when[rid][1])
+        return " and ".join(f"{team_names[c]} {span}" for c, yrs in by_team.items()
+                            for span in [str(yrs[0]) if yrs[0] == yrs[-1]
+                                         else f"{yrs[0]}-{yrs[-1]}"])
+
+    PAIR_RULE = ("A pair is two drivers with entries under one constructor id in the same "
+                 "race, counted once per race: a constructor running three cars makes three "
+                 "pairs, two drivers who shared a car are a pair in that race and each pairs "
+                 "with the constructor's other drivers, and since race_entries does not say who "
+                 "entered a car, a works car and a private one of the same constructor id are a "
+                 "pair too. An entry under no constructor id pairs with nobody. ")
+
+    def pair_record(key, record, measure, rule, said):
+        rows = sorted(((len(h[measure]), pair_name(p), p) for p, h in paired.items()
+                       if h.get(measure)), key=lambda r: (-r[0], r[1]))
+        lead = _leaders(rows)
+        holders = [(names[d], d) for r in lead for d in r[2]]
+        teams = dict.fromkeys(c for _, c in sorted(paired[lead[0][2]][measure].items(),
+                                                    key=lambda x: race_when[x[0]]))
+        add(key, "drivers", record, holders, "drivers", lead[0][0], "races",
+            (f"{_num(lead[0][0])}, at {' and '.join(team_names[c] for c in teams)}"
+             if len(lead) == 1 else f"{_num(lead[0][0])} each"),
+            f"{rule} {PAIR_RULE}"
+            + ("The holder is one pair of drivers, not two drivers level on it: "
+               if len(lead) == 1 else
+               f"The holders are {_num(len(lead))} pairs level on it, not "
+               f"{_num(len({h[1] for h in holders}))} drivers: ")
+            + "; ".join(f"{r[1]}, {_plural(r[0], 'race')} at "
+                        f"{pair_where(paired[r[2]][measure])}{said(r)}" for r in lead)
+            + f". Next: {_also(rows, lead, 1)}.")
+
+    pair_record("most-races-as-team-mates", "Most races as team-mates", "together",
+                "Races in which both drivers have a race_entries row under the same "
+                "constructor id. Entries, as most-race-entries counts them, so a race one of "
+                "the two did not qualify for or did not start counts; the races both started "
+                f"are given beside the holder's figure. {STARTED_RULE}",
+                lambda r: f", both starting in {_num(len(paired[r[2]].get('started', {})))}")
+    pair_record("most-one-two-finishes-as-team-mates", "Most one-two finishes as team-mates",
+                "one-two",
+                "Races in which the pair finished first and second, either way round "
+                "(race_entries.finish_position 1 and 2), as most-one-two-finishes counts a "
+                "constructor's.",
+                lambda r: ", " + " and ".join(
+                    f"{names[d]} first in {_num(n)}" for d, n in sorted(
+                        ((d, sum(w == d for w in first_of[r[2]].values())) for d in r[2]),
+                        key=lambda x: (-x[1], names[x[0]]))))
+    FRONT_ROW = ("The grid is where the cars started, after any penalty, so a car that "
+                 "qualified on the front row and started elsewhere, the pit lane included, "
+                 "does not count. Until the 1973 German Grand Prix a front row could be two, "
+                 "three or four cars wide; the record counts the first two slots throughout, "
+                 "as most-front-row-lockouts does.")
+    pair_record("most-front-rows-as-team-mates", "Most front rows as team-mates", "front row",
+                "Races in which the pair started from race_entries.grid 1 and 2, the first two "
+                f"slots of the starting grid, either way round. {FRONT_ROW}", lambda r: "")
+    pair_record("most-one-two-finishes-from-the-front-row-as-team-mates",
+                "Most one-two finishes from the front row as team-mates",
+                "one-two from the front row",
+                "Races in which the pair started from grid 1 and 2 and finished first and "
+                "second, either way round each time, as most-front-rows-as-team-mates and "
+                f"most-one-two-finishes-as-team-mates count them. {FRONT_ROW}", lambda r: "")
 
     return out
 

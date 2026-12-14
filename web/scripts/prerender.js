@@ -139,6 +139,7 @@ import {
   REPORT_URL,
   RAW_DATABASE_URL,
   REPOSITORY,
+  REPRODUCIBLE,
   SELF_DESCRIBING,
   SETTLE_ASK,
   SETTLE_LINK,
@@ -224,7 +225,7 @@ import { RACE_SESSIONS, SEASON_SESSIONS, SESSION_COLUMNS, TIMETABLE_NOTE, eventD
 // The pages' own queries and column lists (PD-02). A page and this script
 // read the same module, so the static table is the app's table by
 // construction; the rest of the pages follow these.
-import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, registerCount, DRIVERS_LEDE } from '../src/queries/drivers.js'
+import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, registerCount, DRIVERS_LEDE, bornAge } from '../src/queries/drivers.js'
 import { SEASONS, SEASONS_COLUMNS, SEASON_LIST_FOOTER, SEASONS_LEDE } from '../src/queries/seasons.js'
 import {
   CALENDAR,
@@ -296,6 +297,26 @@ import {
 } from '../src/queries/season.js'
 import { LATEST as LATEST_RUN, RACES, RACE_COLUMNS, RACES_FOOTER, RACES_LEDE } from '../src/queries/races.js'
 import {
+  EVERY_MILESTONE,
+  LATEST_MILESTONES,
+  MILESTONES_HEADING,
+  MILESTONES_NOTE,
+  milestones,
+  milestonesByRace,
+} from '../src/queries/milestones.js'
+import {
+  NONE_TODAY,
+  ON_THIS_DAY,
+  ON_THIS_DAY_HEADING,
+  ON_THIS_DAY_LEDE,
+  ON_THIS_DAY_LINK,
+  WON_BY as DAY_WON_BY,
+  YEAR_COLUMNS,
+  YEAR_HEADING,
+  isoToday,
+  onThisDay,
+} from '../src/queries/onthisday.js'
+import {
   BOARD,
   BOARD_HEADING,
   BOARD_NOTE,
@@ -316,6 +337,7 @@ import {
   homeAhead,
   homeCycle,
   homePlate,
+  ARCHIVE_HEADING,
   lastPodium,
   reachHeading,
   sessionsClock,
@@ -505,6 +527,7 @@ import {
   WINNERS as GP_WINNERS,
   WINNER_COLUMNS as GP_WINNER_COLUMNS,
   editionCar,
+  grandPrixLede,
   grandPrixStrip,
 } from '../src/queries/grandprix.js'
 import {
@@ -970,6 +993,14 @@ const link = (path, label) => `<a href="${esc(href(path))}">${esc(label)}</a>`
 // read the same. A table's footer is the app's footer, printed in the same
 // band inside its box (`footer` on table() below).
 const tag = (word) => `<span class="tag">${esc(word)}</span>`
+
+/** components/Milestones.jsx (PD-42): a race's milestones, a line each, the name a link. */
+const milestonesHtml = (rows) => {
+  const lines = milestones(rows)
+  return lines.length
+    ? `<ul class="milestones">${lines.map((line) => `<li>${esc(line.before)}${link(line.to.replace(/^\//, ''), line.name)}</li>`).join('')}</ul>`
+    : ''
+}
 // An id shown as the database stores it - an engine's - is machine text, set
 // in monospace as Season.jsx sets it (VD-91).
 const idTag = (id) => `<span class="tag tag-id">${esc(id)}</span>`
@@ -985,6 +1016,28 @@ const idTag = (id) => `<span class="tag tag-id">${esc(id)}</span>`
 const dateHtml = (iso, length = 'short') => {
   const shown = houseDate(iso, length)
   return shown === null ? text(iso) : `<time datetime="${esc(iso)}">${esc(shown)}</time>`
+}
+
+/** pages/OnThisDay.jsx's DayList (PD-42): one day's races, each with its day and who won it. */
+const dayListHtml = (races) =>
+  `<ul class="on-this-day">${races
+    .map(
+      (race) =>
+        `<li>${dateHtml(race.date_iso)} \u00b7 ${link(`races/${race.year}/${race.round}`, race.gp_name)}${
+          race.winner
+            ? `${esc(DAY_WON_BY)}${race.winner_id ? link(`drivers/${race.winner_id}`, race.winner) : esc(race.winner)}${
+                race.co_winner_id ? ` ${tag(SHARED)}` : ''
+              }`
+            : ''
+        }</li>`,
+    )
+    .join('')}</ul>`
+
+/** pages/OnThisDay.jsx's TodayRaces: the day's races, or the line saying there are none and the next day's. */
+const todayRacesHtml = (races, today) => {
+  const { rows: here, next } = onThisDay(races, today)
+  if (here.length) return dayListHtml(here)
+  return next.length ? `<p class="muted">${esc(NONE_TODAY)}</p>${dayListHtml(next)}` : ''
 }
 
 /** A race's weekend, or its day: the <time> carries the race's local day (lib/refresh.js's raceDay). */
@@ -1988,14 +2041,15 @@ const leadFigure = ({
   annotations = [],
   plot,
   table,
+  part = false,
 }) =>
-  `<section class="${slot ? 'section slot' : 'section'}"><h2>${esc(name)}</h2>${
+  `${part ? `<div class="figure-part"><h3>${esc(name)}</h3>` : `<section class="${slot ? 'section slot' : 'section'}"><h2>${esc(name)}</h2>`}${
     finding ? `<p class="figure-finding">${esc(finding)}</p>${kickerHtml ? `<p class="figure-kicker">${kickerHtml}</p>` : ''}` : ''
   }<figure class="${lead ? 'figure figure-lead' : 'figure'}${keyBeside && annotations.length ? ' key-beside' : ''}" aria-label="${esc(
     name,
   )}" aria-describedby="lead-figure-note"><div class="figure-body">${plot}${annotationKey(annotations)}</div>${legendHtml(legend)}<p class="figure-note" id="lead-figure-note"><span>${esc(
     figureNote,
-  )}</span></p><details><summary>The numbers behind this chart<span class="sr-only">, ${esc(name)}</span></summary>${table}</details></figure></section>`
+  )}</span></p><details><summary>The numbers behind this chart<span class="sr-only">, ${esc(name)}</span></summary>${table}</details></figure>${part ? '</div>' : '</section>'}`
 
 /*
  * The pit-stop section (PD-56), as Race.jsx renders it: the stint figure with
@@ -2080,7 +2134,7 @@ const outlineCard = (path, circuit, layoutId, caption, rule = false) => outlineC
 // The opening slot (VD-84), as components/Page.jsx's Slot writes it: a
 // picture beside the header from 1180 px, placed by app.css's grid. Nothing
 // to hold, and there is no slot, so the header keeps the width.
-const slot = (html) => (html ? `<div class="slot">${html}</div>` : '')
+const slot = (html, band = false) => (html ? `<div class="${band ? 'slot slot-band' : 'slot'}">${html}</div>` : '')
 // A confidence tier as components/Page.jsx's Confidence draws it: the pill,
 // linked to the page that says what the tier means, and the em dash for a
 // tier nobody recorded, as the app has drawn one since CR-25 - so fields()
@@ -2234,8 +2288,9 @@ const standingsLinks = (kind, rows, { year, teams, season, crowned }) => {
 // the pair of the team they won with, or in ink where none is on record; and
 // home's season being run (VD-109), with its last race beside it (`aside`,
 // HTML) under the same rule, and its name an h2 (`heading`), as the
-// component's prop sets it.
-const seasonPlateHtml = (plate, aside = '', heading = false) => {
+// component's prop sets it; and `more`, HTML, after the champion in the main
+// column: home's season being run (the homepage flow review).
+const seasonPlateHtml = (plate, aside = '', heading = false, more = '') => {
   if (!plate) return ''
   const name = heading ? 'h2' : 'p'
   const champion = `<p class="season-plate-label">${liveryMark(plate.colour, true)}${esc(plate.label)}${
@@ -2247,7 +2302,7 @@ const seasonPlateHtml = (plate, aside = '', heading = false) => {
   }`
   const split = aside ? ' season-plate-split' : ''
   return `<div class="${plate.colour ? `season-plate livery-series${split}" style="${pairStyle(plate.colour)}` : `season-plate season-plate-none${split}`}">${
-    aside ? `<div class="season-plate-main">${champion}</div>${aside}` : champion
+    aside ? `<div class="season-plate-main">${champion}${more ? `<div class="season-plate-more">${more}</div>` : ''}</div>${aside}` : champion
   }</div>`
 }
 
@@ -3240,6 +3295,7 @@ const TITLE = currentTitle(fightRows, META.built)
     heading: CHART_HEADING,
     slot: false,
     lead: false,
+    part: true,
     keyBeside: true,
     note: chartNote(seasons),
     finding: shown.finding,
@@ -3319,6 +3375,7 @@ const TITLE = currentTitle(fightRows, META.built)
             : ''
         }.</p>`
         }
+        ${milestonesHtml(all(LATEST_MILESTONES))}
         <p>${link(`races/${latest.year}/${latest.round}`, CLASSIFICATION_LINK)}</p></div>`
 
   // Both panels read `now`, and the block they sit in is drawn only where
@@ -3355,20 +3412,14 @@ const TITLE = currentTitle(fightRows, META.built)
         }`
   }</div>`
 
-  // The plate's section (VD-109): the season plate with the last race
-  // beside it, then what the database holds, in a line - Home.jsx's
-  // HoldingsLine.
-  const plateBlock = `<section class="section">${seasonPlateHtml(plate, lastPanel, true)}
-      <p class="db-line">${esc(DB_LINE_LEAD)}${dbLine(shape)
-        .map((part) => `<b>${esc(part.value)}</b> ${esc(part.words)}`)
-        .join(' \u00b7 ')}. ${link(DB_LINE_LINK.to.replace(/^\//, ''), DB_LINE_LINK.text)}</p></section>`
-
-  // Its own <section>, as the plate's is, so that nothing after it is taken
-  // into the section its h2 would otherwise start (sectioned()).
-  const seasonBlock = now
-    ? `<section class="section">${heading(seasonHeading(now.year))}
-      ${tiles(seasonStrip(now, plate))}
-      <div class="split">${plate ? '' : lastPanel}${nextPanel}</div>${
+  // The season being run, as Home.jsx's seasonBody: inside the plate's
+  // main column where there is a plate with a last race beside it (the
+  // homepage flow review), its own section with the last race in it where
+  // there is not.
+  const merged = Boolean(now && plate && lastPanel)
+  const seasonBody = now
+    ? `${tiles(seasonStrip(now, plate))}
+      ${merged ? nextPanel : `<div class="split">${plate ? '' : lastPanel}${nextPanel}</div>`}${
         reach
           ? `<div class="figure-part"><h3>${esc(reachHeading(reach.title))}</h3>${figure(
               reachHeading(reach.title),
@@ -3387,10 +3438,25 @@ const TITLE = currentTitle(fightRows, META.built)
             )}</div>`
           : ''
       }
-      <p class="season-more">${link(`seasons/${now.year}`, seasonLink(now.year))}</p></section>`
+      <p class="season-more">${link(`seasons/${now.year}`, seasonLink(now.year))}</p>`
     : ''
 
-  // The opening slot (VD-92), as Home.jsx writes it: after the plate.
+  // The plate's section (VD-109): the season plate, the season under the
+  // champion, and the last race beside them.
+  const plateBlock = plate ? `<section class="section">${seasonPlateHtml(plate, lastPanel, true, merged ? seasonBody : '')}</section>` : ''
+
+  // Its own <section>, as the plate's is, so that nothing after it is taken
+  // into the section its h2 would otherwise start (sectioned()).
+  const seasonBlock = now && !merged ? `<section class="section">${heading(seasonHeading(now.year))}${seasonBody}</section>` : ''
+
+  // What the database holds, in a line - Home.jsx's HoldingsLine - the
+  // index's last line.
+  const holdings = `<p class="db-line">${esc(DB_LINE_LEAD)}${dbLine(shape)
+    .map((part) => `<b>${esc(part.value)}</b> ${esc(part.words)}`)
+    .join(' \u00b7 ')}. ${link(DB_LINE_LINK.to.replace(/^\//, ''), DB_LINE_LINK.text)}</p>`
+
+  // The opening slot (VD-92), as Home.jsx writes it: after the plate, and
+  // kept to the band beside the header.
   const opening = openingRace(latest, upcoming, now)
   const caption = opening ? openingCaption(opening) : null
   const openingSlot = slot(
@@ -3402,6 +3468,7 @@ const TITLE = currentTitle(fightRows, META.built)
           `${esc(caption.text)}${caption.dates ? `, ${raceDatesHtml(caption.dates)}` : ''}.`,
         )
       : '',
+    true,
   )
 
   page({
@@ -3424,7 +3491,7 @@ const TITLE = currentTitle(fightRows, META.built)
       ${plateBlock}
       ${openingSlot}
       ${seasonBlock}
-      ${heading(BOARD_HEADING)}
+      <section class="section">${heading(BOARD_HEADING)}
       <p class="note">${esc(BOARD_NOTE)}</p>
       <div class="board index">${BOARD.map(
         ({ to, label, count, blurb }) =>
@@ -3432,7 +3499,12 @@ const TITLE = currentTitle(fightRows, META.built)
             count ? `<span class="n">${esc(number(shape[count]))}</span>` : ''
           }</b><p>${esc(blurb)}</p></a>`,
       ).join('')}</div>
-      ${chartFigure}
+      ${holdings}</section>
+      <section class="section">${heading(ARCHIVE_HEADING)}
+      <div class="archive-part"><h3>${esc(ON_THIS_DAY_HEADING)}</h3>
+      ${todayRacesHtml(all(ON_THIS_DAY), isoToday(BUILT))}
+      <p>${link('on-this-day', ON_THIS_DAY_LINK)}</p></div>
+      ${chartFigure}</section>
       ${heading(READING_HEADING)}
       <p class="note">${esc(READING_NOTE)}</p>
       <div class="grid">${reading(shape)
@@ -3902,7 +3974,11 @@ const seasonsTable = (rows) =>
   // The span of rounds with a stop recorded, which a race's empty pit-stop
   // section reads (PD-56, SD-40).
   const pitsFrom = one(PITS_FROM)
+  // PD-42: every race's milestones in one read, as RACE_MILESTONES gives
+  // Race.jsx one race's (queries/milestones.js says why one read).
+  const milestonesHere = milestonesByRace(all(EVERY_MILESTONE))
   for (const r of races) {
+    const raceMilestones = milestonesHere.get(`${r.year}/${r.round}`) ?? []
     const neighbours = one(RACE_NEIGHBOURS, r.year, r.round) ?? {}
     // What history says (AF-139), Race.jsx's block from the same queries:
     // the circuit's every layout, on the next round to run and no other.
@@ -4043,6 +4119,7 @@ const seasonsTable = (rows) =>
             stake: isUpcoming(TITLE, r),
             history: Boolean(historyHere),
             classification: entries.length > 0,
+            milestones: raceMilestones.length > 0,
             gridFlag: gridFlagShown(flag),
             qualifying: qualifying.length > 0,
             sprint: sprintResults.length > 0,
@@ -4102,6 +4179,12 @@ const seasonsTable = (rows) =>
               true,
             ),
           )
+        }
+        ${
+          // PD-42: what the race was the nth of, after the box and the slot, as Race.jsx places it.
+          raceMilestones.length
+            ? `<section class="section"><h2 id="milestones">${esc(MILESTONES_HEADING)}</h2><p class="note">${esc(MILESTONES_NOTE)}</p>${milestonesHtml(raceMilestones)}</section>`
+            : ''
         }
         ${
           // PD-30: the figure under the classification, as Race.jsx places
@@ -4243,6 +4326,12 @@ const seasonsTable = (rows) =>
         full_name: (name, d) =>
           link(`drivers/${d.id}`, name) +
           (d.practice_only === 1 ? ` <span aria-hidden="true">${PRACTICE_ONLY_MARK}</span><span class="sr-only">(never started a Grand Prix)</span>` : ''),
+        // The age on the build's day (AF-193), as STATIC_NOW reads the
+        // calendar; the app writes the reader's when it takes over.
+        born: (born, d) => {
+          const age = bornAge(d, BUILT)
+          return dateHtml(born) + (age ? ` <span class="muted">${esc(age)}</span>` : '')
+        },
       }, { unfolded: UNFOLDED.register, footer: REGISTER_FOOTER })}`,
   })
 
@@ -4921,7 +5010,7 @@ page({
       trail: TRAIL.grandPrix(id, gp.name),
       onward: ONWARD.grandPrix({ editions, winners }),
       body: `
-        ${opening({ eyebrow: EYEBROWS.grandPrix(gp.country), title: NAMES.grandPrix(gp.name).headline, lede: gp.notes })}
+        ${opening({ eyebrow: EYEBROWS.grandPrix(gp.country), title: NAMES.grandPrix(gp.name).headline, lede: grandPrixLede(gp, circuitsHere, winners) })}
         ${tiles(grandPrixStrip(gp))}
         <h2>Where it has been held</h2>
         ${fromColumns(GP_CIRCUIT_COLUMNS, circuitsHere, {
@@ -5200,7 +5289,7 @@ page({
     const entries = raced.get(ch.id) ?? []
     const variants = all(VARIANTS, ch.id)
     const carEntries = all(CAR_ENTRIES, ch.id)
-    const constructor = ch.constructor ?? ch.constructor_id
+    const maker = ch.constructor ?? ch.constructor_id
     const photos = photographs(ch.id)
     // A chassis that is the whole of a curated car is a copy of the car's
     // page, and says so (IA-06); queries/car.js holds the rule for both halves.
@@ -5215,7 +5304,7 @@ page({
       title: NAMES.car(name, ...run).title,
       image: photos.image,
       description: summarise(
-        `${name}, ${constructor && !namesItsMaker(name, constructor) ? `built by ${constructor}, ` : ''}${years}. ` +
+        `${name}, ${maker && !namesItsMaker(name, maker) ? `built by ${maker}, ` : ''}${years}. ` +
           `${entries.length ? `${entries.length} championship ${entries.length === 1 ? 'entry' : 'entries'}` : 'No championship entry recorded'}` +
           `${ch.wins ? `, ${ch.wins} ${ch.wins === 1 ? 'win' : 'wins'}` : ''}` +
           `${ch.engine_name ? `. ${ch.engine_name} engine` : ''}.`,
@@ -5590,6 +5679,28 @@ page({
       ${fromColumns(PERSONNEL_COLUMNS, all(PERSONNEL), {}, { unfolded: UNFOLDED.reference })}`,
   })
 
+  // PD-42: the races run on this date in earlier seasons, at the build's
+  // day (STATIC_NOW's), then every race by the day of the year - the half
+  // of the page that is the same on every day.
+  const days = all(ON_THIS_DAY)
+  page({
+    path: 'on-this-day',
+    title: NAMES.onThisDay().title,
+    description: `Every Formula One championship race since ${SPAN_FROM}, by the day of the year it was run, and the races run on this date in earlier seasons.`,
+    trail: TRAIL.onThisDay(),
+    onward: ONWARD.onThisDay(),
+    body: `
+      ${opening({ title: NAMES.onThisDay().headline, lede: ON_THIS_DAY_LEDE })}
+      <section class="section"><h2>${esc(ON_THIS_DAY_HEADING)}</h2>${todayRacesHtml(days, isoToday(BUILT))}</section>
+      <section class="section">${heading(YEAR_HEADING, `${number(days.length)} races`)}
+      ${fromColumns(YEAR_COLUMNS, days, {
+        gp_name: (name, row) => `${link(`races/${row.year}/${row.round}`, name)}${row.sprint ? ` ${tag(SPRINT)}` : ''}`,
+        winner: (name, row) =>
+          row.winner_id ? `${link(`drivers/${row.winner_id}`, name)}${row.co_winner_id ? ` ${tag(SHARED)}` : ''}` : text(name),
+        constructor: (name, row) => (row.constructor_id ? link(`constructors/${row.constructor_id}`, name) : text(name)),
+      }, { unfolded: UNFOLDED.reference })}</section>`,
+  })
+
   const sources = all(SOURCES)
   page({
     path: 'data/sources',
@@ -5706,9 +5817,12 @@ page({
       <ul class="cards">
         ${DOCUMENTS.map(([file, what]) => `<li><a href="${esc(href(file))}"><code>${esc(file)}</code></a> — ${esc(what)}</li>`).join('')}
       </ul>
-      <p class="measure">${esc(DOCUMENTS_NOTE)} <a href="${esc(REPOSITORY)}">The repository</a> holds the build, the
-        checks that gate it and the source data they read, so the cross-checking claimed above can
-        be read rather than taken on trust.</p>
+      <p class="measure">${esc(DOCUMENTS_NOTE)}</p>
+      <p class="measure">${esc(REPRODUCIBLE[0])}<a href="${esc(REPOSITORY)}">${esc(REPRODUCIBLE[1])}</a>${codeSpans(
+        REPRODUCIBLE[2],
+      )
+        .map(({ text, code }) => (code ? `<code>${esc(text)}</code>` : esc(text)))
+        .join('')}</p>
       <h2>${esc(ID_HEADING)}</h2>
       <p class="note">${esc(ID_INTRO)}</p>
       ${idPolicyHtml(idPolicy(META))}

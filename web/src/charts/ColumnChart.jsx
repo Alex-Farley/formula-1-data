@@ -115,6 +115,7 @@ export default function ColumnChart({
         {layout.columns.map((column, i) => {
           const { d } = column
           return (
+            // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's twin of the arrow keys on the chart's one tab stop, which reach every column (AX-32)
             <g key={d.key} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}>
               {/* A hit target the full step wide, the gap either side
                   included: a 12px column is not something a pointer should

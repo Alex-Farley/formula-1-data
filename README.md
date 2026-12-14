@@ -25,11 +25,11 @@ make all          # rebuild, verify, export — no dependencies
 ./f1 chassis lotus
 ```
 
-Built <!-- fig:built -->2026-11-30<!-- /fig -->; `meta.verification_date`
-is <!-- fig:verified_on -->2026-11-30<!-- /fig -->. The last race with a
-classification is the <!-- fig:last_race -->2026 Qatar Grand Prix<!-- /fig -->.
+Built <!-- fig:built -->2026-12-07<!-- /fig -->; `meta.verification_date`
+is <!-- fig:verified_on -->2026-12-07<!-- /fig -->. The last race with a
+classification is the <!-- fig:last_race -->2026 Abu Dhabi Grand Prix<!-- /fig -->.
 The chassis, engine, entrant and results registers are
-F1DB <!-- fig:f1db_version -->v2026.22.0<!-- /fig -->.
+F1DB <!-- fig:f1db_version -->v2026.23.0<!-- /fig -->.
 
 Every figure in this file that describes the current database is generated
 from it — `tools/readme_figures.py` computes each one from `f1.db` (and
@@ -43,13 +43,14 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,552<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,810<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
 | `f1-facts.db` | The facts artefact: `f1.db` less everything that stays share-alike, for release under CC BY 4.0. **Not committed** — `make export` writes it with `tools/facts_export.py` from the set `tools/facts_artefact.py` declares, and the release workflow publishes it beside `f1.db`. |
 | `f1_compat.json` | JSON in the *original* v1 key layout, so anything already consuming that file keeps working. |
 | `schema.sql` | The schema, commented. Served at `lapledger.org/schema.sql`, so a downloader can read what the tables mean. |
+| `checks.txt` | What `verify.py` said of this `f1.db`: every check by name, with whether it held, and what it found where it did not. `make all` writes it, and CI fails when the committed copy is stale. Served at `lapledger.org/checks.txt`. |
 | `build.py` | Rebuilds `f1.db` and `f1-geometry.db` from the data modules. Idempotent, and byte-for-byte reproducible. <!-- fig:stages -->42<!-- /fig --> named stages; `STAGES` is the schedule. |
 | `verify.py` | Integrity, cross-tabulation and sanity checks on the DATA. Exit code 1 on failure. |
 | `tests/` | Unit tests for the CODE — name matching, lap-closure arithmetic — plus `test_conventions.py`, the reviewer checklists' mechanical items as tests, and `test_verify_refuses.py`, the licence gate shown refusing each thing it exists to refuse. `make test`, stdlib only. |
@@ -166,18 +167,18 @@ seasons <!-- fig:season_span -->1950–2027<!-- /fig -->, each with its engine
 formula, tyre suppliers and a paragraph of context, and every completed
 season, <!-- fig:completed_season_span -->1950–2025<!-- /fig -->, with its
 champion, points, wins, runner-up and margin, and from 1958 its constructors'
-champion; plus **<!-- fig:standings -->34,843<!-- /fig --> championship
+champion; plus **<!-- fig:standings -->34,915<!-- /fig --> championship
 standings rows** — the table after every round run and the end-of-season
 classification of every season completed.
 
 **Every race** — <!-- fig:races -->1,196<!-- /fig --> championship Grands
-Prix on the calendar, <!-- fig:races_run -->1,171<!-- /fig --> of them run,
+Prix on the calendar, <!-- fig:races_run -->1,172<!-- /fig --> of them run,
 from the <!-- fig:first_race -->1950 British Grand Prix<!-- /fig --> to
-the <!-- fig:last_race -->2026 Qatar Grand Prix<!-- /fig -->, each with its
+the <!-- fig:last_race -->2026 Abu Dhabi Grand Prix<!-- /fig -->, each with its
 circuit, date, pole position, fastest lap, winner, constructor and entrant, and
-the **full classification of every run race** — <!-- fig:race_entries -->27,680<!-- /fig -->
+the **full classification of every run race** — <!-- fig:race_entries -->27,702<!-- /fig -->
 race entries with position, grid, laps, retirement cause and points,
-and <!-- fig:qualifying -->27,192<!-- /fig --> qualifying rows beside them.
+and <!-- fig:qualifying -->27,214<!-- /fig --> qualifying rows beside them.
 The <!-- fig:races_without_fastest_lap -->1<!-- /fig --> run race without a fastest
 lap is the 2021 Belgian Grand Prix, where none was set: two laps behind the
 safety car, half points, no racing lap completed. Shared drives carry both
@@ -190,10 +191,10 @@ all <!-- fig:sprint_races -->30<!-- /fig --> sprints since 2021
 the <!-- fig:sprint_qualifying -->488<!-- /fig --> rows of the sessions that set their
 grids; the classification of every practice, warm-up and pre-qualifying
 session F1DB holds, 1977 on
-— <!-- fig:practice -->50,059<!-- /fig --> rows
-over <!-- fig:practice_weekends -->794<!-- /fig --> weekends, each driver's best lap
+— <!-- fig:practice -->50,125<!-- /fig --> rows
+over <!-- fig:practice_weekends -->795<!-- /fig --> weekends, each driver's best lap
 and laps run, which is a classification and not lap timing;
-and <!-- fig:pit_stops -->22,831<!-- /fig --> pit stops — the lap, the order and the
+and <!-- fig:pit_stops -->22,867<!-- /fig --> pit stops — the lap, the order and the
 time in the pit lane of each.
 
 **Drivers** — <!-- fig:drivers -->919<!-- /fig --> rows: every driver in the
@@ -232,7 +233,7 @@ to — Renault's is Enstone — and is not the join.
 and Pescara to the Madring. Every race is linked to one
 (<!-- fig:circuits_raced -->79<!-- /fig --> have held a championship race; the
 Nürburgring Südschleife is in the register and says why it has not),
-and <!-- fig:layout_circuits -->13<!-- /fig --> of them carry a complete, checked
+and <!-- fig:layout_circuits -->23<!-- /fig --> of them carry a complete, checked
 timeline of the configurations actually raced.
 
 **Cars** — <!-- fig:cars -->29<!-- /fig --> landmark chassis from the Alfetta
@@ -254,7 +255,7 @@ in <!-- fig:qualifying_formats -->19<!-- /fig --> periods of qualifying rules,
 and <!-- fig:eras -->10<!-- /fig --> defined eras of the sport.
 
 **Also** — <!-- fig:personnel -->32<!-- /fig --> non-driving figures
-(designers, principals, officials), <!-- fig:records -->138<!-- /fig -->
+(designers, principals, officials), <!-- fig:records -->144<!-- /fig -->
 records, <!-- fig:glossary -->55<!-- /fig --> glossary terms
 and <!-- fig:governance -->18<!-- /fig --> governance milestones.
 
@@ -430,7 +431,8 @@ An integer id is **unstable between releases** unless its table is named in
 tables this release undertakes not to renumber. The undertaking is measured.
 Each of those tables has a ledger in `data/ids/` of the ids the releases have
 published, by natural key, which `tools/id_ledger.py --write` extends after
-each release is tagged, and `verify.py` fails a build in which a row holds any
+each release is tagged — the release workflow refuses a tag whose ledger has
+not taken in the release before it — and `verify.py` fails a build in which a row holds any
 id but its key's in the ledger, or an id the ledger gives another key. In
 `qualifying` and `pit_stops` the build hands the published ids back after
 loading, so a row removed or added mid-table renumbers nothing a release
@@ -599,9 +601,9 @@ against a 1976 race is wrong — Silverstone in 1976 was 4.719 km, not today's
 appears there at all, the rows now form a **complete, non-overlapping timeline**
 of what was actually raced. `verify.py` enforces both properties, so a layout
 cannot be added that leaves a season uncovered or claims one
-twice. <!-- fig:layout_circuits -->13<!-- /fig --> circuits have that
-timeline; <!-- fig:as_raced -->493<!-- /fig --> races
-(<!-- fig:as_raced_pct -->41%<!-- /fig -->) therefore report the layout as
+twice. <!-- fig:layout_circuits -->23<!-- /fig --> circuits have that
+timeline; <!-- fig:as_raced -->700<!-- /fig --> races
+(<!-- fig:as_raced_pct -->59%<!-- /fig -->) therefore report the layout as
 raced, and `v_race_venues.figures` says of every row whether it is `as raced`
 or a fallback to `current layout`. The rest is a declared gap, not silence.
 
@@ -754,8 +756,8 @@ F1DB's per-season entry lists record which chassis a constructor ran in a
 season — the constraint the abandoned chassis harvest was missing, because the
 race winner tells you which race a row describes and nothing whatever about
 what he drove. The winning chassis is now known for
-**<!-- fig:races_with_winning_chassis -->884<!-- /fig -->
-of <!-- fig:races_run -->1,171<!-- /fig --> races**.
+**<!-- fig:races_with_winning_chassis -->885<!-- /fig -->
+of <!-- fig:races_run -->1,172<!-- /fig --> races**.
 
 The limit is hard and it decides the shape of the whole result:
 
@@ -792,7 +794,7 @@ constructor-seasons; the remaining work is in `known_gaps`.
 Poles were once a lower bound by construction, because the pole harvest
 recorded who took pole but not what they drove. The entry lists now supply the
 constructor for almost all of them: <!-- fig:poles_without_constructor -->11<!-- /fig -->
-of <!-- fig:poles -->1,171<!-- /fig --> pole entries still carry none.
+of <!-- fig:poles -->1,172<!-- /fig --> pole entries still carry none.
 
 ---
 
@@ -1012,7 +1014,7 @@ constraint is the licences available here, not the law. So the split is:
 | `laps` | per-lap timing, sectors, tyres, track status | **empty, and `verify.py` fails if it is not** |
 | `stints` | tyre stints | empty, same |
 | `race_control_messages` | flags, safety cars, penalties, deleted laps | empty, same |
-| `pit_stops` | lap, order and pit-lane time of every stop | <!-- fig:pit_stops -->22,831<!-- /fig --> rows from F1DB (CC BY 4.0); only that source is permitted |
+| `pit_stops` | lap, order and pit-lane time of every stop | <!-- fig:pit_stops -->22,867<!-- /fig --> rows from F1DB (CC BY 4.0); only that source is permitted |
 | `team_radio` | clip index and optional transcripts | <!-- fig:notable_radio -->6<!-- /fig --> curated exchanges, quoted from a written source |
 
 `docs/TIMING-ARCHITECTURE.md` is the decision in full. The empty tables are
@@ -1054,12 +1056,12 @@ remembered, and several famous ones are missing for exactly that reason.
 
 ## The finishing order
 
-`race_entries` holds **<!-- fig:race_entries -->27,680<!-- /fig --> rows —
-every entry of every one of the <!-- fig:races_classified -->1,171<!-- /fig -->
+`race_entries` holds **<!-- fig:race_entries -->27,702<!-- /fig --> rows —
+every entry of every one of the <!-- fig:races_classified -->1,172<!-- /fig -->
 run races**, <!-- fig:races_classified_span -->1950–2026<!-- /fig -->, in the committed
 database. Position, grid, laps, retirement cause and points. Alongside it sit
-**<!-- fig:qualifying -->27,192<!-- /fig --> qualifying rows** and
-**<!-- fig:standings -->34,843<!-- /fig --> championship standings rows**: the
+**<!-- fig:qualifying -->27,214<!-- /fig --> qualifying rows** and
+**<!-- fig:standings -->34,915<!-- /fig --> championship standings rows**: the
 table after every round of every season, and the end-of-season classification
 for each, which `v_standings_final` returns one row per entity.
 
@@ -1119,10 +1121,10 @@ is wrong, so neither is overwritten.
 Three things the old two-column model could not say, each found by a check
 failing:
 
-- **A result is not always a number.** <!-- fig:dnf -->8,744<!-- /fig -->
-  retirements, <!-- fig:dnq -->1,040<!-- /fig --> failures to
+- **A result is not always a number.** <!-- fig:dnf -->8,743<!-- /fig -->
+  retirements, <!-- fig:dnq -->1,041<!-- /fig --> failures to
   qualify, <!-- fig:dnpq -->338<!-- /fig --> failures to
-  *pre*-qualify, <!-- fig:dns -->380<!-- /fig -->
+  *pre*-qualify, <!-- fig:dns -->383<!-- /fig -->
   non-starts, <!-- fig:dsq -->160<!-- /fig --> disqualifications. `position_text` keeps
   the source's own vocabulary; `finish_position` stays a clean integer, NULL
   where there is none. Collapsing them loses the late 1980s entirely.
@@ -1264,9 +1266,9 @@ and `known_gaps` says so.
 
 **Where two sources disagree and neither can be checked against an official
 source, the disagreement is itself the fact worth storing.** `discrepancies`
-holds <!-- fig:discrepancies -->169<!-- /fig -->
-rows: <!-- fig:discrepancies_open -->83<!-- /fig -->
-open, <!-- fig:discrepancies_explained -->29<!-- /fig --> explained — an external
+holds <!-- fig:discrepancies -->175<!-- /fig -->
+rows: <!-- fig:discrepancies_open -->87<!-- /fig -->
+open, <!-- fig:discrepancies_explained -->30<!-- /fig --> explained — an external
 figure older than the race it lacks, a championship total net of the scores
 the best-results rule dropped, an entry or a car a source counts that the race
 records hold no row for, an exclusion that explains a driver missing from a
@@ -1321,9 +1323,9 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   which an earlier version of this list said were absent, have been held for
   every run race since v2.15.
 - **Circuit configuration for most
-  venues.** <!-- fig:layout_circuits -->13<!-- /fig --> circuits have a complete
+  venues.** <!-- fig:layout_circuits -->23<!-- /fig --> circuits have a complete
   configuration timeline. Everywhere else a race carries the circuit's current
-  length and corner count, which for Kyalami or Zandvoort is not what was
+  length and corner count, which for Montreal or Monaco is not what was
   raced. `v_race_venues.figures` labels every row `as raced` or `current
   layout`, so the fallback is visible rather than silently wrong.
 - **Entry lists before the current season.** `season_entries`
@@ -1334,7 +1336,7 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
 - **Most cars, as designs.** `cars` holds <!-- fig:cars -->29<!-- /fig -->
   landmark chassis, not the several hundred that have started a Grand Prix,
   and <!-- fig:entries_with_car -->1,635<!-- /fig -->
-  of <!-- fig:race_entries -->27,680<!-- /fig --> race entries reach one. The
+  of <!-- fig:race_entries -->27,702<!-- /fig --> race entries reach one. The
   `chassis` register covers the rest at the level of the entry list, and the
   schema says which entries are unlinked rather than guessing.
 - **Lap-by-lap anything before 2018.** Not a gap that can be filled — it was

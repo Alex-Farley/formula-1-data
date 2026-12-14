@@ -191,17 +191,23 @@ PRs, decisions needed, what `next.py` says is next. Then stop.
 ## Running it unattended
 
 `make loop ARGS="until-paused balanced"` — or `python3
-.claude/skills/backlog-loop/supervise.py until-paused` — runs this procedure
-headless as the `backlog-manager` agent (`.claude/agents/`), with no MCP
-servers, and starts a fresh session after a usage limit. It works from any
-clone, under any Claude account with `gh` signed in, because everything it
-reads is in the repository `[D-42]`. It always runs `--permission-mode
-auto`, because auto mode's refusal to merge a PR with no recorded verdict is
-a control, and an account without auto mode runs the loop by hand. Its own
-lines go to `.claude/loop/progress.log` beside the forks', under the id
-`supervisor`; it runs the usage check before each session and sleeps through
-a `WAIT` rather than start one, and the check's own lines from step 2 appear
-under `usage`, with the figures each decision used.
+.claude/skills/backlog-loop/supervise.py until-paused` — starts one process
+per item of the command in `LOOP_AGENT_CMD`, hands it the item's arguments
+(`next` or an id, the pace, the run's skip list) and reads its contract line;
+under `until-paused` it is the supervisor that repeats, with step 3's two
+stops — two consecutive skips, three holds with no merge — applied there
+`AF-116`. Unset, the command is the documented default: this procedure run
+headless as the `backlog-manager` agent (`.claude/agents/`), in auto mode,
+with no MCP servers, one session per item. It works from any clone with `gh`
+signed in, because everything it reads is in the repository `[D-42]`. Auto
+mode's refusal to merge a PR with no recorded verdict is a control, and
+nothing can see whether another command keeps it, so a run with
+`LOOP_AGENT_CMD` set to anything does not merge: `merge-step.py before`
+exits 6, and a person merges `[D-70]`. Its own lines go to
+`.claude/loop/progress.log` beside the forks', under the id `supervisor`; it
+runs the usage check before each process and sleeps through a `WAIT` rather
+than start one, and the check's own lines from step 2 appear under `usage`,
+with the figures each decision used.
 
 ## Running it cheaply
 
