@@ -68,7 +68,7 @@ import {
   yearList,
 } from '../src/lib/format.js'
 import { TILE_JOIN, TILE_STRIP_NAME, tileSegments, unestablished } from '../src/lib/tiles.js'
-import { podiumTeam, slab } from '../src/lib/podium.js'
+import { slab } from '../src/lib/podium.js'
 import {
   FOLD_LESS,
   FOLD_NOUN,
@@ -337,6 +337,16 @@ import {
   homeAhead,
   homeCycle,
   homePlate,
+  BAND_WIDTH,
+  CHAMPION_CAR,
+  LEADER_SEASON,
+  OPENER,
+  championCarCaption,
+  countdownWords,
+  daysUntil,
+  leaderHeading,
+  openerPlace,
+  plateStrip,
   ARCHIVE_HEADING,
   lastPodium,
   reachHeading,
@@ -369,7 +379,6 @@ import {
   seasonComplete,
   seasonHeading,
   seasonLink,
-  seasonStrip,
   stillToRunNote,
 } from '../src/queries/home.js'
 import { CONSTRUCTOR_IMAGES, RACE_IMAGES, RACE_PHOTOGRAPHS, SEASON_IMAGES } from '../src/queries/photographs.js'
@@ -1648,21 +1657,30 @@ const tidy = (path) => path.replace(/\s+/g, ' ').replace(/-?\d+\.\d{3,}/g, (n) =
 // A colour pair as own.js hands it to an element: the two custom
 // properties `.livery-series` resolves per theme, and the class with them.
 const pairStyle = (colour) => esc(`--livery-light: ${colour.light}; --livery-dark: ${colour.dark}`)
-// components/Podium.jsx, home's podium (AF-135): first to third in the
-// markup, stood by app.css.
-const podiumHtml = (list) =>
-  `<ol class="podium" aria-label="${esc(PODIUM_LABEL)}">${list
-    .map(
-      (step) =>
-        `<li class="podium-step podium-${step.place}"><span class="podium-place">${esc(step.ordinal)}</span> <span class="podium-driver">${
-          step.driver_id ? link(`drivers/${step.driver_id}`, step.driver) : esc(step.driver)
-        }</span> <span class="podium-team muted small">${esc(podiumTeam(step))}</span>${
-          step.time ? ` <span class="podium-time muted small num"><span class="sr-only">${esc(step.timeSaid)} </span>${esc(step.time)}</span>` : ''
-        }<span class="${
-          step.colour ? `podium-block livery-series" style="${pairStyle(step.colour)}` : 'podium-block podium-block-none'
-        }" aria-hidden="true"></span></li>`,
-    )
-    .join('')}</ol>`
+// components/RacePodium.jsx's PodiumSlabs (VD-108): one slab from
+// lib/podium.js's slab(), and the three of them, first to third in the
+// markup and stood by app.css - a race page's podium, and home's last race
+// since the homepage review's round two.
+const slabHtml = (s) => {
+  const owned = s.vars
+    ? ` livery-series" style="${esc(
+        Object.entries(s.vars)
+          .map(([name, value]) => `${name}: ${value};`)
+          .join(' '),
+      )}`
+    : ' race-slab-plain'
+  const time = s.time ? ` <span class="race-slab-time num"><span class="sr-only">${esc(s.timeSaid)} </span>${esc(s.time)}</span>` : ''
+  const move = s.move
+    ? ` <span class="race-slab-move ${s.move.kind}"><span aria-hidden="true">${esc(s.move.text)}</span><span class="sr-only">${esc(s.move.said)}</span></span>`
+    : ''
+  return `<li class="race-slab race-slab-${s.place}${owned}"><span class="race-slab-num" aria-hidden="true">${esc(s.numeral)}</span> <span class="race-slab-first">${esc(
+    s.first,
+  )}</span> <span class="race-slab-surname">${s.href ? link(s.href, s.surname) : esc(s.surname)}</span> <span class="race-slab-meta"><span>${esc(
+    s.meta,
+  )}</span>${time}${move}</span></li>`
+}
+const slabsHtml = (steps) =>
+  `<ol class="race-slabs" aria-label="${esc(PODIUM_LABEL)}">${steps.map(slab).map(slabHtml).join('')}</ol>`
 
 const ownAttrs = (colour) => (colour ? ` class="livery-series" style="${pairStyle(colour)}"` : '')
 
@@ -2289,8 +2307,10 @@ const standingsLinks = (kind, rows, { year, teams, season, crowned }) => {
 // home's season being run (VD-109), with its last race beside it (`aside`,
 // HTML) under the same rule, and its name an h2 (`heading`), as the
 // component's prop sets it; and `more`, HTML, after the champion in the main
-// column: home's season being run (the homepage flow review).
-const seasonPlateHtml = (plate, aside = '', heading = false, more = '') => {
+// column: home's season being run (the homepage flow review); and `photo`,
+// HTML, the champion's band across the plate with the champion over it (the
+// homepage review's round two), as the component's prop draws it.
+const seasonPlateHtml = (plate, aside = '', heading = false, more = '', photo = '') => {
   if (!plate) return ''
   const name = heading ? 'h2' : 'p'
   const champion = `<p class="season-plate-label">${liveryMark(plate.colour, true)}${esc(plate.label)}${
@@ -2302,7 +2322,13 @@ const seasonPlateHtml = (plate, aside = '', heading = false, more = '') => {
   }`
   const split = aside ? ' season-plate-split' : ''
   return `<div class="${plate.colour ? `season-plate livery-series${split}" style="${pairStyle(plate.colour)}` : `season-plate season-plate-none${split}`}">${
-    aside ? `<div class="season-plate-main">${champion}${more ? `<div class="season-plate-more">${more}</div>` : ''}</div>${aside}` : champion
+    aside && photo
+      ? `<div class="champion-band">${photo}<div class="champion-band-text">${champion}</div></div><div class="season-plate-main">${
+          more ? `<div class="season-plate-more">${more}</div>` : ''
+        }</div>${aside}`
+      : aside
+        ? `<div class="season-plate-main">${champion}${more ? `<div class="season-plate-more">${more}</div>` : ''}</div>${aside}`
+        : champion
   }</div>`
 }
 
@@ -3362,7 +3388,7 @@ const TITLE = currentTitle(fightRows, META.built)
         ${racePlace(latest)}
         ${
           steps
-            ? podiumHtml(steps)
+            ? slabsHtml(steps)
             : `<p>${esc(WON_BY)}${
           latest.winner_id ? link(`drivers/${latest.winner_id}`, latest.winner) : esc(UNRECORDED_WINNER)
         }${
@@ -3377,6 +3403,15 @@ const TITLE = currentTitle(fightRows, META.built)
         }
         ${milestonesHtml(all(LATEST_MILESTONES))}
         <p>${link(`races/${latest.year}/${latest.round}`, CLASSIFICATION_LINK)}</p></div>`
+
+  // The homepage review's round two, as Home.jsx reads them: the leader's
+  // season in figures, and with no round of this season left, the next
+  // season's first race, counted down from the build's day - the static
+  // half's clock, as every other page here reads it; the app counts again
+  // at the reader's.
+  const numbers = one(LEADER_SEASON) ?? null
+  const opener = upcoming ? null : (one(OPENER) ?? null)
+  const days = opener ? daysUntil(opener.date_iso, BUILT) : null
 
   // Both panels read `now`, and the block they sit in is drawn only where
   // there is a season being run, so neither is built without one.
@@ -3407,9 +3442,14 @@ const TITLE = currentTitle(fightRows, META.built)
         <p class="muted small">${raceDatesHtml(upcoming)} \u00b7 round ${esc(upcoming.round)}</p>
         <p class="muted">${esc(stillToRunNote(now))}</p>${ahead ? `\n        <p>${esc(ahead)}</p>` : ''}
         <p>${link(`seasons/${upcoming.year}`, calendarLink(upcoming.year))}</p>`
-      : `<p class="muted">${esc(seasonComplete(now.year))}</p>${
-          after ? `<p>${link(`seasons/${after}`, calendarLink(after))}</p>` : `<p class="muted">${esc(NOTHING_SCHEDULED)}</p>`
+      : `${
+          opener
+            ? `<h3>${link(`races/${opener.year}/${opener.round}`, `${opener.year} ${opener.name_used}`)}</h3>
+        <p class="muted small">${raceDatesHtml(opener)} \u00b7 ${esc(openerPlace(opener))}</p>${
+          days ? `<p class="countdown"><span class="countdown-n num">${esc(number(days))}</span> <span>${esc(countdownWords(days, opener.year))}</span></p>` : ''
         }`
+            : `<p class="muted">${esc(seasonComplete(now.year))}</p>`
+        }${after ? `<p>${link(`seasons/${after}`, calendarLink(after))}</p>` : `<p class="muted">${esc(NOTHING_SCHEDULED)}</p>`}`
   }</div>`
 
   // The season being run, as Home.jsx's seasonBody: inside the plate's
@@ -3417,8 +3457,12 @@ const TITLE = currentTitle(fightRows, META.built)
   // homepage flow review), its own section with the last race in it where
   // there is not.
   const merged = Boolean(now && plate && lastPanel)
+  // The champion's band, as Home.jsx draws it: with no round left to run,
+  // and only with a photograph canShow() allows.
+  const car = !upcoming && merged ? (one(CHAMPION_CAR) ?? null) : null
+  const band = car && canShow(car) ? car : null
   const seasonBody = now
-    ? `${tiles(seasonStrip(now, plate))}
+    ? `${plate && numbers?.races ? `<p class="eyebrow">${esc(leaderHeading(plate.name, now))}</p>` : ''}${tiles(plateStrip(now, plate, numbers))}
       ${merged ? nextPanel : `<div class="split">${plate ? '' : lastPanel}${nextPanel}</div>`}${
         reach
           ? `<div class="figure-part"><h3>${esc(reachHeading(reach.title))}</h3>${figure(
@@ -3443,7 +3487,15 @@ const TITLE = currentTitle(fightRows, META.built)
 
   // The plate's section (VD-109): the season plate, the season under the
   // champion, and the last race beside them.
-  const plateBlock = plate ? `<section class="section">${seasonPlateHtml(plate, lastPanel, true, merged ? seasonBody : '')}</section>` : ''
+  const plateBlock = plate
+    ? `<section class="section">${seasonPlateHtml(
+        plate,
+        lastPanel,
+        true,
+        merged ? seasonBody : '',
+        band ? photograph(band, BAND_WIDTH, championCarCaption(band)) : '',
+      )}</section>`
+    : ''
 
   // Its own <section>, as the plate's is, so that nothing after it is taken
   // into the section its h2 would otherwise start (sectioned()).
@@ -3456,8 +3508,8 @@ const TITLE = currentTitle(fightRows, META.built)
     .join(' \u00b7 ')}. ${link(DB_LINE_LINK.to.replace(/^\//, ''), DB_LINE_LINK.text)}</p>`
 
   // The opening slot (VD-92), as Home.jsx writes it: after the plate, and
-  // kept to the band beside the header.
-  const opening = openingRace(latest, upcoming, now)
+  // kept to the band beside the header; none with the champion's band.
+  const opening = band ? null : openingRace(latest, upcoming, now)
   const caption = opening ? openingCaption(opening) : null
   const openingSlot = slot(
     opening
@@ -3917,24 +3969,6 @@ const seasonsTable = (rows) =>
   // components/RacePodium.jsx (VD-108): the three slabs where the tiles
   // stood, from lib/podium.js's slab(), and the strip's other tiles on the
   // line under them, each value drawn as tiles() draws it.
-  const slabHtml = (s) => {
-    const owned = s.vars
-      ? ` livery-series" style="${esc(
-          Object.entries(s.vars)
-            .map(([name, value]) => `${name}: ${value};`)
-            .join(' '),
-        )}`
-      : ' race-slab-plain'
-    const time = s.time ? ` <span class="race-slab-time num"><span class="sr-only">${esc(s.timeSaid)} </span>${esc(s.time)}</span>` : ''
-    const move = s.move
-      ? ` <span class="race-slab-move ${s.move.kind}"><span aria-hidden="true">${esc(s.move.text)}</span><span class="sr-only">${esc(s.move.said)}</span></span>`
-      : ''
-    return `<li class="race-slab race-slab-${s.place}${owned}"><span class="race-slab-num" aria-hidden="true">${esc(s.numeral)}</span> <span class="race-slab-first">${esc(
-      s.first,
-    )}</span> <span class="race-slab-surname">${s.href ? link(s.href, s.surname) : esc(s.surname)}</span> <span class="race-slab-meta"><span>${esc(
-      s.meta,
-    )}</span>${time}${move}</span></li>`
-  }
   const alsoHtml = (also) =>
     also.length
       ? `<p class="race-also">${also
@@ -3947,9 +3981,7 @@ const seasonsTable = (rows) =>
           .join(' · ')}</p>`
       : ''
   const racePodiumBlock = (steps, also) =>
-    `<div class="race-podium"><p class="eyebrow">${esc(RACE_PODIUM_HEADING)}</p><ol class="race-slabs" aria-label="${esc(
-      PODIUM_LABEL,
-    )}">${steps.map(slab).map(slabHtml).join('')}</ol>${alsoHtml(also)}</div>`
+    `<div class="race-podium"><p class="eyebrow">${esc(RACE_PODIUM_HEADING)}</p>${slabsHtml(steps)}${alsoHtml(also)}</div>`
   const weatherBlock = (weather) =>
     weather
       ? `<div class="race-weather"><p>${

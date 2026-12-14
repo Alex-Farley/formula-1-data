@@ -144,9 +144,12 @@ import { attribution, canShow, categoryUrl, fileTitle } from '../src/lib/commons
 import { CAR_SOURCES, ENTRIES as CAR_ENTRIES, IMAGES as CAR_IMAGES, carPhotographs } from '../src/queries/car.js'
 import { CHECKED_LABEL, LAST_CHECKED, lateNotice, lateRaces, readerDay } from '../src/lib/refresh.js'
 import {
+  CHAMPION_CAR,
   CHART_HEADING,
   CYCLE,
   FORECAST_POINT,
+  LEADER_SEASON,
+  OPENER,
   NEXT as HOME_NEXT,
   NEXT_SESSIONS as HOME_SESSIONS,
   PER_SEASON,
@@ -161,6 +164,8 @@ import {
   homeCycle,
   homePlate,
   lastPodium,
+  leaderHeading,
+  leaderStrip,
 } from '../src/queries/home.js'
 import { FORECAST_ORIGIN, FORECAST_LICENCE, forecastRequest, outlookDays, readForecast, sessionForecasts } from '../src/lib/forecast.js'
 import { LATEST as LATEST_RUN } from '../src/queries/races.js'
@@ -309,6 +314,15 @@ const STATIC_NOW = Date.parse(`${one("SELECT value FROM meta WHERE key = 'built'
 // Home's season plate (VD-109), as both renderers work it out from the rows.
 const homePlateNow = () =>
   homePlate({ now: db.prepare(SEASON_NOW).get() ?? null, lead: db.prepare(SEASON_LEAD).all(), title: currentFight() })
+// The homepage review's round two: whether home draws the champion's band,
+// as Home.jsx decides it - no round of the season left to run, a plate with
+// a last race beside it, and a photograph canShow() allows - in which case
+// the photograph is the page's picture and there is no slot.
+const homeBandNow = () => {
+  if (db.prepare(HOME_NEXT).get() || !db.prepare(SEASON_NOW).get() || !homePlateNow() || !db.prepare(LATEST_RUN).get()) return false
+  const car = db.prepare(CHAMPION_CAR).get() ?? null
+  return Boolean(car && canShow(car))
+}
 const homeCycleAt = (clock) =>
   homeCycle(
     {
@@ -1732,7 +1746,9 @@ try {
         margin: flat(section?.querySelector('.season-plate-margin')),
         figure: flat(section?.querySelector('.season-plate-figure')),
         aside: flat(section?.querySelector('.season-plate-split > .round-panel > .eyebrow')),
-        steps: [...(section?.querySelectorAll('.season-plate-split > .round-panel ol.podium > li .podium-team') ?? [])].map(flat),
+        // The race page's slabs since the homepage review's round two: each
+        // slab's meta line opens on the team and where the driver started.
+        steps: [...(section?.querySelectorAll('.season-plate-split > .round-panel ol.race-slabs > li .race-slab-meta > span:first-child') ?? [])].map(flat),
         line: flat(index?.querySelector(':scope > p.db-line')),
         figures: [...(index?.querySelectorAll(':scope > p.db-line > b') ?? [])].map(flat),
         trust: index?.querySelector(':scope > p.db-line > a')?.getAttribute('href') ?? null,
@@ -1762,6 +1778,60 @@ try {
     }
     await quietHome.close()
 
+    // The homepage review's round two: under the champion, the leader's
+    // season in four figures; with no round of the season left, the next
+    // season's first race, counted down; and the champion over a photograph
+    // of their car - only one canShow() allows, credited under it, with no
+    // slot beside the header - in both halves.
+    {
+      const numbers = db.prepare(LEADER_SEASON).get() ?? null
+      const nowRow = db.prepare(SEASON_NOW).get() ?? null
+      const run = nowRow ? nowRow.run >= nowRow.rounds : false
+      const opener = run ? (db.prepare(OPENER).get() ?? null) : null
+      const car = run ? (db.prepare(CHAMPION_CAR).get() ?? null) : null
+      const shown = homeBandNow()
+      const readTwo = (root) => {
+        const flat = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+        const more = document.querySelector(`${root} .season-plate-more`)
+        const band = document.querySelector(`${root} .season-plate > .champion-band`)
+        return {
+          heading: flat(more?.querySelector(':scope > .eyebrow')),
+          labels: [...(more?.querySelectorAll(':scope dl.stats dt') ?? [])].map(flat),
+          opener: flat(more?.querySelector('.round-panel > h3')),
+          countdown: Boolean(more?.querySelector('.round-panel .countdown .countdown-n')),
+          band: Boolean(band),
+          name: flat(band?.querySelector('.champion-band-text .season-plate-name')),
+          credit: flat(band?.querySelector('figure.photo figcaption')),
+          slot: Boolean(document.querySelector(`${root} .page > .slot`)),
+        }
+      }
+      const twoContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })
+      const twoStill = await twoContext.newPage()
+      await twoStill.goto(`${BASE}/`, { waitUntil: 'load' })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      for (const [half, tab, root] of [['the app', page, '#root main'], ['the static page', twoStill, '#prerendered main']]) {
+        const got = await tab.evaluate(readTwo, root)
+        if (plate && numbers?.races) {
+          is(got.heading, leaderHeading(plate.name, nowRow), `/, ${half}: the strip under the champion says whose season it is`)
+          truthy(
+            leaderStrip(numbers).every((tile) => got.labels.includes(tile.label)),
+            `/, ${half}: and holds the leader's wins, poles, podiums and fastest laps (${got.labels.join(', ')})`,
+          )
+        }
+        if (opener) {
+          is(got.opener, `${opener.year} ${opener.name_used}`, `/, ${half}: with every round run, the next panel names the next season's first race`)
+          if (half === 'the app') truthy(got.countdown, `/, ${half}: and counts the days to it`)
+        }
+        is(got.band, shown, `/, ${half}: the champion's band stands only with no round left and a photograph that may be shown`)
+        if (shown) {
+          is(got.name, plate.name, `/, ${half}: with the champion's name over it`)
+          truthy(got.credit.includes(attribution(car)) && got.credit.includes((car.licence ?? '').trim()), `/, ${half}: credited under it (${got.credit})`)
+          is(got.slot, false, `/, ${half}: and no slot beside the header: the photograph is the page's picture`)
+        }
+      }
+      await twoContext.close()
+    }
+
     // VD-93: one index, and no second grid of doors - the onward band that
     // stood under it - in either half.
     is(await page.$$eval('#root main .board.index', (nodes) => nodes.length), 1, "the app's home has one index")
@@ -1778,7 +1848,7 @@ try {
     {
       const steps = lastPodium(db.prepare(PODIUM).all())
       const readCycle = (root) => ({
-        podium: document.querySelectorAll(`${root} ol.podium > li`).length,
+        podium: document.querySelectorAll(`${root} .round-panel ol.race-slabs > li`).length,
         weekend: [...document.querySelectorAll(`${root} .round-panel > .eyebrow`)].some((n) => n.textContent === 'This weekend'),
         sessions: document.querySelectorAll(`${root} .round-panel ol.weekend-sessions > li`).length,
         stops: [...document.querySelectorAll(`${root} .round-panel figure.lap circle.lap-stop`)].map((c) => c.getAttribute('data-state')),
@@ -4078,7 +4148,8 @@ try {
       // Home (VD-92): a race's outline, written after the season plate
       // (VD-109), which stands where the tiles' strip did, and kept to the
       // band: below 1180 it is not drawn (the homepage flow review).
-      ['/', NAMES.home().headline, 'outline', 'tiles', true],
+      // With the champion's band (round two) home has no slot.
+      ...(homeBandNow() ? [] : [['/', NAMES.home().headline, 'outline', 'tiles', true]]),
     ]
     const FILLS = { chart: 'svg[role="img"]', outline: '.outline-card svg.outline', photograph: 'figure.photo img' }
     const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })
@@ -4161,7 +4232,8 @@ try {
     // halves: the last race run, but the season's next round while it has
     // run none; whichever has no drawing gives way to the other. Read here
     // from the tables, not from openingRace(), and by its caption's words.
-    {
+    // With the champion's band there is no slot to read (round two).
+    if (!homeBandNow()) {
       const drawn = (status, order) =>
         db
           .prepare(

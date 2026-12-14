@@ -30,7 +30,7 @@ import { CURRENT_SEASON_SQL } from '../lib/season.js'
 import { LABELS, NOT_YET_RUN } from '../lib/site.js'
 import { ON_A_CAR_PAGE } from './car.js'
 import { STARTS } from './circuit.js'
-import { podiumStart } from './race.js'
+import { podiumSlot, podiumStart } from './race.js'
 import { DRIVER_TEAMS, SEASON_PLATE_LABEL, fightAhead } from './season.js'
 import { raceStage } from './sessions.js'
 
@@ -806,7 +806,7 @@ export { PODIUM_LABEL, podium } from '../lib/podium.js'
  * started as a race page's slab says it (VD-109; queries/race.js
  * podiumStart): *McLaren · from pole*, *Red Bull Racing · from 21st*.
  */
-export const lastPodium = (rows) => podium((rows ?? []).map((r) => ({ ...r, start: podiumStart(r) })))
+export const lastPodium = (rows) => podium((rows ?? []).map((r) => ({ ...r, start: podiumStart(r), grid: podiumSlot(r) })))
 
 /** The heading over the reach chart in the results state: which title it is. */
 export const reachHeading = (title) => `Who can still win ${title.replace(/^The /, 'the ')}`
@@ -831,3 +831,116 @@ function replaceOnce(sql, from, to) {
   if (parts.length !== 2) throw new Error(`home.js: expected one "${from}" in the query, found ${parts.length - 1}`)
   return parts.join(to)
 }
+
+// ------------------------------------------------ the champion's band and the wait
+// Round two of the homepage review (14 Dec 2026): the leader's season in
+// figures, a countdown to the next season's first race once every round of
+// this one has been run, and the champion over a photograph of their car.
+
+/** The driver the season plate names: the head of the season's standings. */
+const LEADER = `
+  WITH now AS (SELECT CAST(value AS INTEGER) AS year FROM meta WHERE key = 'current_season'),
+  lead AS (
+    SELECT f.driver_id, n.year
+      FROM v_standings_final f, now n
+     WHERE f.year = n.year AND f.table_type = 'drivers' AND f.position IS NOT NULL
+     ORDER BY f.position LIMIT 1)`
+
+/**
+ * The leader's season in four figures, counted from the rounds run: wins,
+ * poles, podiums and fastest laps. A count over rows that hold no pole or
+ * fastest lap at all comes back NULL, and the tile shows the em dash, since
+ * nobody has established it; a count of nothing run is no strip at all.
+ */
+export const LEADER_SEASON = `${LEADER}
+  SELECT COUNT(*) AS races,
+         SUM(e.finish_position = 1) AS wins,
+         SUM(e.pole) AS poles,
+         SUM(e.finish_position BETWEEN 1 AND 3) AS podiums,
+         SUM(e.fastest_lap) AS fastest
+    FROM lead l
+    JOIN races r ON r.year = l.year AND r.status = 'completed'
+    JOIN race_entries e ON e.race_id = r.id AND e.driver_id = l.driver_id
+`
+
+/** Whose figures the strip holds, over it: *Andrea Kimi Antonelli's 2026*, *… so far* while rounds remain. */
+export const leaderHeading = (name, now) => `${name}'s ${now.year}${now.run < now.rounds ? ' so far' : ''}`
+
+/** The four tiles, or none where the leader has run no race. */
+export const leaderStrip = (n) =>
+  n?.races
+    ? [
+        { label: 'Wins', value: missing(n.wins) ? null : number(n.wins), note: `from ${number(n.races)} race${n.races === 1 ? '' : 's'}` },
+        { label: 'Poles', value: missing(n.poles) ? null : number(n.poles) },
+        { label: 'Podiums', value: missing(n.podiums) ? null : number(n.podiums) },
+        { label: 'Fastest laps', value: missing(n.fastest) ? null : number(n.fastest) },
+      ]
+    : []
+
+/**
+ * The strip under the champion: the rounds tile where the plate prints no
+ * margin (seasonStrip's own rule), then the leader's four figures in place
+ * of the grid's size; the old strip where there are no figures to show.
+ */
+export const plateStrip = (now, plate, numbers) => {
+  const figures = leaderStrip(numbers)
+  if (!plate || figures.length === 0) return seasonStrip(now, plate)
+  return [...seasonStrip(now, plate).filter((tile) => tile.label !== 'On the grid'), ...figures]
+}
+
+/** The next season's first race, once this season has none left to run. */
+export const OPENER = `
+  WITH now AS (SELECT CAST(value AS INTEGER) AS year FROM meta WHERE key = 'current_season')
+  SELECT r.year, r.round, r.name_used, r.date_iso, r.date_from, r.date_to, c.name AS circuit
+    FROM now n
+    JOIN races r ON r.year > n.year AND r.status = 'scheduled'
+    LEFT JOIN circuits c ON c.id = r.circuit_id
+   ORDER BY r.year, r.round LIMIT 1
+`
+
+/**
+ * Whole days from `today` (an ISO day: the reader's in the app, the build's
+ * on the static page) to the race's day; null where either is missing or
+ * the day has come, so no countdown reads zero or less.
+ */
+export const daysUntil = (raceDay, today) => {
+  if (!raceDay || !today) return null
+  const days = Math.round((Date.parse(`${raceDay}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000)
+  return Number.isFinite(days) && days > 0 ? days : null
+}
+export const countdownWords = (days, year) => `${days === 1 ? 'day' : 'days'} to the first race of ${year}`
+export const openerPlace = (race) => `${race.circuit ? `${race.circuit} · ` : ''}round ${race.round}`
+
+/**
+ * The photograph for the champion's band: the leader's car in their last
+ * race of the season, under the car pages' rule (an article's file, or a
+ * catalogued one that names the car), a file that names the driver first,
+ * then the stronger route, then the file name, so that both renderers break
+ * a tie the same way. canShow() still decides whether it is drawn; with
+ * none, there is no band and the page keeps its outline.
+ */
+export const CHAMPION_CAR = `${LEADER}
+  SELECT i.*, ch.full_name AS car, d.full_name AS driver
+    FROM lead l
+    JOIN drivers d ON d.id = l.driver_id
+    JOIN chassis ch ON ch.id = (
+           SELECT e.chassis_id FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE r.year = l.year AND e.driver_id = l.driver_id AND r.status = 'completed'
+            ORDER BY r.round DESC, e.id DESC LIMIT 1)
+    JOIN article_images i
+      ON (i.route = 'article' AND i.article = ch.article)
+      OR (i.route = 'category' AND i.name_matches = 1 AND i.chassis_id = ch.id)
+   ORDER BY instr(lower(i.file_name), lower(d.full_name)) > 0 DESC, i.route = 'article' DESC, i.name_matches DESC, i.file_name
+   LIMIT 1
+`
+
+/** What the band's photograph is of, for its subject line and its alt. */
+export const championCarCaption = (car) => `${car.driver} in the ${car.car}`
+
+/**
+ * The width asked of Commons for the band's photograph: the band runs the
+ * column, 1,232 px at 1440, wider than the 800 px the harvest stored an
+ * address for, so this one costs Special:FilePath's redirects (thumbUrl in
+ * lib/commons.js) - the price of a picture that is not upscaled.
+ */
+export const BAND_WIDTH = 1280

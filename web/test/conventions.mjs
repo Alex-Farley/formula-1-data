@@ -2358,7 +2358,13 @@ describe('type, weight and spacing are steps on the scales in tokens.css (VD-03)
   // circuit's name on its card left this list in VD-96 (DR-03): condensed
   // capitals are the page title's, and every heading under it is in the words
   // as written. The wordmark is the site's name, not a heading.
-  const DISPLAY_CAPS = { '.wordmark b': 'the wordmark', '.page h1': 'the page title' }
+  const DISPLAY_CAPS = {
+    '.wordmark b': 'the wordmark',
+    '.page h1': 'the page title',
+    // The homepage review's round two: the champion's name over their car,
+    // set as a broadcast's title card sets it - a display heading.
+    '.champion-band .season-plate-name': "the champion's name on home's band",
+  }
   it('monospace is set only on machine text, and caps and tracking only on display headings (VD-91)', () => {
     const rules = [...app.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(',').map((s) => s.trim().replace(/\s+/g, ' ')), body: m[2] }))
     const mono = []

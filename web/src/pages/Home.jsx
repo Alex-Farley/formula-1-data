@@ -10,7 +10,8 @@ import GridStarts from '../charts/GridStarts.jsx'
 import ReachChart from '../charts/ReachChart.jsx'
 import { drawnColours } from '../charts/gridStarts.js'
 import LiveryMark from '../components/LiveryMark.jsx'
-import Podium from '../components/Podium.jsx'
+import CommonsImage from '../components/CommonsImage.jsx'
+import { PodiumSlabs } from '../components/RacePodium.jsx'
 import SeasonPlate from '../components/SeasonPlate.jsx'
 import Milestones from '../components/Milestones.jsx'
 import { TodayRaces } from './OnThisDay.jsx'
@@ -18,6 +19,7 @@ import { LATEST_MILESTONES } from '../queries/milestones.js'
 import { ON_THIS_DAY, ON_THIS_DAY_HEADING, ON_THIS_DAY_LINK, readerToday } from '../queries/onthisday.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { number, raceDates } from '../lib/format.js'
+import { canShow } from '../lib/commons.js'
 import { colourForEntry } from '../lib/liveries.js'
 import { resultsPending } from '../lib/refresh.js'
 import { NAMES } from '../lib/site.js'
@@ -81,7 +83,17 @@ import {
   UNRECORDED_WINNER,
   WON_BY,
   WON_FOR,
+  BAND_WIDTH,
+  CHAMPION_CAR,
+  LEADER_SEASON,
+  OPENER,
   calendarLink,
+  championCarCaption,
+  countdownWords,
+  daysUntil,
+  leaderHeading,
+  openerPlace,
+  plateStrip,
   chartData,
   chartLabel,
   chartNote,
@@ -93,7 +105,6 @@ import {
   seasonHeading,
   seasonComplete,
   seasonLink,
-  seasonStrip,
 } from '../queries/home.js'
 
 /**
@@ -288,7 +299,7 @@ function LastRace({ latest, steps, milestones }) {
         {raceDates(latest) ? <RaceDates race={latest} /> : null}
       </p>
       {steps ? (
-        <Podium steps={steps} />
+        <PodiumSlabs steps={steps} />
       ) : (
         <p>
           {WON_BY}
@@ -355,6 +366,11 @@ export default function Home() {
     // PD-42: the last race's milestones, and the races run on today's date.
     milestones: [LATEST_MILESTONES],
     onThisDay: [ON_THIS_DAY],
+    // The homepage review's round two: the leader's season in figures, the
+    // next season's first race, and the photograph for the champion's band.
+    leaderSeason: [LEADER_SEASON],
+    opener: [OPENER],
+    championCar: [CHAMPION_CAR],
   })
   const clock = useClock()
 
@@ -407,6 +423,18 @@ export default function Home() {
           // stand beside (the homepage flow review); its own section, with
           // the last race in it, where there is not.
           const merged = Boolean(now && plate && last)
+          // The leader's season in figures, under the champion.
+          const numbers = data.leaderSeason.rows[0] ?? null
+          // Once every round has been run: the next season's first race,
+          // counted down in days at the reader's own date.
+          const opener = next ? null : (data.opener.rows[0] ?? null)
+          const today = readerToday(clock)
+          const days = opener ? daysUntil(opener.date_iso, `${today.year}-${today.day}`) : null
+          // The champion's band (round two): with no round left to run, and
+          // only with a photograph canShow() allows; with none, the plate
+          // stands as it did and the outline keeps the slot.
+          const car = !next && merged ? (data.championCar.rows[0] ?? null) : null
+          const band = car && canShow(car) ? car : null
           const nextPanel = now ? (
             <div className="round-panel">
               <p className="eyebrow">{cycle.state === CYCLE.weekend ? THIS_WEEKEND : NEXT_RACE}</p>
@@ -453,7 +481,25 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  <p className="muted">{seasonComplete(now.year)}</p>
+                  {opener ? (
+                    <>
+                      <h3>
+                        <Link to={`/races/${opener.year}/${opener.round}`}>
+                          {opener.year} {opener.name_used}
+                        </Link>
+                      </h3>
+                      <p className="muted small">
+                        <RaceDates race={opener} /> · {openerPlace(opener)}
+                      </p>
+                      {days && (
+                        <p className="countdown">
+                          <span className="countdown-n num">{number(days)}</span> <span>{countdownWords(days, opener.year)}</span>
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="muted">{seasonComplete(now.year)}</p>
+                  )}
                   {after ? (
                     <p>
                       <Link to={`/seasons/${after}`}>{calendarLink(after)}</Link>
@@ -467,7 +513,8 @@ export default function Home() {
           ) : null
           const seasonBody = now ? (
             <>
-              <Stats items={seasonStrip(now, plate)} />
+              {plate && numbers?.races ? <p className="eyebrow">{leaderHeading(plate.name, now)}</p> : null}
+              <Stats items={plateStrip(now, plate, numbers)} />
               {merged ? (
                 nextPanel
               ) : (
@@ -505,7 +552,13 @@ export default function Home() {
                   them too. */}
               {plate ? (
                 <Section>
-                  <SeasonPlate plate={plate} aside={last} heading more={merged ? seasonBody : null} />
+                  <SeasonPlate
+                    plate={plate}
+                    aside={last}
+                    heading
+                    more={merged ? seasonBody : null}
+                    photo={band ? <CommonsImage image={band} width={BAND_WIDTH} caption={championCarCaption(band)} /> : null}
+                  />
                 </Section>
               ) : null}
 
@@ -513,8 +566,10 @@ export default function Home() {
                   race run, or of the opener before a season has run one
                   (openingRace), beside the header from 1180 px. Below that
                   it is dropped (`band`): written after the plate, it was a
-                  second naming of the race the plate's panel names.
-                  scripts/prerender.js writes the same card. */}
+                  second naming of the race the plate's panel names. With
+                  the champion's band there is no slot: the photograph is
+                  the page's picture. scripts/prerender.js writes the same. */}
+              {band ? null : (
               <Slot band>
                 {opening && (
                   <OutlineCard
@@ -535,6 +590,7 @@ export default function Home() {
                   />
                 )}
               </Slot>
+              )}
 
               {now && !merged ? <Section title={seasonHeading(now.year)}>{seasonBody}</Section> : null}
 

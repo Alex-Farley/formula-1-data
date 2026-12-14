@@ -1,12 +1,12 @@
 /**
  * The podium (AF-135, VD-108; docs/design-system.md section 3, *Podium*):
- * the top three of a race, which home draws for the last race run as three
- * steps and every race page draws as three slabs in team colour where its
- * tiles stood. One rule for both pages and both renderers - podium() picks
- * the three - so the two pages cannot come to stand a different three; the
- * steps are components/Podium.jsx and podiumHtml() in scripts/prerender.js,
- * the slabs Race.jsx's RacePodium and racePodiumBlock() there, both from
- * slab() below.
+ * the top three of a race, which every race page draws as three slabs in
+ * team colour where its tiles stood, and home for the last race run as the
+ * same slabs (homepage review, round two; home stood them as steps before).
+ * One rule for both pages and both renderers - podium() picks the three -
+ * so the two pages cannot come to stand a different three; the slabs are
+ * RacePodium.jsx's PodiumSlabs and slabsHtml() in scripts/prerender.js, both
+ * from slab() below.
  */
 import { EMPTY, missing, nameParts, ordinal } from './format.js'
 import { ownColour } from '../charts/own.js'

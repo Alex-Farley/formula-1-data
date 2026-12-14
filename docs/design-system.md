@@ -222,8 +222,13 @@ nothing. Now there are two, with their values in `tokens.css`:
 | `--measure` | free prose at 15–17 px, about 60–75 characters: five columns from 1180 |
 | `--measure-small` | credits and source lines at 12–13.5 px: four columns from 1180 |
 
-From 1180 px both end on a column line. Between the breakpoints they are
-capped in rem, and below 768 everything runs the full column.
+From 1180 px both ended on a column line, capped in rem between the
+breakpoints. **Since the homepage review of 14 Dec 2026 both are the full
+column at every width**: the maintainer ruled "make the text full width
+wherever possible", for every page. The two tokens stay, so a cap is one
+place to set again, and the text-width rule below still says which kind of
+text takes which; a table cell's own cap (a prose cell's 60ch, a record
+cell's 30ch) is the table's layout, not the measure, and stays.
 
 ### Colour — built: listed with one name each
 
@@ -316,7 +321,8 @@ Every recurring block, with its job, its parts, its widths and its states.
 Every text block is one of five kinds. Its kind sets its width.
 
 1. **Free prose** (a lede, a section's intro, *Why it mattered*, a timeline
-   entry) keeps the **measure**.
+   entry) keeps the **measure**, which is now the full column (§2
+   *Measure*).
 2. **Text that belongs to a box** (a figure's method note, a table's source
    line, the "same on every row" line) is drawn **inside the box's frame**:
    a footer band with a hairline as wide as the box. Its lines stop at the
@@ -337,8 +343,9 @@ Every text block is one of five kinds. Its kind sets its width.
 "Its column" is the full content width (1,232 px at 1440), or the header
 column in the opening band.
 
-The result: **two text edges per page, both grid lines**, where there were
-seven.
+The result was **two text edges per page, both grid lines**, where there
+were seven; with the measure the full column, prose and its box now share
+the column's edge.
 
 **A string with no break in it** (provisional, AF-110 #1005) - an address, a
 SQL name, an API path, a word wider than its column - breaks where it must
@@ -1528,7 +1535,7 @@ not added here: a new explanation goes to `/data`, or beside what it
 explains, and the footer links it. `smoke.mjs` holds both renderers to the
 same lines and to the count.
 
-### Season cycle (A) — provisional (AF-135 #1141, the lap AF-156 #1250, the forecast AF-143 #1149); core: the podium, on home and every race page (VD-108 #1330), its race page's form the stepped slabs; the season plate, on the season page and home (VD-104 #1239, VD-109 #1331)
+### Season cycle (A) — provisional (AF-135 #1141, the lap AF-156 #1250, the forecast AF-143 #1149); core: the podium, on home and every race page (VD-108 #1330), in one form, the stepped slabs (home's since the homepage review's round two); provisional: the champion's band, the leader's figures and the countdown on home (round two, 14 Dec 2026); the season plate, on the season page and home (VD-104 #1239, VD-109 #1331)
 
 Home's season block follows the calendar while the season being run has a
 round to come, in three states worked out from the database and a clock —
@@ -1565,11 +1572,15 @@ AF-133's grid — and these are new:
   step with none where another has one. None is shown where no step has one,
   or where the winner holds a gap — the gaps are then to a car ahead on
   the road that was disqualified (2024 round 14), and would read as gaps
-  to the winner (`podium()` in `lib/podium.js`). Home's steps say where each driver started
+  to the winner (`podium()` in `lib/podium.js`). Home's podium says where each driver started
   under the team, as a race page's slabs do — *McLaren · from pole* —
-  from the same `podiumStart` (`lastPodium` in `queries/home.js`, VD-109).
-  One component in each renderer,
-  `components/Podium.jsx` and `podiumHtml()` in `prerender.js`.
+  from the same `podiumStart`, and its chip from the same slot
+  (`lastPodium` in `queries/home.js`, VD-109). Home drew three steps of
+  its own until the homepage review's round two (14 Dec 2026), which asked
+  for the podium to look as it does on a race page: it now stands on the
+  same slabs, one component in each renderer, `PodiumSlabs` in
+  `components/RacePodium.jsx` and `slabsHtml()` in `prerender.js`, in the
+  last-race panel's width.
   **Core** since its second page (VD-108 #1330, §8 *Promoting*): every race
   page draws the same three, from the same `podium()` in `lib/podium.js`,
   in the form approved for it on 2026-11-18 (C, `[D-68]`) — **the stepped
@@ -1665,7 +1676,29 @@ AF-133's grid — and these are new:
     tiles, the next round's panel and the link to the season (`more`,
     `.season-plate-more`), so the column beside the last race is not left
     empty and the season is told once (the homepage flow review, 14 Dec
-    2026). The six counts are the last line of *Where to start*, one line,
+    2026). The tiles there are the leader's season, under an eyebrow that
+    names it — *Andrea Kimi Antonelli's 2026*, *… so far* while rounds
+    remain — wins (with *from 23 races*), poles, podiums and fastest laps,
+    counted from the rounds run, each an em dash where the record holds
+    none, after the rounds tile where no margin is printed (`LEADER_SEASON`
+    and `plateStrip` in `queries/home.js`; round two). With every round of
+    the season run, the next panel names the next season's first race and
+    counts the days to it in the display face at `--size-11` — *90 days to
+    the first race of 2027* — at the reader's date in the app and the
+    build's on the static page, and says nothing of a day that has come
+    (`OPENER`, `daysUntil`). Then, and only with a photograph `canShow()`
+    allows, **the champion's band** (round two, `[D-53]` §8): the champion's
+    car in their last race of the season (`CHAMPION_CAR`, under the car
+    pages' rule, a file naming the driver first) across the plate under its
+    rule, cropped to `clamp(17rem, 40vw, 32rem)` (27rem under 768 px), the
+    plate's own label, name and margin set over its lower part in
+    `--on-photo` over `--photo-scrim` — the same in both themes, since a
+    photograph is — the name in capitals at `--size-11` (`--size-10` under
+    768), declared a display heading in `test/conventions.mjs`; the credit
+    is the photograph's caption under it, never under the words. The band
+    is the page's picture, so home then has no slot. With no photograph
+    that may be shown, the plate stands as it did and the outline keeps the
+    slot. The six counts are the last line of *Where to start*, one line,
     the figures in the ink and the words in the soft ink at `--size-4`,
     ending *How far to trust it →* to `/data/quality` (`dbLine`). With
     nobody leading — no round run yet — there is no plate, and the season
@@ -2136,7 +2169,7 @@ control (VD-82).
 |---|---|---|
 | WCAG A/AA on the twelve smoke routes, in the app at 1280 and 375 px and on the static page, and on the open search palette (CR-30) | **floor** | axe-core in `web/test/smoke.mjs`, one finding declared against its item (and 0 violations on 104 runs across 26 routes on 2026-10-06) |
 | Every focusable element shows a visible change on `:focus-visible` | **floor** | `conventions.mjs` refuses an unset outline with no `:focus-visible` ring beside it (VD-78); `smoke.mjs` *Sorting* focuses a sort button and a console example from the keyboard and reads the ring (VD-82) |
-| DOM order equals reading order at every width; no grid placement lifts content above earlier markup | **floor** | `smoke.mjs` *The grid* (VD-86): on the driver, race and circuit pages at 1440, 1024 and 400, in both halves, no block stands left of an earlier one in its container on its row, or above it in its column. A block wholly to the right of an earlier one is a column read after it, and may start higher. Declared there: A's opening slot, beside the header and above the tiles it follows in the markup, read header → tiles → slot as §6 keeps it. Declared here: the podium's steps on home and its slabs on a race page (§3 *Season cycle*), listed first, second, third and stood second, first, third as a podium stands, so the eye and the keyboard part company inside that one block; ruled with the approved designs (AF-135, VD-108 #1330), and under 768 px the slabs stand in reading order |
+| DOM order equals reading order at every width; no grid placement lifts content above earlier markup | **floor** | `smoke.mjs` *The grid* (VD-86): on the driver, race and circuit pages at 1440, 1024 and 400, in both halves, no block stands left of an earlier one in its container on its row, or above it in its column. A block wholly to the right of an earlier one is a column read after it, and may start higher. Declared there: A's opening slot, beside the header and above the tiles it follows in the markup, read header → tiles → slot as §6 keeps it. Declared here: the podium's slabs on home and on a race page (§3 *Season cycle*), listed first, second, third and stood second, first, third as a podium stands, so the eye and the keyboard part company inside that one block; ruled with the approved designs (AF-135, VD-108 #1330), and under 768 px the slabs stand in reading order |
 | Focus on the h1 after the handover, on every page type | **floor** | `smoke.mjs` *The handover* (VD-79): eleven page types, the first a held cold load |
 | Text contrast 4.5:1 and a chart series 3:1, in both themes | **floor** | `web/test/conventions.mjs` (AX-06, AX-07, VD-27; a field's placeholder, AX-27; selected text, VD-118) |
 | Every table names its rows; one h1; focus to h1 on navigation | **floor** | `conventions.mjs` (AX-21), `smoke.mjs` |
