@@ -3613,6 +3613,14 @@ figure.photo figcaption a {
   margin-top: var(--space-9);
 }
 
+/* A slot kept to the band (`band`, home's): below 1180 px it would stand
+   after the block that already names its race, so it is not drawn. */
+@media (width < 1180px) {
+  .slot-band {
+    display: none;
+  }
+}
+
 @media (width >= 768px) {
   div.slot {
     max-width: var(--span-5);
@@ -4179,9 +4187,16 @@ figure.figure > .figure-note:first-child {
 
 /* One of two figures in one section (FigurePart): its h3 names it, a step
    below the section's h2 and clear of the frame. */
-.figure-part > h3 {
+.figure-part > h3,
+.archive-part > h3 {
   margin: var(--space-6) 0 var(--space-4);
   font-size: var(--size-7);
+}
+
+/* Home's archive (the homepage flow review): the races run on this date,
+   then the rounds per season a section's gap below them. */
+.archive-part + .figure-part {
+  margin-top: var(--space-9);
 }
 
 .figure svg {
@@ -5695,6 +5710,21 @@ figure.figure > .figure-note:first-child {
 
 .season-plate-main > :first-child {
   margin-top: 0;
+}
+
+/* The season being run, under the champion in the plate's main column
+   (the homepage flow review): its tiles, the next round and the link to the
+   season, a rule apart from the champion, as the panel beside it is. */
+.season-plate-more {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+
+.season-plate-more > * {
+  margin: 0;
 }
 
 @media (width >= 1180px) {

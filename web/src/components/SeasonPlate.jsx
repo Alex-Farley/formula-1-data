@@ -20,8 +20,13 @@ import { ownColour } from '../charts/own.js'
  * none, as home's does, so the aside's h3 is not the page's first heading
  * under its h1; the season page's plate stands above its tiles in a
  * paragraph, as it always has.
+ *
+ * `more` is what follows the champion in the plate's main column, where
+ * there is an aside: home's season being run - its tiles, the next round
+ * and the link to the season - so the column beside the last race is not
+ * left empty and the season is told once (the homepage flow review).
  */
-export default function SeasonPlate({ plate, aside = null, heading = false }) {
+export default function SeasonPlate({ plate, aside = null, heading = false, more = null }) {
   const Name = heading ? 'h2' : 'p'
   if (!plate) return null
   const own = ownColour(plate.colour)
@@ -57,7 +62,10 @@ export default function SeasonPlate({ plate, aside = null, heading = false }) {
     <div className={classes} style={own.style}>
       {aside ? (
         <>
-          <div className="season-plate-main">{champion}</div>
+          <div className="season-plate-main">
+            {champion}
+            {more && <div className="season-plate-more">{more}</div>}
+          </div>
           {aside}
         </>
       ) : (

@@ -337,6 +337,7 @@ import {
   homeAhead,
   homeCycle,
   homePlate,
+  ARCHIVE_HEADING,
   lastPodium,
   reachHeading,
   sessionsClock,
@@ -2040,14 +2041,15 @@ const leadFigure = ({
   annotations = [],
   plot,
   table,
+  part = false,
 }) =>
-  `<section class="${slot ? 'section slot' : 'section'}"><h2>${esc(name)}</h2>${
+  `${part ? `<div class="figure-part"><h3>${esc(name)}</h3>` : `<section class="${slot ? 'section slot' : 'section'}"><h2>${esc(name)}</h2>`}${
     finding ? `<p class="figure-finding">${esc(finding)}</p>${kickerHtml ? `<p class="figure-kicker">${kickerHtml}</p>` : ''}` : ''
   }<figure class="${lead ? 'figure figure-lead' : 'figure'}${keyBeside && annotations.length ? ' key-beside' : ''}" aria-label="${esc(
     name,
   )}" aria-describedby="lead-figure-note"><div class="figure-body">${plot}${annotationKey(annotations)}</div>${legendHtml(legend)}<p class="figure-note" id="lead-figure-note"><span>${esc(
     figureNote,
-  )}</span></p><details><summary>The numbers behind this chart<span class="sr-only">, ${esc(name)}</span></summary>${table}</details></figure></section>`
+  )}</span></p><details><summary>The numbers behind this chart<span class="sr-only">, ${esc(name)}</span></summary>${table}</details></figure>${part ? '</div>' : '</section>'}`
 
 /*
  * The pit-stop section (PD-56), as Race.jsx renders it: the stint figure with
@@ -2132,7 +2134,7 @@ const outlineCard = (path, circuit, layoutId, caption, rule = false) => outlineC
 // The opening slot (VD-84), as components/Page.jsx's Slot writes it: a
 // picture beside the header from 1180 px, placed by app.css's grid. Nothing
 // to hold, and there is no slot, so the header keeps the width.
-const slot = (html) => (html ? `<div class="slot">${html}</div>` : '')
+const slot = (html, band = false) => (html ? `<div class="${band ? 'slot slot-band' : 'slot'}">${html}</div>` : '')
 // A confidence tier as components/Page.jsx's Confidence draws it: the pill,
 // linked to the page that says what the tier means, and the em dash for a
 // tier nobody recorded, as the app has drawn one since CR-25 - so fields()
@@ -2286,8 +2288,9 @@ const standingsLinks = (kind, rows, { year, teams, season, crowned }) => {
 // the pair of the team they won with, or in ink where none is on record; and
 // home's season being run (VD-109), with its last race beside it (`aside`,
 // HTML) under the same rule, and its name an h2 (`heading`), as the
-// component's prop sets it.
-const seasonPlateHtml = (plate, aside = '', heading = false) => {
+// component's prop sets it; and `more`, HTML, after the champion in the main
+// column: home's season being run (the homepage flow review).
+const seasonPlateHtml = (plate, aside = '', heading = false, more = '') => {
   if (!plate) return ''
   const name = heading ? 'h2' : 'p'
   const champion = `<p class="season-plate-label">${liveryMark(plate.colour, true)}${esc(plate.label)}${
@@ -2299,7 +2302,7 @@ const seasonPlateHtml = (plate, aside = '', heading = false) => {
   }`
   const split = aside ? ' season-plate-split' : ''
   return `<div class="${plate.colour ? `season-plate livery-series${split}" style="${pairStyle(plate.colour)}` : `season-plate season-plate-none${split}`}">${
-    aside ? `<div class="season-plate-main">${champion}</div>${aside}` : champion
+    aside ? `<div class="season-plate-main">${champion}${more ? `<div class="season-plate-more">${more}</div>` : ''}</div>${aside}` : champion
   }</div>`
 }
 
@@ -3292,6 +3295,7 @@ const TITLE = currentTitle(fightRows, META.built)
     heading: CHART_HEADING,
     slot: false,
     lead: false,
+    part: true,
     keyBeside: true,
     note: chartNote(seasons),
     finding: shown.finding,
@@ -3408,20 +3412,14 @@ const TITLE = currentTitle(fightRows, META.built)
         }`
   }</div>`
 
-  // The plate's section (VD-109): the season plate with the last race
-  // beside it, then what the database holds, in a line - Home.jsx's
-  // HoldingsLine.
-  const plateBlock = `<section class="section">${seasonPlateHtml(plate, lastPanel, true)}
-      <p class="db-line">${esc(DB_LINE_LEAD)}${dbLine(shape)
-        .map((part) => `<b>${esc(part.value)}</b> ${esc(part.words)}`)
-        .join(' \u00b7 ')}. ${link(DB_LINE_LINK.to.replace(/^\//, ''), DB_LINE_LINK.text)}</p></section>`
-
-  // Its own <section>, as the plate's is, so that nothing after it is taken
-  // into the section its h2 would otherwise start (sectioned()).
-  const seasonBlock = now
-    ? `<section class="section">${heading(seasonHeading(now.year))}
-      ${tiles(seasonStrip(now, plate))}
-      <div class="split">${plate ? '' : lastPanel}${nextPanel}</div>${
+  // The season being run, as Home.jsx's seasonBody: inside the plate's
+  // main column where there is a plate with a last race beside it (the
+  // homepage flow review), its own section with the last race in it where
+  // there is not.
+  const merged = Boolean(now && plate && lastPanel)
+  const seasonBody = now
+    ? `${tiles(seasonStrip(now, plate))}
+      ${merged ? nextPanel : `<div class="split">${plate ? '' : lastPanel}${nextPanel}</div>`}${
         reach
           ? `<div class="figure-part"><h3>${esc(reachHeading(reach.title))}</h3>${figure(
               reachHeading(reach.title),
@@ -3440,10 +3438,25 @@ const TITLE = currentTitle(fightRows, META.built)
             )}</div>`
           : ''
       }
-      <p class="season-more">${link(`seasons/${now.year}`, seasonLink(now.year))}</p></section>`
+      <p class="season-more">${link(`seasons/${now.year}`, seasonLink(now.year))}</p>`
     : ''
 
-  // The opening slot (VD-92), as Home.jsx writes it: after the plate.
+  // The plate's section (VD-109): the season plate, the season under the
+  // champion, and the last race beside them.
+  const plateBlock = plate ? `<section class="section">${seasonPlateHtml(plate, lastPanel, true, merged ? seasonBody : '')}</section>` : ''
+
+  // Its own <section>, as the plate's is, so that nothing after it is taken
+  // into the section its h2 would otherwise start (sectioned()).
+  const seasonBlock = now && !merged ? `<section class="section">${heading(seasonHeading(now.year))}${seasonBody}</section>` : ''
+
+  // What the database holds, in a line - Home.jsx's HoldingsLine - the
+  // index's last line.
+  const holdings = `<p class="db-line">${esc(DB_LINE_LEAD)}${dbLine(shape)
+    .map((part) => `<b>${esc(part.value)}</b> ${esc(part.words)}`)
+    .join(' \u00b7 ')}. ${link(DB_LINE_LINK.to.replace(/^\//, ''), DB_LINE_LINK.text)}</p>`
+
+  // The opening slot (VD-92), as Home.jsx writes it: after the plate, and
+  // kept to the band beside the header.
   const opening = openingRace(latest, upcoming, now)
   const caption = opening ? openingCaption(opening) : null
   const openingSlot = slot(
@@ -3455,6 +3468,7 @@ const TITLE = currentTitle(fightRows, META.built)
           `${esc(caption.text)}${caption.dates ? `, ${raceDatesHtml(caption.dates)}` : ''}.`,
         )
       : '',
+    true,
   )
 
   page({
@@ -3477,10 +3491,7 @@ const TITLE = currentTitle(fightRows, META.built)
       ${plateBlock}
       ${openingSlot}
       ${seasonBlock}
-      <section class="section">${heading(ON_THIS_DAY_HEADING)}
-      ${todayRacesHtml(all(ON_THIS_DAY), isoToday(BUILT))}
-      <p>${link('on-this-day', ON_THIS_DAY_LINK)}</p></section>
-      ${heading(BOARD_HEADING)}
+      <section class="section">${heading(BOARD_HEADING)}
       <p class="note">${esc(BOARD_NOTE)}</p>
       <div class="board index">${BOARD.map(
         ({ to, label, count, blurb }) =>
@@ -3488,7 +3499,12 @@ const TITLE = currentTitle(fightRows, META.built)
             count ? `<span class="n">${esc(number(shape[count]))}</span>` : ''
           }</b><p>${esc(blurb)}</p></a>`,
       ).join('')}</div>
-      ${chartFigure}
+      ${holdings}</section>
+      <section class="section">${heading(ARCHIVE_HEADING)}
+      <div class="archive-part"><h3>${esc(ON_THIS_DAY_HEADING)}</h3>
+      ${todayRacesHtml(all(ON_THIS_DAY), isoToday(BUILT))}
+      <p>${link('on-this-day', ON_THIS_DAY_LINK)}</p></div>
+      ${chartFigure}</section>
       ${heading(READING_HEADING)}
       <p class="note">${esc(READING_NOTE)}</p>
       <div class="grid">${reading(shape)
