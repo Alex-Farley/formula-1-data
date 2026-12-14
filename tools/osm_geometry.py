@@ -290,6 +290,8 @@ def current_layout(circuit_id):
     in the past gets no layout key and no geometry.
     """
     from data import circuits as C
+    if circuit_id in C.TRACE_NOT_CURRENT_LAYOUT:
+        return None                          # declared: the trace is another shape
     best = None
     for row in C.LAYOUTS:
         cid, key, _name, frm, to = row[0], row[1], row[2], row[3], row[4]

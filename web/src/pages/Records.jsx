@@ -139,6 +139,7 @@ function RecordCards({ rows, extras }) {
             {compared && (
               <div className="record-card-bars" role="img" aria-label={compared.label}>
                 {compared.bars.map((bar, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one drawn comparison in a fixed order, never reordered
                   <Fragment key={i}>
                     <span className={bar.holder ? 'is-holder' : undefined}>{bar.label}</span>
                     <span className={bar.holder ? 'record-card-bar is-holder' : 'record-card-bar'}>

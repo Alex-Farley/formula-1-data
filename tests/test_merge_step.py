@@ -14,6 +14,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, ".claude", "skills", "backlog-loop", "merge-step.py")
@@ -65,6 +66,11 @@ class Fake:
 
 
 def patched(fake, fn, *args, wait=540, **kw):
+    if fn is ms.before:
+        # Not the environment these tests run in: a fork under LOOP_AGENT_CMD
+        # runs them too, and there `before` would refuse every PR (AF-116).
+        kw.setdefault("env", {})
+        kw.setdefault("marker", "")
     saved = ms.gh, ms.run, ms.WAIT
     ms.gh, ms.run, ms.WAIT = fake.gh, fake.run, wait
     try:
@@ -189,6 +195,55 @@ class BeforeRefusesAnAdvisoryReview(unittest.TestCase):
     def test_no_directory_is_no_mark(self):
         self.assertEqual(ms.advisory(7, None), [])
         self.assertEqual(ms.advisory(7, os.path.join(ROOT, "no-such-directory")), [])
+
+
+def sup_marker():
+    """supervise.py's AGENT_MARKER, read from it rather than restated."""
+    spec = importlib.util.spec_from_file_location(
+        "backlog_supervise_marker", os.path.join(os.path.dirname(PATH), "supervise.py"))
+    sup = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sup)
+    return sup.AGENT_MARKER
+
+
+class BeforeRefusesARunUnderTheAgentCommand(unittest.TestCase):
+    """AF-116: an agent supervise.py started through LOOP_AGENT_CMD has no
+    harness known to refuse an unreviewed merge, so a person merges (D-70)."""
+
+    def test_any_value_refuses_before_github_is_asked(self):
+        for value in ("my-agent --rules AGENTS.md", "", "claude --agent backlog-manager -p"):
+            fake, asked = Fake(refreshes=[refresh(975, 20)]), []
+            real = fake.gh
+            fake.gh = lambda *a: asked.append(a) or real(*a)
+            self.assertEqual(patched(fake, ms.before, 7, now=NOW, sleep=lambda s: None, wait=0,
+                                     env={"LOOP_AGENT_CMD": value}), 6, value)
+            self.assertEqual((fake.ran, asked), ([], []), value)
+
+    def test_unset_goes_on_to_github(self):
+        fake = Fake()
+        self.assertEqual(patched(fake, ms.before, 7, now=NOW, sleep=lambda s: None, wait=0,
+                                 env={"LOOP_REVIEW_CMD": "x"}), 0)
+
+    def test_the_marker_refuses_where_the_variable_did_not_arrive(self):
+        # An agent whose tool shells do not inherit supervise.py's environment.
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = os.path.join(tmp, "agent-cmd")
+            self.assertEqual(patched(Fake(), ms.before, 7, now=NOW, sleep=lambda s: None, wait=0,
+                                     marker=marker), 0)
+            open(marker, "w").close()
+            fake = Fake()
+            self.assertEqual(patched(fake, ms.before, 7, now=NOW, sleep=lambda s: None, wait=0,
+                                     marker=marker), 6)
+            self.assertEqual(fake.ran, [])
+
+    def test_the_marker_is_where_supervise_writes_it(self):
+        with mock.patch.object(ms, "verdicts_dir", lambda: "/repo/.claude/loop/verdicts"):
+            self.assertEqual(ms.agent_marker(), "/repo/.claude/loop/" + sup_marker())
+
+    def test_the_variable_is_read_from_the_environment_by_default(self):
+        with mock.patch.dict(os.environ, {"LOOP_AGENT_CMD": "my-agent"}):
+            self.assertEqual(patched(Fake(), ms.before, 7, now=NOW, sleep=lambda s: None, wait=0,
+                                     env=None), 6)
 
 
 class FindsTheWorktree(unittest.TestCase):

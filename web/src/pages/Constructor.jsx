@@ -141,8 +141,8 @@ export default function Constructor() {
   return (
     <Result state={state} context="That constructor could not be read">
       {(data) => {
-        const constructor = data.constructor.rows[0]
-        if (!constructor) {
+        const team = data.constructor.rows[0]
+        if (!team) {
           return (
             <Page title="No such constructor" cite={false} trail={TRAIL.missing('/constructors', 'Constructors')}>
               <p className="muted">Nothing in the register has the id “{id}”.</p>
@@ -155,20 +155,20 @@ export default function Constructor() {
             </Page>
           )
         }
-        return <ConstructorBody constructor={constructor} data={data} />
+        return <ConstructorBody team={team} data={data} />
       }}
     </Result>
   )
 }
 
-function ConstructorBody({ constructor, data }) {
+function ConstructorBody({ team, data }) {
   const derived = data.derived.rows[0] ?? {}
   const bySeason = rows(data, 'bySeason')
   const standings = rows(data, 'standings')
   // A row a race, a shared drive once (VD-117), as the tile counts them.
   const wins = winsByRace(rows(data, 'wins'))
   const designs = rows(data, 'designs')
-  const lineage = lineageChains(rows(data, 'lineage'), constructor)
+  const lineage = lineageChains(rows(data, 'lineage'), team)
   const images = rows(data, 'images')
 
   // The season they were last part of, which is the one the header's livery
@@ -183,26 +183,26 @@ function ConstructorBody({ constructor, data }) {
   // Both arrive in one shape (AF-17), so the band, its names and the chart
   // below read the same object and a team without a livery is not a special
   // case three times over.
-  const livery = lastSeason && lastSeason.year >= LIVERY_ERA ? liveryFor(constructor.id, lastSeason.year) : null
+  const livery = lastSeason && lastSeason.year >= LIVERY_ERA ? liveryFor(team.id, lastSeason.year) : null
   const identity = livery
     ? colourForEntry({
-        constructorId: constructor.id,
-        country: constructor.country,
+        constructorId: team.id,
+        country: team.country,
         year: lastSeason.year,
-        team: constructor.name,
+        team: team.name,
       })
-    : nationalEntry(constructor.country)
+    : nationalEntry(team.country)
   // Every season from 2010 in its own scheme (VD-115), in the band's place;
   // the band stays, in the national convention, for a team that raced only
   // before 2010 or has no livery here.
   const ribbon = liveryRibbon(
-    constructor,
+    team,
     bySeason.map((s) => s.year),
   )
 
   // The wins chart, worked out in queries/constructor.js so the static page
   // draws the same columns (VD-73), finding, squares and notes (VD-125).
-  const winsChart = winsFigure(constructor, bySeason, {
+  const winsChart = winsFigure(team, bySeason, {
     standings,
     champions: rows(data, 'champions'),
     colour: identity,
@@ -211,30 +211,30 @@ function ConstructorBody({ constructor, data }) {
   // Where this team stands in the constructors' title fight of the season
   // being run (AF-132): queries/season.js's line, printed by both halves.
   const title = currentTitle((key) => rows(data, key))
-  const fight = fightLine(title, 'constructors', constructor.id)
+  const fight = fightLine(title, 'constructors', team.id)
 
   return (
     <Page
-      eyebrow={EYEBROWS.constructor(constructor.country, constructor.base)}
-      title={NAMES.constructor(constructor.name).headline}
-      trail={TRAIL.constructor(constructor.id, constructor.name)}
-      lede={constructor.notes}
+      eyebrow={EYEBROWS.constructor(team.country, team.base)}
+      title={NAMES.constructor(team.name).headline}
+      trail={TRAIL.constructor(team.id, team.name)}
+      lede={team.notes}
       sources={
         fight
-          ? mergeSources(rows(data, 'sources'), fightCitation((key) => rows(data, key), title, 'constructors', constructor.id))
+          ? mergeSources(rows(data, 'sources'), fightCitation((key) => rows(data, key), title, 'constructors', team.id))
           : rows(data, 'sources')
       }
       aside={
         ribbon ? (
           <LiveryRibbon ribbon={ribbon} />
         ) : (
-          <LiveryScheme colour={identity} note={constructorBandNote(constructor, identity)} />
+          <LiveryScheme colour={identity} note={constructorBandNote(team, identity)} />
         )
       }
     >
       <Section>
         {/* queries/constructor.js's strip, which the static page draws too (VD-49). */}
-        <Stats items={teamStrip(constructor, derived)} />
+        <Stats items={teamStrip(team, derived)} />
         {fight && <p className="note follows">{fight}</p>}
       </Section>
 
@@ -293,7 +293,7 @@ function ConstructorBody({ constructor, data }) {
                 <h3>
                   {step.entity_name}
                   <span className="years">{span(step.from_year, step.to_year)}</span>
-                  {step.constructor_id === constructor.id && <span className="pill">this page</span>}
+                  {step.constructor_id === team.id && <span className="pill">this page</span>}
                 </h3>
                 {step.note && <p>{step.note}</p>}
               </article>
@@ -355,7 +355,7 @@ function ConstructorBody({ constructor, data }) {
       <Photographs images={images} subjects />
 
       <Section title={LABELS.provenance}>
-        {constructor.confidence === 'medium' && (
+        {team.confidence === 'medium' && (
           <Note>
             <strong>Trust the counted figures.</strong> Where this panel gives a figure twice, the
             derived one is counted from the race records above and carries more weight than the
@@ -364,16 +364,16 @@ function ConstructorBody({ constructor, data }) {
         )}
         <Fields
           items={[
-            { label: 'Full name', value: constructor.full_name },
-            { label: 'Country', value: constructor.country },
-            { label: 'Base', value: constructor.base },
-            ...recordFigures(constructor, derived).map(([label, value]) => ({ label, value })),
-            { label: 'Confidence', value: <Confidence value={constructor.confidence} /> },
+            { label: 'Full name', value: team.full_name },
+            { label: 'Country', value: team.country },
+            { label: 'Base', value: team.base },
+            ...recordFigures(team, derived).map(([label, value]) => ({ label, value })),
+            { label: 'Confidence', value: <Confidence value={team.confidence} /> },
             {
               label: 'Source',
-              value: constructor.source ? (
-                <a href={constructor.source} target="_blank" rel="noreferrer noopener">
-                  {constructor.source}
+              value: team.source ? (
+                <a href={team.source} target="_blank" rel="noreferrer noopener">
+                  {team.source}
                 </a>
               ) : null,
             },
@@ -381,7 +381,7 @@ function ConstructorBody({ constructor, data }) {
         />
       </Section>
 
-      <Onward {...ONWARD.constructor({ constructor, designs, bySeason })} />
+      <Onward {...ONWARD.constructor({ constructor: team, designs, bySeason })} />
     </Page>
   )
 }

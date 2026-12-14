@@ -13,6 +13,7 @@ export function Skeleton({ rows = 6, height = 34 }) {
       <div className="skeleton" style={{ height }} />
       {Array.from({ length: rows }, (_, i) => (
         <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows with nothing but their place, a fixed count never reordered
           key={i}
           className="skeleton"
           style={{ height: height - 6, opacity: 1 - i * 0.1 }}

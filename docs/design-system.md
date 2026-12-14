@@ -474,7 +474,10 @@ the tiles below that. What fills it:
   clock, so both renderers choose the same race). Where the one chosen has
   no drawing the other takes the slot, and with neither the header keeps the
   width. It is written after the season plate (VD-109), as a race's is after
-  its classification, so below 1180 it follows the panel that names the race.
+  its classification, and is kept to the band (`<Slot band>`, `slot(html,
+  true)`, `.slot-band`): below 1180 it would follow the panel that already
+  names the race, a second naming of it, so it is not drawn there (the
+  homepage flow review, 14 Dec 2026).
 
 A picture is `<Slot>` in the app and `slot()` in `prerender.js`, the same
 `div.slot`. A lead chart is `<Section lead>` in the app and `leadFigure()` in
@@ -1657,11 +1660,17 @@ AF-133's grid — and these are new:
     section's h2 (`heading`), as the mockup sets it, since the plate's
     section has no other. Beside the champion, under the same rule, *Last
     race run* and its podium: from 1180 px in the slot's column (`aside`,
-    `.season-plate-split`), and below that under the champion. The six
-    counts follow as one line, the figures in the ink and the words in the
-    soft ink at `--size-4`, ending *How far to trust it →* to
-    `/data/quality` (`dbLine`). With nobody leading — no round run yet —
-    there is no plate, and the block's rounds tile leads as it did.
+    `.season-plate-split`), and below that under the champion. Under the
+    champion in the main column, a rule apart, the season being run: its
+    tiles, the next round's panel and the link to the season (`more`,
+    `.season-plate-more`), so the column beside the last race is not left
+    empty and the season is told once (the homepage flow review, 14 Dec
+    2026). The six counts are the last line of *Where to start*, one line,
+    the figures in the ink and the words in the soft ink at `--size-4`,
+    ending *How far to trust it →* to `/data/quality` (`dbLine`). With
+    nobody leading — no round run yet — there is no plate, and the season
+    block is its own section with the last race in it, its rounds tile
+    leading as it did.
 - **The weekend lap** (AF-156 #1250). The round's outline, `Outline`
   itself with the marks as its children, so a drawing with stops on it is
   still the one outline component (VD-92's), drawn faint and dashed as the
@@ -1726,6 +1735,40 @@ request inside the weekend at 320 px and before it at 400, holding each
 figure to its own session or day and the credit beside them, refuses it
 once to see nothing drawn, and finds no forecast on the static page.
 
+### Line list (A) — provisional (PD-42 #482)
+
+A short list of sentences, each a line of its own with a link inside it:
+a race's *Milestones* (`components/Milestones.jsx`), and a day's races on
+`/on-this-day` and home (`DayList` in `pages/OnThisDay.jsx`). No bullets
+and no box: each line is ruled above in `--rule` and padded `--space-2`,
+as the weekend's sessions are (§3, *Season cycle*), and the list holds to
+`--measure`, since each line is read as a sentence. The words are the
+queries module's (`queries/milestones.js`, `queries/onthisday.js`) and
+the markup each renderer's; `prerender.js` writes the same `<ul>`
+(`milestonesHtml`, `dayListHtml`). A list that has nothing to say is not
+drawn: a race with no milestone has no section, and a day with no race
+says so in one sentence and lists the next day that has one (§3,
+*States*, Empty).
+
+### Picker — provisional (IX-43 #635)
+
+A field that chooses one entry of a register by typing, for a register too
+long for a select: the two drivers on `/compare`
+(`components/Picker.jsx`). It matches as the search palette does — any word
+of the name, accents either way, the more prominent of two equal matches
+first, near spellings only when nothing is spelt as typed — because both
+ask `find` in `lib/search.js`. It is the WAI-ARIA combobox with a list, as
+the palette is (§7): focus stays on the field, ↑↓ move the highlight, ↵ or
+a click chooses, Escape closes the list. The field is a search field's
+width (`.field-input`, 200 to 340 px, in a `.filters` row); the list hangs
+under it at the field's width on `--panel-raised`, the palette's rows with
+the highlighted one on `--panel-sunk` and an `--accent` edge, and beside each
+name, in `--ink-soft` at `--size-3`, what tells two names apart (a career's
+span). What the field says is always what the address holds: leaving it
+without choosing puts the chosen name back, and leaving it emptied clears
+the choice. A search with no match says so in the list, in one sentence,
+and announces it.
+
 ### States (core) — built: *Not established* and *Late*; Loading, Empty and Error pending (VD-100 #1023)
 
 | State | Rule |
@@ -1770,7 +1813,7 @@ citation, is already one system and is kept.
   header*). **Pending:** one count of wins wherever the
   page and `/records` show them side by side (VD-117 #1339).
 - **Circuit:** the current outline in the slot (VD-74, VD-84) · winners
-  first on **all 80**, not only the 13 with a layout timeline (S2) ·
+  first on **all 80**, not only those with a layout timeline (S2) ·
   Constructors here · *Where winners start here*, the starting grid and the
   chips (provisional, AF-133) · Every layout raced here (the timeline's rows or the
   other drawings behind one disclosure; absent where there are neither, and
@@ -1820,7 +1863,10 @@ podium where one can be drawn, with the strip's other tiles on a line under
 it (§3, *Season cycle*, VD-108), and the tiles where it cannot;
 *On this page* (§3, provisional, IA-30); the classification at full width,
 with the line pointing to a recorded disagreement above it and the box after
-it, closed (§3, *A race's box, folded*, VD-131); Grid to flag; qualifying; pit
+it, closed (§3, *A race's box, folded*, VD-131); *Milestones*, where the
+race was a driver's or a constructor's nth win or pole, or a driver's
+50th, 100th or later round-numbered entry (provisional, PD-42, §3 *Line
+list*); Grid to flag; qualifying; pit
 stops; practice (folded); the timetable, once a result is held;
 photographs. The page of the next round to run, until its results land,
 carries *What's at stake* after the timetable: the season page's answer and
@@ -1859,7 +1905,10 @@ Single column. On these pages a table or a card grid leads. `/records`
 opens on *On this page* (§3, provisional, IA-30) under its header, each
 record family listed by its own address. A Grand Prix's page carries *Where
 this Grand Prix's winners start* between *Most wins* and *Every edition*
-(provisional, AF-139, §3 *Figure*).
+(provisional, AF-139, §3 *Figure*). Its lede is generated, as a race's is:
+where it has been held and who has won it most, with no count a tile beside
+it shows, then the note where one is written (CD-49: `grandPrixLede` in
+`queries/grandprix.js`, which both renderers print).
 
 - Records cards align to the top of their row, so opening one derivation
   does not move its neighbours (I8).
@@ -1910,6 +1959,22 @@ this Grand Prix's winners start* between *Most wins* and *Every edition*
   only each leaderboard's table, so it has nothing to stack.
 - Registers keep their address contract.
 - `/data` keeps its sub-navigation.
+
+`/on-this-day` (provisional, PD-42) leads with the races run on the
+reader's date in earlier seasons, as a line list (§3, *Line list*), then
+every race by the day of the year as a reference table, unsorted, in the
+calendar's order. Home carries the same day's list, under an h3 *On this
+day* in *From the archive*, after *Where to start* and before the rounds per
+season, with a link to the page, and the last race's milestones in its
+panel, between the podium and the link to the classification.
+
+Home reads in three bands (the homepage flow review, 14 Dec 2026,
+provisional): **now** — the season plate, the season being run under the
+champion and the last race beside them; **the ways in** — *Where to start*,
+closing on what the database holds; **history** — *From the archive*, the
+races run on this date and the rounds per season under one h2; then
+*Reading the numbers here*. Both renderers write that order from
+`queries/home.js`.
 
 Home's opening is under *Season cycle* (the season plate, built by VD-109), and its
 *Where winners start* figure draws the grid's nine rows at the least, 676 px
@@ -2069,7 +2134,7 @@ control (VD-82).
 
 | Rule | Class | Held by |
 |---|---|---|
-| WCAG A/AA on the ten smoke routes | **floor** | axe-core in `web/test/smoke.mjs` (and 0 violations on 104 runs across 26 routes on 2026-10-06) |
+| WCAG A/AA on the twelve smoke routes, in the app at 1280 and 375 px and on the static page, and on the open search palette (CR-30) | **floor** | axe-core in `web/test/smoke.mjs`, one finding declared against its item (and 0 violations on 104 runs across 26 routes on 2026-10-06) |
 | Every focusable element shows a visible change on `:focus-visible` | **floor** | `conventions.mjs` refuses an unset outline with no `:focus-visible` ring beside it (VD-78); `smoke.mjs` *Sorting* focuses a sort button and a console example from the keyboard and reads the ring (VD-82) |
 | DOM order equals reading order at every width; no grid placement lifts content above earlier markup | **floor** | `smoke.mjs` *The grid* (VD-86): on the driver, race and circuit pages at 1440, 1024 and 400, in both halves, no block stands left of an earlier one in its container on its row, or above it in its column. A block wholly to the right of an earlier one is a column read after it, and may start higher. Declared there: A's opening slot, beside the header and above the tiles it follows in the markup, read header → tiles → slot as §6 keeps it. Declared here: the podium's steps on home and its slabs on a race page (§3 *Season cycle*), listed first, second, third and stood second, first, third as a podium stands, so the eye and the keyboard part company inside that one block; ruled with the approved designs (AF-135, VD-108 #1330), and under 768 px the slabs stand in reading order |
 | Focus on the h1 after the handover, on every page type | **floor** | `smoke.mjs` *The handover* (VD-79): eleven page types, the first a held cold load |
@@ -2212,8 +2277,9 @@ Built in VD-91: 16. Built in VD-93: 17. Built in VD-96: 18.
     circuits, a car and home, the slot is beside the header from 1180 px, level
     with the heading and to the page's right edge, the tiles run the full
     width under both, and below 1180 the slot follows in one column, after
-    the tiles, a race's classification or home's season block, in the app
-    and, where it draws one, the static page; home's caption names the race
+    the tiles or a race's classification, in the app and, where it draws
+    one, the static page - home's alone is kept to the band and not drawn
+    below 1180, where it would name the race a second time; home's caption names the race
     the database says it should, in both. A column chart in the slot keeps every hover
     target 6 px wide at 1180, a team over `SLOT_MARKS` has no slot, and a
     page with nothing for it keeps its header and tiles the page's width

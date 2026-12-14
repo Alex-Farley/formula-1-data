@@ -53,6 +53,7 @@ import Sources from './pages/Sources.jsx'
 import Glossary from './pages/Glossary.jsx'
 import Sql from './pages/Sql.jsx'
 import About from './pages/About.jsx'
+import OnThisDay from './pages/OnThisDay.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 const NAV = [
@@ -368,6 +369,7 @@ function Footer() {
  */
 function CloseSearchOnNavigate({ setSearching }) {
   const { pathname } = useLocation()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pathname is the trigger, not an input - the effect runs on each navigation, as above
   useEffect(() => {
     setSearching(false)
   }, [pathname, setSearching])
@@ -479,6 +481,9 @@ function Chrome() {
           {/* Guessable, shareable, and not a masthead item: the season in
               progress, for a reader who wants it without picking a year. */}
           <Route path="/now" element={<Now />} />
+          {/* PD-42: the races run on today's date in earlier seasons, and
+              every race by the day of the year; home links here. */}
+          <Route path="/on-this-day" element={<OnThisDay />} />
           {/* The database's own front door, and the three pages about it. */}
           <Route path="/changes" element={<Changes />} />
           <Route path="/data" element={<Data />} />

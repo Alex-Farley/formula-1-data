@@ -39,6 +39,7 @@ import Outline from './Outline.jsx'
 function useDocumentName(documentName, headline, canonical) {
   const { pathname } = useLocation()
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pathname is a trigger - every navigation writes the title again, even when the name is unchanged
   useEffect(() => {
     // Result renders its children only once the query has resolved, and every
     // data page wraps this one in it — so a page that reaches here without a
@@ -174,6 +175,7 @@ let landed = false
 function useFocusOnNavigation() {
   const { pathname } = useLocation()
   const ref = useRef(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pathname is the trigger - each navigation is what moves focus
   useEffect(() => {
     if (!landed) {
       landed = true
@@ -288,11 +290,13 @@ export function Section({ title, count, note, children, id, lead = false }) {
  * a race's outline, a circuit's current layout, a car's photograph. The
  * markup prerender.js's slot() writes, so one rule in app.css places both
  * halves. Nothing to put in it, and there is no slot: the header keeps the
- * width, as an empty slot's rule says.
+ * width, as an empty slot's rule says. `band` keeps it to the band beside
+ * the header, from 1180 px, and drops it below: home's, whose outline only
+ * repeats the race the plate's last-race panel names (homepage flow review).
  */
-export function Slot({ children }) {
+export function Slot({ children, band = false }) {
   if (!children) return null
-  return <div className="slot">{children}</div>
+  return <div className={band ? 'slot slot-band' : 'slot'}>{children}</div>
 }
 
 /**
@@ -328,6 +332,7 @@ export const tileValue = (item) => {
   if (unestablished(item)) return <span className="empty">{EMPTY}</span>
   if (item.date) return <DateText iso={item.value} />
   const drawn = tileSegments(item).map(({ label, href }, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a tile's segments in the order written, never reordered, and a name may appear twice
     <Fragment key={i}>
       {i > 0 && TILE_JOIN}
       {href ? <Link to={`/${href}`}>{label}</Link> : typeof label === 'number' ? text(label) : label}

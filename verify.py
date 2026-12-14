@@ -14,10 +14,19 @@ are named, so they can be listed and filtered:
     python3 verify.py --list                what the sections are called
     python3 verify.py --only pole           the sections matching "pole"
     python3 verify.py --only cars circuits  several
+    python3 verify.py --write-checks        every section, and write checks.txt
 
 --only is for working on a check, never for deciding whether the data is
 sound: a subset that passes says nothing about the rest, so the summary names
 the scope and CI runs the lot.
+
+checks.txt is what a full run said, check by check, and lapledger.org serves
+it beside the database (AF-02). `make all` writes it with --write-checks;
+every other full run against the f1.db beside this file - CI's included -
+compares its own list with the committed one and fails when they differ
+(warns, under F1_LOCAL_TIMING=1), so the list a reader is served is the one
+the gate produced. See
+served_checks() below.
 
 For tests of the CODE — the name matching, the lap arithmetic — see tests/.
 This file checks what came out; those check what does the work.
@@ -81,6 +90,10 @@ con = None
 GEO = "circuit_geometry"
 fails, warns = [], []
 passes = 0
+# Every check and warning as it is called - (section heading, PASS | WARN |
+# FAIL, name, detail) - which is what checks.txt is written from (AF-02).
+RESULTS = []
+_section_now = None
 
 # Four values used to be assigned in one section and read in a later one, so a
 # section could only run after the ones above it. That was invisible while this
@@ -187,6 +200,7 @@ def section(title):
 def check(name, ok, detail=""):
     global passes
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
+    RESULTS.append((_section_now, "PASS" if ok else "FAIL", name, detail))
     if ok:
         passes += 1
     else:
@@ -202,6 +216,8 @@ def value_or_none(key):
 
 def warn(name, ok, detail=""):
     print(f"  [{'ok  ' if ok else 'WARN'}] {name}" + (f" — {detail}" if detail else ""))
+    # A warning that holds is a check that passed; it is the reader's PASS.
+    RESULTS.append((_section_now, "PASS" if ok else "WARN", name, detail))
     if not ok:
         warns.append(name)
 
@@ -532,9 +548,11 @@ def standings():
               f"drivers {d}, constructors {c}")
 
     # The check the whole per-round load is worth having. `seasons` holds the
-    # champion, the runner-up and both their point totals for 76 of 77 seasons,
+    # champion, the runner-up and both their point totals for every season run,
     # entered independently of F1DB. The final standings table must reproduce
-    # all four, every year - which is a far stronger test than one season's.
+    # the champion, the champion's points and the runner-up, every year -
+    # which is a far stronger test than one season's. The runner-up's points
+    # are not compared here.
     season_rows = con.execute("""SELECT year, drivers_champion, champion_points,
         runner_up, runner_up_points FROM seasons
         WHERE drivers_champion IS NOT NULL AND champion_points IS NOT NULL
@@ -1978,9 +1996,11 @@ def records_are_derived():
     # season and the first season, WK-12 the eleven 'before first' and
     # 'without' tables, WK-14 the six of a championship career's shape,
     # WK-15 the nine constructor forms and front-row lockouts, WK-17 the six
-    # points-per-race tables, and WK-18 the eight 'other' tables.
+    # points-per-race tables, WK-18 the eight 'other' tables, WK-23 the
+    # two of races as championship leader, and WK-25 the four of team-mate
+    # pairs.
     # A derivation that silently drops one fails here.
-    FLOOR = 138
+    FLOOR = 144
     check(f"the records table holds at least {FLOOR} derived rows", len(rows) >= FLOOR,
           f"{len(rows)}")
 
@@ -2684,6 +2704,123 @@ def records_are_derived():
           FROM race_entries WHERE grid_text GLOB '[0-9]*' AND position_text GLOB '[0-9]*'
         """).fetchall()), "drivers", "full_name", "grid_text against position_text")
 
+    # WK-23. The build takes the running table's first place after each
+    # round and walks the races in Python; this finds the leader as the
+    # driver on the round's most points whom no driver on as many is placed
+    # ahead of, picks each round's table by window, and counts the runs as
+    # islands of consecutive race numbers, all in SQL. Where one driver has
+    # the most points outright the leader comes from the points alone; where
+    # drivers are level on them the record takes F1DB's order by definition,
+    # so this reads it too, and the detail's count of those rounds, from the
+    # points alone, is checked below.
+    leaders = """WITH g AS (
+            SELECT year, round, ROW_NUMBER() OVER (ORDER BY date_iso, year, round) g
+              FROM races WHERE status = 'completed'),
+        pick AS (
+            SELECT year, after_round, source, ROW_NUMBER() OVER (
+                     PARTITION BY year, after_round
+                     ORDER BY source = :f1db DESC, source) k
+              FROM standings WHERE basis = 'running' AND table_type = 'drivers'
+             GROUP BY year, after_round, source),
+        t AS (
+            SELECT s.year, s.after_round, s.driver_id, s.points, s.position,
+                   MAX(s.points) OVER (PARTITION BY s.year, s.after_round) top
+              FROM standings s JOIN pick p ON p.year = s.year
+               AND p.after_round = s.after_round AND p.source = s.source AND p.k = 1
+             WHERE s.basis = 'running' AND s.table_type = 'drivers'),
+        led AS (
+            SELECT g.g, t.driver_id d FROM t JOIN g ON g.year = t.year
+               AND g.round = t.after_round
+             WHERE t.points = t.top AND t.position = (
+                   SELECT MIN(u.position) FROM t u WHERE u.year = t.year
+                      AND u.after_round = t.after_round AND u.points = u.top))"""
+    f1db = {"f1db": harvest_module().F1DB_SOURCE}
+    same_set("most-races-as-championship-leader", *top(con.execute(
+        leaders + " SELECT d, COUNT(*) FROM led GROUP BY d", f1db).fetchall()),
+        "drivers", "full_name", "the running tables' leaders found in SQL")
+    same_set("most-consecutive-races-as-championship-leader", *top(con.execute(
+        leaders + """, run AS (SELECT d, g - ROW_NUMBER() OVER (PARTITION BY d ORDER BY g) i
+                                FROM led)
+        SELECT d, COUNT(*) FROM run GROUP BY d, i""", f1db).fetchall()),
+        "drivers", "full_name", "islands of consecutive races in SQL")
+    level, together = con.execute(leaders + """,
+        n AS (SELECT year, after_round, SUM(points = top) k FROM t GROUP BY year, after_round),
+        j AS (SELECT g FROM led GROUP BY g HAVING COUNT(*) > 1)
+        SELECT COUNT(*), (SELECT COUNT(*) FROM j)
+          FROM n JOIN g ON g.year = n.year AND g.round = n.after_round
+         WHERE k > 1""", f1db).fetchone()
+    said = (f"In {level} round{'' if level == 1 else 's'} two or more drivers were level on "
+            f"the most points: the table separates them in {level - together:,} and places "
+            f"them first together in {together:,}. ")
+    detail = rows.get("most-races-as-championship-leader", {"detail": ""})["detail"]
+    check("records.most-races-as-championship-leader says how many rounds were level on the "
+          "most points, and how the table placed them", level > 0 and said in detail,
+          f"recomputed {level} level, {together} led together")
+
+    # WK-25. The build groups each race's entries by constructor in Python
+    # and reads grid and finish_position; this pairs them with a self-join in
+    # SQL and reads grid_text and position_text, as published. The holder is
+    # a pair, so the value and the whole sentence naming the holding pairs -
+    # each pair's figure, constructors and seasons, the races both started
+    # and who was first - are rebuilt here from the join's own rows and
+    # compared whole.
+    full = dict(con.execute("SELECT id, full_name FROM drivers").fetchall())
+    joined = con.execute("""
+        SELECT a.race_id, a.driver_id x, b.driver_id y, a.grid_text ga, b.grid_text gb,
+               a.position_text pa, b.position_text pb, c.name, r.year, r.date_iso
+          FROM race_entries a JOIN race_entries b ON b.race_id = a.race_id
+           AND b.constructor_id = a.constructor_id AND b.driver_id > a.driver_id
+          JOIN constructors c ON c.id = a.constructor_id JOIN races r ON r.id = a.race_id
+         ORDER BY r.date_iso, a.race_id""").fetchall()
+    not_started = ("DNQ", "DNPQ", "DNS", "DNP", "EX")
+    one_two = lambda t: {t["pa"], t["pb"]} == {"1", "2"}         # noqa: E731
+    front = lambda t: {t["ga"], t["gb"]} == {"1", "2"}           # noqa: E731
+
+    def both_started(p, ts):
+        return f", both starting in {sum(t['pa'] not in not_started and t['pb'] not in not_started for t in ts):,}"
+
+    def who_first(p, ts):
+        firsts = [(d, sum((t["x"] if t["pa"] == "1" else t["y"]) == d for t in ts)) for d in p]
+        return ", " + " and ".join(f"{full[d]} first in {n:,}" for d, n in
+                                   sorted(firsts, key=lambda f: (-f[1], full[f[0]])))
+
+    for key, hit, said in (("most-races-as-team-mates", lambda t: True, both_started),
+                           ("most-one-two-finishes-as-team-mates", one_two, who_first),
+                           ("most-front-rows-as-team-mates", front, lambda p, ts: ""),
+                           ("most-one-two-finishes-from-the-front-row-as-team-mates",
+                            lambda t: one_two(t) and front(t), lambda p, ts: "")):
+        races = {}
+        for t in joined:
+            if hit(t):
+                races.setdefault((t["x"], t["y"]), {}).setdefault(t["race_id"], t)
+        best, pairs = top([(p, len(rs)) for p, rs in races.items()])
+        same_set(key, best, {d for p in pairs for d in p}, "drivers", "full_name",
+                 "a self-join of race_entries in SQL")
+        parts = []
+        for p in sorted(pairs, key=lambda p: " and ".join(sorted(full[d] for d in p))):
+            ts = list(races[p].values())
+            teams = {}
+            for t in ts:
+                teams.setdefault(t["name"], []).append(t["year"])
+            where = " and ".join(f"{c} {ys[0]}" + ("" if ys[0] == ys[-1] else f"-{ys[-1]}")
+                                 for c, ys in teams.items())
+            parts.append(" and ".join(full[d] for d in sorted(p, key=lambda d: (full[d], d)))
+                         + f", {best:,} race{'' if best == 1 else 's'} at {where}"
+                         + said(p, ts))
+        drivers = {d for p in pairs for d in p}
+        lead_in = ("The holder is one pair of drivers, not two drivers level on it: "
+                   if len(pairs) == 1 else
+                   f"The holders are {len(pairs):,} pairs level on it, not "
+                   f"{len(drivers):,} drivers: ")
+        sentence = lead_in + "; ".join(parts) + ". Next: "
+        value = (f"{best:,}, at " + " and ".join(teams) if len(pairs) == 1
+                 else f"{best:,} each")
+        r = rows.get(key, {"detail": "", "value": ""})
+        check(f"records.{key} names its pair{'' if len(pairs) == 1 else 's'} as the race "
+              "records do: figure, constructors and seasons, and what the detail adds",
+              bool(pairs) and sentence in r["detail"] and r["value"] == value,
+              f"recomputed {value!r}: {sentence}")
+
     # A reading of Wikipedia's lists is filed against the record as it now
     # stands: every declared reading is a row, and its stored side is the
     # record's holder and value, so a record that moves takes its row along.
@@ -2712,6 +2849,23 @@ def records_are_derived():
     got = {r[0]: r[1] for r in con.execute("""SELECT row_key, stored_value FROM discrepancies
         WHERE kind = 'records-list' AND tbl = 'drivers'""")}
     check("every records-list title credit is filed with the race records' credit",
+          bool(want) and got == want, f"declared {want}, filed {got}")
+    # AF-94: an entrant's tyres as a second source lists them, filed against
+    # the entrant's entry list as it now stands, and resolved once the list
+    # names the same makers.
+    from data import seasons as _S
+    want = {}
+    for yr, eid, fcid, listed, _why in _S.TYRE_READINGS:
+        names = []
+        for (tn,) in con.execute("""SELECT tyre_names FROM season_entrants
+                WHERE year = ? AND entrant_id = ? AND f1db_constructor_id = ?
+                ORDER BY id""", (yr, eid, fcid)):
+            names += [n for n in (tn or "").split("+") if n and n not in names]
+        want[f"{yr}|{eid}|{fcid}"] = (" and ".join(names) or None, " and ".join(listed),
+                                      "resolved" if set(names) == set(listed) else "open")
+    got = {r[0]: (r[1], r[2], r[3]) for r in con.execute("""SELECT row_key, stored_value,
+        derived_value, status FROM discrepancies WHERE kind = 'entrant-tyres'""")}
+    check("every entrant-tyres reading is filed against the entry list as it stands",
           bool(want) and got == want, f"declared {want}, filed {got}")
 
     dist = con.execute("""SELECT category, COUNT(*) n FROM records
@@ -3775,9 +3929,12 @@ def the_driver_register():
                           WHERE e.driver_id = d.id) = ?) FROM drivers d WHERE d.id = ?""",
                      (int(sv), int(dv), d)).fetchone()[0]]
     # WK-12's readings of Wikipedia's records lists are written after them,
-    # last of all, so the spans end where those begin.
+    # and AF-94's tyre readings last of all, so the spans end where those
+    # begin.
+    from data import seasons as _S
     _n_list = (len(harvest_module().RECORDS_LIST_READINGS)
-               + len(harvest_module().RECORDS_LIST_CREDITS))
+               + len(harvest_module().RECORDS_LIST_CREDITS)
+               + len(_S.TYRE_READINGS))
     _top = con.execute("SELECT MAX(id) FROM discrepancies").fetchone()[0] - _n_list
     _exp_ids = sorted(r[0] for r in con.execute("""SELECT id FROM discrepancies
         WHERE status = 'explained' AND status_note = ?""", (build.EACH_SIDE_RIGHT,)))
@@ -4124,6 +4281,32 @@ def the_chassis_register():
             _bad_names.append(f"#{sid} {eid}: tyres {tids!r} named {tnames!r}")
     check("every season entrant carries its entrant's name and a name for each tyre, in step",
           not _bad_names, "; ".join(_bad_names[:5]))
+    # AF-94: a season's tyre suppliers, authored in data/seasons.py, are
+    # exactly the makers its entry lists put an entrant on - in alphabetical
+    # order, each once, with "(sole supplier)" after a list of one and no
+    # other. The two were written apart and disagreed in 43 season-and-maker
+    # pairs before anything compared them. A season with no entrant row yet, one not run,
+    # has nothing to hold its list to.
+    _sole = " (sole supplier)"
+    _entered = {}
+    for _yr, _tn in con.execute("SELECT year, tyre_names FROM season_entrants"):
+        _entered.setdefault(_yr, set()).update(n for n in (_tn or "").split("+") if n)
+    _tyres_off, _compared = [], 0
+    for _yr, _listed in con.execute("SELECT year, tyre_suppliers FROM seasons ORDER BY year"):
+        if _yr not in _entered:
+            continue
+        _compared += 1
+        _text = _listed or ""
+        _is_sole = _text.endswith(_sole)
+        _makers = (_text[:-len(_sole)] if _is_sole else _text).split(", ") if _text else []
+        if (set(_makers) != _entered[_yr] or _makers != sorted(set(_makers))
+                or _is_sole != (len(_makers) == 1)):
+            _tyres_off.append(f"{_yr} lists {_listed!r}, its entry lists "
+                              f"{', '.join(sorted(_entered[_yr]))}")
+    check("every season's tyre suppliers are the makers its entry lists name",
+          _compared == len(_entered) and _compared > 0 and not _tyres_off,
+          f"{_compared} seasons compared of {len(_entered)} entered; "
+          + "; ".join(_tyres_off[:5]))
     # The season page names the chassis and engines off their registers, so
     # an id in either list with no register row would be shown as the slug.
     _ch_ids = {r[0] for r in con.execute("SELECT id FROM chassis")}
@@ -6427,6 +6610,21 @@ def the_full_classification():
           codes <= {"NC", "DNF", "DNQ", "DNPQ", "DNP", "DNS", "DSQ", "EX"},
           ", ".join(sorted(codes)))
 
+    # One reason, one spelling (CR-138): 'Spun Off' beside 'Spun off' made
+    # five cars a retirement cause of their own wherever status is grouped.
+    # Read across both tables the build folds together, from the rows, not
+    # from build.normalise_result_statuses.
+    import build
+    spelled = {}
+    for table, column in build.RESULT_STATUS_COLUMNS:
+        for (value,) in con.execute(
+                f'SELECT DISTINCT "{column}" FROM "{table}" '
+                f'WHERE "{column}" IS NOT NULL'):
+            spelled.setdefault(value.casefold(), set()).add(value)
+    pairs = sorted(" / ".join(sorted(f)) for f in spelled.values() if len(f) > 1)
+    check("no two result statuses are one value under casefold()",
+          not pairs, "; ".join(pairs[:3]) or f"{len(spelled)} statuses")
+
     if nqual:
         # A qualifying row with no race entry is a car that took part in the
         # weekend and is missing from the classification. Two are declared:
@@ -6848,6 +7046,17 @@ def project_prose():
     check("every granted field of an authored table is the text the prose pass read as original",
           not unproven,
           f"{len(unproven)}: " + ", ".join(unproven[:6]) if unproven else "")
+
+    # PM-93 (#1415). The labels are the evidence any later grant, and any
+    # reading of the share-alike, rests on, so they are held current for
+    # every field the pass measures and not only the granted ones: the check
+    # above saw only those, and by PM-93 24 fields outside the grant were
+    # stale, unlabelled or gone without a build failing. A field written, rewritten or removed
+    # is relabelled (tools/prose_pass.py, for that row alone) in the same change.
+    behind = [f"{len(items)} {what}: " + ", ".join(items[:4])
+              for what, items in pp.faults(con) if items]
+    check("every field the prose pass measures carries a current label",
+          not behind, "; ".join(behind))
 
     # The grant travels inside the file: a reader with f1.db and no repository
     # still holds the terms.
@@ -7803,6 +8012,24 @@ def illustration_and_geometry():
         check("every geometry layout_key names a real layout", not bad_layout,
               "; ".join(bad_layout[:3]))
 
+        # A trace of a circuit whose timeline is still open names that
+        # layout, unless data/circuits.py declares the trace another shape;
+        # and a declared one names none.
+        from data import circuits as _C
+        unkeyed = []
+        for cid, key, current in con.execute(f"""SELECT g.circuit_id, g.layout_key,
+                (SELECT l.layout_key FROM circuit_layouts l WHERE l.circuit_id = g.circuit_id
+                   AND l.by_year = 1 AND l.to_year IS NULL)
+                FROM {GEO} g ORDER BY g.circuit_id"""):
+            want = None if cid in _C.TRACE_NOT_CURRENT_LAYOUT else current
+            if key != want:
+                unkeyed.append(f"{cid} names {key!r}, not {want!r}")
+        unkeyed += [f"{cid}: declared, but has no trace" for cid in
+                    sorted(set(_C.TRACE_NOT_CURRENT_LAYOUT) - {r[0] for r in con.execute(
+                        f"SELECT circuit_id FROM {GEO}")})]
+        check("every trace names its circuit's current layout, or is declared another shape",
+              not unkeyed, "; ".join(unkeyed[:3]))
+
         # OSM maps what is on the ground. A trace cannot be of a configuration
         # that no longer exists, so it may never be attached to a layout whose
         # timeline has closed.
@@ -8387,8 +8614,92 @@ def prose_figures():
 
 
 
+CHECKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks.txt")
+CHECKS_SOURCE = "https://github.com/Alex-Farley/formula-1-data/blob/main/verify.py"
+
+
+def checks_report(results, version, built):
+    """checks.txt: every check of a full run, by name, with its result.
+
+    AF-02. CI's result is not the served build's result to somebody reading
+    lapledger.org: it is in Actions, not on the site, and build logs are off
+    for the deploy ([D-10]). This is the result itself, served beside the
+    file it describes. A detail is kept only where the check did not hold,
+    because there it is what the check found; beside a PASS it is a count
+    that would move the file on every data change and tell a reader nothing
+    the name does not. Nothing in it reads a clock or a path, so it is a pure
+    function of the database and the sources, as the database is ([D-01]).
+
+    A warning that held is counted here as passed, so the count of passes is
+    larger than the one main() prints, which counts check() alone.
+    """
+    version = "of no recorded version" if version is None else f"v{version}"
+    built = "on no recorded date" if built is None else f"built {built}"
+    n = Counter(result for _, result, _, _ in results)
+    lines = [
+        f"Lap Ledger: what verify.py said of f1.db {version}, {built}",
+        f"{len(results):,} checks: {n['PASS']:,} passed, {n['WARN']:,} warned, "
+        f"{n['FAIL']:,} failed.",
+        "",
+        "Every check verify.py ran against this build of f1.db, in the order it",
+        "ran them, under the heading of its section. PASS: the check held. WARN:",
+        "it did not hold, and the build goes on; what it found is beside it.",
+        "FAIL: it did not hold, and the build is refused; a list with one in it",
+        "is not one CI passed.",
+        "",
+        "Written by `python3 verify.py --write-checks`, which `make all` runs.",
+        "CI runs verify.py again and fails when this file is not the list its",
+        "own run produced; that comparison is the one check not listed here,",
+        "nor in the counts above. The checks themselves:",
+        CHECKS_SOURCE,
+    ]
+    heading = None
+    for title, result, name, detail in results:
+        if title != heading:
+            heading = title
+            lines += ["", title]
+        line = f"  {result}  {name}"
+        if result != "PASS" and detail:
+            line += " — " + " ".join(str(detail).split())
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def served_checks(write):
+    """Write checks.txt, or hold the committed one to this run (AF-02).
+
+    The list is built before the comparison below is called, so this one
+    check is the only one checks.txt does not name: it is the check of the
+    list, and the list says so in its own words.
+    """
+    report = checks_report(RESULTS, value_or_none("version"), value_or_none("built"))
+    if write:
+        if LOCAL_TIMING:
+            print("  [info] F1_LOCAL_TIMING=1 - checks.txt is not written: this database is "
+                  "not the one to publish, so its checks are not the ones to serve")
+            return
+        with open(CHECKS, "w", encoding="utf-8", newline="\n") as f:
+            f.write(report)
+        print("  [info] checks.txt written")
+        return
+    try:
+        with open(CHECKS, encoding="utf-8", newline="") as f:
+            stored = f.read()
+    except FileNotFoundError:
+        stored = None
+    # Under F1_LOCAL_TIMING a licence check that fails is a warning, so a
+    # copy holding timing rows lists a WARN where the committed list has a
+    # PASS; the rule there is warn, not fail.
+    (warn if LOCAL_TIMING else check)(
+        "checks.txt is the list this run produced, which the site serves",
+        stored == report,
+        "" if stored == report else
+        ("there is no checks.txt" if stored is None else "checks.txt is stale")
+        + " - run `make all` and commit it")
+
+
 def main(argv):
-    global con, GEO, DB
+    global con, GEO, DB, _section_now
     # --db PATH checks a database other than the one beside this file. CI uses
     # it to check the COMMITTED f1.db before build.py overwrites it, which is
     # the only moment a database carrying non-redistributable rows can be
@@ -8406,13 +8717,26 @@ def main(argv):
         return 0
 
     # --quiet prints a section only if something in it failed or warned, and
-    # then only those lines, plus a summary with the count of what passed.
+    # then only those lines and the section's [info] lines, plus a summary
+    # with the count of what passed. The [info] lines of a shown section
+    # come with it because one can be what its warnings mean: REDISTRIBUTION
+    # under F1_LOCAL_TIMING=1 warns on each table and says once, as [info],
+    # that the database must not be committed (CR-30). Most are context that
+    # does not explain the warning beside it, and cost a few lines a run.
     # The full run prints one line per check — about 400 PASS lines — which
     # is the right record for CI's log and the wrong thing to hand an agent
     # that runs this after every edit and reads the output back: at roughly
     # twenty thousand tokens a run it cost more than the change it checked.
     # The exit code is identical either way; nothing is skipped.
     quiet = "--quiet" in argv or "-q" in argv
+    # checks.txt describes the committed f1.db, so only a full run against
+    # the database beside this file may write it or be held to it.
+    write = "--write-checks" in argv
+    full = "--db" not in argv and "--redistribution-only" not in argv and "--only" not in argv
+    if write and not full:
+        print("--write-checks needs a full run against the f1.db beside verify.py.",
+              file=sys.stderr)
+        return 2
 
     wanted = None
     # --redistribution-only runs the licence section and nothing else. It is a
@@ -8443,16 +8767,21 @@ def main(argv):
         con.execute("ATTACH DATABASE ? AS geo", (geo_db,))
         GEO = "geo.circuit_geometry"
 
-    for name, (title, fn) in SECTIONS.items():
-        if wanted is not None and name not in wanted:
-            continue
+    sections = [(title, fn) for name, (title, fn) in SECTIONS.items()
+                if wanted is None or name in wanted]
+    # Last, because it is the list of everything above it.
+    if full:
+        sections.append(("THE CHECKS THE SITE SERVES", lambda: served_checks(write)))
+    for title, fn in sections:
+        _section_now = title
         if not quiet:
             print(f"\n{title}")
             fn()
             continue
         # Run the section against a buffer; show it only if it said FAIL or
-        # WARN, and then only those lines. The [info] lines and the passes
-        # are in the buffer and are dropped with it.
+        # WARN, and then only those lines and its [info] lines, in the order
+        # it printed them. The passes are in the buffer and are dropped with
+        # it, and so is a section that neither failed nor warned.
         before = (len(fails), len(warns))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -8460,7 +8789,7 @@ def main(argv):
         if (len(fails), len(warns)) != before:
             print(f"\n{title}")
             for line in buf.getvalue().splitlines():
-                if "[FAIL]" in line or "[WARN]" in line:
+                if "[FAIL]" in line or "[WARN]" in line or "[info]" in line:
                     print(line)
 
     print("\n" + "=" * 60)

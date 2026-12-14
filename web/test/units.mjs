@@ -83,13 +83,14 @@ import {
   roundResult,
   span,
   text,
+  wholeYears,
   yearList,
   zonedIso,
 } from '../src/lib/format.js'
-import { distance, elsewhere, fold, prepare, rank } from '../src/lib/search.js'
+import { distance, elsewhere, find, fold, prepare, rank } from '../src/lib/search.js'
 import { EXAMPLES, QUESTIONS, TOPICS, questionPath } from '../src/lib/questions.js'
 import { complaint, emptyTimingTableRead, nearestStatement } from '../src/lib/sql.js'
-import { DRIVER_COLUMNS } from '../src/queries/drivers.js'
+import { DRIVER_COLUMNS, bornAge } from '../src/queries/drivers.js'
 import { KEY_SHAPE, holderPath, recordPath } from '../src/queries/records.js'
 import { EXPLAINED_FOOTER, OPEN_FOOTER, allExplained, byReading } from '../src/lib/disagreement.js'
 import { SESSION_COLUMNS, clock, eventDay, nextSession, raceStage, until, utc, yourTimeColumn } from '../src/queries/sessions.js'
@@ -166,7 +167,7 @@ import { CONSTRUCTOR_COLUMNS, entered } from '../src/queries/constructors.js'
 import { CIRCUIT_COLUMNS, traced } from '../src/queries/circuits.js'
 import { traceFields } from '../src/lib/trace.js'
 import { GRANDS_PRIX_COLUMNS } from '../src/queries/grandsprix.js'
-import { circuitYears, editionCar, venuesCount } from '../src/queries/grandprix.js'
+import { circuitYears, editionCar, grandPrixLede, venuesCount } from '../src/queries/grandprix.js'
 import { heldAs } from '../src/queries/circuit.js'
 import { CHASSIS_COLUMNS, chassisName } from '../src/queries/cars.js'
 import { driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
@@ -417,6 +418,22 @@ describe('search', () => {
     assert.equal(fold('Robert Kubica'), fold('robert kubica'))
     assert.ok(rank(entry('Tom Belsø'), 'belso') >= 0)
     assert.ok(rank(entry('Jo Siffert'), 'siffert') >= 0)
+  })
+
+  // IX-43: the palette and the /compare pickers share this, so its order and
+  // its fall-back to near spellings are what both show.
+  it('finds as typed, best first, and the near spellings only when nothing is spelt so', () => {
+    const index = [entry('Duncan Hamilton', 0), entry('Sir Lewis Hamilton', 106), entry('Alain Prost', 51)]
+    const exact = find(index, 'hamilton', 20)
+    assert.equal(exact.found, 'exact')
+    assert.deepEqual(exact.results.map((e) => e.label), ['Sir Lewis Hamilton', 'Duncan Hamilton'])
+    assert.deepEqual(find(index, 'hamilton', 1).results.map((e) => e.label), ['Sir Lewis Hamilton'], 'and no more than asked for')
+    const near = find(index, 'hamiltom', 20)
+    assert.equal(near.found, 'near')
+    assert.deepEqual(near.results.map((e) => e.label), ['Sir Lewis Hamilton', 'Duncan Hamilton'])
+    assert.deepEqual(find(index, 'zzzz', 20), { results: [], found: 'none' })
+    // A near spelling is not offered beside an exact one.
+    assert.deepEqual(find([entry('Prost'), entry('Frost')], 'prost', 20).results.map((e) => e.label), ['Prost'])
   })
 
   it('offers the winningest driver first among equal matches', () => {
@@ -977,6 +994,24 @@ describe('the queries a page and the prerenderer share', () => {
     assert.equal(season.points.text(null), EMPTY)
     assert.equal(by(DRIVER_COLUMNS).first_season.text(null, { first_season: 1963, last_season: 1976 }), '1963–1976')
     assert.equal(by(DRIVER_COLUMNS).first_season.text(null, { first_season: 2024, last_season: null }), '2024–')
+  })
+
+  // AF-193: today's age for a driver with no date of death, the age at
+  // death for one with, and none where either day is not whole.
+  it('ages a date of birth on the register: today, or at death, and never both', () => {
+    assert.equal(bornAge({ born: '1985-01-07', died: null }, '2026-12-07'), '(41)')
+    assert.equal(bornAge({ born: '1985-01-07', died: null }, '2027-01-07'), '(42)')
+    assert.equal(bornAge({ born: '1925-05-18', died: '1960-03-21' }, '2026-12-07'), '(died 34)')
+    assert.equal(bornAge({ born: null, died: null }, '2026-12-07'), null)
+    assert.equal(bornAge({ born: null, died: '1960-03-21' }, '2026-12-07'), null)
+    // A death held as less than a day is still a death: no age, not today's.
+    assert.equal(bornAge({ born: '1925-05-18', died: '1960' }, '2026-12-07'), null)
+    const born = by(DRIVER_COLUMNS).born
+    assert.equal(born.label, 'Born')
+    assert.equal(born.align, 'num')
+    assert.ok(!born.phone, 'Born is off on phones')
+    const order = DRIVER_COLUMNS.map((c) => c.key)
+    assert.equal(order.indexOf('born'), order.indexOf('nationality') + 1, 'Born follows Nationality')
   })
 
   it('shows Titles only where there is one, and Best finish only where a finish was classified', () => {
@@ -4748,6 +4783,40 @@ describe('a Grand Prix and the venues it has used', () => {
     assert.equal(venuesCount([{ races: 11 }, { races: 18 }]), '2')
   })
 
+  // CD-49: every Grand Prix page opens on where it was held and who has won it most.
+  it('opens a Grand Prix page on its venues and its most frequent winner, then the note', () => {
+    const venue = (circuit, races, first_year, scheduled = 0) => ({ circuit, races, first_year, scheduled })
+    const won = (driver, wins) => ({ driver, wins })
+    const gp = (held, notes = null) => ({ held, notes })
+    // Most-used first; a tie on races goes to the venue used first.
+    assert.equal(
+      grandPrixLede(gp(77, ' Held every season since 1950. '), [venue('Silverstone', 60, 1950), venue('Aintree', 5, 1955), venue('Brands Hatch', 12, 1964)], [won('A', 9), won('B', 8)]),
+      'Held at Silverstone, Brands Hatch and Aintree; A has won it most, with 9 wins. Held every season since 1950.',
+    )
+    // Past three venues the rest are "elsewhere": a count of them would restate the Circuits tile.
+    // C and D tie on races, and the name would put C first: first use puts D first.
+    const four = [venue('C', 2, 1990), venue('D', 2, 1980), venue('B', 9, 1970), venue('A', 1, 1960)]
+    const lede = grandPrixLede(gp(14), four, [won('X', 3), won('Y', 3)])
+    assert.equal(lede, 'Held at B, D, C and elsewhere; X and Y have won it most, with 3 wins each.')
+    assert.ok(!/\d+ (other )?circuits/.test(lede), 'no count of circuits')
+    // A venue only booked is not one it was held at; one with no name is not guessed at.
+    assert.equal(grandPrixLede(gp(2), [venue('A', 2, 2020), venue('Booked', 0, null, 1), venue(null, 1, 2021)], [won('X', 1), won('Y', 1)]),
+      'Held at A; no driver has won it more than once.')
+    // One driver won every edition: a sweep, said without a count of editions.
+    assert.equal(grandPrixLede(gp(2), [venue('Aida', 2, 1994)], [won('S', 2)]), 'Held at Aida; S has won every edition.')
+    // Run once: "won by", and a shared win names both.
+    assert.equal(grandPrixLede(gp(1), [venue('Pescara', 1, 1957)], [won('Moss', 1)]), 'Held at Pescara; won by Moss.')
+    assert.equal(grandPrixLede(gp(1), [venue('A', 1, 1955)], [won('F', 1), won('M', 1)]), 'Held at A; won by F and M.')
+    // More than three level on the most wins is a count of drivers.
+    assert.equal(grandPrixLede(gp(9), [venue('A', 9, 1990)], [won('P', 2), won('Q', 2), won('R', 2), won('S', 2), won('T', 1)]),
+      'Held at A; four drivers share the most wins, 2 wins each.')
+    // No classified winner says nothing of winners; nothing raced says so, and where it is booked.
+    assert.equal(grandPrixLede(gp(3), [venue('A', 3, 2000)], []), 'Held at A.')
+    assert.equal(grandPrixLede(gp(0), [venue('Madrid', 0, null, 1)], []), 'Not yet run; on the calendar at Madrid.')
+    // A blank note is not a note, and the note never replaces the sentence.
+    assert.equal(grandPrixLede(gp(3, '   '), [venue('A', 3, 2000)], [won('X', 2)]), 'Held at A; X has won it most, with 2 wins.')
+  })
+
   // SD-38: the circuit's race list counts what the tile counts, and the rest apart.
   it('counts a circuit\'s races run as its tile does, and the ones to come apart', () => {
     const races = (run, ahead) => [
@@ -5424,6 +5493,22 @@ describe('dates are words on the page and ISO in the data (CD-57)', () => {
     assert.equal(houseDate('1997-03-09', 'long'), '9 March 1997')
     assert.equal(houseDate('1911'), null)
     assert.equal(houseDate(null), null)
+  })
+
+  // AF-193: an age is whole years, and turns over on the birthday itself.
+  it('counts whole years between two days, turning on the birthday', () => {
+    assert.equal(wholeYears('1985-01-07', '2026-12-07'), 41)
+    assert.equal(wholeYears('1985-01-07', '2027-01-06'), 41)
+    assert.equal(wholeYears('1985-01-07', '2027-01-07'), 42)
+    assert.equal(wholeYears('1985-12-08', '2026-12-07'), 40)
+    // A 29 February birthday turns on 1 March in a common year.
+    assert.equal(wholeYears('2000-02-29', '2026-02-28'), 25)
+    assert.equal(wholeYears('2000-02-29', '2026-03-01'), 26)
+    assert.equal(wholeYears('2026-12-07', '2026-12-07'), 0)
+    assert.equal(wholeYears('2026-12-08', '2026-12-07'), null)
+    assert.equal(wholeYears('1985', '2026-12-07'), null)
+    assert.equal(wholeYears(null, '2026-12-07'), null)
+    assert.equal(wholeYears('1985-01-07', null), null)
   })
 
   it('writes the reader’s own format for en-US and de-DE, and keeps the house format for en-GB', () => {
@@ -6332,7 +6417,7 @@ describe('where winners start at a circuit (AF-133)', async () => {
   } = await import('../src/queries/circuit.js')
   const { GRID_MIN_SLOTS, STARTS_CAP, dotStrip, gridDiagram, slotsDrawn } = await import('../src/charts/gridStarts.js')
   // One STARTS row: a winning entry of a race run here.
-  const won = (year, grid, driver, constructor, extra = {}) => ({
+  const won = (year, grid, driver, team, extra = {}) => ({
     year,
     round: 1,
     name_used: 'Grand Prix',
@@ -6340,8 +6425,8 @@ describe('where winners start at a circuit (AF-133)', async () => {
     grid_text: grid === null ? null : String(grid),
     driver_id: driver.toLowerCase().replace(/\W+/g, '-'),
     driver,
-    constructor_id: constructor.toLowerCase().replace(/\W+/g, '-'),
-    constructor,
+    constructor_id: team.toLowerCase().replace(/\W+/g, '-'),
+    constructor: team,
     constructor_country: null,
     winners: 1,
     ...extra,
@@ -6513,7 +6598,7 @@ describe('what history says: one layout or all, a race and a Grand Prix (AF-139)
   const { SCOPE, grandPrixLine, historyBlock, historyScope, layoutOf, seasonsOver, startsFigures, winnerStarts, winsBy } = await import(
     '../src/queries/circuit.js'
   )
-  const won = (year, grid, driver, constructor, extra = {}) => ({
+  const won = (year, grid, driver, team, extra = {}) => ({
     year,
     round: 1,
     name_used: 'Grand Prix',
@@ -6523,8 +6608,8 @@ describe('what history says: one layout or all, a race and a Grand Prix (AF-139)
     grid_text: String(grid),
     driver_id: driver.toLowerCase(),
     driver,
-    constructor_id: constructor.toLowerCase(),
-    constructor,
+    constructor_id: team.toLowerCase(),
+    constructor: team,
     constructor_country: null,
     winners: 1,
     ...extra,

@@ -74,6 +74,7 @@ export function useQuery(sql, params = []) {
   const known = sql ? settled(sql, params) : null
   const [state, setState] = useState(known ? { loading: false, error: null, data: known } : IDLE)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is sql and params serialised, as above - params is a fresh array on every render, so naming it would run the query on every render
   useEffect(() => {
     if (!sql) {
       setState(IDLE)
@@ -93,7 +94,6 @@ export function useQuery(sql, params = []) {
     return () => {
       live = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
   return state
@@ -117,6 +117,7 @@ export function useQueries(spec) {
   const held = useRef(spec)
   held.current = spec
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the spec serialised, read through `held` - the spec is a fresh object on every render, so naming it would run the queries on every render
   useEffect(() => {
     const entries = Object.entries(held.current).filter(([, value]) => value && value[0])
     const collect = (results) =>

@@ -149,7 +149,7 @@ if [ $# -gt 0 ]; then
   fi
 fi
 # 5. generated artefacts moved only if the change touches what generates them
-arts=$(git diff --name-only origin/main...HEAD -- f1.db f1-geometry.db f1_compat.json README.md docs/COMMERCIAL-READINESS.md | tr '\n' ' ')
+arts=$(git diff --name-only origin/main...HEAD -- f1.db f1-geometry.db f1_compat.json checks.txt README.md docs/COMMERCIAL-READINESS.md | tr '\n' ' ')
 src=$(git diff --name-only origin/main...HEAD -- build.py schema.sql data harvest tools export_json.py verify.py | wc -l | tr -d ' ')
 if [ -n "$arts" ] && [ "$src" = 0 ]; then say WARN "artefacts changed ($arts) with no change under build.py/schema/data/harvest/tools - expected only after merging main"; fi
 [ -z "$arts" ] && say ok "no artefact moved" || say ok "artefacts moved: $arts"

@@ -4,8 +4,9 @@ import { Result } from '../components/States.jsx'
 import DataTable from '../components/DataTable.jsx'
 import { FOLD_NOUN } from '../lib/table.js'
 import LiveryMark from '../components/LiveryMark.jsx'
-import { Select } from '../components/Filters.jsx'
+import Picker from '../components/Picker.jsx'
 import { row, rows, useQueries, useQuery } from '../data/useQuery.js'
+import { span } from '../lib/format.js'
 import { colourForEntry } from '../lib/liveries.js'
 import { NAMES } from '../lib/site.js'
 import { oneOf, useUrlState } from '../lib/urlstate.js'
@@ -30,8 +31,9 @@ import { DERIVED, DRIVER, PAIR_COLUMNS, TEAM_MATES, teamMatesFooter } from '../q
 
 /**
  * /compare?a=&b= (PD-43). The words, the figures and the queries are
- * queries/compare.js's and queries/driver.js's; this adds the two pickers,
- * the links and the livery mark the driver page's tables wear.
+ * queries/compare.js's and queries/driver.js's; this adds the two pickers
+ * (components/Picker.jsx, which finds a driver by any word of the name), the
+ * links and the livery mark the driver page's tables wear.
  *
  * An id the register does not hold is treated as unchosen (lib/urlstate.js
  * oneOf), so `?a=nobody` shows an empty picker rather than a picker that
@@ -58,6 +60,31 @@ const PAIR_APP = {
 }
 const pairColumns = PAIR_COLUMNS.map((column) => ({ ...column, ...PAIR_APP[column.key] }))
 
+/**
+ * The register as the pickers match it: the career's span beside each name,
+ * and in the match, so "2008" finds the drivers who raced then; the wins as
+ * the weight, so of two equal matches the winner comes first. Kept per
+ * answer, so a choice that redraws the page does not rebuild the pickers'
+ * index.
+ */
+const entriesOf = new WeakMap()
+const pickerEntries = (drivers) => {
+  if (!entriesOf.has(drivers)) {
+    entriesOf.set(
+      drivers,
+      drivers.map((driver) => ({
+        key: driver.id,
+        label: driver.full_name,
+        meta: span(driver.first_season, driver.last_season),
+        from_year: driver.first_season,
+        to_year: driver.last_season,
+        weight: driver.wins,
+      })),
+    )
+  }
+  return entriesOf.get(drivers)
+}
+
 export default function Compare() {
   const state = useQuery(COMPARE_DRIVERS)
   const [chosen, set] = useUrlState({ a: '', b: '' })
@@ -68,13 +95,13 @@ export default function Compare() {
         const a = oneOf(chosen.a, options)
         const b = oneOf(chosen.b, options)
         const nameOf = (id) => data.rows.find((driver) => driver.id === id)?.full_name ?? null
-        return <CompareBody a={a} b={b} nameOf={nameOf} options={options} set={set} />
+        return <CompareBody a={a} b={b} nameOf={nameOf} entries={pickerEntries(data.rows)} set={set} />
       }}
     </Result>
   )
 }
 
-function CompareBody({ a, b, nameOf, options, set }) {
+function CompareBody({ a, b, nameOf, entries, set }) {
   const pair = a && b && a !== b
   const names = pair ? NAMES.comparison(nameOf(a), nameOf(b)) : NAMES.compare()
 
@@ -89,8 +116,8 @@ function CompareBody({ a, b, nameOf, options, set }) {
       citedSearch={pair ? compareSearch(a, b) : ''}
     >
       <div className="filters">
-        <Select value={a} onChange={(value) => set({ a: value })} options={options} label="First driver" all={CHOOSE} />
-        <Select value={b} onChange={(value) => set({ b: value })} options={options} label="Second driver" all={CHOOSE} />
+        <Picker value={a} onChange={(value) => set({ a: value })} entries={entries} label="First driver" placeholder={CHOOSE} noun="driver" />
+        <Picker value={b} onChange={(value) => set({ b: value })} entries={entries} label="Second driver" placeholder={CHOOSE} noun="driver" />
       </div>
 
       {a && a === b && <p className="muted">{SAME_DRIVER}</p>}

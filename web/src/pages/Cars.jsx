@@ -209,7 +209,7 @@ function Register({ rows, eras }) {
   // In the address, and clamped to what this register actually holds (IA-08).
   const [params, set, clear] = useUrlState({ q: '', constructor: '', kind: '', era: '' })
   const term = params.q
-  const constructor = oneOf(params.constructor, constructors)
+  const maker = oneOf(params.constructor, constructors)
   const kind = oneOf(params.kind, kinds)
   // An era by its first season (IA-25), the key /eras/<year> is addressed by.
   // A chassis is placed by the seasons it prints and not by its race entries,
@@ -219,7 +219,7 @@ function Register({ rows, eras }) {
   const filtered = useMemo(() => {
     const needle = term.trim().toLowerCase()
     return rows.filter((row) => {
-      if (constructor && row.constructor !== constructor) return false
+      if (maker && row.constructor !== maker) return false
       if (era && !touchesEra(era, row.first_year, row.last_year)) return false
       if (kind === 'landmark' && !row.landmark) return false
       if (kind === 'grid' && !row.on_grid) return false
@@ -230,7 +230,7 @@ function Register({ rows, eras }) {
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(needle))
     })
-  }, [rows, term, constructor, kind, era])
+  }, [rows, term, maker, kind, era])
 
   // The filters as a plural noun phrase, for the empty state (IX-28).
   const when = era ? ` ${eraWhen(era)}` : ''
@@ -243,9 +243,9 @@ function Register({ rows, eras }) {
             : kind === 'landmark'
               ? 'landmark chassis'
               : `chassis on the ${gridSeason} grid`
-      }${constructor ? ` from ${constructor}` : ''}${when}`
-    : constructor
-      ? `${constructor} chassis${when}`
+      }${maker ? ` from ${maker}` : ''}${when}`
+    : maker
+      ? `${maker} chassis${when}`
       : era
         ? `chassis${when}`
         : ''
@@ -270,7 +270,7 @@ function Register({ rows, eras }) {
             bare (AF-51). Clause 4 of AF-47 is what makes that safe - the name
             is always there, and the mark never stood in for it. */}
         <Select
-          value={constructor}
+          value={maker}
           onChange={(value) => set({ constructor: value })}
           label="Constructor"
           all="Every constructor"
