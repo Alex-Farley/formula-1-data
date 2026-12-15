@@ -13698,6 +13698,18 @@ try {
         out.push(`${named(el)} by ${over} px${child ? `, ${named(child).split(' > ').at(-1)} running out of it` : ''}`)
         return true
       }
+      // Every box's width read once and thrown away before the walk:
+      // Chromium can answer an element's first scrollWidth after a resize
+      // with its width at the previous one. /constructors/sauber's static
+      // page at 1180 read a photograph at 352 px, its 768 width, on the
+      // first ask and 272 on the next, inside a 274 px figure (#1543). An
+      // overflow that is real reads the same twice, so this drops nothing
+      // the sweep should catch.
+      const settle = (el) => {
+        void el.scrollWidth
+        for (const child of el.children) settle(child)
+      }
+      settle(document.body)
       walk(document.body)
       const page = document.documentElement.scrollWidth - window.innerWidth
       hidden.forEach((el, i) => {
