@@ -1,7 +1,7 @@
-# The integer ids of `circuit_layouts` that releases up to 2.27 published, by natural key.
+# The integer ids of `circuit_layouts` that releases up to 2.28 published, by natural key.
 # Written by tools/id_ledger.py --write after a release is tagged, read by build.py and
 # verify.py, and never edited by hand (DA-55).
-# release: 2.27
+# release: 2.28
 # key: circuit_id, layout_key
 1|["spa","old"]
 2|["spa","modern"]
@@ -54,3 +54,31 @@
 49|["marina-bay","current"]
 50|["yas-marina","original"]
 51|["yas-marina","current"]
+52|["kyalami","original"]
+53|["kyalami","gp-1968"]
+54|["kyalami","gp-1992"]
+55|["zandvoort","gp-1948"]
+56|["zandvoort","gp-1972"]
+57|["zandvoort","gp-1980"]
+58|["zandvoort","gp-2020"]
+59|["suzuka","gp-1987"]
+60|["suzuka","gp-2002"]
+61|["suzuka","gp-2003"]
+62|["imola","gp-1980"]
+63|["imola","gp-1995"]
+64|["imola","gp-2008"]
+65|["jerez","gp-1985"]
+66|["jerez","gp-1994"]
+67|["estoril","gp-1972"]
+68|["estoril","gp-1994"]
+69|["paul-ricard","original"]
+70|["paul-ricard","short"]
+71|["paul-ricard","1c-v2"]
+72|["zolder","gp-1973"]
+73|["zolder","gp-1975"]
+74|["brands-hatch","gp-1960"]
+75|["brands-hatch","gp-1976"]
+76|["buenos-aires","no-2"]
+77|["buenos-aires","no-9"]
+78|["buenos-aires","no-15"]
+79|["buenos-aires","no-6-senna"]
