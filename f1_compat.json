@@ -1,6 +1,6 @@
 {
   "database_name": "F1 Verified Facts Project Memory Database",
-  "version": "2.27",
+  "version": "2.28",
   "verification_date": "2026-12-07",
   "verification_policy": {
     "confidence_ladder": [
