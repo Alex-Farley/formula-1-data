@@ -1706,9 +1706,10 @@ try {
 
   await section('/  (overview)', async () => {
     const racesRun = count("SELECT COUNT(*) FROM races WHERE status = 'completed'")
-    // VD-109: the row counts are one line under the season plate, no longer
-    // the tiles the page opens on, and the plate is the season being run,
-    // the same in both halves.
+    // VD-109: the row counts are one line, no longer the tiles the page
+    // opens on - the index's last line since the homepage flow review - and
+    // the plate is the season being run, the same in both halves, with the
+    // season's own block under the champion beside the last race.
     const quietHome = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
     const stillHome = await quietHome.newPage()
     await stillHome.goto(`${BASE}/`, { waitUntil: 'load' })
@@ -1717,8 +1718,12 @@ try {
     const readPlate = (root) => {
       const flat = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
       const section = document.querySelector(`${root} .page > header + section.section`)
+      const index = document.querySelector(`${root} .board.index`)?.closest('section')
       return {
-        tiles: section?.querySelectorAll('dl.stats').length ?? null,
+        // A strip the page opens on: the season's tiles under the champion
+        // are the season block's, not the page's opening.
+        tiles: section?.querySelectorAll('dl.stats:not(.season-plate-more dl.stats)').length ?? null,
+        more: flat(section?.querySelector('.season-plate-main > .season-plate-more > .season-more')),
         label: flat(section?.querySelector('.season-plate-label')),
         name: flat(section?.querySelector('.season-plate-name')),
         nameHref: section?.querySelector('.season-plate-name a')?.getAttribute('href') ?? null,
@@ -1728,16 +1733,16 @@ try {
         figure: flat(section?.querySelector('.season-plate-figure')),
         aside: flat(section?.querySelector('.season-plate-split > .round-panel > .eyebrow')),
         steps: [...(section?.querySelectorAll('.season-plate-split > .round-panel ol.podium > li .podium-team') ?? [])].map(flat),
-        line: flat(section?.querySelector(':scope > p.db-line')),
-        figures: [...(section?.querySelectorAll(':scope > p.db-line > b') ?? [])].map(flat),
-        trust: section?.querySelector(':scope > p.db-line > a')?.getAttribute('href') ?? null,
+        line: flat(index?.querySelector(':scope > p.db-line')),
+        figures: [...(index?.querySelectorAll(':scope > p.db-line > b') ?? [])].map(flat),
+        trust: index?.querySelector(':scope > p.db-line > a')?.getAttribute('href') ?? null,
       }
     }
     const steps = lastPodium(db.prepare(PODIUM).all())
     for (const [half, tab, root] of [['the app', page, '#root main'], ['the static page', stillHome, '#prerendered main']]) {
       const got = await tab.evaluate(readPlate, root)
       is(got.tiles, 0, `/, ${half}: the page no longer opens on a strip of tiles`)
-      is(got.figures.join(' '), dbLine(shape).map((p) => p.value).join(' '), `/, ${half}: the line under the plate carries the six counts`)
+      is(got.figures.join(' '), dbLine(shape).map((p) => p.value).join(' '), `/, ${half}: the index's last line carries the six counts`)
       truthy(got.figures[0] === racesRun.toLocaleString('en-GB'), `/, ${half}: and leads with ${racesRun.toLocaleString('en-GB')} races run`)
       truthy(got.line.startsWith('In the database: ') && got.trust?.endsWith('data/quality'), `/, ${half}: and hands on to how far to trust it`)
       if (!plate) {
@@ -1752,6 +1757,7 @@ try {
       is(got.margin, plate.margin ?? '', `/, ${half}: the margin is the plate's figure`)
       is(got.figure, [plate.margin, plate.sentence].filter(Boolean).join(' '), `/, ${half}: beside its sentence`)
       is(got.aside, 'Last race run', `/, ${half}: the last race stands beside the champion`)
+      truthy(got.more.startsWith('Open the '), `/, ${half}: the season being run is under the champion, closing on its link (${got.more})`)
       is(got.steps.join(' / '), steps ? steps.map((s) => [s.constructor ?? '\u2014', s.start].filter(Boolean).join(' · ')).join(' / ') : '', `/, ${half}: its podium says where each driver started`)
     }
     await quietHome.close()
@@ -3075,13 +3081,16 @@ try {
 
   // ---------------------------------------------------------------- a race
 
-  // 2026 carries two tables as it stands — formula1.com's snapshot records the
-  // team, F1DB's running table the position — so a page that does not
-  // collapse them lists every driver twice.
+  // 2026 carries two tables — formula1.com's snapshot records the team,
+  // F1DB's table the position — so a page that does not collapse them lists
+  // every driver twice. The heading is the season's state: "Drivers'
+  // standings after round N" while a round is scheduled, "Final drivers'
+  // standings" once none is (AF-195).
   await section('/seasons/2026  (the same fact from two sources)', async () => {
     await go('/seasons/2026', '2026')
+    const running = count(`SELECT COUNT(*) FROM races WHERE year = 2026 AND status = 'scheduled'`) > 0
     is(
-      await rowsUnder("Drivers'"),
+      await rowsUnder(running ? "Drivers'" : "Final drivers'"),
       count(
         `SELECT COUNT(DISTINCT s.driver_id) FROM standings s
         WHERE s.year = 2026 AND s.table_type = 'drivers'
@@ -3228,6 +3237,158 @@ try {
     truthy(/ had led the championship going into it\./.test(staticLede), 'and that someone else had led going in')
     truthy(/^[^.]+ won for [^.]+ from [^.]+ on the grid at /.test(staticLede), 'and where the winner started')
     is(await text('#root main .lede'), staticLede, 'and the app opens on the same words')
+  })
+
+  /*
+   * PD-42: a race's milestones and the races run on a day, in both halves.
+   * Each count is counted again here by hand from the race records, not
+   * read back through queries/milestones.js, and each day's races are
+   * chosen again by their dates, not through onThisDay().
+   */
+  await section('/races/2020/9 /on-this-day  (milestones and on this day, both renderers: PD-42)', async () => {
+    // Unescaped first, then stripped to a fixed point, as the table
+    // comparison's flat() does, so no tag survives the read.
+    const flatText = (html) => {
+      let read = unescaped(html)
+      let previous
+      do {
+        previous = read
+        read = read.replace(/<[^>]+>/g, '')
+      } while (read !== previous)
+      return read.replace(/\s+/g, ' ').trim()
+    }
+    const listed = (html, cls) =>
+      [...((html.match(new RegExp(`<ul class="${cls}">([\\s\\S]*?)</ul>`))?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g))].map((m) => flatText(m[1]))
+    const appListed = (tab, cls) =>
+      tab.$$eval(`#root main ul.${cls} > li`, (ns) => ns.map((n) => n.textContent.replace(/\s+/g, ' ').trim()))
+    const served = async (route) => (await (await fetch(`${BASE}${route}`)).text()).split('<div id="prerendered">')[1] ?? ''
+    const th = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`
+
+    // The 2020 Tuscan Grand Prix: its winner's and pole-sitter's counts.
+    await go('/races/2020/9', 'Tuscan Grand Prix')
+    await page.waitForSelector('#root main ul.milestones > li', { timeout: 20000 })
+    const app = await appListed(page, 'milestones')
+    const html = await served('/races/2020/9')
+    is(listed(html, 'milestones').join(' | '), app.join(' | '), 'the static race page lists the milestones the app does')
+    const upTo = '(r.year < 2020 OR (r.year = 2020 AND r.round <= 9))'
+    const winner = db
+      .prepare(`SELECT e.driver_id AS id, d.full_name AS name, e.constructor_id AS team, k.name AS team_name
+                  FROM race_entries e JOIN races r ON r.id = e.race_id
+                  JOIN drivers d ON d.id = e.driver_id LEFT JOIN constructors k ON k.id = e.constructor_id
+                 WHERE r.year = 2020 AND r.round = 9 AND e.finish_position = 1`)
+      .get()
+    const wins = one(`SELECT COUNT(*) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.driver_id = ? AND e.finish_position = 1 AND ${upTo}`, winner.id)
+    const teamWins = one(
+      `SELECT COUNT(DISTINCT r.id) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.constructor_id = ? AND e.finish_position = 1 AND ${upTo}`,
+      winner.team,
+    )
+    is(app[0], `${th(wins)} win for ${winner.name}`, 'the first line is the winner’s win, counted to this round')
+    is(app[1], `${th(teamWins)} win for ${winner.team_name}`, 'then the constructor’s, a race counted once')
+    const pole = db
+      .prepare(`SELECT e.driver_id AS id, d.full_name AS name FROM race_entries e JOIN races r ON r.id = e.race_id
+                  JOIN drivers d ON d.id = e.driver_id WHERE r.year = 2020 AND r.round = 9 AND e.pole = 1`)
+      .get()
+    const poles = one(`SELECT COUNT(*) FROM race_entries e JOIN races r ON r.id = e.race_id WHERE e.driver_id = ? AND e.pole = 1 AND ${upTo}`, pole.id)
+    truthy(app.includes(`${th(poles)} pole for ${pole.name}`), `and the pole-sitter’s pole — ${app.join(' | ')}`)
+    // An entry is a milestone only at a round number, and every one listed is.
+    const entries = app.filter((line) => / entry for /.test(line))
+    // Vettel's 250th, at this round: a list that lost its entries fails here.
+    truthy(
+      entries.length > 0 && entries.every((line) => Number.parseInt(line.replace(/,/g, ''), 10) % 50 === 0),
+      `each entry listed is a 50th — ${entries.join(' | ')}`,
+    )
+    truthy(!app.some((line) => / race for /.test(line)), 'and no constructor’s nth race is claimed')
+    is(
+      await page.$eval('#root main ul.milestones > li a', (a) => a.getAttribute('href')),
+      `/drivers/${winner.id}`,
+      'the name links to the page whose count it is',
+    )
+    // The very first round claims nothing, in either half, and has no section.
+    await go('/races/1950/1')
+    is(await page.$('#root main #milestones'), null, '/races/1950/1 has no milestones section in the app')
+    truthy(!(await served('/races/1950/1')).includes('class="milestones"'), 'nor in the static page')
+
+    // Home: the last race's milestones in its panel, in both halves.
+    const homeHtml = await served('/')
+    await go('/')
+    await page.waitForSelector('#root main .board.index', { timeout: 60000 })
+    const homeLines = await appListed(page, 'milestones')
+    truthy(homeLines.length > 0, `/: the last race’s panel lists its milestones — ${homeLines.join(' | ')}`)
+    is(listed(homeHtml, 'milestones').join(' | '), homeLines.join(' | '), '/: the last race’s milestones, the same in both halves')
+
+    // On this day: the races run on a date in earlier seasons, at a clock
+    // fixed in UTC so the reader's day is the one asked for.
+    const built = one("SELECT value FROM meta WHERE key = 'built'")
+    const runOn = (day, year) =>
+      db
+        .prepare(`SELECT name_used FROM races WHERE status = 'completed' AND substr(date_iso, 6) = ? AND year < ? ORDER BY year, round`)
+        .all(day, year)
+        .map((r) => r.name_used)
+    const expected = (iso) => {
+      const year = Number(iso.slice(0, 4))
+      const day = iso.slice(5, 10)
+      const here = runOn(day, year)
+      if (here.length) return { none: false, names: here }
+      const next =
+        one(`SELECT MIN(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ? AND substr(date_iso, 6) > ?`, year, day) ??
+        one(`SELECT MIN(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ?`, year)
+      return { none: true, names: runOn(next, year) }
+    }
+    // A day of the build's year with no race on it, for the other branch.
+    const builtYear = Number(built.slice(0, 4))
+    let empty = null
+    for (let t = Date.UTC(builtYear, 0, 1); t < Date.UTC(builtYear + 1, 0, 1) && !empty; t += 86400000) {
+      const iso = new Date(t).toISOString().slice(0, 10)
+      if (runOn(iso.slice(5), builtYear).length === 0) empty = iso
+    }
+    truthy(Boolean(empty), `${builtYear} has a day with no race run on it in an earlier season — ${empty}`)
+    // And the day after the year's last race day, whose next day is in the
+    // next year: the fallback wraps past 31 December.
+    const lastDay = one(`SELECT MAX(substr(date_iso, 6)) FROM races WHERE status = 'completed' AND year < ?`, builtYear)
+    const wrapped = new Date(Date.parse(`${builtYear}-${lastDay}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
+    truthy(wrapped.startsWith(`${builtYear}-`), `the day after the last race day, ${wrapped}, is still in ${builtYear}`)
+    const staticDay = await served('/on-this-day')
+    for (const iso of [built, empty, wrapped]) {
+      const want = expected(iso)
+      const fixed = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
+      await fixed.clock.setFixedTime(Date.parse(`${iso}T12:00:00Z`))
+      const tab = await fixed.newPage()
+      await tab.goto(`${BASE}/on-this-day`, { waitUntil: 'domcontentloaded' })
+      await tab.waitForSelector('#root main ul.on-this-day > li', { timeout: 60000 })
+      const got = await appListed(tab, 'on-this-day')
+      is(got.length, want.names.length, `/on-this-day on ${iso}: one line per race ${want.none ? 'of the next day with one' : 'run that day'}`)
+      truthy(
+        got.every((line, k) => line.includes(` · ${want.names[k]}`)),
+        `/on-this-day on ${iso}: the races, oldest first — ${got.join(' | ')}`,
+      )
+      is(
+        await tab.$eval('#root main section', (n) => n.textContent.includes('No championship race was run on this day')),
+        want.none,
+        `/on-this-day on ${iso}: says there is no race on the day only where there is none`,
+      )
+      if (iso === built) {
+        is(listed(staticDay, 'on-this-day').join(' | '), got.join(' | '), '/on-this-day: the static page lists the build day’s races, as the app does at that day')
+      }
+      await fixed.close()
+    }
+    // Every race run, once, in the calendar's order of days.
+    const run = one("SELECT COUNT(*) FROM races WHERE status = 'completed' AND date_iso IS NOT NULL")
+    const staticRows = [...(staticDay.split('<tbody>').pop() ?? '').matchAll(/<tr>\s*<th scope="row"[^>]*>([\s\S]*?)<\/th>/g)].map((m) =>
+      flatText(m[1]),
+    )
+    is(staticRows.length, run, '/on-this-day: the static year table holds every race run')
+    await go('/on-this-day', 'On this day')
+    await page.waitForSelector('#root main .table-wrap', { timeout: 20000 })
+    is(
+      await page.$$eval('#root main .table-wrap', (ns) => Number(ns[ns.length - 1].dataset.rows)),
+      run,
+      '/on-this-day: and so does the app’s',
+    )
+    const days = staticRows.map((d) => {
+      const [day, month] = d.split(' ')
+      return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(month) * 100 + Number(day)
+    })
+    truthy(days.every((d, k) => k === 0 || d >= days[k - 1]), '/on-this-day: in the order of the calendar’s days')
   })
 
   /*
@@ -3844,12 +4005,16 @@ try {
       // strip stood (VD-108); on home, the season plate, which stands where
       // its strip did (VD-109) - and only where the section has no strip, as
       // a concluded season's plate stands above its own.
-      const strip = tiles?.querySelector('.stats, .race-podium') ?? tiles?.querySelector('.season-plate')
+      const strip = tiles?.querySelector('.stats:not(.season-plate-more .stats), .race-podium') ?? tiles?.querySelector('.season-plate')
       const cells = [...(strip?.querySelectorAll(':scope > div, :scope > .race-slabs > li') ?? [])].map((tile) => tile.getBoundingClientRect())
       const lastTop = cells.length ? Math.max(...cells.map((b) => Math.round(b.top))) : null
       const lastRow = cells.filter((b) => Math.round(b.top) === lastTop)
       return {
         slot: box(slot),
+        // Kept to the band (home's, the homepage flow review): not drawn
+        // below 1180, where it would name its race a second time.
+        band: slot?.classList.contains('slot-band') ?? false,
+        shown: slot ? slot.getClientRects().length > 0 : false,
         header: box(article.querySelector(':scope > header')),
         heading: box(article.querySelector(':scope > header h1')),
         tileSection: box(tiles),
@@ -3911,7 +4076,8 @@ try {
       [`/circuits/${single.id}`, single.name, 'outline', 'tiles', true],
       ['/cars/lotus-72', name('cars', 'lotus-72', 'full_name'), 'photograph', 'tiles', true],
       // Home (VD-92): a race's outline, written after the season plate
-      // (VD-109), which stands where the tiles' strip did.
+      // (VD-109), which stands where the tiles' strip did, and kept to the
+      // band: below 1180 it is not drawn (the homepage flow review).
       ['/', NAMES.home().headline, 'outline', 'tiles', true],
     ]
     const FILLS = { chart: 'svg[role="img"]', outline: '.outline-card svg.outline', photograph: 'figure.photo img' }
@@ -3962,6 +4128,8 @@ try {
               got.lastRow.length > 0 && got.lastRow.every((w) => w >= got.blank && w <= 0.8 * got.tiles.width),
               `${at}: the strip's last row (${got.lastRow.map(Math.round).join(', ')} px) is wider tile by tile than the blank after it (${Math.round(got.blank)}) and spans no row alone (${Math.round(got.tiles.width)})`,
             )
+          } else if (got.band) {
+            truthy(!got.shown, `${at}: the slot is kept to the band, and not drawn below 1180`)
           } else {
             truthy(
               got.slot.top >= got.before.bottom && Math.abs(got.slot.left - got.tiles.left) <= 1,
@@ -4110,8 +4278,11 @@ try {
   await section('The lead charts on the static page  (the app’s box, marks and numbers: VD-73)', async () => {
     const readChart = ([root, heading]) => {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
-      const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
-      const figure = h2?.closest('section')?.querySelector('figure.figure')
+      // Its section's h2, or a figure part's h3 where a section holds more
+      // than the one figure - home's archive (the homepage flow review).
+      const h2 = [...document.querySelectorAll(`${root} h2, ${root} .figure-part > h3`)].find((h) => clean(h) === heading)
+      const holder = h2?.closest('.figure-part') ?? h2?.closest('section')
+      const figure = holder?.querySelector('figure.figure')
       // The static page draws a lead chart twice and shows one (VD-102):
       // read the one shown.
       const drawn = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].filter((n) => n.getClientRects().length)
@@ -4143,7 +4314,7 @@ try {
         legend: [...figure.querySelectorAll(':scope > .legend > span')].map(clean),
         // The annotation pattern (VD-121): the finding over the figure, the
         // end labels, the markers and the key under the plot.
-        finding: [...(h2.closest('section')?.querySelectorAll(':scope > p.figure-finding, :scope > p.figure-kicker') ?? [])].map(clean),
+        finding: [...(holder?.querySelectorAll(':scope > p.figure-finding, :scope > p.figure-kicker') ?? [])].map(clean),
         labels: [...svg.querySelectorAll('.end-label text')].map(clean),
         markers: [...svg.querySelectorAll('.anno-marker text')].map(clean),
         key: [...figure.querySelectorAll('.figure-key li')].map(clean),
@@ -4221,8 +4392,9 @@ try {
     const shown = chartNotes(db.prepare(PER_SEASON).all())
     const read = ([root, heading]) => {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
-      const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
-      const section = h2?.closest('section')
+      // Under a figure part's h3 in home's archive (the homepage flow review).
+      const h2 = [...document.querySelectorAll(`${root} h2, ${root} .figure-part > h3`)].find((h) => clean(h) === heading)
+      const section = h2?.closest('.figure-part') ?? h2?.closest('section')
       const figure = section?.querySelector('figure.figure')
       // The one shown, of the static page's two (VD-102).
       const svg = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].find((n) => n.getClientRects().length)
@@ -5100,7 +5272,7 @@ try {
       const paragraph = staticBlock(html)?.match(/<p>([\s\S]*?)<\/p>/)[1]
       return paragraph === undefined ? null : [...paragraph.matchAll(/(?:^|>)([^<]*)/g)].map((t) => t[1]).join('')
     }
-    const unescape = (s) => s?.replaceAll('&#39;', "'")
+    const apostrophes = (s) => s?.replaceAll('&#39;', "'")
     const weather = raceWeather(db.prepare(RACE_WEATHER).get(1951, 3))
     truthy(weather?.modelled && weather.mark, 'the 1951 Belgian Grand Prix has a report and a model row')
     await go('/races/1951/3', 'Belgian Grand Prix')
@@ -5126,7 +5298,7 @@ try {
     is(app.how, false, 'the method is folded')
     truthy(weather.method?.includes('Copernicus'), 'the database holds the Copernicus credit')
     is(app.credit, weather.method, 'with the credit inside it in the app')
-    is(unescape(staticBlock(html)).includes(weather.method), true, 'and on the static page')
+    is(apostrophes(staticBlock(html)).includes(weather.method), true, 'and on the static page')
     is(
       [app.afterLede, app.beforeStepper].join(' '),
       'lede stepper',
@@ -5134,7 +5306,7 @@ try {
     )
     truthy(/<header>[\s\S]*race-weather[\s\S]*<\/header>/.test(html.slice(html.indexOf('<article'), html.indexOf('class="section"'))), 'and in the static header too')
     for (const halfHtml of [await page.content(), html]) {
-      truthy(unescape(halfHtml).includes('Two sources disagree about this race'), 'the model and the report disagree here, and the box says so in both halves')
+      truthy(apostrophes(halfHtml).includes('Two sources disagree about this race'), 'the model and the report disagree here, and the box says so in both halves')
     }
     const behind = db.prepare(RACE_SOURCES).all(1951, 3).map((s) => s.source)
     const cited = (sql) => db.prepare(`SELECT s.source FROM source_registry s JOIN ${sql} t ON t.source_id = s.id JOIN races r ON r.id = t.race_id WHERE r.year = 1951 AND r.round = 3`).get().source
@@ -6177,7 +6349,7 @@ try {
       await rowsAre(count('SELECT COUNT(*) FROM drivers'))
       const entries = one('SELECT COUNT(*) FROM race_entries WHERE driver_id = (SELECT id FROM drivers ORDER BY wins DESC, podiums DESC LIMIT 1)')
       is(
-        await page.$eval('#root main tbody tr td:nth-child(4)', (td) => Number(td.textContent.replace(/[^0-9]/g, ''))),
+        await page.$eval('#root main tbody tr td:nth-child(5)', (td) => Number(td.textContent.replace(/[^0-9]/g, ''))),
         entries,
         `${top.full_name}'s Entries is the race-record count`,
       )
@@ -6207,6 +6379,58 @@ try {
         -1,
         `the static register is in the app's order for all ${appOrder.length} rows (first difference at)`,
       )
+
+      // AF-193: Born, after Nationality - the date in a <time>, then the age
+      // on the app's own day for a driver with no date of death and the age
+      // at death, marked, for one with. The ages are worked out here in SQL,
+      // not by the bornAge() the page uses. The static half writes its ages
+      // on the build's day, and is compared with the app at that clock in
+      // *Static tables are the app's tables*.
+      const appDay = await page.evaluate(() => {
+        const d = new Date()
+        const two = (v) => String(v).padStart(2, '0')
+        return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+      })
+      const heads2 = await page.$$eval('#root main thead th', (ths) => ths.map((th) => th.textContent.replace(/[▲▼]/g, '').trim()))
+      is(heads2.indexOf('Born'), heads2.indexOf('Nationality') + 1, 'Born is the column after Nationality')
+      const bornCells = await page.$$eval(
+        '#root main tbody tr',
+        (trs, at) =>
+          trs.map((tr) => ({
+            id: tr.querySelector('a[href^="/drivers/"]')?.getAttribute('href').slice('/drivers/'.length),
+            text: tr.children[at].textContent.replace(/\s+/g, ' ').trim(),
+            time: tr.children[at].querySelector('time')?.getAttribute('datetime') ?? null,
+          })),
+        heads2.indexOf('Born'),
+      )
+      const aged = new Map(
+        db
+          .prepare(
+            `SELECT id, born, died,
+                    CAST(strftime('%Y', COALESCE(died, ?1)) AS INTEGER) - CAST(strftime('%Y', born) AS INTEGER)
+                      - (strftime('%m-%d', COALESCE(died, ?1)) < strftime('%m-%d', born)) AS age
+               FROM drivers`,
+          )
+          .all(appDay)
+          .map((d) => [d.id, d]),
+      )
+      const wrongBorn = bornCells.filter(({ id, text: shown, time }) => {
+        const d = aged.get(id)
+        if (!d) return true
+        if (d.born === null) return shown !== '—' || time !== null
+        return time !== d.born || shown !== `${houseDate(d.born)} (${d.died === null ? '' : 'died '}${d.age})`
+      })
+      is(bornCells.length, count('SELECT COUNT(*) FROM drivers'), 'every row of the register carries a Born cell')
+      is(
+        wrongBorn.map((c) => `${c.id}: ${c.text}`).slice(0, 3).join('; '),
+        '',
+        `each Born cell is the date in a <time> and the age on ${appDay}, or at death (the wrong ones)`,
+      )
+      truthy(
+        bornCells.some((c) => c.text.includes('(died ')) && bornCells.some((c) => /\(\d+\)$/.test(c.text)),
+        'the register holds both kinds of age: a living driver’s and one at death',
+      )
+      truthy(/<th scope="col"[^>]*>Born<\/th>/.test(html), 'the static register has the Born column too')
     }
     // Filtering the register to nothing is an ordinary act and must not crash
     // the page: the first cut of the scroll fade declared its hooks after the
@@ -7697,12 +7921,17 @@ try {
         }
       }
     }
-    // 2026's title was settled with rounds to run, and the pill names the round.
+    // 2026's title was settled with rounds to run, and while a round is still
+    // scheduled the pill names the round it was settled at; once none is,
+    // the season is over and the pill says champion and nothing more, as
+    // crownedTitles() says nothing of a finished season (AF-195).
+    const running = count(`SELECT COUNT(*) FROM races WHERE year = 2026 AND status = 'scheduled'`) > 0
     await page.setViewportSize({ width: 1280, height: 900 })
     await go('/seasons/2026', '2026')
     await page.waitForFunction(() => document.querySelector('#root main .pill-champion') !== null, null, { timeout: 10000 }).catch(() => null)
     const pill = await page.$eval('#root main .pill-champion', (el) => el.textContent.trim()).catch(() => null)
-    truthy(/^champion · settled R\d+$/.test(pill ?? ''), `/seasons/2026: the champion's pill names the round the title was settled at (${pill})`)
+    if (running) truthy(/^champion · settled R\d+$/.test(pill ?? ''), `/seasons/2026: the champion's pill names the round the title was settled at (${pill})`)
+    else is(pill, 'champion', '/seasons/2026: a season run to its end names no settling round in the pill')
     await noJs.close()
   })
 
@@ -8093,7 +8322,11 @@ try {
     is(shown.length, 1, 'the app draws it in the header')
     is(await page.$$eval('#root main figure.photo', (n) => n.length), 1, 'and nowhere else on the page')
     if (pictured[0] && shown[0]) {
-      is(shown[0].alt, circuitPhotographAlt('Silverstone Circuit'), 'its alt names the circuit, not the file')
+      // AF-182 placed the outline on Silverstone's photograph, and the alt
+      // says so wherever a placing is stored.
+      const drawnOver = Boolean(photoOutline(db.prepare(CIRCUIT_OUTLINES).all('silverstone'), pictured[0]))
+      truthy(drawnOver, 'Silverstone has an outline placed on its photograph')
+      is(shown[0].alt, circuitPhotographAlt('Silverstone Circuit', drawnOver), 'its alt names the circuit, not the file')
       truthy(
         shown[0].caption.includes(attribution(pictured[0])) &&
           shown[0].caption.includes(pictured[0].licence.trim()) &&
@@ -8417,6 +8650,53 @@ try {
       'and every edition of it',
     )
 
+    // CD-49: every Grand Prix run opens on where it was held and who has won
+    // it most, from the race records, with any note after it - in both
+    // renderers. An event's note no longer stands in for the sentence.
+    const gpLede = async (id) => {
+      const html = await (await fetch(`${BASE}/grands-prix/${id}`)).text()
+      const found = html.match(/<h1>[^<]*<\/h1>\s*<p class="lede">([^<]*)<\/p>/)
+      return found ? unescaped(found[1]) : null
+    }
+    const run = db
+      .prepare(`SELECT id, notes FROM grands_prix g WHERE EXISTS (SELECT 1 FROM races r WHERE r.gp_id = g.id AND r.status = 'completed') ORDER BY id`)
+      .all()
+    const unled = []
+    for (const { id } of run) if (!(await gpLede(id))?.startsWith('Held at ')) unled.push(id)
+    truthy(run.length > 0 && unled.length === 0, `every Grand Prix run opens its static page on where it was held (${run.length}; not: ${unled.join(', ') || 'none'})`)
+    // The one driver with the most wins, where one driver alone has more than
+    // one: the case the sentence names a winner, by "has won it most" or, for
+    // a sweep, "has won every edition".
+    const soleLeader = (id) => {
+      const [first, second] = db
+        .prepare(
+          `SELECT d.full_name AS name, COUNT(DISTINCT r.id) AS wins FROM races r
+             JOIN race_entries e ON e.race_id = r.id AND e.finish_position = 1
+             JOIN drivers d ON d.id = e.driver_id
+            WHERE r.gp_id = ? GROUP BY e.driver_id ORDER BY wins DESC LIMIT 2`,
+        )
+        .all(id)
+      return first && first.wins > 1 && first.wins !== second?.wins ? first.name : null
+    }
+    for (const written of [false, true]) {
+      const event = run.find((row) => Boolean(row.notes?.trim()) === written && soleLeader(row.id))
+      if (!event) {
+        pass(`no Grand Prix with one leading winner ${written ? 'has' : 'lacks'} a note`)
+        continue
+      }
+      const staticLede = await gpLede(event.id)
+      await go(`/grands-prix/${event.id}`)
+      is(await text('#root main .lede'), staticLede, `/grands-prix/${event.id}: the app opens on the static page's words`)
+      truthy(
+        [`${soleLeader(event.id)} has won it most`, `${soleLeader(event.id)} has won every edition`].some((said) => staticLede?.includes(said)),
+        `/grands-prix/${event.id}: and names who has won it most — "${staticLede}"`,
+      )
+      if (written) {
+        const note = event.notes.trim()
+        truthy(staticLede.endsWith(` ${note}`), `/grands-prix/${event.id}: the note follows the sentence rather than replacing it`)
+      }
+    }
+
     // A venue booked and not yet raced is a row, marked, and is not counted
     // among the circuits the event has used.
     const booked = db
@@ -8730,7 +9010,7 @@ try {
     if (uncredited.length === 0) {
       pass(`all ${shown.length} photograph(s) carry their licence and their credit`)
     } else {
-      uncredited.forEach((figure) => fail(`photograph shown without full credit: ${figure.file}`))
+      for (const figure of uncredited) fail(`photograph shown without full credit: ${figure.file}`)
     }
 
   })
@@ -9150,7 +9430,7 @@ try {
     // at the repository root. A status alone would pass on the SPA fallback,
     // which answers any unknown path with index.html and a 200. The list is
     // site.js's, so the app, the static page and this test cannot disagree
-    // about which three.
+    // about which ones.
     const headers = readFileSync(join(here, '..', 'dist', '_headers'), 'utf8')
     for (const [file] of DOCUMENTS) {
       atLeast(
@@ -9892,14 +10172,40 @@ try {
     await go('/compare?a=senna', 'Compare two drivers')
     const berger = await page.$('#root main a[href="/compare?a=senna&b=berger"]')
     truthy(berger, 'one driver chosen offers their team-mates, each a comparison')
+    // The pickers find a driver by any word of the name, as the palette does
+    // (IX-43): a select answered only the start of each label, so Sir Lewis
+    // was under S and anyone else needed their exact first name.
+    const second = '#root main input[role="combobox"][aria-label="Second driver"]'
+    is(await page.$eval(second, (input) => input.value), '', 'with only the first chosen, the second picker is empty')
+    const options = () =>
+      page.$$eval('#root main [role="listbox"][aria-label="Second driver"] [role="option"]', (lis) =>
+        lis.map((li) => li.firstElementChild.textContent),
+      )
+    await page.fill(second, 'hamilton')
+    const hamiltons = await options()
+    is(hamiltons[0], 'Sir Lewis Hamilton', `a surname typed finds the knighted driver first — ${hamiltons.join(', ')}`)
+    truthy(hamiltons.includes('Duncan Hamilton'), 'and every other driver of that name after him')
+    await page.fill(second, 'räikkönen')
+    is((await options())[0], 'Kimi Raikkonen', 'a name typed with accents finds the register spelling without them')
+    // Escape puts back what the address holds; nothing typed is a choice.
+    await page.press(second, 'Escape')
+    is(await page.$eval(second, (input) => input.value), '', 'Escape puts back the empty choice the address holds')
+    is(await page.evaluate(() => window.location.search), '?a=senna', 'and writes nothing to the address')
     // The picker writes the address, so the pair is shareable by construction.
-    await page.selectOption('#root main select[aria-label="Second driver"]', 'prost')
+    await page.fill(second, 'prost')
+    is(
+      await page.$eval(second, (input) => input.getAttribute('aria-activedescendant') && document.getElementById(input.getAttribute('aria-activedescendant'))?.firstElementChild.textContent),
+      'Alain Prost',
+      'the field points at the highlighted option, the best match',
+    )
+    await page.press(second, 'Enter')
     await page.waitForFunction(() => document.querySelector('#root main h1')?.textContent === 'Ayrton Senna and Alain Prost', null, { timeout: 10000 })
     is(
       await page.evaluate(() => window.location.search),
       '?a=senna&b=prost',
       'choosing the second driver puts the pair in the address',
     )
+    is(await page.$eval(second, (input) => input.value), 'Alain Prost', 'and the field says the name chosen')
 
     // Only the second picker chosen: that driver's team-mates, offered as
     // the first, so the choice the reader made stays where they made it.
@@ -9918,9 +10224,14 @@ try {
     truthy((await text('#root main p.muted'))?.startsWith('That is the same driver twice'), 'the same driver twice is told so')
     await go('/compare?a=nobody&b=prost', 'Compare two drivers')
     is(
-      await page.$eval('#root main select[aria-label="First driver"]', (s) => s.value),
+      await page.$eval('#root main input[role="combobox"][aria-label="First driver"]', (input) => input.value),
       '',
       'an id the register does not hold leaves the picker empty rather than disagreeing with it',
+    )
+    is(
+      await page.$eval('#root main input[role="combobox"][aria-label="Second driver"]', (input) => input.value),
+      'Alain Prost',
+      'while the one it does hold is named in its picker',
     )
   })
 
@@ -10426,9 +10737,10 @@ try {
   // that column off the register.)
   await section('Sorting', async () => {
     await go('/drivers', 'Drivers')
-    // One click: a numeric column opens descending.
-    await page.click('#root main th:nth-child(3) button')
-    const firstEntries = await page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim())
+    // One click: a numeric column opens descending. Seasons, the fourth
+    // column since Born took the third (AF-193).
+    await page.click('#root main th:nth-child(4) button')
+    const firstEntries = await page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim())
     truthy(
       firstEntries !== '—' && firstEntries !== '',
       `descending sort leads with a value, not a blank — "${firstEntries}"`,
@@ -10436,7 +10748,7 @@ try {
     // The register pages at 150 rows; the unestablished ones are beyond that.
     await page.click('#root main .table-foot button.more')
     await page.waitForFunction(() => document.querySelectorAll('#root main tbody tr').length > 150, null, { timeout: 20000 })
-    const lastEntries = await page.$$eval('#root main tbody tr td:nth-child(3)', (nodes) =>
+    const lastEntries = await page.$$eval('#root main tbody tr td:nth-child(4)', (nodes) =>
       nodes[nodes.length - 1].textContent.trim(),
     )
     is(lastEntries, '—', 'and sinks the unestablished ones')
@@ -10811,13 +11123,13 @@ try {
     // direction with it: a first season ascending is not one descending. The
     // first click takes the column at the direction that column opens in,
     // which is the table's own and so is not written down; the second turns
-    // it round, which is.
-    const topCell = () => page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim())
-    await page.click('#root main th:nth-child(3) button')
+    // it round, which is. Seasons is the fourth column, after Born (AF-193).
+    const topCell = () => page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim())
+    await page.click('#root main th:nth-child(4) button')
     await page.waitForFunction(() => new URL(window.location.href).searchParams.has('sort'), null, { timeout: 10000 })
     await settle()
     const descending = await topCell()
-    await page.click('#root main th:nth-child(3) button')
+    await page.click('#root main th:nth-child(4) button')
     await page.waitForFunction(() => new URL(window.location.href).searchParams.get('dir') === 'asc', null, { timeout: 10000 })
     await settle()
     const sorted = await topCell()
@@ -10831,7 +11143,7 @@ try {
     await settle()
     is((await tableRows())[0], champions, 'the address alone reproduces the filtered register')
     is(
-      await page.$eval('#root main tbody tr td:nth-child(3)', (node) => node.textContent.trim()),
+      await page.$eval('#root main tbody tr td:nth-child(4)', (node) => node.textContent.trim()),
       sorted,
       'sorted the same way',
     )
@@ -11047,6 +11359,11 @@ try {
   // to offer Ralf, on six wins, above Michael on ninety-one, because the only
   // tie-break was the length of the name.
   await section('Search  (prominence)', async () => {
+    // The page this section ends on is Rindt's, which it asserts is still
+    // behind the palette once Escape closes it. The section before leaves
+    // that page open, but --only can run this one alone, so it goes there
+    // itself rather than assert a page it never opened (CR-30).
+    await go('/drivers/rindt', 'Rindt')
     // Whatever has focus at the press that opens the palette, read in the
     // capture phase so it is taken before App.jsx's listener acts on the key.
     await page.evaluate(() => {
@@ -11564,7 +11881,7 @@ try {
       one(`SELECT COUNT(*) FROM cars c
             WHERE NOT EXISTS (SELECT 1 FROM chassis y WHERE y.id = c.id)
               AND (SELECT COUNT(*) FROM chassis x WHERE x.car_id = c.id) = 1`) +
-      10 + // records, data and its three children, eras, glossary, changes, about, compare (PD-43)
+      11 + // records, data and its three children, eras, glossary, changes, about, compare (PD-43), on-this-day (PD-42)
       one('SELECT COUNT(*) FROM records') + // one per record, at its key (PD-27)
       one('SELECT COUNT(*) FROM eras') + // one per era, at its first season (IA-25)
       // SD-20: feed.xml is listed too. It is not a page, but it is an address
@@ -12847,8 +13164,8 @@ try {
 
       // The app's table under the same heading, or its first table that is not
       // a chart's own. The sort arrow is markup, not part of a header.
-      const appTable = (heading) =>
-        page.evaluate((heading) => {
+      const appTable = (heading, tab = page) =>
+        tab.evaluate((heading) => {
           const main = document.querySelector('#root main')
           const clean = (node) => node.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim()
           let scope = main
@@ -12879,11 +13196,28 @@ try {
       // `prefix`: the static table is a declared leading slice of the app's,
       // as /races says in its lede ("the 200 most recently run"); every other
       // static table holds every row.
-      const same = async (route, h1, heading, { prefix = false } = {}) => {
+      //
+      // `clock`: read the app at that instant, in a tab of its own, for a
+      // table whose cells follow the calendar - the register's ages (AF-193)
+      // - so the comparison is of the static half's day (STATIC_NOW) and does
+      // not depend on the day it runs. UTC, so the reader's day is that day.
+      const same = async (route, h1, heading, { prefix = false, clock = null } = {}) => {
         const html = await (await fetch(`${BASE}${route}`)).text()
         const served = staticTable(html, heading)
-        await go(route, h1)
-        const app = await appTable(heading)
+        let app = null
+        if (clock === null) {
+          await go(route, h1)
+          app = await appTable(heading)
+        } else {
+          const at = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
+          await at.clock.setFixedTime(clock)
+          const tab = await at.newPage()
+          await tab.goto(`${BASE}${route}`, { waitUntil: 'domcontentloaded' })
+          await tab.waitForFunction(() => !document.getElementById('prerendered'), null, { timeout: 60000 })
+          await tab.waitForSelector('#root main .table-wrap', { timeout: 20000 })
+          app = await appTable(heading, tab)
+          await at.close()
+        }
         const where = heading ? `${route} “${heading}”` : route
         truthy(served && app, `${where}: both renderers carry the table`)
         if (!served || !app) return
@@ -12912,7 +13246,7 @@ try {
           )
       }
 
-      await same('/drivers', 'Drivers')
+      await same('/drivers', 'Drivers', undefined, { clock: STATIC_NOW })
       // Hamilton, not a driver who split a season between two teams: the
       // Amon's four two-team seasons put a group_concat in the constructor
       // cell; sql.js and node:sqlite agree on its order today, and this is
@@ -13112,7 +13446,43 @@ try {
     //
     // A violation names the rule, the count and the first node, which is
     // what a fix needs.
+    //
+    // Each page is read three ways (CR-30): in the app at 1280 px; in the app
+    // at 375 px, the phone width, where a control drawn smaller is where
+    // target-size (2.5.8) is likeliest to fail; and as the static page the
+    // server sends, with none of the app run, which is the whole of the site
+    // to a reader whose script never runs and what everyone else reads until
+    // the app takes over. And the search palette is read once, open, since it is the one
+    // modal on the site and none of the pages has it open.
     const { default: AxeBuilder } = await import('@axe-core/playwright')
+    // What fails today, each with the item that will fix it: [the rule, the
+    // label of the one read it is declared on, how many nodes it fails on
+    // there, the item]. A declared violation is passed over rather than
+    // failed, and only at that count, so a second node failing the same rule
+    // on the same read is not hidden behind the first; a declaration that
+    // matches nothing on a run fails, so the list cannot outlive its cause.
+    // Every read here runs whenever this section does, so a run that misses
+    // a declaration has fixed it.
+    const DECLARED = [['scrollable-region-focusable', '/circuits/silverstone, the static page', 1, 'AX-33 (#1529)']]
+    const declaredSeen = new Set()
+    const audit = async (tab, label) => {
+      const { violations } = await new AxeBuilder({ page: tab })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      const open = violations.filter((v) => {
+        const declared = DECLARED.find(([rule, at, nodes]) => rule === v.id && at === label && nodes === v.nodes.length)
+        if (declared) declaredSeen.add(declared)
+        return !declared
+      })
+      if (open.length === 0) {
+        pass(`${label}: no ${open.length < violations.length ? 'undeclared ' : ''}WCAG 2.2 AA violations`)
+        return
+      }
+      for (const v of open) {
+        const where = v.nodes[0]?.target?.join(' ') ?? ''
+        fail(`${label}: ${v.id} (${v.impact}) — ${v.help}; ${v.nodes.length} node${v.nodes.length === 1 ? '' : 's'}, e.g. ${where}`)
+      }
+    }
     const race = one('SELECT name_used FROM races WHERE year = 1976 AND round = 9')
     const pages = [
       ['/', null],
@@ -13135,17 +13505,53 @@ try {
     ]
     for (const [route, heading] of pages) {
       await go(route, heading)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      if (violations.length === 0) {
-        pass(`${route}: no WCAG 2.2 AA violations`)
-        continue
+      await audit(page, route)
+    }
+
+    // The palette open with results in it, over the last page above: the
+    // field, the listbox and the options are what is read, and none of them
+    // exists until a search has run.
+    await openPalette(page)
+    await page.fill('.palette input', 'senna')
+    await page.waitForSelector('#palette-results li a[href^="/drivers/"]', { timeout: 10000 })
+    await audit(page, 'the search palette, open with results')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('.palette'), null, { timeout: 5000 })
+
+    await page.setViewportSize({ width: 375, height: 812 })
+    try {
+      for (const [route, heading] of pages) {
+        await go(route, heading)
+        await audit(page, `${route} at 375 px`)
       }
-      for (const v of violations) {
-        const where = v.nodes[0]?.target?.join(' ') ?? ''
-        fail(`${route}: ${v.id} (${v.impact}) — ${v.help}; ${v.nodes.length} node${v.nodes.length === 1 ? '' : 's'}, e.g. ${where}`)
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 })
+    }
+
+    // The static page as served. Not a context with JavaScript off, the way
+    // the sections above read it: axe-core runs inside the page, and on one
+    // with script off it ran for six minutes and did not finish. So script
+    // stays on and the app's bundle is refused, which leaves nothing of the
+    // app's to run and the prerendered HTML as the whole of the page.
+    const noApp = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' })
+    await noApp.route(`${BASE}/assets/*.js`, (route) => route.abort())
+    try {
+      const plain = await noApp.newPage()
+      for (const [route] of pages) {
+        await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
+        // Both, because the app's handover removes #prerendered only once
+        // the database is ready, seconds after load: a prerendered main
+        // alone would also be there with the app running beside it, were the
+        // abort above ever to stop matching the bundle.
+        truthy(await plain.$('#prerendered main'), `${route}, the static page: served with its prerendered main`)
+        is(await plain.$eval('#root', (root) => root.childElementCount), 0, `${route}, the static page: and nothing of the app's in #root`)
+        await audit(plain, `${route}, the static page`)
       }
+    } finally {
+      await noApp.close()
+    }
+    for (const declared of DECLARED) {
+      truthy(declaredSeen.has(declared), `the declared ${declared[0]} on ${declared[1]}, ${declared[2]} node, is still there to declare (${declared[3]})`)
     }
   })
 
@@ -13309,7 +13715,7 @@ try {
     // failure inside the app is not.
     const real = consoleErrors.filter(siteError)
     if (real.length === 0) pass('no errors logged during the run')
-    else real.forEach((message) => fail(`console error: ${message}`))
+    else for (const message of real) fail(`console error: ${message}`)
 
     // The policy, as the host is given it and as this run was served it
     // (AF-76). The second is what makes the refusal count below mean

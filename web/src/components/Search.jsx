@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { elsewhere, prepare, rank } from '../lib/search.js'
+import { elsewhere, find, prepare } from '../lib/search.js'
 import { QUESTIONS, questionPath } from '../lib/questions.js'
 import { NAMES } from '../lib/site.js'
 import { CHANGES_TITLE } from '../lib/changes.js'
@@ -160,9 +160,9 @@ function loadIndex() {
  *
  * So the field is the only stop. The rows are options of a listbox that the
  * field points into with `aria-activedescendant` — the WAI-ARIA combobox
- * pattern — and each keeps its real link for a click, a middle-click or a
- * copied address, taken out of the tab order. Tab has nowhere to go and stays
- * put. Closing without a navigation hands focus back to whatever had it when
+ * pattern — and each option is its real link, for a click, a middle-click
+ * or a copied address, taken out of the tab order. Tab has nowhere to go and
+ * stays put. Closing without a navigation hands focus back to whatever had it when
  * the palette opened; a navigation leaves it to Page.jsx, which focuses the
  * new heading.
  */
@@ -202,20 +202,8 @@ export default function Search({ open, onClose }) {
   const { results, found } = useMemo(() => {
     const needle = term.trim()
     if (!index || needle.length < 2) return { results: [], found: 'none' }
-    const scan = (options) => {
-      const hits = []
-      for (const entry of index) {
-        const value = rank(entry, needle, options)
-        if (value > 0) hits.push([value, entry])
-      }
-      hits.sort((a, b) => b[0] - a[0])
-      return hits.slice(0, 40).map(([, entry]) => entry)
-    }
-    const exact = scan()
-    if (exact.length > 0) return { results: exact, found: 'exact' }
-    const near = scan({ fuzzy: true })
-    if (near.length > 0) return { results: near, found: 'near' }
-    return { results: elsewhere(needle), found: 'none' }
+    const answer = find(index, needle, 40)
+    return answer.found === 'none' ? { results: elsewhere(needle), found: 'none' } : answer
   }, [index, term])
 
   if (!open) return null
@@ -272,6 +260,7 @@ export default function Search({ open, onClose }) {
   const shown = results.length > 0
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is the pointer's way out, and Escape is the keyboard's; the rest only holds focus on the field
     <div
       className="palette-backdrop"
       role="presentation"
@@ -341,15 +330,12 @@ export default function Search({ open, onClose }) {
         {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a listbox the field points into, per the combobox pattern (AX-02) */}
         <ul id="palette-results" role="listbox" aria-label="Results">
           {results.map((entry, i) => (
-            // biome-ignore lint/a11y/useFocusableInteractive: reached by aria-activedescendant from the field, never by focus (AX-02)
-            <li
-              key={`${entry.kind}-${entry.key}`}
-              id={`palette-option-${i}`}
-              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an option of that listbox (AX-02)
-              role="option"
-              aria-selected={i === active}
-              data-active={i === active}
-            >
+            // The option is the link itself, and the <li> around it is
+            // only list markup: an option with a link inside it is a control
+            // nested in a control, which axe's nested-interactive (4.1.2)
+            // refuses because a screen reader does not always announce the
+            // inner one (CR-30).
+            <li key={`${entry.kind}-${entry.key}`} role="none">
               {/* A real Link, not an <a href={`#${...}`}>. The hash hrefs
                   these used to carry were dead the moment the router stopped
                   reading the hash — and even under the old router they were
@@ -359,6 +345,10 @@ export default function Search({ open, onClose }) {
                   honour, basename and all, and still closes the palette. */}
               <Link
                 to={entry.path}
+                id={`palette-option-${i}`}
+                role="option"
+                aria-selected={i === active}
+                data-active={i === active}
                 tabIndex={-1}
                 onClick={() => pick(entry.path)}
                 // The pointer takes the highlight only when it moves. A

@@ -108,6 +108,15 @@ FIGURES = {
     "races_before_2018": """SELECT COUNT(*) FROM races
         WHERE year < 2018 AND status = 'completed'""",
     "sessions": "SELECT COUNT(*) FROM sessions",
+    # The circuits with a configuration timeline, and those without one whose
+    # races F1DB places on more than one of its layouts: known_gaps #7's
+    # done and to do.
+    "layout_timelines": """SELECT COUNT(DISTINCT circuit_id) FROM circuit_layouts
+        WHERE by_year = 1""",
+    "layouts_not_broken_out": """SELECT COUNT(*) FROM (SELECT r.circuit_id
+        FROM races r WHERE r.f1db_layout_id IS NOT NULL
+          AND r.circuit_id NOT IN (SELECT circuit_id FROM circuit_layouts)
+        GROUP BY r.circuit_id HAVING COUNT(DISTINCT r.f1db_layout_id) > 1)""",
 }
 
 

@@ -20,6 +20,7 @@ import {
   editionCar,
   WINNERS,
   WINNER_COLUMNS,
+  grandPrixLede,
   grandPrixStrip,
 } from '../queries/grandprix.js'
 import { GRAND_PRIX_STARTS, GRAND_PRIX_STARTS_HEADING, STARTS_SEASONS, historyBlock, winnerStarts } from '../queries/circuit.js'
@@ -127,7 +128,7 @@ function GrandPrixBody({ gp, data }) {
   const winners = rows(data, 'winners')
   const block = historyBlock({ races: winnerStarts(rows(data, 'starts')), seasons: rows(data, 'seasons'), grandPrix: true })
   return (
-    <Page eyebrow={EYEBROWS.grandPrix(gp.country)} title={NAMES.grandPrix(gp.name).headline} trail={TRAIL.grandPrix(gp.id, gp.name)} lede={gp.notes} sources={rows(data, 'sources')}>
+    <Page eyebrow={EYEBROWS.grandPrix(gp.country)} title={NAMES.grandPrix(gp.name).headline} trail={TRAIL.grandPrix(gp.id, gp.name)} lede={grandPrixLede(gp, circuits, winners)} sources={rows(data, 'sources')}>
       <Section>
         {/* queries/grandprix.js's strip, which the static page draws too (VD-71). */}
         <Stats items={grandPrixStrip(gp)} />

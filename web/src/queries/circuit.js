@@ -584,7 +584,7 @@ export function startsFigures(races, seasons) {
 /**
  * The line under the heading: how many races, and across how many of the
  * layouts the register records for the circuit (`circuit_layouts`, the
- * thirteen circuits with a timeline; the rest record none). `place` is where
+ * circuits with a timeline; the rest record none). `place` is where
  * they were won, "here" on the circuit's own page and "at <circuit>" on a
  * race's.
  */

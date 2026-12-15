@@ -452,6 +452,7 @@ function Table({
   // where a render would leave it clipped with no scroller for a frame or two.
   const scroller = useRef(null)
   const [clipped, setClipped] = useState(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows, the long table opened or put away and the layout are triggers - each can change the width the effect measures from the DOM
   useEffect(() => {
     const el = scroller.current
     if (!el) return undefined

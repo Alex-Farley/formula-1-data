@@ -613,6 +613,8 @@ SOURCE_REGISTRY = [
     (17, "Wikipedia per-circuit articles", "https://en.wikipedia.org/wiki/Category:Formula_One_circuits",
      "Circuit configuration timelines: which layout was raced in which years, "
      "its length and turn count, and why it changed. Feeds circuit_layouts. "
+     "On the rows PM-08 added, the article gives the layout's name, length "
+     "and turns, and the years are those F1DB's race layouts place on it. "
      "Also, from the List of Formula One circuits, which article describes "
      "each circuit (harvest/circuit_articles.txt), matched on country, "
      "seasons and races held and checked by verify.py; build.py loads it "

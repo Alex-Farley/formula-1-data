@@ -232,6 +232,7 @@ export function Chips({ value, onChange, options, label = 'Filter' }) {
   // A group, with a name: six toggle buttons arriving as "hybrid, toggle
   // button, not pressed" said nothing about what they filtered.
   return (
+    // biome-ignore lint/a11y/useSemanticElements: an inline run of toggle buttons in a filter row, named as a group; a fieldset would bring a legend, a border and a minimum width to undo
     <span className="chips" role="group" aria-label={label}>
       {options.map(([key, text]) => (
         <button

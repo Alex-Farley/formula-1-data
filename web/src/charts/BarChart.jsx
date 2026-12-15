@@ -55,6 +55,7 @@ export default function BarChart({ data, format = (v) => v.toLocaleString('en-GB
           // path below reads --livery.
           const own = ownColour(d.colour)
           return (
+            // biome-ignore lint/a11y/noStaticElementInteractions: the pointer only dims the other bars - every bar's label and value are drawn as text, so nothing here is the pointer's alone
             <g
               key={d.key}
               className={own.className}
