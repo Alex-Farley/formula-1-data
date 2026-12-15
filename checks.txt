@@ -1,4 +1,4 @@
-Lap Ledger: what verify.py said of f1.db v2.27, built 2026-12-07
+Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
 1,142 checks: 1,136 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
@@ -868,7 +868,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  no figure is stated twice with different values
   PASS  every figure a document states is one the tool computes
   PASS  every figure the tool computes is stated somewhere
-  PASS  fig:version = 2.27
+  PASS  fig:version = 2.28
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
