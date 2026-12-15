@@ -64,7 +64,7 @@ SMALL = ("XS", "S")
 PROTECTED_FILES = ("build.py", "verify.py", "schema.sql", "export_json.py",
                    "prepare-assets.js", "prerender.js", "parquet-bundle.mjs",
                    "package.json", "package-lock.json", "wrangler.jsonc", "ATTRIBUTION.md",
-                   "CODEOWNERS", "f1.db", "f1-geometry.db", "f1_compat.json",
+                   "CODEOWNERS", "f1.db", "f1-geometry.db", "f1_compat.json", "checks.txt",
                    "implementer.py", "precheck.sh", "verdict.sh", "merge-step.py", "ci-wait.sh", "ci_wait.py",
                    "floors.py", "merge-main.py", "review-prompt.md", "review.py", "next.py",
                    "supervise.py", "file.py", "loop_cache.py", "loop_usage.py", "gh_preflight.py",

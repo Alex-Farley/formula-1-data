@@ -1706,9 +1706,10 @@ try {
 
   await section('/  (overview)', async () => {
     const racesRun = count("SELECT COUNT(*) FROM races WHERE status = 'completed'")
-    // VD-109: the row counts are one line under the season plate, no longer
-    // the tiles the page opens on, and the plate is the season being run,
-    // the same in both halves.
+    // VD-109: the row counts are one line, no longer the tiles the page
+    // opens on - the index's last line since the homepage flow review - and
+    // the plate is the season being run, the same in both halves, with the
+    // season's own block under the champion beside the last race.
     const quietHome = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
     const stillHome = await quietHome.newPage()
     await stillHome.goto(`${BASE}/`, { waitUntil: 'load' })
@@ -1717,8 +1718,12 @@ try {
     const readPlate = (root) => {
       const flat = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
       const section = document.querySelector(`${root} .page > header + section.section`)
+      const index = document.querySelector(`${root} .board.index`)?.closest('section')
       return {
-        tiles: section?.querySelectorAll('dl.stats').length ?? null,
+        // A strip the page opens on: the season's tiles under the champion
+        // are the season block's, not the page's opening.
+        tiles: section?.querySelectorAll('dl.stats:not(.season-plate-more dl.stats)').length ?? null,
+        more: flat(section?.querySelector('.season-plate-main > .season-plate-more > .season-more')),
         label: flat(section?.querySelector('.season-plate-label')),
         name: flat(section?.querySelector('.season-plate-name')),
         nameHref: section?.querySelector('.season-plate-name a')?.getAttribute('href') ?? null,
@@ -1728,16 +1733,16 @@ try {
         figure: flat(section?.querySelector('.season-plate-figure')),
         aside: flat(section?.querySelector('.season-plate-split > .round-panel > .eyebrow')),
         steps: [...(section?.querySelectorAll('.season-plate-split > .round-panel ol.podium > li .podium-team') ?? [])].map(flat),
-        line: flat(section?.querySelector(':scope > p.db-line')),
-        figures: [...(section?.querySelectorAll(':scope > p.db-line > b') ?? [])].map(flat),
-        trust: section?.querySelector(':scope > p.db-line > a')?.getAttribute('href') ?? null,
+        line: flat(index?.querySelector(':scope > p.db-line')),
+        figures: [...(index?.querySelectorAll(':scope > p.db-line > b') ?? [])].map(flat),
+        trust: index?.querySelector(':scope > p.db-line > a')?.getAttribute('href') ?? null,
       }
     }
     const steps = lastPodium(db.prepare(PODIUM).all())
     for (const [half, tab, root] of [['the app', page, '#root main'], ['the static page', stillHome, '#prerendered main']]) {
       const got = await tab.evaluate(readPlate, root)
       is(got.tiles, 0, `/, ${half}: the page no longer opens on a strip of tiles`)
-      is(got.figures.join(' '), dbLine(shape).map((p) => p.value).join(' '), `/, ${half}: the line under the plate carries the six counts`)
+      is(got.figures.join(' '), dbLine(shape).map((p) => p.value).join(' '), `/, ${half}: the index's last line carries the six counts`)
       truthy(got.figures[0] === racesRun.toLocaleString('en-GB'), `/, ${half}: and leads with ${racesRun.toLocaleString('en-GB')} races run`)
       truthy(got.line.startsWith('In the database: ') && got.trust?.endsWith('data/quality'), `/, ${half}: and hands on to how far to trust it`)
       if (!plate) {
@@ -1752,6 +1757,7 @@ try {
       is(got.margin, plate.margin ?? '', `/, ${half}: the margin is the plate's figure`)
       is(got.figure, [plate.margin, plate.sentence].filter(Boolean).join(' '), `/, ${half}: beside its sentence`)
       is(got.aside, 'Last race run', `/, ${half}: the last race stands beside the champion`)
+      truthy(got.more.startsWith('Open the '), `/, ${half}: the season being run is under the champion, closing on its link (${got.more})`)
       is(got.steps.join(' / '), steps ? steps.map((s) => [s.constructor ?? '\u2014', s.start].filter(Boolean).join(' · ')).join(' / ') : '', `/, ${half}: its podium says where each driver started`)
     }
     await quietHome.close()
@@ -3999,12 +4005,16 @@ try {
       // strip stood (VD-108); on home, the season plate, which stands where
       // its strip did (VD-109) - and only where the section has no strip, as
       // a concluded season's plate stands above its own.
-      const strip = tiles?.querySelector('.stats, .race-podium') ?? tiles?.querySelector('.season-plate')
+      const strip = tiles?.querySelector('.stats:not(.season-plate-more .stats), .race-podium') ?? tiles?.querySelector('.season-plate')
       const cells = [...(strip?.querySelectorAll(':scope > div, :scope > .race-slabs > li') ?? [])].map((tile) => tile.getBoundingClientRect())
       const lastTop = cells.length ? Math.max(...cells.map((b) => Math.round(b.top))) : null
       const lastRow = cells.filter((b) => Math.round(b.top) === lastTop)
       return {
         slot: box(slot),
+        // Kept to the band (home's, the homepage flow review): not drawn
+        // below 1180, where it would name its race a second time.
+        band: slot?.classList.contains('slot-band') ?? false,
+        shown: slot ? slot.getClientRects().length > 0 : false,
         header: box(article.querySelector(':scope > header')),
         heading: box(article.querySelector(':scope > header h1')),
         tileSection: box(tiles),
@@ -4066,7 +4076,8 @@ try {
       [`/circuits/${single.id}`, single.name, 'outline', 'tiles', true],
       ['/cars/lotus-72', name('cars', 'lotus-72', 'full_name'), 'photograph', 'tiles', true],
       // Home (VD-92): a race's outline, written after the season plate
-      // (VD-109), which stands where the tiles' strip did.
+      // (VD-109), which stands where the tiles' strip did, and kept to the
+      // band: below 1180 it is not drawn (the homepage flow review).
       ['/', NAMES.home().headline, 'outline', 'tiles', true],
     ]
     const FILLS = { chart: 'svg[role="img"]', outline: '.outline-card svg.outline', photograph: 'figure.photo img' }
@@ -4117,6 +4128,8 @@ try {
               got.lastRow.length > 0 && got.lastRow.every((w) => w >= got.blank && w <= 0.8 * got.tiles.width),
               `${at}: the strip's last row (${got.lastRow.map(Math.round).join(', ')} px) is wider tile by tile than the blank after it (${Math.round(got.blank)}) and spans no row alone (${Math.round(got.tiles.width)})`,
             )
+          } else if (got.band) {
+            truthy(!got.shown, `${at}: the slot is kept to the band, and not drawn below 1180`)
           } else {
             truthy(
               got.slot.top >= got.before.bottom && Math.abs(got.slot.left - got.tiles.left) <= 1,
@@ -4265,8 +4278,11 @@ try {
   await section('The lead charts on the static page  (the app’s box, marks and numbers: VD-73)', async () => {
     const readChart = ([root, heading]) => {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
-      const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
-      const figure = h2?.closest('section')?.querySelector('figure.figure')
+      // Its section's h2, or a figure part's h3 where a section holds more
+      // than the one figure - home's archive (the homepage flow review).
+      const h2 = [...document.querySelectorAll(`${root} h2, ${root} .figure-part > h3`)].find((h) => clean(h) === heading)
+      const holder = h2?.closest('.figure-part') ?? h2?.closest('section')
+      const figure = holder?.querySelector('figure.figure')
       // The static page draws a lead chart twice and shows one (VD-102):
       // read the one shown.
       const drawn = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].filter((n) => n.getClientRects().length)
@@ -4298,7 +4314,7 @@ try {
         legend: [...figure.querySelectorAll(':scope > .legend > span')].map(clean),
         // The annotation pattern (VD-121): the finding over the figure, the
         // end labels, the markers and the key under the plot.
-        finding: [...(h2.closest('section')?.querySelectorAll(':scope > p.figure-finding, :scope > p.figure-kicker') ?? [])].map(clean),
+        finding: [...(holder?.querySelectorAll(':scope > p.figure-finding, :scope > p.figure-kicker') ?? [])].map(clean),
         labels: [...svg.querySelectorAll('.end-label text')].map(clean),
         markers: [...svg.querySelectorAll('.anno-marker text')].map(clean),
         key: [...figure.querySelectorAll('.figure-key li')].map(clean),
@@ -4376,8 +4392,9 @@ try {
     const shown = chartNotes(db.prepare(PER_SEASON).all())
     const read = ([root, heading]) => {
       const clean = (node) => node.textContent.replace(/\s+/g, ' ').trim()
-      const h2 = [...document.querySelectorAll(`${root} h2`)].find((h) => clean(h) === heading)
-      const section = h2?.closest('section')
+      // Under a figure part's h3 in home's archive (the homepage flow review).
+      const h2 = [...document.querySelectorAll(`${root} h2, ${root} .figure-part > h3`)].find((h) => clean(h) === heading)
+      const section = h2?.closest('.figure-part') ?? h2?.closest('section')
       const figure = section?.querySelector('figure.figure')
       // The one shown, of the static page's two (VD-102).
       const svg = [...(figure?.querySelectorAll('.figure-body svg[role="img"]') ?? [])].find((n) => n.getClientRects().length)
@@ -9413,7 +9430,7 @@ try {
     // at the repository root. A status alone would pass on the SPA fallback,
     // which answers any unknown path with index.html and a 200. The list is
     // site.js's, so the app, the static page and this test cannot disagree
-    // about which three.
+    // about which ones.
     const headers = readFileSync(join(here, '..', 'dist', '_headers'), 'utf8')
     for (const [file] of DOCUMENTS) {
       atLeast(

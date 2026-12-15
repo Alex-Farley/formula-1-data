@@ -14,10 +14,19 @@ are named, so they can be listed and filtered:
     python3 verify.py --list                what the sections are called
     python3 verify.py --only pole           the sections matching "pole"
     python3 verify.py --only cars circuits  several
+    python3 verify.py --write-checks        every section, and write checks.txt
 
 --only is for working on a check, never for deciding whether the data is
 sound: a subset that passes says nothing about the rest, so the summary names
 the scope and CI runs the lot.
+
+checks.txt is what a full run said, check by check, and lapledger.org serves
+it beside the database (AF-02). `make all` writes it with --write-checks;
+every other full run against the f1.db beside this file - CI's included -
+compares its own list with the committed one and fails when they differ
+(warns, under F1_LOCAL_TIMING=1), so the list a reader is served is the one
+the gate produced. See
+served_checks() below.
 
 For tests of the CODE — the name matching, the lap arithmetic — see tests/.
 This file checks what came out; those check what does the work.
@@ -81,6 +90,10 @@ con = None
 GEO = "circuit_geometry"
 fails, warns = [], []
 passes = 0
+# Every check and warning as it is called - (section heading, PASS | WARN |
+# FAIL, name, detail) - which is what checks.txt is written from (AF-02).
+RESULTS = []
+_section_now = None
 
 # Four values used to be assigned in one section and read in a later one, so a
 # section could only run after the ones above it. That was invisible while this
@@ -187,6 +200,7 @@ def section(title):
 def check(name, ok, detail=""):
     global passes
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
+    RESULTS.append((_section_now, "PASS" if ok else "FAIL", name, detail))
     if ok:
         passes += 1
     else:
@@ -202,6 +216,8 @@ def value_or_none(key):
 
 def warn(name, ok, detail=""):
     print(f"  [{'ok  ' if ok else 'WARN'}] {name}" + (f" — {detail}" if detail else ""))
+    # A warning that holds is a check that passed; it is the reader's PASS.
+    RESULTS.append((_section_now, "PASS" if ok else "WARN", name, detail))
     if not ok:
         warns.append(name)
 
@@ -8598,8 +8614,92 @@ def prose_figures():
 
 
 
+CHECKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks.txt")
+CHECKS_SOURCE = "https://github.com/Alex-Farley/formula-1-data/blob/main/verify.py"
+
+
+def checks_report(results, version, built):
+    """checks.txt: every check of a full run, by name, with its result.
+
+    AF-02. CI's result is not the served build's result to somebody reading
+    lapledger.org: it is in Actions, not on the site, and build logs are off
+    for the deploy ([D-10]). This is the result itself, served beside the
+    file it describes. A detail is kept only where the check did not hold,
+    because there it is what the check found; beside a PASS it is a count
+    that would move the file on every data change and tell a reader nothing
+    the name does not. Nothing in it reads a clock or a path, so it is a pure
+    function of the database and the sources, as the database is ([D-01]).
+
+    A warning that held is counted here as passed, so the count of passes is
+    larger than the one main() prints, which counts check() alone.
+    """
+    version = "of no recorded version" if version is None else f"v{version}"
+    built = "on no recorded date" if built is None else f"built {built}"
+    n = Counter(result for _, result, _, _ in results)
+    lines = [
+        f"Lap Ledger: what verify.py said of f1.db {version}, {built}",
+        f"{len(results):,} checks: {n['PASS']:,} passed, {n['WARN']:,} warned, "
+        f"{n['FAIL']:,} failed.",
+        "",
+        "Every check verify.py ran against this build of f1.db, in the order it",
+        "ran them, under the heading of its section. PASS: the check held. WARN:",
+        "it did not hold, and the build goes on; what it found is beside it.",
+        "FAIL: it did not hold, and the build is refused; a list with one in it",
+        "is not one CI passed.",
+        "",
+        "Written by `python3 verify.py --write-checks`, which `make all` runs.",
+        "CI runs verify.py again and fails when this file is not the list its",
+        "own run produced; that comparison is the one check not listed here,",
+        "nor in the counts above. The checks themselves:",
+        CHECKS_SOURCE,
+    ]
+    heading = None
+    for title, result, name, detail in results:
+        if title != heading:
+            heading = title
+            lines += ["", title]
+        line = f"  {result}  {name}"
+        if result != "PASS" and detail:
+            line += " — " + " ".join(str(detail).split())
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def served_checks(write):
+    """Write checks.txt, or hold the committed one to this run (AF-02).
+
+    The list is built before the comparison below is called, so this one
+    check is the only one checks.txt does not name: it is the check of the
+    list, and the list says so in its own words.
+    """
+    report = checks_report(RESULTS, value_or_none("version"), value_or_none("built"))
+    if write:
+        if LOCAL_TIMING:
+            print("  [info] F1_LOCAL_TIMING=1 - checks.txt is not written: this database is "
+                  "not the one to publish, so its checks are not the ones to serve")
+            return
+        with open(CHECKS, "w", encoding="utf-8", newline="\n") as f:
+            f.write(report)
+        print("  [info] checks.txt written")
+        return
+    try:
+        with open(CHECKS, encoding="utf-8", newline="") as f:
+            stored = f.read()
+    except FileNotFoundError:
+        stored = None
+    # Under F1_LOCAL_TIMING a licence check that fails is a warning, so a
+    # copy holding timing rows lists a WARN where the committed list has a
+    # PASS; the rule there is warn, not fail.
+    (warn if LOCAL_TIMING else check)(
+        "checks.txt is the list this run produced, which the site serves",
+        stored == report,
+        "" if stored == report else
+        ("there is no checks.txt" if stored is None else "checks.txt is stale")
+        + " - run `make all` and commit it")
+
+
 def main(argv):
-    global con, GEO, DB
+    global con, GEO, DB, _section_now
     # --db PATH checks a database other than the one beside this file. CI uses
     # it to check the COMMITTED f1.db before build.py overwrites it, which is
     # the only moment a database carrying non-redistributable rows can be
@@ -8629,6 +8729,14 @@ def main(argv):
     # twenty thousand tokens a run it cost more than the change it checked.
     # The exit code is identical either way; nothing is skipped.
     quiet = "--quiet" in argv or "-q" in argv
+    # checks.txt describes the committed f1.db, so only a full run against
+    # the database beside this file may write it or be held to it.
+    write = "--write-checks" in argv
+    full = "--db" not in argv and "--redistribution-only" not in argv and "--only" not in argv
+    if write and not full:
+        print("--write-checks needs a full run against the f1.db beside verify.py.",
+              file=sys.stderr)
+        return 2
 
     wanted = None
     # --redistribution-only runs the licence section and nothing else. It is a
@@ -8659,9 +8767,13 @@ def main(argv):
         con.execute("ATTACH DATABASE ? AS geo", (geo_db,))
         GEO = "geo.circuit_geometry"
 
-    for name, (title, fn) in SECTIONS.items():
-        if wanted is not None and name not in wanted:
-            continue
+    sections = [(title, fn) for name, (title, fn) in SECTIONS.items()
+                if wanted is None or name in wanted]
+    # Last, because it is the list of everything above it.
+    if full:
+        sections.append(("THE CHECKS THE SITE SERVES", lambda: served_checks(write)))
+    for title, fn in sections:
+        _section_now = title
         if not quiet:
             print(f"\n{title}")
             fn()

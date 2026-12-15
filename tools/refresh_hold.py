@@ -20,7 +20,8 @@ WHY
 WHAT IT DOES
     1. Empties harvest/held.txt - every refresh starts holding nothing - and
        runs build.py, tools/readme_figures.py --write and verify.py, the
-       three commands refresh.yml ran here before. If they pass, that is the
+       three commands refresh.yml ran here before - verify.py now with
+       --write-checks, so checks.txt goes out with the database it lists. If they pass, that is the
        refresh, held.txt stays empty, and nothing below runs.
     2. If they fail, it lists the candidates: for each file in HOLDABLE
        (data/harvest.py), each race for which the fetch ADDED rows to what
@@ -81,7 +82,11 @@ HEADER = (
     "# file|year|round|rows|failed   (rows: how many were left out; failed: the "
     "checks they failed)\n")
 # The three commands refresh.yml's `Rebuild and verify` step ran before AF-90, in its order.
-STEPS = (("build.py",), ("tools/readme_figures.py", "--write"), ("verify.py", "--quiet"))
+# verify.py writes checks.txt, as `make all` does, because the refresh commits
+# the database and the site serves that list beside it (AF-02); without the
+# flag it would hold the refresh to the commit's stale list and fail it.
+STEPS = (("build.py",), ("tools/readme_figures.py", "--write"),
+         ("verify.py", "--quiet", "--write-checks"))
 # Each candidate is a full build and verify, about twenty seconds. A fetch
 # that added rows for more races than this is not a race weekend's - F1DB
 # filling in a column across history, say - and is left to fail whole

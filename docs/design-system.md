@@ -474,7 +474,10 @@ the tiles below that. What fills it:
   clock, so both renderers choose the same race). Where the one chosen has
   no drawing the other takes the slot, and with neither the header keeps the
   width. It is written after the season plate (VD-109), as a race's is after
-  its classification, so below 1180 it follows the panel that names the race.
+  its classification, and is kept to the band (`<Slot band>`, `slot(html,
+  true)`, `.slot-band`): below 1180 it would follow the panel that already
+  names the race, a second naming of it, so it is not drawn there (the
+  homepage flow review, 14 Dec 2026).
 
 A picture is `<Slot>` in the app and `slot()` in `prerender.js`, the same
 `div.slot`. A lead chart is `<Section lead>` in the app and `leadFigure()` in
@@ -1657,11 +1660,17 @@ AF-133's grid — and these are new:
     section's h2 (`heading`), as the mockup sets it, since the plate's
     section has no other. Beside the champion, under the same rule, *Last
     race run* and its podium: from 1180 px in the slot's column (`aside`,
-    `.season-plate-split`), and below that under the champion. The six
-    counts follow as one line, the figures in the ink and the words in the
-    soft ink at `--size-4`, ending *How far to trust it →* to
-    `/data/quality` (`dbLine`). With nobody leading — no round run yet —
-    there is no plate, and the block's rounds tile leads as it did.
+    `.season-plate-split`), and below that under the champion. Under the
+    champion in the main column, a rule apart, the season being run: its
+    tiles, the next round's panel and the link to the season (`more`,
+    `.season-plate-more`), so the column beside the last race is not left
+    empty and the season is told once (the homepage flow review, 14 Dec
+    2026). The six counts are the last line of *Where to start*, one line,
+    the figures in the ink and the words in the soft ink at `--size-4`,
+    ending *How far to trust it →* to `/data/quality` (`dbLine`). With
+    nobody leading — no round run yet — there is no plate, and the season
+    block is its own section with the last race in it, its rounds tile
+    leading as it did.
 - **The weekend lap** (AF-156 #1250). The round's outline, `Outline`
   itself with the marks as its children, so a drawing with stops on it is
   still the one outline component (VD-92's), drawn faint and dashed as the
@@ -1954,10 +1963,18 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
 `/on-this-day` (provisional, PD-42) leads with the races run on the
 reader's date in earlier seasons, as a line list (§3, *Line list*), then
 every race by the day of the year as a reference table, unsorted, in the
-calendar's order. Home carries the same day's list, under *On this day*,
-after the season block and before *Where to start*, with a link to the
-page, and the last race's milestones in its panel, between the podium and
-the link to the classification.
+calendar's order. Home carries the same day's list, under an h3 *On this
+day* in *From the archive*, after *Where to start* and before the rounds per
+season, with a link to the page, and the last race's milestones in its
+panel, between the podium and the link to the classification.
+
+Home reads in three bands (the homepage flow review, 14 Dec 2026,
+provisional): **now** — the season plate, the season being run under the
+champion and the last race beside them; **the ways in** — *Where to start*,
+closing on what the database holds; **history** — *From the archive*, the
+races run on this date and the rounds per season under one h2; then
+*Reading the numbers here*. Both renderers write that order from
+`queries/home.js`.
 
 Home's opening is under *Season cycle* (the season plate, built by VD-109), and its
 *Where winners start* figure draws the grid's nine rows at the least, 676 px
@@ -2260,8 +2277,9 @@ Built in VD-91: 16. Built in VD-93: 17. Built in VD-96: 18.
     circuits, a car and home, the slot is beside the header from 1180 px, level
     with the heading and to the page's right edge, the tiles run the full
     width under both, and below 1180 the slot follows in one column, after
-    the tiles, a race's classification or home's season block, in the app
-    and, where it draws one, the static page; home's caption names the race
+    the tiles or a race's classification, in the app and, where it draws
+    one, the static page - home's alone is kept to the band and not drawn
+    below 1180, where it would name the race a second time; home's caption names the race
     the database says it should, in both. A column chart in the slot keeps every hover
     target 6 px wide at 1180, a team over `SLOT_MARKS` has no slot, and a
     page with nothing for it keeps its header and tiles the page's width
