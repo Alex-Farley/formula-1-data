@@ -25,8 +25,16 @@ import { ownColour } from '../charts/own.js'
  * there is an aside: home's season being run - its tiles, the next round
  * and the link to the season - so the column beside the last race is not
  * left empty and the season is told once (the homepage flow review).
+ *
+ * `photo`, with an aside, is the champion's band (the homepage review's
+ * round two): a photograph of the champion's car across the plate, under
+ * its rule, with the champion - the same label, name and margin - set over
+ * it, and the main column then holding `more` alone. Home passes it once
+ * the season has no round left to run and a photograph may be shown (a
+ * CommonsImage, so the credit is under it); scripts/prerender.js's
+ * seasonPlateHtml() writes the same markup.
  */
-export default function SeasonPlate({ plate, aside = null, heading = false, more = null }) {
+export default function SeasonPlate({ plate, aside = null, heading = false, more = null, photo = null }) {
   const Name = heading ? 'h2' : 'p'
   if (!plate) return null
   const own = ownColour(plate.colour)
@@ -60,7 +68,16 @@ export default function SeasonPlate({ plate, aside = null, heading = false, more
   )
   return (
     <div className={classes} style={own.style}>
-      {aside ? (
+      {aside && photo ? (
+        <>
+          <div className="champion-band">
+            {photo}
+            <div className="champion-band-text">{champion}</div>
+          </div>
+          <div className="season-plate-main">{more && <div className="season-plate-more">{more}</div>}</div>
+          {aside}
+        </>
+      ) : aside ? (
         <>
           <div className="season-plate-main">
             {champion}

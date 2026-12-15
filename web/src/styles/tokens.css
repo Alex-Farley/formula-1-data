@@ -183,6 +183,13 @@
   --move-down: #9b1c1c;
   --on-move: #ffffff;
 
+  /* words over a photograph, home's champion's band (the homepage review's
+     round two): a photograph is the same picture in both themes, so these
+     are too - white over a scrim that darkens the picture's lower part to
+     at least 0.78 black where the words stand */
+  --on-photo: #ffffff;
+  --photo-scrim: rgb(0 0 0 / 0.78);
+
   /* status */
   --good: #0a7d2b;
   --good-wash: #e6f3ea;
@@ -367,18 +374,14 @@
   --row-leading-wrap: 1.6;
 
   /*
-   * The measure: one rule, two lengths, both on the grid from --bp-desktop.
-   *
-   * It used to be 46ch, and `ch` scales with the type, so one token drew
-   * seven right edges - 525 px under a lede, 417 under a note, 370 under a
-   * source line - none of them a column line, and the framed boxes that
-   * inherited it lined up with nothing. Now --measure is five columns (499
-   * px at 1440, about 60-75 characters of 15-17 px text) and --measure-small
-   * four (395 px, the same count at 12-13.5 px), capped in rem between the
-   * breakpoints and the full column on a phone. Free prose takes the
-   * first, credits and source lines the second (the text-width rule,
-   * docs/design-system.md section 3), and neither is ever wider than the
-   * block it sits in.
+   * The measure: prose runs the full width of its column, at every width
+   * (the homepage review, 14 Dec 2026: "make the text full width wherever
+   * possible", ruled for every page). It was five columns from 1180 px (499
+   * px at 1440, about 60-75 characters) and four for credits, capped in rem
+   * between the breakpoints; before that, 46ch, which drew seven right
+   * edges. The two tokens stay, so a page that needs a cap again has one
+   * place to set it, and the text-width rule (docs/design-system.md section
+   * 3) still names which kind of text takes which.
    */
   --measure: 100%;
   --measure-small: 100%;
@@ -389,16 +392,12 @@
 @media (width >= 768px) {
   :root {
     --columns: 8;
-    --measure: min(100%, 28rem);
-    --measure-small: min(100%, 22rem);
   }
 }
 
 @media (width >= 1180px) {
   :root {
     --columns: 12;
-    --measure: min(100%, var(--span-5));
-    --measure-small: min(100%, var(--span-4));
     --row-pad: var(--space-2);
     --row-leading: 1.15;
   }

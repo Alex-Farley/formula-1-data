@@ -642,79 +642,11 @@ main {
   margin: var(--space-6) 0 0;
 }
 
-/* The season cycle (AF-135; docs/design-system.md section 3, *Season
-   cycle*). The podium: three steps read first to third, as the markup
-   lists them, and stood second, first, third, as a podium stands. Each
-   step is its place, its driver and team in words, and a block in the
-   team's colour pair (.livery-series), or an outline in ink where the team
-   has none on record - the words carry it either way. */
-.podium {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); /* three steps of the podium, inside one panel: tracks of a drawing, not page columns */
-  align-items: end;
-  gap: var(--space-4);
-  list-style: none;
-  padding: 0;
-}
-
-.podium-step {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.podium-1 {
-  grid-row: 1;
-  grid-column: 2;
-}
-
-.podium-2 {
-  grid-row: 1;
-  grid-column: 1;
-}
-
-.podium-3 {
-  grid-row: 1;
-  grid-column: 3;
-}
-
-.podium-place {
-  font-size: var(--size-6);
-}
-
 /* AF-157: the winner's race time, the others' gaps. A figure, so it never
-   breaks: the step's overflow-wrap would otherwise split 1:31:44.742. */
-.podium-time,
+   breaks. Home's last race stands on the race page's slabs since the
+   homepage review's round two, so the steps' rules are gone. */
 .race-slab-time {
   white-space: nowrap;
-}
-
-.podium-block {
-  display: block;
-  margin-top: var(--space-3);
-  background: var(--livery);
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-
-.podium-block-none {
-  background: none;
-  border: 1px solid var(--ink);
-  border-bottom: 0;
-}
-
-.podium-1 .podium-block {
-  height: var(--space-10);
-}
-
-.podium-2 .podium-block {
-  height: var(--space-9);
-}
-
-.podium-3 .podium-block {
-  height: var(--space-8);
 }
 
 /* VD-108: a race's podium where its tiles stood (the stepped podium
@@ -5732,6 +5664,109 @@ figure.figure > .figure-note:first-child {
     grid-template-columns: minmax(0, 1fr) var(--span-5);
     column-gap: var(--gutter);
   }
+}
+
+/* The champion's band (the homepage review's round two, 14 Dec 2026):
+   once the season has no round left to run, a photograph of the champion's
+   car across the plate, under its rule, with the champion's label, name and
+   margin set over its darkened lower part, as a broadcast's title card is.
+   The credit is the photograph's own caption under it, so nothing is set
+   over the credit. A photograph is the same in both themes: the words are
+   --on-photo over --photo-scrim in both. */
+.champion-band {
+  --band-height: clamp(17rem, 40vw, 32rem);
+  position: relative;
+}
+
+.season-plate-split > .champion-band {
+  grid-column: 1 / -1;
+}
+
+.champion-band figure.photo {
+  margin: 0;
+}
+
+.champion-band figure.photo img {
+  display: block;
+  width: 100%;
+  height: var(--band-height);
+  object-fit: cover;
+  object-position: center 60%;
+}
+
+.champion-band-text {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--band-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-8);
+  box-sizing: border-box;
+  background: linear-gradient(to top, var(--photo-scrim), transparent 70%);
+  color: var(--on-photo);
+}
+
+.champion-band-text a,
+.champion-band-text .season-plate-label,
+.champion-band-text .season-plate-figure > span {
+  color: var(--on-photo);
+}
+
+.champion-band .season-plate-name {
+  margin: var(--space-3) 0 0;
+  font-size: var(--size-11);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.champion-band .season-plate-figure {
+  margin-top: var(--space-4);
+}
+
+/* Under the band, the season's block opens the main column: it has no
+   champion above it to stand a rule apart from. */
+.champion-band + .season-plate-main > .season-plate-more {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (width < 768px) {
+  .champion-band {
+    --band-height: 27rem;
+  }
+
+  .champion-band figure.photo img {
+    object-position: 35% 40%;
+  }
+
+  .champion-band-text {
+    padding: var(--space-6);
+  }
+
+  .champion-band .season-plate-name {
+    font-size: var(--size-10);
+  }
+}
+
+/* The countdown to the next season's first race (round two): the days in
+   the display face, larger than the margin, since between seasons the wait
+   is the column's figure; its words beside it. */
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.countdown-n {
+  font-family: var(--disp);
+  font-size: var(--size-11);
+  font-weight: var(--weight-bold);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
 }
 
 /* What the database holds, in one quiet line under home's plate (VD-109):
