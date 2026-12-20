@@ -9,7 +9,11 @@ f1_database.json (released compressed, as f1_database.json.gz),
 f1_compat.json, and the JSON files lapledger.org serves under /api/v1/
 (the rows of f1.db, one file per driver, constructor, circuit, season and
 race). The published files are copies of f1.db in other formats and
-carry its terms. It does not cover the code (see LICENSE), nor
+carry its terms. It covers checks.txt too, which lapledger.org serves
+beside f1.db.gz: what verify.py said of this build of f1.db, check by
+check. It is a report on the database rather than a copy of it, made of
+verify.py's own wording and f1.db's counts and ids, and it is published
+under the database's terms, CC BY-SA 4.0. It does not cover the code (see LICENSE), nor
 f1-geometry.db, those three harvest/ files and those transforms and points,
 whose terms are under *Circuit geometry* below, nor f1-facts.db, which is
 CC BY 4.0 whole, under *The facts artefact* below. The views.sql in
