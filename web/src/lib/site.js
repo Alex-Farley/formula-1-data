@@ -757,7 +757,7 @@ export const DOCUMENTS = [
   ],
   [
     'checks.txt',
-    'What verify.py said of this build of f1.db: every check by name, in the order it ran, with whether it held, and what it found where it did not.',
+    'What verify.py said of this build of f1.db: every check by name, in the order it ran, with whether it held, and what it found where it did not. It is published under CC BY-SA 4.0, as f1.db is.',
   ],
 ]
 
