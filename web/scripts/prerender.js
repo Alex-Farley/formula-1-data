@@ -2568,7 +2568,8 @@ const DATELINE = (() => {
  * toggle the app's script, so until the app takes over each holds its box
  * and does nothing a reader can mistake for working. The key is named Ctrl K
  * because the build cannot know the reader's keyboard; main.jsx renames it
- * on an Apple one at boot, as components/SearchKey.jsx does in the app. The
+ * on an Apple one at boot, as components/SearchKey.jsx does in the app, and
+ * app.css gives the key one box for both names so the rename moves nothing. The
  * toggle says the system theme, which is the one the static page shows: the
  * reader's own choice is applied when the app starts.
  */

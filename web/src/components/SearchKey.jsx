@@ -24,10 +24,11 @@ const onApple = () => {
 /**
  * The static masthead's key, renamed for an Apple keyboard (AF-198).
  * scripts/prerender.js writes Ctrl K, the one name a build can give, and on
- * a Mac this key is narrower: left alone, the search button would shrink
- * and the links beside it move at the handover. main.jsx runs this
- * at boot and on each static page it fetches. DOM nodes, not markup, and
- * the same nodes the component below renders.
+ * an Apple keyboard the app names ⌘K. main.jsx runs this at boot and on
+ * each static page it fetches, so the static page names the key the reader
+ * presses. It changes the words only: app.css gives the key one box for
+ * both names, since this runs after the first paint. DOM nodes, not markup,
+ * and the same nodes the component below renders.
  */
 export function nameStaticKey(root) {
   if (!root || !onApple()) return

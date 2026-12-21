@@ -385,7 +385,7 @@ function holdLinks() {
 }
 
 // The static masthead names the search key for the keyboard the reader has,
-// as the app's does, so the button is the app's width before it arrives.
+// as the app's does. The words only: app.css holds the key's box (AF-198).
 nameStaticKey(document.getElementById('prerendered'))
 holdLinks()
 releaseOnFailure()

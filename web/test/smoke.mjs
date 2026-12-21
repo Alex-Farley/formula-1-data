@@ -1602,6 +1602,10 @@ try {
         const after = await app.evaluate(boxes, ['#root', PARTS])
         await app.close()
         const where = `${route} at ${width}`
+        // The wordmark, its mark, the nav and its eight links, the two
+        // controls and the masthead itself: fewer is a selector gone stale,
+        // and a comparison of nothing would pass.
+        atLeast(before.length, 14, `${where}: the static masthead's parts are found`)
         is(before.map((part) => part.name).join(', '), after.map((part) => part.name).join(', '), `${where}: the static masthead has the app's parts, in its order`)
         const moved = before.filter((part, i) => {
           const other = after[i]
@@ -1627,6 +1631,55 @@ try {
       }
       await off.close()
       await on.close()
+    }
+    // An Apple keyboard, where the app names the key ⌘K and the static page
+    // can only write Ctrl K: main.jsx renames the static key after the first
+    // paint, so the key's box, not the script's timing, is what keeps the
+    // links still. The database held a moment so the static page is read
+    // with scripts on; its boxes against the plain static page's, then the
+    // app's.
+    const viewport = { width: 1280, height: 900 }
+    const off = await browser.newContext({ javaScriptEnabled: false, viewport })
+    const mac = await browser.newContext({ viewport })
+    await quiet(off)
+    await quiet(mac)
+    await mac.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' })
+      Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined })
+    })
+    await mac.route(/f1\.db\.gz/, async (request) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await request.continue()
+    })
+    const plain = await off.newPage()
+    await plain.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'load' })
+    const before = await plain.evaluate(boxes, ['#prerendered', PARTS])
+    await plain.close()
+    const app = await mac.newPage()
+    await app.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'domcontentloaded' })
+    const renamed = await app.evaluate(boxes, ['#prerendered', PARTS])
+    const key = await app.$eval('#prerendered .search-trigger kbd', (kbd) => kbd.textContent)
+    await app.waitForFunction(() => !document.getElementById('prerendered') && document.querySelector('#root main h1'), null, {
+      timeout: 60000,
+    })
+    const after = await app.evaluate(boxes, ['#root', PARTS])
+    const appKey = await app.$eval('#root .search-trigger kbd', (kbd) => kbd.textContent)
+    await app.close()
+    await off.close()
+    await mac.close()
+    is(key, '⌘Command K', 'on an Apple keyboard the static page names the key as the app does')
+    is(appKey, '⌘Command K', 'and so does the app, so an Apple keyboard is what was measured')
+    atLeast(before.length, 14, "on an Apple keyboard the static masthead's parts are found")
+    for (const [label, other] of [
+      ['once the static key is renamed', renamed],
+      ['and in the app', after],
+    ]) {
+      const moved = before.filter((part, i) => !other[i] || part.name !== other[i].name || part.box.some((value, k) => Math.abs(value - other[i].box[k]) > 1))
+      if (moved.length === 0) pass(`/drivers/hamilton at 1280 on an Apple keyboard, ${label}: every part keeps its box (${before.length} parts)`)
+      for (const part of moved) {
+        const twin = other[before.indexOf(part)]
+        fail(`on an Apple keyboard, ${label}: ${part.name} is [${part.box}] with Ctrl K and [${twin?.box}] with ⌘K`)
+      }
     }
   })
 
