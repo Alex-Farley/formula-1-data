@@ -2557,13 +2557,46 @@ const DATELINE = (() => {
   return `<div class="dateline"><p><span>${esc(DATELINE_VERSION)}${esc(META.version)}${esc(DATELINE_BUILT)}${dateHtml(META.built)}</span>${next}</p></div>`
 })()
 
-const chrome = (body, crumbs, citeUrl, sources = null) => `
+/**
+ * The masthead's parts the static page used to leave out, as App.jsx's
+ * Chrome draws them (AF-198). It wrote the words of the wordmark and the
+ * section links only, so the mark, the search button and the theme toggle
+ * arrived with the app, and the links moved over to make room for them.
+ *
+ * The mark is Wordmark's, cell for cell. The two buttons are Chrome's and
+ * ThemeToggle's markup, disabled: search needs the database open, and the
+ * toggle the app's script, so until the app takes over each holds its box
+ * and does nothing a reader can mistake for working. The key is named Ctrl K
+ * because the build cannot know the reader's keyboard; main.jsx renames it
+ * on an Apple one at boot, as components/SearchKey.jsx does in the app, and
+ * app.css gives the key one box for both names so the rename moves nothing. The
+ * toggle says the system theme, which is the one the static page shows: the
+ * reader's own choice is applied when the app starts.
+ */
+const LOGO = `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="3" fill="currentColor"/><rect width="8" height="8" fill="var(--panel)"/><rect x="16" width="8" height="8" fill="var(--panel)"/><rect x="8" y="8" width="8" height="8" fill="var(--panel)"/><rect x="24" y="8" width="8" height="8" fill="var(--panel)"/><rect y="16" width="8" height="8" fill="var(--panel)"/><rect x="16" y="16" width="8" height="8" fill="var(--accent)"/><rect x="8" y="24" width="8" height="8" fill="var(--panel)"/><rect x="24" y="24" width="8" height="8" fill="var(--panel)"/></svg>`
+const SEARCH_TRIGGER = '<button type="button" class="search-trigger" disabled><span aria-hidden="true">⌕</span>Search<kbd>Ctrl K</kbd></button>'
+const THEME_TOGGLE = '<button type="button" class="chip theme-toggle" disabled title="System theme" aria-label="System theme"><span aria-hidden="true">◐</span></button>'
+
+/**
+ * A section link, marked as NavLink marks the one the page is in: the app
+ * sets it in semibold, which is wider, so a static link left plain moved the
+ * links after it at the handover (AF-198). NavLink's rule - the address, or
+ * one under it.
+ */
+const navLink = (to, label, path) =>
+  path !== null && (path === to || path.startsWith(`${to}/`))
+    ? `<a href="${esc(href(to))}" class="active" aria-current="page">${esc(label)}</a>`
+    : link(to, label)
+
+const chrome = (body, crumbs, citeUrl, sources = null, path = null) => `
 <div class="app pre">
   <a class="skiplink" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <a class="wordmark" href="${esc(href(''))}"><span><b>Lap Ledger</b><span>${SPAN} · every championship race</span></span></a>
-      <nav>${NAV.map(([to, label]) => link(to, label)).join('')}</nav>
+      <a class="wordmark" href="${esc(href(''))}">${LOGO}<span><b>Lap Ledger</b><span>${SPAN} · every championship race</span></span></a>
+      <nav>${NAV.map(([to, label]) => navLink(to, label, path)).join('')}</nav>
+      ${SEARCH_TRIGGER}
+      ${THEME_TOGGLE}
     </div>
   </header>
   ${DATELINE}
@@ -3282,6 +3315,9 @@ const page = ({
       trail ? crumbs(trail) : '',
       `${ORIGIN}${href(canonical ?? path)}`,
       sources,
+      // The address the reader is at, which is what NavLink reads, rather
+      // than the canonical.
+      path,
     ),
   })
 }

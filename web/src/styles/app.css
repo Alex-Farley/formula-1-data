@@ -341,9 +341,19 @@ hr {
   cursor: pointer;
 }
 
-.search-trigger:hover {
+.search-trigger:hover:where(:not(:disabled)) {
   border-color: var(--ink-faint);
   color: var(--ink-soft);
+}
+
+/* The static page's search button and theme toggle (prerender.js, AF-198):
+   in the app's box from the first paint, disabled until the app takes over,
+   and not drawn as though a click would do something. Both hover rules
+   (the one above and .chip's) skip a disabled button inside :where(), which
+   adds nothing to their weight, so a pressed chip's colours still beat a hover. */
+.search-trigger:disabled,
+.chip.theme-toggle:disabled {
+  cursor: default;
 }
 
 .search-trigger kbd {
@@ -354,6 +364,17 @@ hr {
   font-size: var(--size-2);
   color: var(--ink-faint);
   background: var(--panel-sunk);
+  /* One box for both names of the key (AF-198). The static page can only
+     write Ctrl K, six characters of a monospace face; an Apple keyboard's
+     ⌘K is two, and the button narrowing when the script renamed it slid
+     every link beside it after the page was on screen. Six ch holds Ctrl K
+     exactly, so the box is the same whichever name it carries and whenever
+     the name changes. A flex item, so the width applies, and counted on
+     the content box, since the sheet's border-box would count the padding
+     and the border into the six. */
+  box-sizing: content-box;
+  min-width: 6ch; /* the width of "Ctrl K" in this face */
+  text-align: center;
 }
 
 /* `main` is the size container the grid counts its columns off: 100cqi in
@@ -2730,7 +2751,7 @@ tbody th.strong {
   cursor: pointer;
 }
 
-.chip:hover {
+.chip:hover:where(:not(:disabled)) {
   border-color: var(--ink-faint);
   color: var(--ink);
 }

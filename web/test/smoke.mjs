@@ -1546,6 +1546,143 @@ try {
     await noJs.close()
   })
 
+  /**
+   * The masthead keeps its boxes at the handover (AF-198). The static half
+   * wrote the wordmark's words and the section links only, so the mark, the
+   * search button and the theme toggle popped in with the app and the links
+   * moved over for them; and the app sets the section a page is in in
+   * semibold, which moved the links after it. The handover's layout shift
+   * stayed under 0.05 throughout, so *The handover* did not catch it: this
+   * reads the boxes.
+   *
+   * Each item's box on the static page with scripts off - so it is the
+   * static page, however fast the database opens - against the same item in
+   * the app, at a desktop and a phone width, where the masthead wraps to two
+   * rows, on home (no section marked) and a driver's page (Drivers marked).
+   * The web fonts are answered empty in both, as in *The handover*, so a
+   * font landing in one and not the other is not what is measured.
+   */
+  await section('The masthead keeps its boxes at the handover  (/, /drivers/hamilton, at 1280 and 375: AF-198)', async () => {
+    const PARTS = ['.masthead', '.wordmark', '.wordmark svg', '.masthead nav', '.search-trigger', '.theme-toggle']
+    const boxes = ([root, parts]) =>
+      parts.flatMap((selector) =>
+        [...document.querySelectorAll(`${root} ${selector}`), ...(selector === '.masthead nav' ? document.querySelectorAll(`${root} .masthead nav a`) : [])].map(
+          (node) => {
+            const box = node.getBoundingClientRect()
+            const name = node.tagName === 'A' && node.closest('nav') ? `nav “${node.textContent.trim()}”` : selector
+            // The static template's line breaks are whitespace between
+            // flex items, which draw nothing; a space inside a line is kept.
+            return {
+              name,
+              text: node.textContent.replace(/\s*\n\s*/g, '').trim(),
+              current: node.getAttribute('aria-current'),
+              box: [box.x, box.y, box.width, box.height].map(Math.round),
+            }
+          },
+        ),
+      )
+    const quiet = (context) =>
+      context.route(/fonts\.googleapis\.com/, (request) => request.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+    for (const width of [1280, 375]) {
+      const viewport = { width, height: 900 }
+      const off = await browser.newContext({ javaScriptEnabled: false, viewport })
+      const on = await browser.newContext({ viewport })
+      await quiet(off)
+      await quiet(on)
+      for (const route of ['/', '/drivers/hamilton']) {
+        const plain = await off.newPage()
+        await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
+        const before = await plain.evaluate(boxes, ['#prerendered', PARTS])
+        await plain.close()
+        const app = await on.newPage()
+        await app.goto(`${BASE}${route}`, { waitUntil: 'load' })
+        await app.waitForFunction(() => !document.getElementById('prerendered') && document.querySelector('#root main h1'), null, {
+          timeout: 60000,
+        })
+        const after = await app.evaluate(boxes, ['#root', PARTS])
+        await app.close()
+        const where = `${route} at ${width}`
+        // The wordmark, its mark, the nav and its eight links, the two
+        // controls and the masthead itself: fewer is a selector gone stale,
+        // and a comparison of nothing would pass.
+        atLeast(before.length, 14, `${where}: the static masthead's parts are found`)
+        is(before.map((part) => part.name).join(', '), after.map((part) => part.name).join(', '), `${where}: the static masthead has the app's parts, in its order`)
+        const moved = before.filter((part, i) => {
+          const other = after[i]
+          return (
+            !other ||
+            part.text !== other.text ||
+            part.current !== other.current ||
+            part.box.some((value, k) => Math.abs(value - other.box[k]) > 1)
+          )
+        })
+        if (moved.length === 0) pass(`${where}: every one keeps its box and its words when the app takes over (${before.length} parts)`)
+        for (const part of moved) {
+          const other = after[before.indexOf(part)]
+          fail(
+            `${where}: ${part.name} is [${part.box}] “${part.text}” (current ${part.current}) on the static page and [${other?.box}] “${other?.text}” (current ${other?.current}) in the app`,
+          )
+        }
+        // The case the semibold link is: without a section marked in the
+        // app, the comparison above would pass without reading one.
+        if (route === '/drivers/hamilton') {
+          is(after.find((part) => part.name === 'nav “Drivers”')?.current ?? null, 'page', `${where}: the app marks Drivers, so a marked link is compared`)
+        }
+      }
+      await off.close()
+      await on.close()
+    }
+    // An Apple keyboard, where the app names the key ⌘K and the static page
+    // can only write Ctrl K: main.jsx renames the static key after the first
+    // paint, so the key's box, not the script's timing, is what keeps the
+    // links still. The database held a moment so the static page is read
+    // with scripts on; its boxes against the plain static page's, then the
+    // app's.
+    const viewport = { width: 1280, height: 900 }
+    const off = await browser.newContext({ javaScriptEnabled: false, viewport })
+    const mac = await browser.newContext({ viewport })
+    await quiet(off)
+    await quiet(mac)
+    await mac.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' })
+      Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined })
+    })
+    await mac.route(/f1\.db\.gz/, async (request) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await request.continue()
+    })
+    const plain = await off.newPage()
+    await plain.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'load' })
+    const before = await plain.evaluate(boxes, ['#prerendered', PARTS])
+    await plain.close()
+    const app = await mac.newPage()
+    await app.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'domcontentloaded' })
+    const renamed = await app.evaluate(boxes, ['#prerendered', PARTS])
+    const key = await app.$eval('#prerendered .search-trigger kbd', (kbd) => kbd.textContent)
+    await app.waitForFunction(() => !document.getElementById('prerendered') && document.querySelector('#root main h1'), null, {
+      timeout: 60000,
+    })
+    const after = await app.evaluate(boxes, ['#root', PARTS])
+    const appKey = await app.$eval('#root .search-trigger kbd', (kbd) => kbd.textContent)
+    await app.close()
+    await off.close()
+    await mac.close()
+    is(key, '⌘Command K', 'on an Apple keyboard the static page names the key as the app does')
+    is(appKey, '⌘Command K', 'and so does the app, so an Apple keyboard is what was measured')
+    atLeast(before.length, 14, "on an Apple keyboard the static masthead's parts are found")
+    for (const [label, other] of [
+      ['once the static key is renamed', renamed],
+      ['and in the app', after],
+    ]) {
+      const moved = before.filter((part, i) => !other[i] || part.name !== other[i].name || part.box.some((value, k) => Math.abs(value - other[i].box[k]) > 1))
+      if (moved.length === 0) pass(`/drivers/hamilton at 1280 on an Apple keyboard, ${label}: every part keeps its box (${before.length} parts)`)
+      for (const part of moved) {
+        const twin = other[before.indexOf(part)]
+        fail(`on an Apple keyboard, ${label}: ${part.name} is [${part.box}] with Ctrl K and [${twin?.box}] with ⌘K`)
+      }
+    }
+  })
+
   await section('On this page and the dateline  (records and race pages, both renderers: IA-30)', async () => {
     // The strip's links are lib/wayfinding.js's lists, and each renderer
     // gives its sections their ids from the same conditions it draws them on.

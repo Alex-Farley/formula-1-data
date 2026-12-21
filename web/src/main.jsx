@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import { nameStaticKey } from './components/SearchKey.jsx'
 import { currentProgress, onProgress } from './data/client.js'
 import { setPending } from './data/pending.js'
 import { arrived, captureOpenFolds, captureStaticTables, staticArrival } from './lib/handover.js'
@@ -255,6 +256,7 @@ async function fetchStatic(route) {
   if (currentProgress().phase === 'ready' || !pre.isConnected) return false
   if (location.pathname !== route) return false
   pre.replaceChildren(...document.importNode(next, true).childNodes)
+  nameStaticKey(pre)
   // What the new page drew, so the app opens on at least those rows (IX-19),
   // and so handOver() knows which route the reader's offset belongs to.
   captureStaticTables()
@@ -382,6 +384,9 @@ function holdLinks() {
   )
 }
 
+// The static masthead names the search key for the keyboard the reader has,
+// as the app's does. The words only: app.css holds the key's box (AF-198).
+nameStaticKey(document.getElementById('prerendered'))
 holdLinks()
 releaseOnFailure()
 // Before anything can remove the static page: how many rows each of its
