@@ -1398,6 +1398,46 @@ try {
   })
 
   /**
+   * A wait too short to notice is not drawn (AF-199). A cached visit usually
+   * opens the database before the strip could be read, and it used to flash
+   * at the foot of the screen. It is in the
+   * document from the first render, its live region with it, but drawn only
+   * once the wait passes NOTICE_AFTER; a download held open here keeps the
+   * wait long enough to see both halves.
+   */
+  await section('The boot strip  (not drawn for a wait too short to notice)', async () => {
+    const slow = await browser.newContext()
+    let release
+    const held = new Promise((resolve) => {
+      release = resolve
+    })
+    await slow.route('**/f1.db*', async (route) => {
+      await held
+      await route.abort()
+    })
+    const waiting = await slow.newPage()
+    await waiting.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
+    await waiting.waitForSelector('.boot-strip', { state: 'attached', timeout: 20000 })
+    const first = await waiting.$eval('.boot-strip', (node) => ({
+      opacity: getComputedStyle(node).opacity,
+      live: Boolean(node.querySelector('.boot-phase[role="status"]')),
+    }))
+    truthy(
+      first.opacity === '0' && first.live,
+      `the strip is in the document from the first render but not drawn — opacity ${first.opacity}, live region ${first.live}`,
+    )
+    const drawn = await waiting
+      .waitForFunction(() => getComputedStyle(document.querySelector('.boot-strip')).opacity === '1', null, {
+        timeout: 5000,
+      })
+      .then(() => true)
+      .catch(() => false)
+    truthy(drawn, 'and is drawn once the wait is long enough to notice')
+    release()
+    await slow.close()
+  })
+
+  /**
    * The arrival where the database never comes at all.
    *
    * A blocked host, a captive portal, a file the deploy lost: the app cannot

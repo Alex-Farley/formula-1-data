@@ -3241,6 +3241,15 @@ p.faint {
   font-size: var(--size-3);
 }
 
+/* A wait too short to notice is not drawn (Boot.jsx, AF-199): a cached visit
+   is meant to open inside it, where the strip used to flash. Transparent, not
+   removed, so its live region is present from the first render. */
+.boot-strip.quiet,
+.boot.quiet {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ------------------------------------------------------------ the palette */
 
 .palette-backdrop {
