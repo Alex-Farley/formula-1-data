@@ -117,10 +117,12 @@ Two riders keep it honest:
 
 - **Disagreement caps the tier.** Where two sources hold the same fact and
   differ, the row is capped at `medium` and a `discrepancies` row is written,
-  until a person resolves it. This is exactly `known_gaps` #1: F1DB leaves a
-  disqualified driver's position vacant, Jolpica promotes everyone below, they
-  differ on 118 of 26,082 entries, and *neither is wrong*. A rule that picked
-  a winner there would be lying.
+  until a person resolves it. The case in mind was `known_gaps` #2, where
+  F1DB and Jolpica differed on 118 of 26,082 entries at v2.15. Read in full
+  since (PM-06), they were mostly shared drives; where the order of
+  classified cars really differed, formula1.com sided with F1DB every time;
+  and three were F1DB's own, now `discrepancies` rows. A rule that had picked
+  a winner before anyone read them would have been guessing.
 - **`verified` still needs an official source.** The v1 rule survives intact,
   and now as a consequence of the table rather than as a note in a comment.
 

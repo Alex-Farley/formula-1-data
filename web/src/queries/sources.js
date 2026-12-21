@@ -51,7 +51,7 @@ export const CONSEQUENCES = [
     source: 'Jolpica-F1 (Ergast)',
     licence: 'CC BY-NC-SA',
     consequence:
-      'The non-commercial clause means these rows are loaded locally as a cross-check and never committed. They are what produces the 118 recorded finishing-position disagreements, and they are why those disagreements are recorded rather than resolved.',
+      'The non-commercial clause means these rows are loaded locally as a cross-check and never committed. Where they give a different finishing position from the stored one, a local load records the difference rather than resolving it. Read in full in December 2026, those differences were mostly shared drives, and where the order of classified cars really differed, formula1.com sided with the stored classification every time.',
   },
   {
     source: 'Wikidata',

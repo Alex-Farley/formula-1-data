@@ -542,9 +542,10 @@ KNOWN_GAPS = [
      "from F1DB under a licence that permits passing it on. Two things "
      "remain by design rather than by omission - a driver who drove two "
      "cars in one Grand Prix, normal before 1965, keeps one row and one "
-     "result; and where a second source reads 118 classifications "
-     "differently, the disagreement is recorded rather than one being "
-     "chosen.",
+     "result; and where a second source orders a classification "
+     "differently, formula1.com's result agrees with the one stored here "
+     "in every race read, apart from three cars stored as classified with "
+     "no lap completed, which are recorded as disagreements.",
      "CLOSED in v2.15, and by a licence rather than a harvest. The full "
      "classification - {{fig:race_entries}} entries across all {{fig:races_completed}} races, 1950 to 2026 - "
      "now ships in the committed database. It comes from F1DB, which is CC "
@@ -558,17 +559,31 @@ KNOWN_GAPS = [
      "What remains is not missing data. race_entries is ONE ROW PER DRIVER "
      "PER RACE, so a driver who drove two cars in one Grand Prix - normal "
      "before 1965, and the 1955 Argentine Grand Prix in particular - can "
-     "only keep one result. And the two sources genuinely differ on 118 of "
-     "26,082 entries when Jolpica is loaded on top: F1DB leaves a "
-     "disqualified driver's position VACANT while Jolpica promotes everyone "
-     "below, so the 1983 Brazilian Grand Prix has no second place in one "
-     "reading and Lauda second in the other. Neither is wrong.",
+     "only keep one result. And Jolpica-F1, loaded on top, gave a "
+     "different finishing position for 118 of 26,082 entries at v2.15, and "
+     "for 131 of 26,346 on 2026-12-21, when every one was read against "
+     "formula1.com (PM-06). 72 are shared drives: formula1.com lists the "
+     "driver in more than one car, and the position stored is one of them. "
+     "12 are Jolpica against itself, a driver it lists twice in one race "
+     "where F1DB holds no classified position for him. 44, in 14 races from 1954 "
+     "to 2018, put classified cars in another order, and formula1.com's "
+     "result gives the stored position in every one - the 1983 Brazilian "
+     "Grand Prix among them, where F1DB and formula1.com both leave second "
+     "place vacant after Rosberg's disqualification and Jolpica promotes "
+     "everyone below. The last 3 are F1DB's: Streiff in Austria in 1987, "
+     "Arnoux in Spain in 1988 and de Cesaris in Japan in 1993, each "
+     "classified at his place on the grid with no lap completed, where "
+     "formula1.com lists no row and the race's Wikipedia article gives him "
+     "retired. Each is a disagreement filed on its race.",
      "CLOSED in v2.15: the full classification comes from F1DB under CC BY "
      "4.0, so the rows could be committed. "
      "Nothing to fetch. Run tools/ergast_load.py --from-dump to put Jolpica "
      "alongside: it no longer overwrites, it records every disagreement in "
-     "`discrepancies` and leaves the stored value alone. Reading those 118 "
-     "rows is the work, and it is a person's."),
+     "`discrepancies` and leaves the stored value alone. Every row it "
+     "recorded on 2026-12-21 has been read (PM-06); the three that are "
+     "F1DB's are declared in data/harvest.py "
+     "RACE_CLASSIFICATION_DISAGREEMENTS, and a later load that records "
+     "anything else is new reading."),
 
     (3, "winning-chassis", "chassis_id", "the chassis each race was won in, where a season is ambiguous",
      "open",
@@ -1354,6 +1369,21 @@ _BELGIUM_2001 = (
     "https://web.archive.org/web/20050302104816/http://www.fia.com/resources/documents/1804534710__Belgium_Class_2001.pdf; "
     "https://www.formula1.com/en/results/2001/races/716/belgium/race-result")
 _FAVOURS_DNS = "a second source favours a non-start"
+# Three F1DB classifies at their place on the grid with no lap completed,
+# found by reading every finishing position Jolpica-F1 reads otherwise
+# (PM-06, #240). F1DB classifies no other car with no lap completed outside
+# the 1957 and 1958 Indianapolis 500s.
+_NO_LAP_CLASSIFIED = (
+    "F1DB's race result, which the race records follow, classifies {name} "
+    "{pos} with no lap completed and the reason '{why}', the same place he "
+    "held on the grid. formula1.com's result, read on 2026-12-21, lists no "
+    "row for him at all, classified or not. The race's Wikipedia article, "
+    "citing formula1.com's page for the race as archived in {archived}, "
+    "gives him retired, with no lap and the same reason, from {pos} on the "
+    "grid.{what} Jolpica-F1 places him below every classified car. The race "
+    "result is kept as F1DB publishes it. Source: {f1db} (race-results.yml); "
+    "{f1com}; {wiki}")
+_GIVES_RETIREMENT = "a second source gives a retirement"
 RACE_CLASSIFICATION_DISAGREEMENTS = {
     (1985, 5, "piquet"): (
         "DNS", "DNF", "open", "a contemporary report favours a start",
@@ -1391,6 +1421,30 @@ RACE_CLASSIFICATION_DISAGREEMENTS = {
             name="Alonso",
             what="He retired from the first race with a broken gearshaft "
                  "and took no part in the second.")),
+    (1987, 10, "streiff"): (
+        "25", "DNF", "open", _GIVES_RETIREMENT, _NO_LAP_CLASSIFIED.format(
+            name="Streiff", pos="25th", why="Accident", archived="November 2014",
+            what=" Its account of the race says he collided with Palmer, "
+                 "his team-mate, at the first of three starts, and was "
+                 "missing from the third because Tyrrell had run out of "
+                 "usable cars.",
+            f1db=_F1DB_RACES + "1987/races/10-austria",
+            f1com="https://www.formula1.com/en/results/1987/races/520/austria/race-result",
+            wiki="https://en.wikipedia.org/wiki/1987_Austrian_Grand_Prix")),
+    (1988, 14, "arnoux"): (
+        "19", "DNF", "open", _GIVES_RETIREMENT, _NO_LAP_CLASSIFIED.format(
+            name="Arnoux", pos="19th", why="Throttle", archived="January 2015",
+            what="",
+            f1db=_F1DB_RACES + "1988/races/14-spain",
+            f1com="https://www.formula1.com/en/results/1988/races/540/spain/race-result",
+            wiki="https://en.wikipedia.org/wiki/1988_Spanish_Grand_Prix")),
+    (1993, 15, "de-cesaris"): (
+        "18", "DNF", "open", _GIVES_RETIREMENT, _NO_LAP_CLASSIFIED.format(
+            name="de Cesaris", pos="18th", why="Collision",
+            archived="December 2014", what="",
+            f1db=_F1DB_RACES + "1993/races/15-japan",
+            f1com="https://www.formula1.com/en/results/1993/races/603/japan/race-result",
+            wiki="https://en.wikipedia.org/wiki/1993_Japanese_Grand_Prix")),
 }
 
 # Reference fastest-lap totals for the three drivers a restored share above

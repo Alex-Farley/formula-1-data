@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,810<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,813<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -1110,11 +1110,16 @@ python3 tools/ergast_load.py --from-dump
 #   - recorded in discrepancies, nothing overwritten
 ```
 
-118 of 26,082 is 0.45%, and the pattern is worth knowing: **F1DB leaves a
-disqualified driver's position vacant; Jolpica promotes everyone below.** The
-1983 Brazilian Grand Prix has no second place in one reading and Lauda second
-in the other, after Rosberg was disqualified for a push start. Neither source
-is wrong, so neither is overwritten.
+Every one was later read against formula1.com (PM-06), on a dump that by
+then gave 131 of 26,346. **Most are shared drives:** before 1965 Jolpica can
+list a driver in more than one car, this database keeps one row per driver,
+and the comparison met the other car. **Where the two order classified cars
+differently, formula1.com agrees with F1DB in every race** — the 1983
+Brazilian Grand Prix among them, where F1DB and formula1.com both leave second
+place vacant after Rosberg was disqualified for a push start, and Jolpica
+promotes everyone below. Three were F1DB's own: a car classified at its place
+on the grid with no lap completed, which formula1.com does not list. Those
+three are `discrepancies` rows on their races, and nothing is overwritten.
 
 ### What the results model had to learn
 
@@ -1266,8 +1271,8 @@ and `known_gaps` says so.
 
 **Where two sources disagree and neither can be checked against an official
 source, the disagreement is itself the fact worth storing.** `discrepancies`
-holds <!-- fig:discrepancies -->175<!-- /fig -->
-rows: <!-- fig:discrepancies_open -->87<!-- /fig -->
+holds <!-- fig:discrepancies -->178<!-- /fig -->
+rows: <!-- fig:discrepancies_open -->90<!-- /fig -->
 open, <!-- fig:discrepancies_explained -->30<!-- /fig --> explained — an external
 figure older than the race it lacks, a championship total net of the scores
 the best-results rule dropped, an entry or a car a source counts that the race
