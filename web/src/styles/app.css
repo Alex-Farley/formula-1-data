@@ -341,9 +341,19 @@ hr {
   cursor: pointer;
 }
 
-.search-trigger:hover {
+.search-trigger:hover:where(:not(:disabled)) {
   border-color: var(--ink-faint);
   color: var(--ink-soft);
+}
+
+/* The static page's search button and theme toggle (prerender.js, AF-198):
+   in the app's box from the first paint, disabled until the app takes over,
+   and not drawn as though a click would do something. Both hover rules
+   (the one above and .chip's) skip a disabled button inside :where(), which
+   adds nothing to their weight, so a pressed chip's colours still beat a hover. */
+.search-trigger:disabled,
+.chip.theme-toggle:disabled {
+  cursor: default;
 }
 
 .search-trigger kbd {
@@ -2730,7 +2740,7 @@ tbody th.strong {
   cursor: pointer;
 }
 
-.chip:hover {
+.chip:hover:where(:not(:disabled)) {
   border-color: var(--ink-faint);
   color: var(--ink);
 }

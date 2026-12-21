@@ -21,6 +21,27 @@ const onApple = () => {
   }
 }
 
+/**
+ * The static masthead's key, renamed for an Apple keyboard (AF-198).
+ * scripts/prerender.js writes Ctrl K, the one name a build can give, and on
+ * a Mac this key is narrower: left alone, the search button would shrink
+ * and the links beside it move at the handover. main.jsx runs this
+ * at boot and on each static page it fetches. DOM nodes, not markup, and
+ * the same nodes the component below renders.
+ */
+export function nameStaticKey(root) {
+  if (!root || !onApple()) return
+  for (const kbd of root.querySelectorAll('.search-trigger kbd')) {
+    const glyph = document.createElement('span')
+    glyph.setAttribute('aria-hidden', 'true')
+    glyph.textContent = '⌘'
+    const name = document.createElement('span')
+    name.className = 'sr-only'
+    name.textContent = 'Command '
+    kbd.replaceChildren(glyph, name, 'K')
+  }
+}
+
 export default function SearchKey() {
   return (
     <kbd>

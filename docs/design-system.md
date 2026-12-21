@@ -1486,7 +1486,12 @@ carry it.
 
 The masthead is the wordmark, the eight section links, search and the theme
 toggle, sticky at the top of every page (`Chrome` in `App.jsx`, `chrome()` in
-`prerender.js`). Under it, out of the sticky band, is the **dateline**: which
+`prerender.js`). Both renderers draw every part of it, the mark and the
+marked section link included, so nothing in it moves at the handover; the
+static page's search button and toggle are disabled until the app takes
+over, since neither can work before it, and `smoke.mjs` *The masthead keeps
+its boxes at the handover* holds each part's box and words across it at 1280
+and 375 px (AF-198). Under it, out of the sticky band, is the **dateline**: which
 database the page is reading, when it was built, and the next race on the
 calendar, for example *Database v2.26, built 9 Nov 2026 · Next race: 2026
 Las Vegas Grand Prix, 19–21 Nov 2026*, as a newspaper's dateline names the
