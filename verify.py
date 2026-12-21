@@ -29,7 +29,10 @@ the gate produced. See
 served_checks() below.
 
 For tests of the CODE — the name matching, the lap arithmetic — see tests/.
-This file checks what came out; those check what does the work.
+This file checks what came out; those check what does the work. Some of them
+also run sections of this file against a copy of f1.db with one value made
+wrong, to show a check failing on what it exists to refuse:
+tests/test_verify_checks.py samples a dozen sections that way (CR-03).
 """
 import contextlib
 import importlib
@@ -2934,9 +2937,14 @@ def calendar():
         "SELECT COUNT(*) FROM races WHERE date_iso IS NULL").fetchone()[0]
     check("every race has an ISO date", noiso == 0, f"{noiso} carry none")
 
+    # The shape alone let a day that is not one through: 2019-02-30 matches
+    # the pattern, and tests/test_verify_checks.py found it passing (CR-03).
+    # SQLite's date() rolls an impossible day over to a real one, so a value
+    # that does not survive it unchanged is not a day.
     badiso = con.execute("""SELECT COUNT(*) FROM races
         WHERE date_iso IS NOT NULL
-          AND date_iso NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'""").fetchone()[0]
+          AND (date_iso NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'
+               OR date(date_iso) IS NOT date_iso)""").fetchone()[0]
     check("every ISO race date is a well-formed day", badiso == 0,
           f"{badiso} malformed")
 

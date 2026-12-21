@@ -1,0 +1,222 @@
+"""verify.py's checks, shown failing on the data they exist to refuse.
+
+WHY THIS FILE EXISTS
+    verify.py holds a few hundred checks, and most of its sections had never
+    been seen to fail. A few have a file of their own that plants a wrong
+    value and runs the section - the licence gate (test_verify_refuses.py),
+    ENTRIES, PRACTICE AND SPRINT QUALIFYING, the tier sources, titles decided
+    early, the prose figures - and none of the sections here had one. A check
+    that only ever runs against a database that passes could have stopped
+    constraining anything - a query against the wrong table, a comparison
+    that is always true, a verdict that no longer reads its own result - and
+    still read as a pass, run after run (CR-03). The first run of this file
+    found one: "every ISO race date is a well-formed day" checked the shape
+    of the string alone, and let 2019-02-30 through.
+
+    Each test here copies the database the build last wrote, makes ONE change
+    a check exists to refuse, runs that check's section as a separate process
+    the way CI runs verify.py, and asserts that the run exits 1 and that the
+    named check is among the failures. The clean copy is run through every
+    section used here first, so each named check is known to pass before its
+    mutation and the failure is the mutation's doing.
+
+    This samples the checks rather than covering all of them: one or more
+    from each of a dozen sections, across the kinds of fault they guard - an
+    orphaned reference, arithmetic that no longer adds up, a result against
+    an unrun race, a malformed value, a place claimed twice. A new check
+    worth proving goes in as one more MUTATIONS entry.
+
+    The rows are found by what they are (a season, a round, a finishing
+    position, a driver's id), never by a row number.
+
+    python3 -m unittest tests.test_verify_checks
+"""
+import os
+import shutil
+import subprocess
+import sqlite3
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERIFY = os.path.join(ROOT, "verify.py")
+SOURCE_DB = os.path.join(ROOT, "f1.db")
+SOURCE_GEO = os.path.join(ROOT, "f1-geometry.db")
+
+# The 2019 Australian Grand Prix, the first round of a settled season with a
+# full classification, times and gaps, and a pole-sitter who did not win.
+R2019_1 = "(SELECT id FROM races WHERE year = 2019 AND round = 1)"
+
+
+def entry(position):
+    """The 2019 round-one race entry that finished in `position`."""
+    return (f"(SELECT id FROM race_entries WHERE race_id = {R2019_1} "
+            f"AND finish_position = {position})")
+
+
+# (test name, section, the check that must fail, the SQL that breaks it).
+# The section is a verify.py function name, as `verify.py --list` prints it.
+MUTATIONS = [
+    ("an_orphaned_champion", "referential_integrity",
+     "seasons.drivers_champion -> drivers",
+     "UPDATE seasons SET drivers_champion = 'no-such-driver' WHERE year = 1988"),
+    ("an_entry_for_a_race_that_does_not_exist", "referential_integrity",
+     "foreign keys resolve",
+     f"UPDATE race_entries SET race_id = -1 WHERE id = {entry(3)}"),
+    ("a_margin_that_is_not_the_difference", "arithmetic",
+     "season margins equal champion minus runner-up",
+     "UPDATE seasons SET margin = margin + 1 WHERE year = 1988"),
+    ("a_runner_up_ahead_of_the_champion", "arithmetic",
+     "no champion scored fewer points than the runner-up",
+     "UPDATE seasons SET runner_up_points = champion_points + 1, margin = -1 "
+     "WHERE year = 1988"),
+    ("a_running_total_that_is_not_the_sum", "standings_are_the_sum_of_the_results",
+     "every championship total is the sum of what the cars scored",
+     "UPDATE standings SET points = points + 1 WHERE year = 2019 "
+     "AND table_type = 'drivers' AND basis = 'running' AND after_round = 1 "
+     "AND driver_id = 'hamilton'"),
+    ("a_place_claimed_twice", "finishing_order_and_podiums",
+     "no finishing position is claimed twice except by a shared drive",
+     f"UPDATE race_entries SET finish_position = 2 WHERE id = {entry(3)}"),
+    ("a_finishing_position_of_zero", "finishing_order_and_podiums",
+     "finishing positions are positive",
+     f"UPDATE race_entries SET finish_position = 0 WHERE id = {entry(10)}"),
+    ("a_second_place_with_no_winner", "finishing_order_and_podiums",
+     "every race with a second place has a winner",
+     f"UPDATE race_entries SET finish_position = NULL WHERE id = {entry(1)}"),
+    ("a_result_against_an_unrun_race", "finishing_order_and_podiums",
+     "no result is recorded against an unrun race",
+     f"UPDATE races SET status = 'scheduled' WHERE id = {R2019_1}"),
+    ("a_death_before_a_birth", "timeline_sanity",
+     "nobody died before they were born",
+     "UPDATE drivers SET died = '1959-01-01' WHERE id = 'senna'"),
+    ("a_birth_date_f1db_does_not_give", "timeline_sanity",
+     "every driver keyed to F1DB has the dates of birth and death F1DB gives",
+     "UPDATE drivers SET born = '1960-03-22' WHERE id = 'senna'"),
+    ("a_dead_driver_not_marked_deceased", "timeline_sanity",
+     "every driver with a date of death is deceased",
+     "UPDATE drivers SET status = 'retired' WHERE id = 'senna'"),
+    ("a_career_that_runs_backwards", "timeline_sanity",
+     "driver careers run forwards",
+     "UPDATE drivers SET last_season = first_season - 1 WHERE id = 'senna'"),
+    ("a_debut_before_sixteen", "timeline_sanity",
+     "nobody started before turning 16",
+     "UPDATE drivers SET born = '1970-03-21' WHERE id = 'senna'"),
+    ("two_drivers_on_pole", "pole_position_and_fastest_lap",
+     "no race has two drivers on pole",
+     f"UPDATE race_entries SET pole = 1 WHERE id = {entry(3)}"),
+    ("two_cars_at_grid_one", "pole_position_and_fastest_lap",
+     "no race has two cars at grid 1",
+     f"UPDATE race_entries SET grid = 1 WHERE id = {entry(3)}"),
+    ("a_race_day_that_does_not_exist", "calendar",
+     "every ISO race date is a well-formed day",
+     f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),
+    ("a_code_in_lower_case", "the_driver_register",
+     "every three-letter code is three capital letters",
+     "UPDATE drivers SET abbreviation = 'Ham' WHERE id = 'hamilton'"),
+    ("two_drivers_with_one_permanent_number", "the_driver_register",
+     "no two drivers hold the same permanent number",
+     "UPDATE drivers SET permanent_number = 44 WHERE id = 'norris'"),
+    ("a_race_time_that_is_not_a_clock", "race_times_and_gaps",
+     "every race time reads as a clock, minutes and seconds in two digits to "
+     "the millisecond",
+     f"UPDATE race_entries SET time = '1:25:27' WHERE id = {entry(1)}"),
+    ("a_paid_finisher_with_no_points", "points_below_the_paid_places",
+     "no finisher inside the paid places holds NULL points",
+     f"UPDATE race_entries SET points = NULL WHERE id = {entry(1)}"),
+    ("a_source_id_its_source_does_not_resolve_to", "provenance_resolves",
+     "every stored source_id is the entry its source resolves to",
+     f"UPDATE race_entries SET source_id = 1 WHERE id = {entry(3)}"),
+    ("a_disagreement_about_a_column_that_does_not_exist",
+     "a_disagreement_names_the_value_it_is_about",
+     "every disagreement's field is a column of its table",
+     "UPDATE discrepancies SET field = 'no_such_column' "
+     "WHERE id = (SELECT MIN(id) FROM discrepancies WHERE field IS NOT NULL)"),
+]
+
+
+def failed_checks(output):
+    """The names verify.py lists under `N CHECK(S) FAILED:`, one per line."""
+    lines = output.splitlines()
+    for i, line in enumerate(lines):
+        if line.endswith("CHECK(S) FAILED:"):
+            return [ln.strip()[2:] for ln in lines[i + 1:] if ln.startswith("   - ")]
+    return []
+
+
+def copy_database(into):
+    """f1.db and f1-geometry.db beside it, as verify.py expects to find them."""
+    db = os.path.join(into, "f1.db")
+    shutil.copyfile(SOURCE_DB, db)
+    if os.path.exists(SOURCE_GEO):
+        shutil.copyfile(SOURCE_GEO, os.path.join(into, "f1-geometry.db"))
+    return db
+
+
+def run_section(db, section):
+    env = {k: v for k, v in os.environ.items() if k != "F1_LOCAL_TIMING"}
+    proc = subprocess.run(
+        [sys.executable, VERIFY, "--db", db, "--only", section, "--quiet"],
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=300, check=False)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+class TheChecksFire(unittest.TestCase):
+    clean = {}
+
+    @classmethod
+    def setUpClass(cls):
+        # Every section once against the untouched copy: a check that already
+        # failed there proves nothing by failing after a mutation.
+        tmp = tempfile.mkdtemp(prefix="lapledger-checks-")
+        try:
+            db = copy_database(tmp)
+            for section in sorted({m[1] for m in MUTATIONS}):
+                cls.clean[section] = run_section(db, section)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_every_section_named_here_is_one_verify_has(self):
+        proc = subprocess.run([sys.executable, VERIFY, "--list"], cwd=ROOT,
+                              capture_output=True, text=True, timeout=60, check=True)
+        listed = {line.split()[0] for line in proc.stdout.splitlines() if line.strip()}
+        self.assertEqual(sorted({m[1] for m in MUTATIONS} - listed), [])
+
+    def test_the_clean_copy_passes_every_section_named_here(self):
+        for section, (code, out) in self.clean.items():
+            with self.subTest(section=section):
+                self.assertEqual(code, 0, out[-2000:])
+
+    def assert_refused(self, section, name, sql):
+        code, out = self.clean[section]
+        self.assertEqual(code, 0, f"{section} fails on the clean copy:\n{out[-2000:]}")
+        tmp = tempfile.mkdtemp(prefix="lapledger-checks-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        db = copy_database(tmp)
+        con = sqlite3.connect(db)
+        con.execute("PRAGMA foreign_keys=OFF")
+        changed = con.execute(sql).rowcount
+        con.commit()
+        con.close()
+        # A mutation that matched no row tests nothing; say so rather than
+        # report the check as unbroken.
+        self.assertGreater(changed, 0, f"the mutation changed no row: {sql}")
+        code, out = run_section(db, section)
+        self.assertEqual(code, 1, out[-2000:])
+        self.assertIn(name, failed_checks(out), out[-2000:])
+
+
+def _make(section, name, sql):
+    def test(self):
+        self.assert_refused(section, name, sql)
+    test.__doc__ = f"{section}: {name}"
+    return test
+
+
+for _test, _section, _name, _sql in MUTATIONS:
+    setattr(TheChecksFire, f"test_{_test}_is_refused", _make(_section, _name, _sql))
+
+
+if __name__ == "__main__":
+    unittest.main()
