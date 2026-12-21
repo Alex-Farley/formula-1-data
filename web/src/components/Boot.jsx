@@ -30,7 +30,7 @@ import { RAW_DATABASE_URL } from '../lib/site.js'
  */
 const WORDS = {
   idle: 'Starting up',
-  checking: 'Checking for newer figures',
+  checking: 'Finding the latest database',
   downloading: 'Downloading the database',
   decompressing: 'Unpacking the database',
   starting: 'Opening the database',
@@ -89,8 +89,9 @@ export default function Boot({ children }) {
 
   const failed = state.phase === 'failed'
   // Rendered but not drawn: transparent rather than absent, so the live
-  // region below is in the tree from the first render and the phase it holds
-  // when the strip is drawn is not missed.
+  // region below is in the tree from the first render. It is empty while
+  // quiet, so a screen reader is not told of a wait nobody can see, and the
+  // phase it is given when the strip is drawn is a change, which is read out.
   const quiet = !noticed && !failed && !pending ? ' quiet' : ''
   const determinate = state.phase === 'downloading' && state.total > 0
   const share = determinate ? Math.min(1, state.loaded / state.total) : 0
@@ -136,7 +137,7 @@ export default function Boot({ children }) {
           {/* One live region, present from the first render, so the first
               phase is not missed; the byte count is deliberately outside it. */}
           <p id="boot-phase" className="boot-phase" role="status">
-            {phrase}
+            {quiet ? '' : phrase}
             {pending && !failed ? ` — opening ${pending} when it is ready` : ''}
             {stranded}
             {cannotUnpack && (
@@ -225,7 +226,7 @@ export default function Boot({ children }) {
       <div className="boot-inner">
         <h1 id="boot-phase">{phrase}</h1>
         <p className="sr-only" role="status">
-          {phrase}
+          {quiet ? '' : phrase}
         </p>
         <p>
           Seventy-seven seasons are arriving as one database file. It downloads once, then it stays

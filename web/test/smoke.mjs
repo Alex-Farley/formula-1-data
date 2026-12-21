@@ -1415,26 +1415,45 @@ try {
       await held
       await route.abort()
     })
-    const waiting = await slow.newPage()
-    await waiting.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
-    await waiting.waitForSelector('.boot-strip', { state: 'attached', timeout: 20000 })
-    const first = await waiting.$eval('.boot-strip', (node) => ({
-      opacity: getComputedStyle(node).opacity,
-      live: Boolean(node.querySelector('.boot-phase[role="status"]')),
-    }))
-    truthy(
-      first.opacity === '0' && first.live,
-      `the strip is in the document from the first render but not drawn — opacity ${first.opacity}, live region ${first.live}`,
-    )
-    const drawn = await waiting
-      .waitForFunction(() => getComputedStyle(document.querySelector('.boot-strip')).opacity === '1', null, {
-        timeout: 5000,
-      })
-      .then(() => true)
-      .catch(() => false)
-    truthy(drawn, 'and is drawn once the wait is long enough to notice')
-    release()
-    await slow.close()
+    try {
+      const waiting = await slow.newPage()
+      await waiting.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
+      // One read in the page, the moment the strip is attached, so nothing
+      // between two round trips can let the timer fire first.
+      const first = await waiting
+        .waitForFunction(
+          () => {
+            const node = document.querySelector('.boot-strip')
+            if (!node) return null
+            const live = node.querySelector('.boot-phase[role="status"]')
+            return { opacity: getComputedStyle(node).opacity, live: Boolean(live), said: live?.textContent ?? '' }
+          },
+          null,
+          { timeout: 20000, polling: 'raf' },
+        )
+        .then((handle) => handle.jsonValue())
+      truthy(
+        first.opacity === '0' && first.live && first.said === '',
+        `the strip is in the document from the first render, neither drawn nor read out — opacity ${first.opacity}, live region ${first.live}, saying "${first.said}"`,
+      )
+      const drawn = await waiting
+        .waitForFunction(
+          () => {
+            const node = document.querySelector('.boot-strip')
+            return (
+              getComputedStyle(node).opacity === '1' && node.querySelector('.boot-phase').textContent.trim() !== ''
+            )
+          },
+          null,
+          { timeout: 5000 },
+        )
+        .then(() => true)
+        .catch(() => false)
+      truthy(drawn, 'and is drawn, and its phase read out, once the wait is long enough to notice')
+    } finally {
+      release()
+      await slow.close()
+    }
   })
 
   /**
