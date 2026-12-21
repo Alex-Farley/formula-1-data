@@ -1398,6 +1398,65 @@ try {
   })
 
   /**
+   * A wait too short to notice is not drawn (AF-199). A cached visit usually
+   * opens the database before the strip could be read, and it used to flash
+   * at the foot of the screen. It is in the
+   * document from the first render, its live region with it, but drawn only
+   * once the wait passes NOTICE_AFTER; a download held open here keeps the
+   * wait long enough to see both halves.
+   */
+  await section('The boot strip  (not drawn for a wait too short to notice)', async () => {
+    const slow = await browser.newContext()
+    let release
+    const held = new Promise((resolve) => {
+      release = resolve
+    })
+    await slow.route('**/f1.db*', async (route) => {
+      await held
+      await route.abort()
+    })
+    try {
+      const waiting = await slow.newPage()
+      await waiting.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
+      // One read in the page, the moment the strip is attached, so nothing
+      // between two round trips can let the timer fire first.
+      const first = await waiting
+        .waitForFunction(
+          () => {
+            const node = document.querySelector('.boot-strip')
+            if (!node) return null
+            const live = node.querySelector('.boot-phase[role="status"]')
+            return { opacity: getComputedStyle(node).opacity, live: Boolean(live), said: live?.textContent ?? '' }
+          },
+          null,
+          { timeout: 20000, polling: 'raf' },
+        )
+        .then((handle) => handle.jsonValue())
+      truthy(
+        first.opacity === '0' && first.live && first.said === '',
+        `the strip is in the document from the first render, neither drawn nor read out — opacity ${first.opacity}, live region ${first.live}, saying "${first.said}"`,
+      )
+      const drawn = await waiting
+        .waitForFunction(
+          () => {
+            const node = document.querySelector('.boot-strip')
+            return (
+              getComputedStyle(node).opacity === '1' && node.querySelector('.boot-phase').textContent.trim() !== ''
+            )
+          },
+          null,
+          { timeout: 5000 },
+        )
+        .then(() => true)
+        .catch(() => false)
+      truthy(drawn, 'and is drawn, and its phase read out, once the wait is long enough to notice')
+    } finally {
+      release()
+      await slow.close()
+    }
+  })
+
+  /**
    * The arrival where the database never comes at all.
    *
    * A blocked host, a captive portal, a file the deploy lost: the app cannot

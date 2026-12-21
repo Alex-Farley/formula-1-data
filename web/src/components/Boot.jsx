@@ -10,8 +10,16 @@ import { RAW_DATABASE_URL } from '../lib/site.js'
  * Twenty megabytes of database has to arrive before the first question can be
  * asked, and pretending otherwise with a spinner is how a reader decides the
  * site is broken. This says which of four things is happening, how far through
- * it is, and — on a second visit, when the bytes come out of IndexedDB — it
- * is gone before it can be read.
+ * it is, in a reader's words rather than the engine's: SQLite is named on
+ * /data, not here (AF-199).
+ *
+ * And only once the wait is long enough to notice. On a second visit the
+ * bytes come out of IndexedDB and the database is usually open before the
+ * strip could be read, so it used to flash at the foot of the screen, and a
+ * reader who caught it asked whether it belonged in the production build at
+ * all. So nothing is drawn for the first NOTICE_AFTER milliseconds; a
+ * failure, or a page the reader has asked for while waiting, is drawn at
+ * once, because then there is something they need to be told.
  *
  * Two shapes. On a prerendered route the static page is already on screen
  * and this stands in front of it as a strip pinned to the foot of the
@@ -22,13 +30,21 @@ import { RAW_DATABASE_URL } from '../lib/site.js'
  */
 const WORDS = {
   idle: 'Starting up',
-  checking: 'Checking for a newer build',
+  checking: 'Finding the latest database',
   downloading: 'Downloading the database',
-  decompressing: 'Unpacking',
-  starting: 'Starting SQLite',
+  decompressing: 'Unpacking the database',
+  starting: 'Opening the database',
   ready: 'Ready',
   failed: 'The database could not be opened',
 }
+
+/**
+ * How long a wait goes undrawn (AF-199): the maintainer's "about 400 ms",
+ * meant to be long enough for a cached visit to open inside it, and short
+ * enough that a first visit is told what is happening well before it could
+ * wonder whether anything is.
+ */
+const NOTICE_AFTER = 400
 
 /** Whether the prerendered page is in the document — decided once, at mount. */
 const standingIn = () => typeof document !== 'undefined' && Boolean(document.getElementById('prerendered'))
@@ -56,6 +72,7 @@ export default function Boot({ children }) {
   const [state, setState] = useState({ phase: 'idle' })
   const [pending, setPending] = useState(null)
   const [standing] = useState(standingIn)
+  const [noticed, setNoticed] = useState(false)
 
   useEffect(() => {
     const stop = onProgress(setState)
@@ -63,10 +80,19 @@ export default function Boot({ children }) {
     return stop
   }, [])
   useEffect(() => onPending(setPending), [])
+  useEffect(() => {
+    const timer = setTimeout(() => setNoticed(true), NOTICE_AFTER)
+    return () => clearTimeout(timer)
+  }, [])
 
   if (state.phase === 'ready') return children
 
   const failed = state.phase === 'failed'
+  // Rendered but not drawn: transparent rather than absent, so the live
+  // region below is in the tree from the first render. It is empty while
+  // quiet, so a screen reader is not told of a wait nobody can see, and the
+  // phase it is given when the strip is drawn is a change, which is read out.
+  const quiet = !noticed && !failed && !pending ? ' quiet' : ''
   const determinate = state.phase === 'downloading' && state.total > 0
   const share = determinate ? Math.min(1, state.loaded / state.total) : 0
   const progress = determinate
@@ -106,12 +132,12 @@ export default function Boot({ children }) {
 
   if (standing) {
     return (
-      <div className="boot-strip">
+      <div className={`boot-strip${quiet}`}>
         <div className="boot-strip-inner">
           {/* One live region, present from the first render, so the first
               phase is not missed; the byte count is deliberately outside it. */}
           <p id="boot-phase" className="boot-phase" role="status">
-            {phrase}
+            {quiet ? '' : phrase}
             {pending && !failed ? ` — opening ${pending} when it is ready` : ''}
             {stranded}
             {cannotUnpack && (
@@ -196,11 +222,11 @@ export default function Boot({ children }) {
   }
 
   return (
-    <div className="boot">
+    <div className={`boot${quiet}`}>
       <div className="boot-inner">
         <h1 id="boot-phase">{phrase}</h1>
         <p className="sr-only" role="status">
-          {phrase}
+          {quiet ? '' : phrase}
         </p>
         <p>
           Seventy-seven seasons are arriving as one database file. It downloads once, then it stays
