@@ -566,7 +566,7 @@ KNOWN_GAPS = [
      "driver in more than one car, and the position stored is one of them. "
      "12 are Jolpica against itself, a driver it lists twice in one race "
      "where F1DB holds no classified position for him. 44, in 14 races from 1954 "
-     "to 2018, put classified cars in another order, and formula1.com's "
+     "to 2018, put the field in another order, and formula1.com's "
      "result gives the stored position in every one - the 1983 Brazilian "
      "Grand Prix among them, where F1DB and formula1.com both leave second "
      "place vacant after Rosberg's disqualification and Jolpica promotes "

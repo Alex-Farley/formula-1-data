@@ -993,7 +993,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 77,676
   PASS  fig:prose_gap_reader = 8,355
-  PASS  fig:prose_gap_description = 20,446
+  PASS  fig:prose_gap_description = 20,440
   PASS  fig:prose_gap_resolution = 6,675
   PASS  fig:prose_gap_area = 1,245
   PASS  fig:prose_kb = 141 KB
