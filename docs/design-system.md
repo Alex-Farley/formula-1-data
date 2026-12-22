@@ -1369,7 +1369,10 @@ carry it.
   drew at 1440; `smoke.mjs` (*The photo strip*) counts the first row at
   six widths, either side of each breakpoint. Each photograph is
   credited through `CommonsCredit` and **fails closed**: no attribution, no
-  image (**floor**, the one attribution rule).
+  image (**floor**, the one attribution rule). Where a page shows several
+  cars, each photograph's subject line names its car, and links that car's
+  page where the article is one chassis; an article that covers several
+  stays text, since no one page is its car (IA-24).
 - **Place:** after the page's own sections and straight before *Where this
   comes from*, on every page type. They sat in five places until VD-83;
   `smoke.mjs` holds the place in both halves (§8, test 13).
@@ -2060,7 +2063,9 @@ puts the classification before the outline (visual defect 7).
   on a page carries what it belongs to for a screen reader, as a fold
   carries its table's name: *How it is derived, Most Grand Prix wins*. A
   photograph's credit link is the file's title as Commons heads its page,
-  with no extension, and is named *…, on Wikimedia Commons* (DP-30, DP-31).
+  with no extension, and is named *…, on Wikimedia Commons* (DP-30, DP-31);
+  a livery credit's Wikipedia article is named *…, on Wikipedia*, since a
+  photograph's caption may link the same title to the car's page (IA-24).
 - **Figures in prose** go stale; a lede carries no count that a tile beside
   it also shows.
 - **A race's standfirst** (built, CD-39, CD-61) is generated, never typed:

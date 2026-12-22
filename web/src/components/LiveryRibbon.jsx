@@ -65,7 +65,7 @@ export default function LiveryRibbon({ ribbon }) {
           ) : (
             // A link's address is unique in its sentence: liveryCredit names
             // each article once, and the licence is not an article.
-            <a key={part.href} href={part.href} target="_blank" rel="noreferrer noopener">
+            <a key={part.href} href={part.href} target="_blank" rel="noreferrer noopener" aria-label={part.label}>
               {part.text}
             </a>
           ),

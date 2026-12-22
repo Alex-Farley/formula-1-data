@@ -39,7 +39,9 @@ const Unchecked = () => (
  * `subjects` captions each photograph with the car it is of. A car page does
  * not need it — the page is that car, and the caption would be its own title
  * six times. A constructor, a season or a race is showing six different cars,
- * and unlabelled they are six red cars.
+ * and unlabelled they are six red cars. The caption links the car's page
+ * where its article is one chassis, and stays text where it covers several
+ * (IA-24, `subject_id` in queries/photographs.js).
  *
  * THE REST ARE ONE CLICK AWAY (PD-64). The six the strip draws are followed
  * by a closed disclosure holding every other photograph the query returned,
@@ -74,6 +76,7 @@ export default function Photographs({
       image={image}
       width={width}
       caption={subjects ? (image.article ?? undefined) : undefined}
+      captionTo={subjects && image.subject_id ? `/cars/${image.subject_id}` : undefined}
       alt={alt}
       showCheck={checks}
     />

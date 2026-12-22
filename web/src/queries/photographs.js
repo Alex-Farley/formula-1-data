@@ -29,6 +29,15 @@
  *     row: that is the whole of the deduplication, and it is why there is no
  *     DISTINCT here to wonder about.
  *
+ * WHICH CAR PAGE A CAPTION LINKS (IA-24)
+ *     The strip captions each photograph with its article, and `/cars/:id`
+ *     is keyed by chassis, so a caption can link a car page only where its
+ *     article is one chassis. `subject_id` is that chassis, counted over the
+ *     whole register rather than over the chassis this page raced: an
+ *     article that covers several is not this page's one car because only
+ *     one of them entered that year, and its caption stays text. NULL means
+ *     no link, never a guess at which of the chassis the photograph is of.
+ *
  * WHAT COMES FIRST
  *     Six of forty is a choice about which six, so each query orders by what
  *     its own page is about: the constructor's cars in the order it built
@@ -45,6 +54,13 @@
  *     says which it is (lib/site.js), and the race's own come first.
  */
 
+/**
+ * The one chassis an article covers, or NULL where it covers several: the car
+ * page a strip's caption links (IA-24). A scalar subquery per row, so it adds
+ * a column without adding a row.
+ */
+const SUBJECT = `(SELECT CASE WHEN COUNT(*) = 1 THEN MIN(c.id) END FROM chassis c WHERE c.article = i.article) AS subject_id`
+
 /** The cars this constructor built, oldest first, one photograph each. */
 export const CONSTRUCTOR_IMAGES = `
   WITH built AS (
@@ -52,7 +68,7 @@ export const CONSTRUCTOR_IMAGES = `
       FROM chassis ch
      WHERE ch.constructor_id = ? AND ch.article IS NOT NULL
      GROUP BY ch.article)
-  SELECT i.*, built.from_year FROM article_images i
+  SELECT i.*, built.from_year, ${SUBJECT} FROM article_images i
     JOIN built ON built.article = i.article
    WHERE i.route = 'article'
    ORDER BY built.from_year IS NULL, built.from_year, i.article
@@ -78,7 +94,7 @@ export const SEASON_IMAGES = `
       JOIN chassis ch ON ch.id = e.chassis_id
      WHERE r.year = ? AND ch.article IS NOT NULL
      GROUP BY ch.article)
-  SELECT i.*, raced.wins, raced.entries FROM article_images i
+  SELECT i.*, raced.wins, raced.entries, ${SUBJECT} FROM article_images i
     JOIN raced ON raced.article = i.article
    WHERE i.route = 'article'
    ORDER BY raced.wins DESC, raced.entries DESC, i.article
@@ -113,7 +129,7 @@ export const RACE_IMAGES = `
       JOIN chassis ch ON ch.id = e.chassis_id
      WHERE r.year = ? AND r.round = ? AND ch.article IS NOT NULL
      GROUP BY ch.article)
-  SELECT i.*, entered.best FROM article_images i
+  SELECT i.*, entered.best, ${SUBJECT} FROM article_images i
     JOIN entered ON entered.article = i.article
    WHERE i.route = 'article'
    ORDER BY entered.best, i.article

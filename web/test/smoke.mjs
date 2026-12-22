@@ -7503,8 +7503,11 @@ try {
     const everyTeam = await page.$$eval('figure.photo', (figures) =>
       figures.map((figure) => ({
         subject: figure.querySelector('.photo-subject')?.textContent?.trim() ?? '',
+        to: figure.querySelector('.photo-subject a')?.getAttribute('href') ?? null,
         alt: figure.querySelector('img')?.getAttribute('alt') ?? '',
-        file: figure.querySelector('figcaption a')?.textContent?.trim() ?? '',
+        // The credit's own link, a direct child: the subject line holds a
+        // link of its own where it names one car (IA-24).
+        file: figure.querySelector('figcaption > a')?.textContent?.trim() ?? '',
         caption: figure.querySelector('figcaption')?.textContent ?? '',
         disclosed: Boolean(figure.closest('details.photo-more')),
       })),
@@ -7522,6 +7525,26 @@ try {
       is(more?.open ?? null, false, 'which starts closed, so the page is no longer for it')
     }
     is(new Set(team.map((figure) => figure.subject)).size, team.length, 'each one a different Ferrari')
+    // IA-24: a caption links the car's page where its article is one chassis
+    // and is text where it covers several, asked of the chassis register
+    // rather than of the query's own column. Ferrari's disclosure holds both
+    // kinds, so neither half passes on an empty set.
+    {
+      const chassisOf = db.prepare('SELECT id FROM chassis WHERE article = ?')
+      const wrong = []
+      let linked = 0
+      let unlinked = 0
+      for (const figure of everyTeam) {
+        const ids = chassisOf.all(figure.subject).map((row) => row.id)
+        const expected = ids.length === 1 ? `/cars/${ids[0]}` : null
+        if (expected) linked += 1
+        else unlinked += 1
+        if (figure.to !== expected) wrong.push(`${figure.subject}: ${figure.to ?? 'no link'}, not ${expected ?? 'no link'}`)
+      }
+      is(wrong.join(' · '), '', 'each caption links its one car, and only where the article is one car')
+      atLeast(linked, 1, 'captions linked to a car page')
+      atLeast(unlinked, 1, 'captions of an article covering several chassis, left as text')
+    }
     const unnamed = team.filter((figure) => figure.alt !== figure.subject || /\.(jpe?g|png)$/i.test(figure.alt))
     if (unnamed.length === 0) pass('every alt names the car, not the file')
     else for (const figure of unnamed) fail(`alt is "${figure.alt}" for ${figure.subject || figure.file}`)
@@ -12588,6 +12611,21 @@ try {
 
     const prepared = new Map()
     const broken = []
+    // IA-24: the subject line links the car page where the article is one
+    // chassis and nothing where it covers several, read off the register
+    // rather than the query's own subject_id.
+    const chassisOf = db.prepare('SELECT id FROM chassis WHERE article = ?')
+    const linksByArticle = new Map()
+    const expectedLink = (row) => {
+      if (!linksByArticle.has(row.article)) {
+        const ids = chassisOf.all(row.article).map((c) => c.id)
+        linksByArticle.set(row.article, ids.length === 1 ? `/cars/${ids[0]}` : null)
+      }
+      return linksByArticle.get(row.article)
+    }
+    const subjectLink = (figure) => /<div class="photo-subject"><a href="([^"]*)"/.exec(figure)?.[1] ?? null
+    let linkedSubjects = 0
+    let textSubjects = 0
     let reached = 0
     let strips = 0
     let disclosed = 0
@@ -12636,6 +12674,10 @@ try {
         const figure = drawn[at_]
         const caption = unescaped(/<figcaption>([\s\S]*?)<\/figcaption>/.exec(figure)?.[1]?.replace(/<[^>]+>/g, '') ?? '')
         const alt = unescaped(/<img [^>]*alt="([^"]*)"/.exec(figure)?.[1] ?? '')
+        if (subject) {
+          if (expectedLink(row)) linkedSubjects += 1
+          else textSubjects += 1
+        }
         if (!caption.includes(attribution(row))) broken.push(`/${at}: ${row.file_name} names no photographer`)
         else if (!caption.includes(row.licence.trim())) broken.push(`/${at}: ${row.file_name} names no licence`)
         else if (!caption.includes(fileTitle(row.file_name))) broken.push(`/${at}: ${row.file_name} names no file`)
@@ -12645,6 +12687,9 @@ try {
         // is its caption - and no unchecked mark, whose question is a car's.
         else if (!subject && figure.includes('photo-subject')) broken.push(`/${at}: ${row.file_name} carries a subject line`)
         else if (!checks && figure.includes('pill-unverified')) broken.push(`/${at}: ${row.file_name} carries the ${UNCHECKED_MARK} mark`)
+        else if (subject && subjectLink(figure) !== expectedLink(row)) {
+          broken.push(`/${at}: ${row.article} links ${subjectLink(figure) ?? 'nothing'}, not ${expectedLink(row) ?? 'nothing'}`)
+        }
         else {
           const placed = traceFor(row)
           if (placed) {
@@ -12659,6 +12704,8 @@ try {
     }
     if (broken.length === 0) {
       pass(`all ${reached} photograph(s) on ${strips} constructor, season, race and circuit pages carry their credit, their subject and an alt that names it, ${disclosed} of them behind a disclosure`)
+      atLeast(linkedSubjects, 1, 'static captions linked to their one car')
+      atLeast(textSubjects, 1, 'static captions of an article covering several chassis, left as text')
     } else {
       for (const message of broken.slice(0, 5)) fail(message)
       if (broken.length > 5) fail(`…and ${broken.length - 5} more`)
