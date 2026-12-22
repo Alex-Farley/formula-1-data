@@ -668,7 +668,7 @@ article. `chassis.car_id` joins the two.
 Of the chassis here, <!-- fig:chassis_published_wins -->785<!-- /fig --> carry a published
 career win total. The wins this database derives independently, from its own
 race records through the linkage below, **agree exactly
-for <!-- fig:chassis_wins_match -->680<!-- /fig --> of them and exceed
+for <!-- fig:chassis_wins_match -->679<!-- /fig --> of them and exceed
 for <!-- fig:chassis_wins_exceed -->0<!-- /fig -->**; the rest are lower bounds
 where a season could not be linked.
 
@@ -758,7 +758,7 @@ F1DB's per-season entry lists record which chassis a constructor ran in a
 season — the constraint the abandoned chassis harvest was missing, because the
 race winner tells you which race a row describes and nothing whatever about
 what he drove. The winning chassis is now known for
-**<!-- fig:races_with_winning_chassis -->1,094<!-- /fig -->
+**<!-- fig:races_with_winning_chassis -->1,093<!-- /fig -->
 of <!-- fig:races_run -->1,172<!-- /fig --> races**.
 
 The limit is hard and it decides the shape of the whole result:
@@ -779,7 +779,7 @@ teams actually operated:
 |---|---|
 | 1950s | <!-- fig:linked_1950s -->84%<!-- /fig --> |
 | 1960s | <!-- fig:linked_1960s -->86%<!-- /fig --> |
-| 1970s | <!-- fig:linked_1970s -->83%<!-- /fig --> |
+| 1970s | <!-- fig:linked_1970s -->82%<!-- /fig --> |
 | 1980s | <!-- fig:linked_1980s -->87%<!-- /fig --> |
 | 1990s | <!-- fig:linked_1990s -->91%<!-- /fig --> |
 | 2000s | <!-- fig:linked_2000s -->99%<!-- /fig --> |

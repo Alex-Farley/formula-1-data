@@ -930,14 +930,14 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:as_raced_pct = 59%
   PASS  fig:chassis_with_spec = 804
   PASS  fig:chassis_published_wins = 785
-  PASS  fig:chassis_wins_match = 680
+  PASS  fig:chassis_wins_match = 679
   PASS  fig:chassis_wins_exceed = 0
   PASS  fig:cars_checked = 19
   PASS  fig:cars_fully_linked = 10
-  PASS  fig:races_with_winning_chassis = 1,094
+  PASS  fig:races_with_winning_chassis = 1,093
   PASS  fig:linked_1950s = 84%
   PASS  fig:linked_1960s = 86%
-  PASS  fig:linked_1970s = 83%
+  PASS  fig:linked_1970s = 82%
   PASS  fig:linked_1980s = 87%
   PASS  fig:linked_1990s = 91%
   PASS  fig:linked_2000s = 99%

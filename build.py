@@ -4568,10 +4568,13 @@ def _one_letter_apart(a, b):
 
 
 # A car article's cell for a driver who was entered in the car but did not
-# race it that round: practice only, test driver, did not arrive, withdrew.
+# race it that round: practice only, test driver, did not arrive, withdrew,
+# did not start, did not qualify or prequalify - a spare car, not a second
+# car raced.
 # Such a cell beside a classified result in another car is not a second car
 # raced.
-NOT_IN_THE_RACE = frozenset({"PO", "TD", "DNA", "WD", "DNP"})
+NOT_IN_THE_RACE = frozenset({"PO", "TD", "DNA", "WD", "DNP", "DNS", "DNQ",
+                             "DNPQ"})
 
 
 def _stage_33b_rule_three_resolve_through_the_car(b):
@@ -4632,9 +4635,28 @@ def _stage_33b_rule_three_resolve_through_the_car(b):
     for row in HV.load_car_specs():
         article_cars[row["article"]] = family(set(row["chassis_ids"].split("+")))
 
-    def named(article, cell, candidates):
-        """The chassis a row says the driver raced."""
+    def siblings(ids):
+        """The constructor's chassis that share a designation, less its last
+        letter, with one of these: the M19C beside the M19A, the 72C beside
+        the 72B - and the 312B beside the 312T, which is why this widens only
+        what a fill must choose among and never what the check accepts."""
+        out = set(ids)
+        for x in ids:
+            if x not in register:
+                continue
+            out |= {c for c in by_cons[register[x][1]]
+                    if any(_chassis_stem(f) == _chassis_stem(g)
+                           for f in forms[x] for g in forms[c])}
+        return out
+
+    def named(article, cell, candidates, wide=False):
+        """The chassis a row says the driver raced. With `wide`, a row that
+        names no chassis itself stands for the article's cars and every
+        sibling of them: an article matched to the M19A alone is also the
+        M19C's, and cannot tell a reader which raced."""
         car = article_cars.get(article, set())
+        if wide:
+            car = siblings(car)
         if not cell:
             return car
         universe = car | set(candidates)
@@ -4728,7 +4750,7 @@ def _stage_33b_rule_three_resolve_through_the_car(b):
         for article, cell, *_ in rows:
             if (article, year) in declared:
                 continue
-            chosen |= named(article, cell, candidates) & candidates
+            chosen |= named(article, cell, candidates, wide=True) & candidates
         # Another article putting the same driver in another of the
         # entrant's cars that round, with another result, is a second car
         # raced: Clark started the 1964 United States Grand Prix from pole in
@@ -4738,7 +4760,7 @@ def _stage_33b_rule_three_resolve_through_the_car(b):
         other = set()
         for article, cell in elsewhere.get(eid, []):
             if (article, year) not in declared:
-                other |= named(article, cell, candidates) & candidates
+                other |= named(article, cell, candidates, wide=True) & candidates
         if other - chosen:
             two_cars += 1
             continue
