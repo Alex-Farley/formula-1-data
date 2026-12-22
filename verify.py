@@ -3174,7 +3174,9 @@ def entries():
     # Cooper or a privateer Ferrari is one of several blocks of the same
     # constructor that season, some on another engine. The chassis a race
     # entry carries has to be in the chassis list of a block that names the
-    # driver for that round. An entry with no chassis says nothing here.
+    # driver for that round. An entry with no chassis says nothing here, and
+    # two sibling blocks that share a chassis - one design on two engines -
+    # are not told apart by it.
     _block_chassis = {}
     for _y, _d, _rs, _ch in con.execute("""SELECT e.year, e.driver_id, e.rounds,
             s.chassis_ids FROM season_entries e
