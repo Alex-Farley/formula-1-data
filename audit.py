@@ -184,14 +184,14 @@ cfill = con.execute("""SELECT
 if spec:
     print(f"  of those {spec}: power {cfill[0]}, weight {cfill[1]}, "
           f"wheelbase {cfill[2]}, chassis construction {cfill[3]}")
-print("\n  chassis linkage by decade (what the entry lists can settle):")
+print("\n  chassis linkage by decade (what the entry lists and car articles settle):")
 for r in con.execute("SELECT * FROM v_chassis_coverage"):
     bar = "#" * int(r["pct"] / 4)
     print(f"    {r['decade']}s  {r['with_chassis']:>4}/{r['race_entries']:<4} "
           f"{r['pct']:>5.1f}%  {bar}")
 amb = con.execute("SELECT COUNT(*) FROM v_ambiguous_seasons").fetchone()[0]
-print(f"\n  {amb} constructor-seasons ran more than one chassis and cannot be")
-print("  resolved from a season entry list. Those entries stay NULL.")
+print(f"\n  {amb} constructor-seasons ran more than one chassis and hold entries")
+print("  neither the entry lists nor the car articles resolve. Those stay NULL.")
 print()
 for t, note in (("race_timing", "per-race pole/FL/race times"),
                 ("laps", "per-lap timing, 2018- only"),

@@ -587,48 +587,51 @@ KNOWN_GAPS = [
 
     (3, "winning-chassis", "chassis_id", "the chassis each race was won in, where a season is ambiguous",
      "open",
-     "We do not know which car won roughly one race in four. Where a team "
-     "ran more than one design in a season and no source in use here says "
-     "which raced which round, the winning chassis is left blank rather than "
-     "guessed. Closing it needs per-round entry lists, which no source in "
-     "use here publishes.",
+     "For some races we do not know which car won. Where a team ran more "
+     "than one design in a season and neither the entry lists nor the car's "
+     "own article settles which raced which round, the winning chassis is "
+     "left blank rather than guessed.",
      "The winning chassis is known for {{fig:races_winning_chassis}} of "
-     "{{fig:races_completed}} races. It comes from "
-     "F1DB's entry lists, resolved through the driver and the round: F1DB "
-     "records which chassis a constructor ran in a SEASON and which driver "
-     "an entrant ran in which ROUND, and the second is far sharper than the "
-     "first. What is left is the entrants that ran more than one design and "
-     "do not say which raced where - Gold Leaf Team Lotus in 1970 entered a "
-     "49C, a 72B and a 72C, so Rindt's wins stay NULL while Soler-Roig's "
-     "single Garvey Team Lotus entry resolves. v_ambiguous_seasons lists "
-     "them. The gap is concentrated before 1980 because a modern team runs "
-     "one car all season while a 1960s constructor was a name several "
-     "privateers entered several different chassis under.",
-     "Per-round chassis data, which no source in use here has. The season "
-     "articles print a chassis column in the same results table the winners "
-     "came from, and that column IS per round. Harvesting it is only safe "
-     "with the check that now exists: a harvested chassis must appear in "
-     "that constructor's entry list for that season, or be refused."),
+     "{{fig:races_completed}} races. Three rules give it. F1DB's entry lists "
+     "record which chassis a constructor ran in a SEASON and which driver an "
+     "entrant ran in which ROUND, and the second is far sharper than the "
+     "first. Where an entrant ran more than one design, the third reads the "
+     "results table on the car's own Wikipedia article, which has a row for "
+     "each driver who raced that car and a cell for each round "
+     "(harvest/chassis_rounds.txt): Rindt's 1970 Monaco win is in the Lotus "
+     "49 article's table, so it resolves to the 49C. A row is taken only "
+     "where its result is the classified one and it narrows the entrant's "
+     "chassis to exactly one. What is left is what no table narrows: an "
+     "article that covers a family in one row - the Lotus 72's, with the 72, "
+     "72B and 72C together - cannot say which variant raced, so Rindt's "
+     "wins in the 72 stay NULL. v_ambiguous_seasons lists the "
+     "constructor-seasons that still hold such an entry.",
+     "Per-round chassis data at the level of the variant, which no source in "
+     "use here has: the entry lists name the variants but not the rounds, "
+     "and the car articles name the rounds but often not the variant. Where "
+     "an article and the entry lists disagree, the entry list stands and "
+     "CHASSIS_ROUND_DISAGREEMENTS in data/harvest.py says what each gives."),
     (4, "pole-car", "cars.poles", "the car each pole was taken in, where the season is ambiguous",
      "open",
-     "For a handful of seasons we cannot say which car took a pole. Almost "
-     "every pole entry now names a constructor, but where a team ran two "
-     "designs - McLaren's M23 and M26 through 1976 and 1977 - attributing "
-     "the pole to one of them would be a guess.",
-     "This was the largest gap in the car data and is now mostly closed. The "
-     "pole and fastest-lap harvest recorded who set them but not what they "
-     "drove, so 1,260 of 2,424 entries carried no constructor at all and "
-     "could not reach a car. F1DB's per-round driver data supplies it: 99 "
-     "per cent of entries now name a constructor, and NINE cars match their "
-     "published career pole total exactly, where previously none could be "
-     "checked for more than not exceeding it. What is left is the seasons a "
-     "constructor ran more than one chassis, where attributing a pole to a "
-     "particular car would be a guess - McLaren ran the M23 and the M26 "
-     "through 1976 and 1977, and the blanket season claim gave the M23 "
-     "sixteen poles against a published fourteen before this was checked.",
-     "Per-round chassis data, which no source in use here has. The remaining "
-     "seasons are listed in v_ambiguous_seasons and in car_seasons where "
-     "corroborated = 0."),
+     "For some poles we cannot say which car took them. Where a team ran "
+     "two designs in a season and neither the entry lists nor the car's own "
+     "article settles which car the pole was taken in, attributing it to "
+     "one of them would be a guess.",
+     "This was the largest gap in the car data. The pole and fastest-lap "
+     "harvest recorded who set them but not what they drove, so 1,260 of "
+     "2,424 entries carried no constructor at all and could not reach a car. "
+     "F1DB's per-round driver data supplies the constructor, and the three "
+     "chassis rules of known_gaps #3 the chassis, the third of them from the "
+     "car articles' results tables. What is left is the poles taken in a "
+     "season a constructor ran more than one chassis that no table narrows "
+     "to one. The cost of guessing showed before the season claims were "
+     "checked: McLaren ran the M23 and the M26 through 1976 and 1977, and "
+     "the blanket season claim gave the M23 sixteen poles against a "
+     "published fourteen.",
+     "Per-round chassis data at the level of the variant, as for known_gaps "
+     "#3. The constructor-seasons that still hold an entry no rule resolves "
+     "are listed in v_ambiguous_seasons, and the curated cars' seasons the "
+     "entry lists do not corroborate in car_seasons where corroborated = 0."),
     (5, "lap-timing", "laps", "lap times, tyre stints, pit stops, radio and telemetry",
      "position",
      "No lap times, tyre stints, race control messages or telemetry. Nobody "
@@ -2131,8 +2134,11 @@ STORED_TOTALS_DECLARED = [
 #
 # So there are two rules, and the second is strictly sharper than the first:
 # a constructor-season naming exactly one chassis, and a (season, round,
-# driver) whose entrant names exactly one. Whatever neither settles stays
-# NULL and the ambiguity is stored, not dropped.
+# driver) whose entrant names exactly one. A third (PM-09) reads the car
+# articles' own results tables, harvest/chassis_rounds.txt, and settles a
+# (season, round, driver) whose entrant names several only where the article
+# narrows them to one. Whatever none settles stays NULL and the ambiguity is
+# stored, not dropped.
 # =====================================================================
 CHASSIS_FILE = os.path.join(HERE, "..", "harvest", "chassis.txt")
 F1DB_DRIVERS_FILE = os.path.join(HERE, "..", "harvest", "f1db_drivers.txt")
@@ -2146,6 +2152,7 @@ F1DB_ENTRANTS_FILE = os.path.join(HERE, "..", "harvest", "f1db_entrants.txt")
 F1DB_TYRES_FILE = os.path.join(HERE, "..", "harvest", "f1db_tyre_manufacturers.txt")
 ENTRANTS_FILE = os.path.join(HERE, "..", "harvest", "entrants.txt")
 SPECS_FILE = os.path.join(HERE, "..", "harvest", "car_specs.txt")
+CHASSIS_ROUNDS_FILE = os.path.join(HERE, "..", "harvest", "chassis_rounds.txt")
 IMAGES_FILE = os.path.join(HERE, "..", "harvest", "article_images.txt")
 CIRCUIT_ARTICLES_FILE = os.path.join(HERE, "..", "harvest", "circuit_articles.txt")
 CATEGORY_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "category_images.txt")
@@ -2799,6 +2806,78 @@ WIKILINK = re.compile(r"\[\[|\]\]")
 def load_car_specs():
     """The Wikipedia infobox harvest, keyed by the file's own column names."""
     return _read_named(SPECS_FILE, "tools/wikispec_fetch.py")
+
+
+def load_chassis_rounds():
+    """The car articles' results tables, a row per driver per round
+    (tools/wikichassis_fetch.py, PM-09)."""
+    return _read_named(CHASSIS_ROUNDS_FILE, "tools/wikichassis_fetch.py")
+
+
+# Where a car article's results table and F1DB's entry list disagree about
+# which car a driver raced in a round, F1DB's entry list stands, and that
+# article's table for that season fills nothing (build.py, rule three of the
+# chassis linkage). Each (article, season) the two disagree on is declared
+# here with what each side says. An undeclared one stops the build, and so
+# does a declaration the harvest no longer bears out: either is the two
+# sources moving, which is a person's to read.
+CHASSIS_ROUND_DISAGREEMENTS = {
+    # A name each side gives the same car differently.
+    ("Eagle Mk1", 1967): "The article is the Eagle Mk1's; F1DB enters the "
+        "car as the T1F or the T1G.",
+    ("Eagle Mk1", 1968): "The article is the Eagle Mk1's; F1DB enters the "
+        "car as the T1F or the T1G.",
+    ("Eagle Mk1", 1969): "The article is the Eagle Mk1's; F1DB enters the "
+        "car as the T1F.",
+    ("McLaren M7A", 1969): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters some of the cars in its 1969 rows as the M7B.",
+    ("McLaren M7A", 1970): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters the cars in its 1970 rows as the M7C, or gives "
+        "the entrant the M7D and the M14D.",
+    ("McLaren M7A", 1971): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters the cars in its 1971 rows as the M7C.",
+    ("Ferrari 312", 1969): "The article is the Ferrari 312's, matched to the "
+        "312/66 and 312/67; F1DB enters the 1969 car as the 312/69, and "
+        "gives some 1969 entrants the 312/68 beside it.",
+    ("Hill GH1", 1975): "The article puts Stommelen in the GH1 at round 3; "
+        "F1DB's entry list gives his entrant the Lola T370 and T371 there.",
+    ("Lola T370", 1975): "The article puts Graham Hill in the T370 at round "
+        "5; F1DB's entry list gives him the Hill GH1.",
+    ("Lancia D50", 1956): "The article puts Scuderia Ferrari's drivers in "
+        "the Lancia D50; F1DB's entry list gives the team the Ferrari 555 "
+        "alone.",
+    ("Lancia D50", 1957): "The article puts Scuderia Ferrari's drivers in "
+        "the Lancia D50; F1DB's entry list gives the team the Ferrari 801 "
+        "alone.",
+    ("Coloni C4", 1992): "The article puts Andrea Moda's drivers in the "
+        "Coloni C4; F1DB's entry list gives the team the Andrea Moda C4B and "
+        "S921.",
+    ("McLaren M14A", 1970): "The table's chassis cell names the M14D; "
+        "F1DB's entry list gives the entrant the M14A.",
+    ("Shadow DN3", 1976): "The table's chassis cell names the DN3; F1DB's "
+        "entry list gives the entrant the DN3B.",
+    ("Ferrari 312T", 1978): "The table's chassis cell names the 312T2B; "
+        "F1DB's entry list gives Ferrari the 312T2 and the 312T3 that year.",
+    ("Lola LC88", 1989): "The table's chassis cell names the LC88C; F1DB's "
+        "entry list gives the entrant the LC88B and the LC89.",
+    # A car each side names differently for one driver in one round.
+    ("Arrows A6", 1984): "The article puts Surer in the A6 at round 6; "
+        "F1DB's entry list gives him the A7.",
+    ("Cooper T45", 1959): "The article puts Keith Greene and another driver "
+        "in the T45; F1DB's entry lists give them the T43, or the T43 and "
+        "the T51.",
+    ("Ferrari 156 F1", 1961): "The article puts Mairesse in the 156 at "
+        "round 3; F1DB's entry list gives him a Lotus 18.",
+    ("Ferrari 156 F1", 1964): "The article puts Pedro Rodriguez in the 156 "
+        "at round 10; F1DB's entry list gives his entrant the 1512 and the "
+        "158.",
+    ("Lotus 18", 1962): "The article puts two drivers in the Lotus 18; "
+        "F1DB's entry lists give one the ENB F1 and the other the Lotus 24.",
+    ("Lotus 72", 1970): "The article puts Soler-Roig in the 72 at round 4; "
+        "F1DB's entry list gives his entrant the 49C alone.",
+    ("Matra MS10", 1968): "The article puts Beltoise in the MS10 at round "
+        "2; F1DB's entry list gives him the MS7.",
+}
 
 
 def load_article_images():

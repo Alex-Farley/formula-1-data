@@ -191,6 +191,7 @@ class _Build:
     seen_cars = None
     driver_id = None
     current_season = None   # stage 03 only: the latest year anybody entered
+    per_round = None        # stage 33 -> 33b: (year, round, driver) -> chassis
 
 
 def _stage_00_open_the_database(b):
@@ -4537,6 +4538,240 @@ def _stage_33_rule_two_resolve_through_the_driver(b):
                 filled_chassis += 1
     print(f"  entry lists: {agreed} stored constructors confirmed, "
           f"{filled_cons} filled, {filled_chassis} chassis resolved by round")
+    b.per_round = {k: v[0] for k, v in per_round.items()}
+
+
+def _chassis_forms(row):
+    """A chassis register row's name and full name, folded for comparison:
+    "72C" and "Lotus 72C" both, spaces and dashes out."""
+    return {_fold_chassis(row[2]), _fold_chassis(row[3])} - {""}
+
+
+def _fold_chassis(s):
+    s = (s or "").replace("\u2013", "-").replace("\u2014", "-")
+    return HV._norm(s).replace(" ", "")
+
+
+def _chassis_stem(f):
+    """A designation without a single letter after its last digit: 72C -> 72,
+    PS04B -> PS04, and also 312T -> 312 and 308E -> 308, which name other
+    cars. So it is used one step at a time only - between a chassis and the
+    same name with one letter more - and never to join two names that each
+    carry a letter, which would make the 312T one car with the 312B."""
+    return f[:-1] if re.search(r"\d[a-z]$", f) else f
+
+
+def _one_letter_apart(a, b):
+    """True when one folded designation is the other with a single letter
+    after its last digit: M23 and M23B, PS04 and PS04B."""
+    return (a != b and (_chassis_stem(a) == b or _chassis_stem(b) == a))
+
+
+# A car article's cell for a driver who was entered in the car but did not
+# race it that round: practice only, test driver, did not arrive, withdrew,
+# did not start, did not qualify or prequalify - a spare car, not a second
+# car raced.
+# Such a cell beside a classified result in another car is not a second car
+# raced.
+NOT_IN_THE_RACE = frozenset({"PO", "TD", "DNA", "WD", "DNP", "DNS", "DNQ",
+                             "DNPQ"})
+
+
+def _stage_33b_rule_three_resolve_through_the_car(b):
+    """rule three: resolve through the car article's results table"""
+    cur = b.cur
+    per_round = b.per_round
+
+    # --- rule three: resolve through the car article (PM-09)
+    #
+    # Rule two leaves a (season, round, driver) NULL when the entrant ran
+    # more than one chassis: Gold Leaf Team Lotus entered a 49C, a 72B and a
+    # 72C in 1970 and F1DB does not say which raced where. A car's own
+    # Wikipedia article does, in its results table: Rindt's row in the Lotus
+    # 72 article is blank at Monaco, which he won in the 49C.
+    # tools/wikichassis_fetch.py writes those tables out, and a row is taken
+    # here only under three conditions:
+    #
+    #   1. Its driver is exactly one entry of that race, by name.
+    #   2. Its result is that entry's classified result - a 1 for a win, Ret
+    #      for a retirement. A row that puts the driver in the car with
+    #      another result is not taken: a practice car, a shared drive or a
+    #      misread column would read that way, and the result is what tells
+    #      them apart from the car that raced. Where such a row puts the
+    #      driver in another of the entrant's cars, the entry is left alone:
+    #      a shared drive the race records hold as one entry reads that way.
+    #   3. What it says the car was narrows the chassis F1DB's entry list
+    #      gives that driver's entrant that season to exactly one. The car is
+    #      the row's own chassis cell where the table has one and it names a
+    #      chassis, and otherwise the article's: every chassis the spec
+    #      harvest proved it describes, with their variants - an article on
+    #      the M23 is one on the M23B, which F1DB enters separately. The
+    #      harvest never introduces a chassis the entry list does not give
+    #      that entrant; it only chooses among them.
+    #
+    # The check that has to pass first is the same shape as rule two's: on
+    # every entry the first two rules already resolved, the article must name
+    # the chassis they chose. Where it does not, F1DB stands, the article's
+    # table for that season fills nothing, and the disagreement must be one
+    # CHASSIS_ROUND_DISAGREEMENTS declares.
+    register = {r[0]: r for r in HV.load_chassis()}
+    by_cons = {}
+    for cid, cons, *_ in register.values():
+        by_cons.setdefault(cons, set()).add(cid)
+    forms = {cid: _chassis_forms(r) for cid, r in register.items()}
+
+    def family(ids):
+        """The chassis and the constructor's chassis one letter from it."""
+        out = set(ids)
+        for x in ids:
+            if x not in register:
+                continue
+            out |= {c for c in by_cons[register[x][1]]
+                    if any(_one_letter_apart(f, g)
+                           for f in forms[x] for g in forms[c])}
+        return out
+
+    article_cars = {}
+    for row in HV.load_car_specs():
+        article_cars[row["article"]] = family(set(row["chassis_ids"].split("+")))
+
+    def siblings(ids):
+        """The constructor's chassis that share a designation, less its last
+        letter, with one of these: the M19C beside the M19A, the 72C beside
+        the 72B - and the 312B beside the 312T, which is why this widens only
+        what a fill must choose among and never what the check accepts."""
+        out = set(ids)
+        for x in ids:
+            if x not in register:
+                continue
+            out |= {c for c in by_cons[register[x][1]]
+                    if any(_chassis_stem(f) == _chassis_stem(g)
+                           for f in forms[x] for g in forms[c])}
+        return out
+
+    def named(article, cell, candidates, wide=False):
+        """The chassis a row says the driver raced. With `wide`, a row that
+        names no chassis itself stands for the article's cars and every
+        sibling of them: an article matched to the M19A alone is also the
+        M19C's, and cannot tell a reader which raced."""
+        car = article_cars.get(article, set())
+        if wide:
+            car = siblings(car)
+        if not cell:
+            return car
+        universe = car | set(candidates)
+        for cons in {register[c][1] for c in universe if c in register}:
+            universe |= by_cons[cons]
+        got = set()
+        for line in cell.split("; "):
+            f = _fold_chassis(line)
+            exact = {c for c in universe if f in forms.get(c, ())}
+            if exact:
+                got |= exact
+                continue
+            # "72" for the 72B and the 72C; "PS04B" for F1DB's PS04.
+            got |= {c for c in universe for g in forms.get(c, ())
+                    if _one_letter_apart(f, g)}
+        return got or car
+
+    names = {did: HV._norm(n) for did, n in
+             cur.execute("SELECT id, full_name FROM drivers")}
+    aliases = {HV._norm(k): v for k, v in HV.DRIVER_ALIASES.items()}
+    entries = {}
+    for eid, year, rnd, did, pos, ch in cur.execute(
+            """SELECT e.id, r.year, r.round, e.driver_id, e.position_text,
+                      e.chassis_id
+               FROM race_entries e JOIN races r ON r.id = e.race_id"""):
+        entries.setdefault((year, rnd), []).append((eid, did, pos, ch))
+
+    evidence = {}                       # entry -> [(article, cell)]
+    elsewhere = {}                      # entry -> rows with another result
+    for row in HV.load_chassis_rounds():
+        year, rnd = int(row["year"]), int(row["round"])
+        key = HV._norm(row["driver"])
+        hits = [e for e in entries.get((year, rnd), [])
+                if names.get(e[1]) == key or aliases.get(key) == e[1]]
+        if len(hits) != 1:
+            continue
+        eid, did, pos, ch = hits[0]
+        result = "DNF" if row["result"] == "Ret" else row["result"]
+        if result != pos:
+            if row["result"] not in NOT_IN_THE_RACE:
+                elsewhere.setdefault(eid, []).append(
+                    (row["article"], row["chassis"]))
+            continue
+        evidence.setdefault(eid, []).append(
+            (row["article"], row["chassis"], year, rnd, did, ch))
+
+    agreed, against = 0, {}
+    for rows in evidence.values():
+        for article, cell, year, rnd, did, ch in rows:
+            candidates = per_round.get((year, rnd, did), set())
+            if ch is not None:
+                ok = ch in named(article, cell, candidates | {ch})
+            elif candidates:
+                ok = bool(named(article, cell, candidates) & candidates)
+            else:
+                continue
+            if ok:
+                agreed += ch is not None
+            else:
+                against.setdefault((article, year), []).append(
+                    f"{year} r{rnd} {did}: entry list "
+                    f"{ch or '/'.join(sorted(candidates))}, article "
+                    f"{cell or 'its own car'}")
+
+    declared = HV.CHASSIS_ROUND_DISAGREEMENTS
+    undeclared = sorted(set(against) - set(declared))
+    stale = sorted(set(declared) - set(against))
+    if undeclared or stale:
+        raise SystemExit(
+            "chassis rounds: the car articles and the entry lists disagree "
+            "where CHASSIS_ROUND_DISAGREEMENTS does not say so:\n  "
+            + "\n  ".join(f"{a} {y}: {against[(a, y)][0]}"
+                          + (f" (+{len(against[(a, y)]) - 1})"
+                             if len(against[(a, y)]) > 1 else "")
+                          for a, y in undeclared)
+            + ("\nand declares disagreements the harvest no longer shows: "
+               + ", ".join(f"{a} {y}" for a, y in stale) if stale else ""))
+    if agreed < 10000:
+        raise SystemExit(
+            f"chassis rounds: only {agreed} resolved entries confirmed by the "
+            f"car articles; that is too few to trust the rest. Rerun "
+            f"tools/wikichassis_fetch.py.")
+
+    filled = two_cars = 0
+    for eid, rows in evidence.items():
+        if rows[0][5] is not None:
+            continue
+        year, rnd, did = rows[0][2], rows[0][3], rows[0][4]
+        candidates = per_round.get((year, rnd, did), set())
+        chosen = set()
+        for article, cell, *_ in rows:
+            if (article, year) in declared:
+                continue
+            chosen |= named(article, cell, candidates, wide=True) & candidates
+        # Another article putting the same driver in another of the
+        # entrant's cars that round, with another result, is a second car
+        # raced: Clark started the 1964 United States Grand Prix from pole in
+        # one Lotus and was classified in another, and the race records hold
+        # one entry for both. Which car the entry means is then not the
+        # table's to say.
+        other = set()
+        for article, cell in elsewhere.get(eid, []):
+            if (article, year) not in declared:
+                other |= named(article, cell, candidates, wide=True) & candidates
+        if other - chosen:
+            two_cars += 1
+            continue
+        if len(chosen) == 1:
+            cur.execute("UPDATE race_entries SET chassis_id=? WHERE id=?",
+                        (chosen.pop(), eid))
+            filled += 1
+    print(f"  car articles: {agreed} resolved chassis confirmed, "
+          f"{filled} filled by round, {two_cars} left for a second car "
+          f"raced, {len(against)} article-seasons declared against the "
+          f"entry lists")
 
 
 def _stage_35_link_race_entries_to_the_curated(b):
@@ -4550,7 +4785,7 @@ def _stage_35_link_race_entries_to_the_curated(b):
     #
     # Two routes, and the precise one goes first.
     #
-    # 1. Through the chassis. Where the entry lists resolved a chassis and
+    # 1. Through the chassis. Where the chassis rules resolved one and
     #    that chassis belongs to a curated car, the car follows with no
     #    assumption at all.
     #
@@ -6004,6 +6239,7 @@ STAGES = [
     _stage_31_figures_derivable_from_the_race_records,
     _stage_32_link_race_entries_to_the_chassis,
     _stage_33_rule_two_resolve_through_the_driver,
+    _stage_33b_rule_three_resolve_through_the_car,
     _stage_34_circuit_outlines_from_f1db,
     _stage_36_what_f1db_publishes_about_a_driver_and,
     _stage_36b_the_photographs_filed_under_each_race,
