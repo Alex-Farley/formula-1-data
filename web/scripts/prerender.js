@@ -6487,9 +6487,16 @@ writeFileSync(
     .join('\n')}\n</urlset>\n`,
 )
 
+// No query strings: a ?parameter here is a register's filter or sort
+// (lib/urlstate.js), a pair on /compare, a glossary category or a console
+// statement - a state of a page whose clean address is in the sitemap and is
+// its canonical. Google crawled 2,710 of them and set each aside as an
+// "alternative page with proper canonical tag" (Search Console, 2026-12-22),
+// crawling spent while 1,671 sitemap pages waited as "discovered - currently
+// not indexed". Every sitemap address is free of one, which smoke.mjs holds.
 writeFileSync(
   join(dist, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\n# The data files are not pages. Crawling them helps nobody.\nDisallow: ${href('f1.db')}\nDisallow: ${href('f1.db.gz')}\nDisallow: ${href('f1-geometry.db')}\nDisallow: ${href('f1-parquet.zip')}\n\nSitemap: ${ORIGIN}${href('sitemap.xml')}\n`,
+  `User-agent: *\nAllow: /\n\n# The data files are not pages. Crawling them helps nobody.\nDisallow: ${href('f1.db')}\nDisallow: ${href('f1.db.gz')}\nDisallow: ${href('f1-geometry.db')}\nDisallow: ${href('f1-parquet.zip')}\n\n# A query string is a filter, a sort or a comparison of a page whose own\n# address is in the sitemap below.\nDisallow: /*?\n\nSitemap: ${ORIGIN}${href('sitemap.xml')}\n`,
 )
 
 db.close()
