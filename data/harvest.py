@@ -2829,6 +2829,14 @@ CHASSIS_ROUND_DISAGREEMENTS = {
         "car as the T1F or the T1G.",
     ("Eagle Mk1", 1969): "The article is the Eagle Mk1's; F1DB enters the "
         "car as the T1F.",
+    ("McLaren M7A", 1969): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters some of the cars in its 1969 rows as the M7B.",
+    ("McLaren M7A", 1970): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters the cars in its 1970 rows as the M7C or another "
+        "M7 variant.",
+    ("McLaren M7A", 1971): "The article is the M7A's, matched to the M7A "
+        "alone; F1DB enters the cars in its 1971 rows as the M7C or another "
+        "M7 variant.",
     ("Ferrari 312", 1969): "The article is the Ferrari 312's, matched to the "
         "312/66 and 312/67; F1DB enters the 1969 car as the 312/69, and "
         "gives some 1969 entrants the 312/68 beside it.",

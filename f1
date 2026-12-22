@@ -496,10 +496,11 @@ def main():
 
     elif cmd == "ambiguous":
         print("\n  Constructor-seasons the entry lists cannot resolve to one")
-        print("  chassis. F1DB records what a team ran in a season, not what")
-        print("  it ran in a round, so these entries stay unlinked rather")
-        print("  than being guessed at. This is the open half of the")
-        print("  chassis-per-race gap.\n")
+        print("  chassis that still hold entries no rule links. F1DB records")
+        print("  what a team ran in a season, not what it ran in a round, and")
+        print("  the car articles' results tables settle only some rounds, so")
+        print("  these entries stay unlinked rather than being guessed at.")
+        print("  This is the open half of the chassis-per-race gap.\n")
         table(c.execute("""SELECT year, constructor, chassis, unlinked_entries
             FROM v_ambiguous_seasons LIMIT 40""").fetchall(), maxw=52)
 

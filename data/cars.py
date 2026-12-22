@@ -501,13 +501,18 @@ EXPECTED = {
     "mercedes-w196": (9, None),
     "vanwall-vw5": (9, None),
     "cooper-t51": (5, 6),
-    # The Lotus 25 article's infobox gives 14 poles; its own results table
-    # marks 18 in bold, its sign for pole position. Seventeen of those the
-    # race records put in a 25 (PM-09); the eighteenth, Clark at the 1964
-    # United States Grand Prix, they put in the 33. The table's figure is the
-    # one held: it is the article reading round by round, and the infobox's
-    # 14 is fewer than the seventeen the race records give the car.
-    "lotus-25": (14, 18),
+    # The Lotus 25's poles are not its own article's figure, because that
+    # article disagrees with itself: its infobox gives 14, and its results
+    # table marks 18 in bold, its sign for pole. Both are on the page rule
+    # three of the chassis linkage reads (PM-09), so neither checks it. The
+    # figure held is the Jim Clark article's results table, which nothing
+    # here harvests: it marks Clark on pole in rows for the Lotus 25 at 1962
+    # rounds 2, 4, 5, 7, 8 and 9, 1963 rounds 1, 3, 4, 5, 6, 9 and 10, 1964
+    # rounds 1, 4 and 5 and 1965 round 4 - 17 - and his 1964 United States
+    # Grand Prix pole in the 33. The car article marks no pole for any other
+    # driver of a 25. The infobox's 14 stays on the chassis row as the
+    # article publishes it.
+    "lotus-25": (14, 17),
     "lotus-78": (7, 9),
     "lotus-49": (12, 19),
     "lotus-72": (20, 17),
