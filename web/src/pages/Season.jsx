@@ -662,7 +662,8 @@ function SeasonBody({ year, season, data }) {
 
       {/* Who is in the cars this season (PD-38). Only a season with a
           declared entry list has one, so the section is absent rather than
-          empty on the 76 that have only the record of who entered. */}
+          empty on the 76 whose rows are F1DB's record of who entered
+          (CURRENT_GRID says why). */}
       {currentGrid.length > 0 && (
         <Section title={GRID_HEADING} count={`${currentGrid.length} drivers`} note={GRID_NOTE}>
           {/* No opening sort, as with the entrants below: the query's ORDER BY

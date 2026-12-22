@@ -1797,10 +1797,53 @@ def _stage_16_current_season(b):
     # -------------------------------------------------- current season
     for i, (cid, did, car, pu, num, role) in enumerate(N.ENTRIES_2026, 1):
         cur.execute("""INSERT INTO season_entries (id, year, constructor_id, driver_id,
-            car, power_unit, car_number, role, confidence)
-            VALUES (?,?,?,?,?,?,?,?,?)""",
+            car, power_unit, car_number, role, confidence, source)
+            VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (i, N.CURRENT_SEASON, cid, did, car, pu, num, role,
-             N.ENTRY_CONFIDENCE.get(did, "verified")))
+             N.ENTRY_CONFIDENCE.get(did, "verified"),
+             N.ENTRY_SOURCE.get(did, N.ENTRY_SOURCE_LIST)))
+
+    # Every season before this one, from F1DB's entry lists (PM-10): one row
+    # per driver line of an entrant block, the block being season_entrants'
+    # row of the same (year, entrant, constructor, engine manufacturer). A
+    # line with no rounds is a test driver who never entered, skipped as
+    # every other reader of these lists skips it. What the lists do not give
+    # per driver - the car, the engine maker's name, the number, a role - is
+    # left NULL rather than spread from the block; schema.sql says why.
+    # After the season's own rows, so their ids stay their place in
+    # ENTRIES_2026.
+    drivers_by_f1db, collisions = HV.resolve_f1db_drivers(
+        dict(cur.execute("SELECT id, full_name FROM drivers")))
+    if collisions:
+        raise SystemExit(
+            "two F1DB drivers normalise onto one register entry: "
+            + "; ".join(f"{k} <- {v}" for k, v in collisions.items()))
+    blocks = {(y, e, c, m): (sid, cons) for sid, y, e, c, m, cons in cur.execute(
+        """SELECT id, year, entrant_id, f1db_constructor_id,
+                  engine_manufacturer_id, constructor_id FROM season_entrants""")}
+    eid = len(N.ENTRIES_2026)
+    for (year, entrant, f1db_cons, eng_man, f1db_driver, rounds,
+         _test) in HV.load_entrant_drivers():
+        if year >= N.CURRENT_SEASON or not rounds:
+            continue
+        block = blocks.get((year, entrant, f1db_cons, eng_man))
+        if block is None:
+            raise SystemExit(
+                f"entrant_drivers.txt: {f1db_driver} drives for {entrant} "
+                f"({f1db_cons}, {eng_man}) in {year}, a block entrants.txt "
+                f"does not hold. Rerun tools/f1db_fetch.py.")
+        our_driver = drivers_by_f1db.get(f1db_driver)
+        if our_driver is None:
+            raise SystemExit(
+                f"entrant_drivers.txt: {f1db_driver} entered rounds "
+                f"{HV.format_rounds(rounds)} of {year} and is not in the "
+                f"driver register")
+        eid += 1
+        cur.execute("""INSERT INTO season_entries (id, year, constructor_id,
+            driver_id, role, rounds, season_entrant_id, confidence, source)
+            VALUES (?,?,?,?,NULL,?,?,?,?)""",
+            (eid, year, block[1], our_driver, HV.format_rounds(rounds),
+             block[0], HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
 
     # The official snapshot's moment, said once. after_round is the round it
     # stood after and snapshot_date the day it was published (DA-31); an

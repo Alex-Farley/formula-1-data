@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,142 checks: 1,136 passed, 6 warned, 0 failed.
+1,149 checks: 1,143 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -381,6 +381,10 @@ ENTRIES
   PASS  every 2026 driver in the standings has an entry
   PASS  every 2026 substitute raced for its team, in its number and car
   PASS  every 2026 substitute carries its source's tier, reference
+  PASS  every season before 2026 holds F1DB's entry lists, line for line
+  PASS  every entry before 2026 carries only what F1DB's lists give
+  PASS  every race entry before 2026 is on that season's entry list
+  PASS  every round an entry list before 2026 names was run
 
 TIMELINE SANITY
   PASS  nobody died before they were born
@@ -874,7 +878,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 57
   PASS  fig:views = 43
-  PASS  fig:rows = 181,813
+  PASS  fig:rows = 185,507
   PASS  fig:stages = 43
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -922,8 +926,10 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:sprint_races = 30
   PASS  fig:pit_stops = 22,867
   PASS  fig:classification_rows = 112,698
-  PASS  fig:season_entries = 25
-  PASS  fig:season_entries_year = 2026
+  PASS  fig:current_entries = 25
+  PASS  fig:current_entries_year = 2026
+  PASS  fig:past_entries = 3,691
+  PASS  fig:past_entries_span = 1950–2025
   PASS  fig:grands_prix = 53
   PASS  fig:race_name_strings = 56
   PASS  fig:as_raced = 700
@@ -980,15 +986,15 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 24
   PASS  fig:known_gaps_open = 17
-  PASS  fig:sourced_rows = 175,484
-  PASS  fig:yes_rows = 174,773
+  PASS  fig:sourced_rows = 179,200
+  PASS  fig:yes_rows = 178,466
   PASS  fig:yes_share = 99.6%
-  PASS  fig:facts_only_rows = 711
+  PASS  fig:facts_only_rows = 734
   PASS  fig:facts_only_share = 0.4%
   PASS  fig:no_rows = 0
-  PASS  fig:facts_only_formula1 = 598
+  PASS  fig:facts_only_formula1 = 621
   PASS  fig:facts_only_fia = 113
-  PASS  fig:facts_only_tables = 13
+  PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 77,676
@@ -1065,8 +1071,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:name_f1db_accents = 4
   PASS  fig:name_f1db_other = 4
   PASS  fig:name_in_official = 444
-  PASS  fig:edition_rows = 169,481
-  PASS  fig:f1db_rows = 167,602
+  PASS  fig:edition_rows = 173,197
+  PASS  fig:f1db_rows = 171,295
   PASS  fig:meteo_rows = 1,168
   PASS  fig:fo_drivers = 118
   PASS  fig:fo_circuits = 33
@@ -1081,6 +1087,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_tie_breaks = 3
   PASS  fig:fo_sessions = 115
   PASS  fig:fo_claims = 20
+  PASS  fig:fo_season_entries = 23
   PASS  fig:copernicus_year = 2026
 
 THE CREDITS NAME THE SOURCES THE ROWS CITE

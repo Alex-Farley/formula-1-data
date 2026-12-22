@@ -3105,6 +3105,69 @@ def entries():
     check(f"every {CURRENT} substitute carries its source's tier, reference",
           not overtier, ", ".join(overtier))
 
+    # PM-10. Every season before this one is F1DB's entry lists, read here
+    # from the harvest file by this section's own route and compared whole:
+    # each driver line that entered a round is one row, under its own block
+    # and with its own rounds, and nothing else is a row. A line dropped,
+    # doubled, moved to another entrant or given another round fails it.
+    _HV = harvest_module()
+    _dmap, _ = _HV.resolve_f1db_drivers(
+        dict(con.execute("SELECT id, full_name FROM drivers")))
+    _want = Counter(
+        (_y, _e, _c, _m, _dmap.get(_d), frozenset(_rounds))
+        for _y, _e, _c, _m, _d, _rounds, _t in _HV.load_entrant_drivers()
+        if _y < CURRENT and _rounds)
+    _got = Counter(
+        (r[0], r[1], r[2], r[3], r[4], frozenset(_HV.parse_rounds(r[5])))
+        for r in con.execute("""SELECT e.year, s.entrant_id, s.f1db_constructor_id,
+                s.engine_manufacturer_id, e.driver_id, e.rounds
+            FROM season_entries e LEFT JOIN season_entrants s
+              ON s.id = e.season_entrant_id AND s.year = e.year
+            WHERE e.year < ?""", (CURRENT,)))
+    _off = [f"{k[0]} {k[1]} {k[4]}: F1DB {_want[k]}, stored {_got[k]}"
+            for k in sorted(set(_want) | set(_got), key=str)
+            if _want[k] != _got[k]]
+    check(f"every season before {CURRENT} holds F1DB's entry lists, line for line",
+          bool(_want) and not _off,
+          f"{len(_off)} differ, e.g. " + "; ".join(_off[:4]) if _off else
+          "no line to compare")
+    # The columns those lists do not give per driver stay NULL, and the row
+    # takes its block's constructor and F1DB's source and tier.
+    _spread = [f"{r[0]} {r[1]}" for r in con.execute("""
+        SELECT e.year, e.driver_id FROM season_entries e
+          JOIN season_entrants s ON s.id = e.season_entrant_id
+         WHERE e.year < ? AND (e.car IS NOT NULL OR e.power_unit IS NOT NULL
+               OR e.car_number IS NOT NULL OR e.role IS NOT NULL
+               OR e.constructor_id IS NOT s.constructor_id
+               OR e.source IS NOT s.source OR e.confidence IS NOT s.confidence)""",
+        (CURRENT,))]
+    check(f"every entry before {CURRENT} carries only what F1DB's lists give",
+          not _spread, f"{len(_spread)} rows, e.g. " + "; ".join(_spread[:4]))
+    # And the constraining check, against a table built by another route: the
+    # race records. Every race entry before this season is a driver the entry
+    # list names for that round, for that constructor where both name one,
+    # and every round a list names is a round the season ran.
+    _cover, _rounds_of = {}, {}
+    for _y, _r in con.execute("SELECT year, round FROM races WHERE year < ?", (CURRENT,)):
+        _rounds_of.setdefault(_y, set()).add(_r)
+    _beyond = []
+    for _y, _d, _c, _rs in con.execute("""SELECT year, driver_id, constructor_id,
+            rounds FROM season_entries WHERE year < ?""", (CURRENT,)):
+        for _r in _HV.parse_rounds(_rs):
+            _cover.setdefault((_y, _r, _d), set()).add(_c)
+            if _r not in _rounds_of.get(_y, ()):
+                _beyond.append(f"{_y} r{_r} {_d}")
+    _uncovered = [f"{_y} r{_r} {_d}" for _y, _r, _d, _c in con.execute("""
+        SELECT r.year, r.round, x.driver_id, x.constructor_id
+          FROM race_entries x JOIN races r ON r.id = x.race_id
+         WHERE r.year < ?""", (CURRENT,))
+        if (_y, _r, _d) not in _cover
+        or (_c is not None and _c not in _cover[(_y, _r, _d)])]
+    check(f"every race entry before {CURRENT} is on that season's entry list",
+          not _uncovered, f"{len(_uncovered)}, e.g. " + "; ".join(_uncovered[:4]))
+    check(f"every round an entry list before {CURRENT} names was run",
+          not _beyond, "; ".join(_beyond[:4]))
+
 
 @section('TIMELINE SANITY')
 def timeline_sanity():
