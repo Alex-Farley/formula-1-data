@@ -3106,7 +3106,10 @@ def entries():
           not overtier, ", ".join(overtier))
 
     # PM-10. Every season before this one is F1DB's entry lists, read here
-    # from the harvest file by this section's own route and compared whole:
+    # from the harvest file and compared whole. It goes through the same
+    # loader and driver map as build.py, so it guards the build's handling of
+    # the lines and not the harvest itself; the race records below are the
+    # check from outside:
     # each driver line that entered a round is one row, under its own block
     # and with its own rounds, and nothing else is a row. A line dropped,
     # doubled, moved to another entrant or given another round fails it.
@@ -3167,6 +3170,26 @@ def entries():
           not _uncovered, f"{len(_uncovered)}, e.g. " + "; ".join(_uncovered[:4]))
     check(f"every round an entry list before {CURRENT} names was run",
           not _beyond, "; ".join(_beyond[:4]))
+    # And the block, which the constructor alone does not fix: a customer
+    # Cooper or a privateer Ferrari is one of several blocks of the same
+    # constructor that season, some on another engine. The chassis a race
+    # entry carries has to be in the chassis list of a block that names the
+    # driver for that round. An entry with no chassis says nothing here.
+    _block_chassis = {}
+    for _y, _d, _rs, _ch in con.execute("""SELECT e.year, e.driver_id, e.rounds,
+            s.chassis_ids FROM season_entries e
+            JOIN season_entrants s ON s.id = e.season_entrant_id
+           WHERE e.year < ?""", (CURRENT,)):
+        for _r in _HV.parse_rounds(_rs):
+            _block_chassis.setdefault((_y, _r, _d), set()).update(
+                (_ch or "").split("+"))
+    _offblock = [f"{_y} r{_r} {_d} in {_ch}" for _y, _r, _d, _ch in con.execute("""
+        SELECT r.year, r.round, x.driver_id, x.chassis_id
+          FROM race_entries x JOIN races r ON r.id = x.race_id
+         WHERE r.year < ? AND x.chassis_id IS NOT NULL""", (CURRENT,))
+        if _ch not in _block_chassis.get((_y, _r, _d), ())]
+    check(f"every race entry's chassis before {CURRENT} is its entry-list block's",
+          not _offblock, f"{len(_offblock)}, e.g. " + "; ".join(_offblock[:4]))
 
 
 @section('TIMELINE SANITY')

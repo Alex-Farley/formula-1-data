@@ -208,7 +208,8 @@ complete <!-- fig:current_entries_year -->2026<!-- /fig --> entry list
 (<!-- fig:current_entries -->25<!-- /fig --> rows, reserves and substitutes
 among them). Every season before it has F1DB's entry lists in the same
 table, <!-- fig:past_entries_span -->1950–2025<!-- /fig -->: <!-- fig:past_entries -->3,691<!-- /fig -->
-rows, one per driver per entrant, each with the rounds that driver entered.
+rows, one per driver per entrant block (an entrant, its constructor and its
+engine maker), each with the rounds that driver entered.
 
 Their wins, poles, fastest laps and podiums are **computed from the race
 records**, so they are internally consistent by construction and cannot drift.

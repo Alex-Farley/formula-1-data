@@ -3,9 +3,10 @@ what they exist to refuse (PM-10).
 
 WHY THIS FILE EXISTS
     Every season before the one in progress is F1DB's entry lists in
-    season_entries, and verify.py's ENTRIES section holds them four ways:
+    season_entries, and verify.py's ENTRIES section holds them five ways:
     line for line against the harvest file, to the columns those lists give,
-    against the race records, and to the rounds each season ran. Run only
+    against the race records - by constructor and, through the chassis, by
+    block - and to the rounds each season ran. Run only
     against the database the same build just wrote, each would pass however
     it was written, so each test copies f1.db, plants one wrong value, runs
     the section as a separate process and asserts it names the check. The
@@ -31,7 +32,8 @@ LINES = r"\[FAIL\] every season before \d+ holds F1DB's entry lists, line for li
 ONLY = r"\[FAIL\] every entry before \d+ carries only what F1DB's lists give"
 COVER = r"\[FAIL\] every race entry before \d+ is on that season's entry list"
 RUN = r"\[FAIL\] every round an entry list before \d+ names was run"
-ANY = "|".join((LINES, ONLY, COVER, RUN))
+BLOCK = r"\[FAIL\] every race entry's chassis before \d+ is its entry-list block's"
+ANY = "|".join((LINES, ONLY, COVER, RUN, BLOCK))
 
 
 class ThePastEntryChecks(unittest.TestCase):
@@ -127,6 +129,35 @@ class ThePastEntryChecks(unittest.TestCase):
         out = self.run_section()
         self.assertRegex(out, COVER)
         self.assertNotRegex(out, LINES)
+
+    def test_a_row_moved_to_a_sibling_block_is_refused(self):
+        # The same constructor, the same season, another block whose chassis
+        # list shares nothing with this one's: the constructor still agrees,
+        # so only the chassis can tell.
+        con = sqlite3.connect(self.db)
+        moved = con.execute("""
+            SELECT e.id, o.id FROM season_entries e
+              JOIN season_entrants s ON s.id = e.season_entrant_id
+              JOIN season_entrants o ON o.year = s.year AND o.id <> s.id
+                   AND o.constructor_id = s.constructor_id
+             WHERE e.year < (SELECT CAST(value AS INTEGER) FROM meta
+                              WHERE key = 'current_season')
+               AND s.chassis_ids NOT LIKE '%+%' AND o.chassis_ids NOT LIKE '%+%'
+               AND s.chassis_ids <> o.chassis_ids
+               AND EXISTS (SELECT 1 FROM race_entries x JOIN races r ON r.id = x.race_id
+                            WHERE r.year = e.year AND x.driver_id = e.driver_id
+                              AND x.chassis_id = s.chassis_ids)
+               AND NOT EXISTS (SELECT 1 FROM season_entries f
+                                WHERE f.year = e.year AND f.driver_id = e.driver_id
+                                  AND f.id <> e.id)
+             ORDER BY e.year DESC, e.id LIMIT 1""").fetchone()
+        con.close()
+        self.assertIsNotNone(moved, "no row with a sibling block to move it to")
+        self.execute("UPDATE season_entries SET season_entrant_id = ? WHERE id = ?",
+                     (moved[1], moved[0]))
+        out = self.run_section()
+        self.assertRegex(out, BLOCK)
+        self.assertNotRegex(out, COVER)
 
 
 if __name__ == "__main__":

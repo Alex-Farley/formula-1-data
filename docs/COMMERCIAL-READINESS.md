@@ -61,7 +61,7 @@ fails — so a row nobody has read cannot be counted as read:
 | `qualifying_formats` | <!-- fig:fo_qualifying_formats -->19<!-- /fig --> | fia.com, formula1.com | how each grid was set from 1996: the period, format, sessions counted and whether a 107% limit applied | `note` |
 | `tie_breaks` | <!-- fig:fo_tie_breaks -->3<!-- /fig --> | fia.com | how a tie on points was settled from 2009: the period, the article and what was counted | `rule` |
 | `sessions` | <!-- fig:fo_sessions -->115<!-- /fig --> | formula1.com | 2026 session start times (UTC) and circuit zone | — |
-| `season_entries` | <!-- fig:fo_season_entries -->23<!-- /fig --> | formula1.com | the <!-- fig:current_entries_year -->2026<!-- /fig --> entry list as declared: each driver's team, car and power unit by name, number, and race, reserve or substitute seat | — |
+| `season_entries` | <!-- fig:fo_season_entries -->23<!-- /fig --> | formula1.com | the <!-- fig:current_entries_year -->2026<!-- /fig --> entry list as declared: each driver's team, car and power unit by name, number, and race or reserve seat | — |
 | `claims` | <!-- fig:fo_claims -->20<!-- /fig --> | formula1.com | career wins, poles and podiums of seven 2026 drivers, one figure a row, as their driver pages gave them on the fetch `drivers.stats_as_of` dates — the figures `drivers` carries as `*_external`, with the source of each | — |
 
 The prose columns in the right-hand column are **written for this project**,

@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,149 checks: 1,143 passed, 6 warned, 0 failed.
+1,150 checks: 1,144 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -385,6 +385,7 @@ ENTRIES
   PASS  every entry before 2026 carries only what F1DB's lists give
   PASS  every race entry before 2026 is on that season's entry list
   PASS  every round an entry list before 2026 names was run
+  PASS  every race entry's chassis before 2026 is its entry-list block's
 
 TIMELINE SANITY
   PASS  nobody died before they were born

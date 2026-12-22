@@ -536,21 +536,25 @@ CREATE TABLE seasons (
 -- power unit, number and role as it gives them - with any substitute it does
 -- not list typed from F1DB (data/current.py ENTRIES_2026). Every season
 -- before it is F1DB's entry lists (PM-10): one row per driver per entrant
--- block, a driver who drove for two entrants in a season having two.
+-- block - an entrant, its constructor and its engine maker, season_entrants'
+-- grain - so a driver in two blocks in a season has two rows.
 --
 -- F1DB's lists name the drivers of an entrant and the rounds each entered,
 -- and nothing per driver beyond that. So on those rows `rounds` and
 -- `season_entrant_id` are set, and car, power_unit, car_number and role are
--- NULL, not established at this grain: the block's chassis, engines and
--- tyres are season_entrants' through season_entrant_id, where a team that
--- ran two designs lists both because F1DB does not say which driver had
--- which; F1DB's lists carry no number, its race results one per round;
--- and the lists hold no race-or-substitute role. On the
--- rows of the season in progress `rounds` and `season_entrant_id` are NULL:
+-- NULL. The car is not established per driver: the block's chassis are
+-- season_entrants' through season_entrant_id, and a team that ran two
+-- designs lists both because F1DB does not say which driver had which. The
+-- engine maker is established, being part of the block's grain, but as
+-- season_entrants.engine_manufacturer_id, an F1DB id; power_unit is a
+-- maker's name as formula1.com's list gives it, and this database holds no
+-- name for F1DB's maker ids, so it is left NULL rather than filled with a slug. The
+-- lists carry no number and no race-or-substitute role. On the rows of the
+-- season in progress `rounds` and `season_entrant_id` are NULL:
 -- formula1.com's list gives neither, and a substitute typed beside it
--- carries that list's columns, not F1DB's. constructor_id is NULL where the entrant's constructor
--- is not in this register (the Indianapolis-only builders), as in
--- season_entrants.
+-- carries that list's columns, not F1DB's. constructor_id is NULL where the
+-- entrant's constructor is not in this register (the Indianapolis-only
+-- builders), as in season_entrants.
 CREATE TABLE season_entries (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),

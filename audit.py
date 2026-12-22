@@ -38,6 +38,10 @@ def views():
 # gaps rather than noise.
 OPTIONAL = {
     "race_entries.note", "races.note", "season_entries.note", "drivers.died",
+    # NULL on every season before the current one, whose rows are F1DB's
+    # lists and do not give them per driver (PM-10, schema.sql).
+    "season_entries.car", "season_entries.power_unit",
+    "season_entries.car_number", "season_entries.role",
     "drivers.stats_as_of", "races.date_from", "races.date_to",
     "constructors.last_entry",
     "circuits.last_gp", "drivers.last_season", "grands_prix.last_held",
