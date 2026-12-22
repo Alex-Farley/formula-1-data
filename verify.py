@@ -4441,8 +4441,9 @@ def the_chassis_register():
     # actually record for that constructor in that season. Rule one resolves a
     # constructor-season that names exactly one chassis; rule two resolves a
     # (season, round, driver) whose entrant names exactly one, which reaches into
-    # seasons the first cannot. Neither may ever produce a chassis the source
-    # does not put in that constructor's hands that year.
+    # seasons the first cannot; rule three narrows an entrant that names several
+    # to one through the car's own article (PM-09). None may ever produce a
+    # chassis the source does not put in that constructor's hands that year.
     # Where the entry names a constructor this register holds, the chassis must
     # be in THAT constructor's list. Where it does not - an Indianapolis chassis
     # maker, or one of the 67 F1 constructors this register still lacks - the

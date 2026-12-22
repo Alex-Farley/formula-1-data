@@ -501,7 +501,13 @@ EXPECTED = {
     "mercedes-w196": (9, None),
     "vanwall-vw5": (9, None),
     "cooper-t51": (5, 6),
-    "lotus-25": (14, 14),
+    # The Lotus 25 article's infobox gives 14 poles; its own results table
+    # marks 18 in bold, its sign for pole position. Seventeen of those the
+    # race records put in a 25 (PM-09); the eighteenth, Clark at the 1964
+    # United States Grand Prix, they put in the 33. The table's figure is the
+    # one held: it is the article reading round by round, and the infobox's
+    # 14 is fewer than the seventeen the race records give the car.
+    "lotus-25": (14, 18),
     "lotus-78": (7, 9),
     "lotus-49": (12, 19),
     "lotus-72": (20, 17),

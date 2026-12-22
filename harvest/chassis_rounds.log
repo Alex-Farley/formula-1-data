@@ -1,0 +1,278 @@
+# Written by tools/wikichassis_fetch.py: what was not read, and why.
+ATS D6: a results table without Year, Driver and numbered round columns; skipped
+ATS D6: no championship results table read
+Alfa Romeo C42: a results table without Year, Driver and numbered round columns; skipped
+Alfa Romeo C42: no championship results table read
+Alfa Romeo C43: a results table without Year, Driver and numbered round columns; skipped
+Alfa Romeo C43: no championship results table read
+Alfa Romeo Racing C38: a results table without Year, Driver and numbered round columns; skipped
+Alfa Romeo Racing C38: no championship results table read
+Alfa Romeo Racing C39: a results table without Year, Driver and numbered round columns; skipped
+Alfa Romeo Racing C39: no championship results table read
+Alfa Romeo Racing C41: a results table without Year, Driver and numbered round columns; skipped
+Alfa Romeo Racing C41: no championship results table read
+AlphaTauri AT01: a results table without Year, Driver and numbered round columns; skipped
+AlphaTauri AT01: no championship results table read
+AlphaTauri AT02: a results table without Year, Driver and numbered round columns; skipped
+AlphaTauri AT02: no championship results table read
+AlphaTauri AT03: a results table without Year, Driver and numbered round columns; skipped
+AlphaTauri AT03: no championship results table read
+AlphaTauri AT04: a results table without Year, Driver and numbered round columns; skipped
+AlphaTauri AT04: no championship results table read
+Alpine A521: a results table without Year, Driver and numbered round columns; skipped
+Alpine A521: no championship results table read
+Alpine A522: a results table without Year, Driver and numbered round columns; skipped
+Alpine A522: no championship results table read
+Alpine A523: a results table without Year, Driver and numbered round columns; skipped
+Alpine A523: no championship results table read
+Alpine A526: a results table without Year, Driver and numbered round columns; skipped
+Alpine A526: no championship results table read
+Aston Martin AMR21: a results table without Year, Driver and numbered round columns; skipped
+Aston Martin AMR21: no championship results table read
+Aston Martin AMR22: a results table without Year, Driver and numbered round columns; skipped
+Aston Martin AMR22: no championship results table read
+BAR 01: a results table without Year, Driver and numbered round columns; skipped
+BAR 01: no championship results table read
+BRM P261: 1966 column 1 links to '1966 New Zealand Grand Prix', which names no 1966 round; its cells are refused
+BRM P261: 1966 column 6 links to '1966 Australian Grand Prix', which names no 1966 round; its cells are refused
+BRM P261: 1967 column 1 links to '1967 New Zealand Grand Prix', which names no 1967 round; its cells are refused
+BRM P261: 1967 column 5 links to '1967 Australian Grand Prix', which names no 1967 round; its cells are refused
+BRM P261: 1968 column 1 links to '1968 New Zealand Grand Prix', which names no 1968 round; its cells are refused
+BRM P67: no championship results table read
+Brawn BGP 001: a results table without Year, Driver and numbered round columns; skipped
+Brawn BGP 001: no championship results table read
+Caterham CT03: a results table without Year, Driver and numbered round columns; skipped
+Caterham CT03: no championship results table read
+Caterham CT05: no championship results table read
+Connaught Type A: no championship results table read
+Connaught Type B: no championship results table read
+Connaught Type C: no championship results table read
+Cooper T51: a results table without Year, Driver and numbered round columns; skipped
+Cooper T51: no championship results table read
+EuroBrun ER189: a results table without Year, Driver and numbered round columns; skipped
+EuroBrun ER189: no championship results table read
+Ferrari F1-75: a results table without Year, Driver and numbered round columns; skipped
+Ferrari F1-75: no championship results table read
+Ferrari F138: a results table without Year, Driver and numbered round columns; skipped
+Ferrari F138: no championship results table read
+Ferrari F14 T: a results table without Year, Driver and numbered round columns; skipped
+Ferrari F14 T: no championship results table read
+Ferrari SF-23: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF-23: no championship results table read
+Ferrari SF-24: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF-24: no championship results table read
+Ferrari SF-25: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF-25: no championship results table read
+Ferrari SF-26: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF-26: no championship results table read
+Ferrari SF1000: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF1000: no championship results table read
+Ferrari SF16-H: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF16-H: no championship results table read
+Ferrari SF21: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF21: no championship results table read
+Ferrari SF70H: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF70H: no championship results table read
+Ferrari SF71H: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF71H: no championship results table read
+Ferrari SF90: a results table without Year, Driver and numbered round columns; skipped
+Ferrari SF90: no championship results table read
+Force India VJM06: a results table without Year, Driver and numbered round columns; skipped
+Force India VJM06: no championship results table read
+Force India VJM07: a results table without Year, Driver and numbered round columns; skipped
+Force India VJM07: no championship results table read
+Force India VJM09: a results table without Year, Driver and numbered round columns; skipped
+Force India VJM09: no championship results table read
+Force India VJM10: a results table without Year, Driver and numbered round columns; skipped
+Force India VJM10: no championship results table read
+Force India VJM11: a results table without Year, Driver and numbered round columns; skipped
+Force India VJM11: no championship results table read
+Gordini T16: no championship results table read
+Gordini T32: no championship results table read
+HRT F112: no championship results table read
+HWM 51: no championship results table read
+Haas VF-16: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-16: no championship results table read
+Haas VF-17: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-17: no championship results table read
+Haas VF-18: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-18: no championship results table read
+Haas VF-19: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-19: no championship results table read
+Haas VF-20: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-20: no championship results table read
+Haas VF-21: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-21: no championship results table read
+Haas VF-22: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-22: no championship results table read
+Haas VF-24: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-24: no championship results table read
+Haas VF-25: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-25: no championship results table read
+Haas VF-26: a results table without Year, Driver and numbered round columns; skipped
+Haas VF-26: no championship results table read
+Kick Sauber C44: a results table without Year, Driver and numbered round columns; skipped
+Kick Sauber C44: no championship results table read
+Kick Sauber C45: a results table without Year, Driver and numbered round columns; skipped
+Kick Sauber C45: no championship results table read
+Larrousse LH95: no championship results table read
+Ligier JS11: no championship results table read
+Ligier JS5: a results table without Year, Driver and numbered round columns; skipped
+Ligier JS5: no championship results table read
+Lola LC90: no championship results table read
+Lotus 12: 1959 column 1 links to '1958 Monaco Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 2 links to '1958 Indianapolis 500', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 3 links to '1958 Dutch Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 4 links to '1958 French Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 5 links to '1958 British Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 6 links to '1958 German Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 7 links to '1958 Portuguese Grand Prix', which names no 1959 round; its cells are refused
+Lotus 12: 1959 column 8 links to '1958 Italian Grand Prix', which names no 1959 round; its cells are refused
+Lotus E21: a results table without Year, Driver and numbered round columns; skipped
+Lotus E21: no championship results table read
+Lotus E22: a results table without Year, Driver and numbered round columns; skipped
+Lotus E22: no championship results table read
+Lotus E23 Hybrid: a results table without Year, Driver and numbered round columns; skipped
+Lotus E23 Hybrid: no championship results table read
+Manor MRT05: a results table without Year, Driver and numbered round columns; skipped
+Manor MRT05: no championship results table read
+March 701: a results table without Year, Driver and numbered round columns; skipped
+March 701: no championship results table read
+March 811: no championship results table read
+Marussia MR02: a results table without Year, Driver and numbered round columns; skipped
+Marussia MR02: no championship results table read
+Maserati 250F: no championship results table read
+McLaren M30: a results table without Year, Driver and numbered round columns; skipped
+McLaren M30: no championship results table read
+McLaren MCL32: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL32: no championship results table read
+McLaren MCL33: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL33: no championship results table read
+McLaren MCL34: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL34: no championship results table read
+McLaren MCL35: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL35: no championship results table read
+McLaren MCL36: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL36: no championship results table read
+McLaren MCL38: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL38: no championship results table read
+McLaren MCL39: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL39: no championship results table read
+McLaren MCL60: a results table without Year, Driver and numbered round columns; skipped
+McLaren MCL60: no championship results table read
+McLaren MP4-28: a results table without Year, Driver and numbered round columns; skipped
+McLaren MP4-28: no championship results table read
+McLaren MP4-30: a results table without Year, Driver and numbered round columns; skipped
+McLaren MP4-30: no championship results table read
+McLaren MP4-31: a results table without Year, Driver and numbered round columns; skipped
+McLaren MP4-31: no championship results table read
+Mercedes AMG F1 W10 EQ Power+: a results table without Year, Driver and numbered round columns; skipped
+Mercedes AMG F1 W10 EQ Power+: no championship results table read
+Mercedes F1 W04: a results table without Year, Driver and numbered round columns; skipped
+Mercedes F1 W04: no championship results table read
+Mercedes F1 W05 Hybrid: a results table without Year, Driver and numbered round columns; skipped
+Mercedes F1 W05 Hybrid: no championship results table read
+Mercedes F1 W06 Hybrid: a results table without Year, Driver and numbered round columns; skipped
+Mercedes F1 W06 Hybrid: no championship results table read
+Mercedes F1 W07 Hybrid: a results table without Year, Driver and numbered round columns; skipped
+Mercedes F1 W07 Hybrid: no championship results table read
+Mercedes-AMG F1 W11 EQ Performance: a results table without Year, Driver and numbered round columns; skipped
+Mercedes-AMG F1 W11 EQ Performance: no championship results table read
+Minardi M187: 1987 column 3 links to '1988 Belgian Grand Prix', which names no 1987 round; its cells are refused
+Minardi PS04: no championship results table read
+RAM 03: no championship results table read
+RB VCARB 01: a results table without Year, Driver and numbered round columns; skipped
+RB VCARB 01: no championship results table read
+Racing Bulls VCARB 02: a results table without Year, Driver and numbered round columns; skipped
+Racing Bulls VCARB 02: no championship results table read
+Racing Bulls VCARB 03: a results table without Year, Driver and numbered round columns; skipped
+Racing Bulls VCARB 03: no championship results table read
+Racing Point RP19: a results table without Year, Driver and numbered round columns; skipped
+Racing Point RP19: no championship results table read
+Racing Point RP20: a results table without Year, Driver and numbered round columns; skipped
+Racing Point RP20: no championship results table read
+Red Bull RB10: a results table without Year, Driver and numbered round columns; skipped
+Red Bull RB10: no championship results table read
+Red Bull RB11: a results table without Year, Driver and numbered round columns; skipped
+Red Bull RB11: no championship results table read
+Red Bull RB12: a results table without Year, Driver and numbered round columns; skipped
+Red Bull RB12: no championship results table read
+Red Bull RB13: a results table without Year, Driver and numbered round columns; skipped
+Red Bull RB13: no championship results table read
+Red Bull RB9: a results table without Year, Driver and numbered round columns; skipped
+Red Bull RB9: no championship results table read
+Red Bull Racing RB14: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB14: no championship results table read
+Red Bull Racing RB15: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB15: no championship results table read
+Red Bull Racing RB16: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB16: no championship results table read
+Red Bull Racing RB18: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB18: no championship results table read
+Red Bull Racing RB19: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB19: no championship results table read
+Red Bull Racing RB20: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB20: no championship results table read
+Red Bull Racing RB21: a results table without Year, Driver and numbered round columns; skipped
+Red Bull Racing RB21: no championship results table read
+Renault R.S.17: a results table without Year, Driver and numbered round columns; skipped
+Renault R.S.17: no championship results table read
+Renault R.S.18: a results table without Year, Driver and numbered round columns; skipped
+Renault R.S.18: no championship results table read
+Renault R.S.19: a results table without Year, Driver and numbered round columns; skipped
+Renault R.S.19: no championship results table read
+Renault R.S.20: a results table without Year, Driver and numbered round columns; skipped
+Renault R.S.20: no championship results table read
+Sauber C29: a results table without Year, Driver and numbered round columns; skipped
+Sauber C29: no championship results table read
+Sauber C32: a results table without Year, Driver and numbered round columns; skipped
+Sauber C32: no championship results table read
+Sauber C34: a results table without Year, Driver and numbered round columns; skipped
+Sauber C34: no championship results table read
+Sauber C35: a results table without Year, Driver and numbered round columns; skipped
+Sauber C35: no championship results table read
+Sauber C36: a results table without Year, Driver and numbered round columns; skipped
+Sauber C36: no championship results table read
+Sauber C37: a results table without Year, Driver and numbered round columns; skipped
+Sauber C37: no championship results table read
+Scuderia Toro Rosso STR13: a results table without Year, Driver and numbered round columns; skipped
+Scuderia Toro Rosso STR13: no championship results table read
+Scuderia Toro Rosso STR14: a results table without Year, Driver and numbered round columns; skipped
+Scuderia Toro Rosso STR14: no championship results table read
+Toro Rosso STR10: a results table without Year, Driver and numbered round columns; skipped
+Toro Rosso STR10: no championship results table read
+Toro Rosso STR11: a results table without Year, Driver and numbered round columns; skipped
+Toro Rosso STR11: no championship results table read
+Toro Rosso STR12: a results table without Year, Driver and numbered round columns; skipped
+Toro Rosso STR12: no championship results table read
+Toro Rosso STR8: a results table without Year, Driver and numbered round columns; skipped
+Toro Rosso STR8: no championship results table read
+Toro Rosso STR9: a results table without Year, Driver and numbered round columns; skipped
+Toro Rosso STR9: no championship results table read
+Tyrrell 001: a results table without Year, Driver and numbered round columns; skipped
+Tyrrell 001: no championship results table read
+Williams FW09: a results table without Year, Driver and numbered round columns; skipped
+Williams FW09: no championship results table read
+Williams FW35: a results table without Year, Driver and numbered round columns; skipped
+Williams FW35: no championship results table read
+Williams FW38: a results table without Year, Driver and numbered round columns; skipped
+Williams FW38: no championship results table read
+Williams FW40: a results table without Year, Driver and numbered round columns; skipped
+Williams FW40: no championship results table read
+Williams FW41: a results table without Year, Driver and numbered round columns; skipped
+Williams FW41: no championship results table read
+Williams FW42: a results table without Year, Driver and numbered round columns; skipped
+Williams FW42: no championship results table read
+Williams FW43: a results table without Year, Driver and numbered round columns; skipped
+Williams FW43: no championship results table read
+Williams FW44: a results table without Year, Driver and numbered round columns; skipped
+Williams FW44: no championship results table read
+Williams FW45: a results table without Year, Driver and numbered round columns; skipped
+Williams FW45: no championship results table read
+Williams FW46: a results table without Year, Driver and numbered round columns; skipped
+Williams FW46: no championship results table read
+Williams FW47: a results table without Year, Driver and numbered round columns; skipped
+Williams FW47: no championship results table read
+Williams FW48: a results table without Year, Driver and numbered round columns; skipped
+Williams FW48: no championship results table read
+Zakspeed 871: 1987 column 3 links to '1988 Belgian Grand Prix', which names no 1987 round; its cells are refused

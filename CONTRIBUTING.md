@@ -53,6 +53,8 @@ saying so, and editing one by hand is the same mistake as editing `f1.db`:
 | `harvest/f1db_entrants.txt`, `f1db_tyre_manufacturers.txt` | Entrant and tyre manufacturer names | `tools/f1db_fetch.py` |
 | `harvest/car_specs.txt` | Chassis specifications off the per-car articles | `tools/wikispec_fetch.py` |
 | `harvest/car_specs.log` | Every chassis refused, and why | `tools/wikispec_fetch.py` |
+| `harvest/chassis_rounds.txt` | Which driver raced each car in which round, off the car articles' results tables | `tools/wikichassis_fetch.py` |
+| `harvest/chassis_rounds.log` | Every article not read, and every column refused, and why | `tools/wikichassis_fetch.py` |
 
 `python3 tools/f1db_fetch.py --check` regenerates in memory and tells you
 whether the committed files still match F1DB.

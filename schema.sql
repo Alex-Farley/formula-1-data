@@ -1064,8 +1064,9 @@ CREATE TABLE car_seasons (
 -- season; it does NOT record which chassis ran in which round. Where a team
 -- ran two designs both are listed, and splitting them into separate rows
 -- would invent an attribution the source never made. `chassis_count` = 1 is
--- exactly the case where the season constrains the chassis, and it is the
--- only case build.py will link a race entry from.
+-- exactly the case where the season alone constrains the chassis; build.py's
+-- second and third rules go round by round, through the driver and through
+-- the car's own article.
 CREATE TABLE season_entrants (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -1334,10 +1335,11 @@ CREATE TABLE race_entries (
     driver_id       TEXT NOT NULL REFERENCES drivers(id),
     constructor_id  TEXT REFERENCES constructors(id),
     car_id          TEXT REFERENCES cars(id),  -- the curated design family
-    -- The chassis as entered. Filled only where the season's entry list
-    -- names exactly one chassis for the constructor, which is the only case
-    -- in which the season constrains it; NULL everywhere else, including
-    -- every season a team ran two designs.
+    -- The chassis as entered. Filled where the season's entry list names
+    -- exactly one chassis for the constructor, or for the driver's entrant in
+    -- that round, or where the car's own article puts the driver in one of
+    -- the entrant's chassis that round with the classified result (build.py,
+    -- the three chassis rules); NULL everywhere else.
     chassis_id      TEXT REFERENCES chassis(id),
     entrant         TEXT,                      -- chassis-engine as published
     grid            INTEGER,                   -- the slot the car started from
@@ -2783,19 +2785,23 @@ SELECT (r.year / 10) * 10 AS decade,
 FROM race_entries e JOIN races r ON r.id = e.race_id
 GROUP BY decade ORDER BY decade;
 
--- Every constructor-season the entry lists cannot resolve to one chassis,
--- with the chassis it was choosing between. This is the open half of
--- known_gaps #3, listed rather than described.
+-- Every constructor-season the entry lists cannot resolve to one chassis
+-- and that still holds an entry with none, with the chassis it was choosing
+-- between and how many of its entries no rule settled - neither the entry
+-- lists nor the car articles' results tables (PM-09). This is the open half
+-- of known_gaps #3, listed rather than described.
 CREATE VIEW v_ambiguous_seasons AS
 SELECT se.year, COALESCE(t.name, se.f1db_constructor_id) AS constructor,
        GROUP_CONCAT(DISTINCT se.chassis_ids) AS chassis,
        (SELECT COUNT(*) FROM race_entries e JOIN races r ON r.id = e.race_id
-        WHERE r.year = se.year AND e.constructor_id = se.constructor_id)
+        WHERE r.year = se.year AND e.constructor_id = se.constructor_id
+          AND e.chassis_id IS NULL)
            AS unlinked_entries
 FROM season_entrants se LEFT JOIN constructors t ON t.id = se.constructor_id
 WHERE se.chassis_ids IS NOT NULL
 GROUP BY se.year, se.f1db_constructor_id
-HAVING COUNT(DISTINCT se.chassis_ids) > 1 OR MAX(se.chassis_count) > 1
+HAVING (COUNT(DISTINCT se.chassis_ids) > 1 OR MAX(se.chassis_count) > 1)
+   AND unlinked_entries > 0
 ORDER BY unlinked_entries DESC, se.year;
 
 -- What each season's rules capped or required, next to nothing else.

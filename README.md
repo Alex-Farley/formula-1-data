@@ -51,7 +51,7 @@ here is a number the build checked.
 | `f1_compat.json` | JSON in the *original* v1 key layout, so anything already consuming that file keeps working. |
 | `schema.sql` | The schema, commented. Served at `lapledger.org/schema.sql`, so a downloader can read what the tables mean. |
 | `checks.txt` | What `verify.py` said of this `f1.db`: every check by name, with whether it held, and what it found where it did not. `make all` writes it, and CI fails when the committed copy is stale. Served at `lapledger.org/checks.txt`. |
-| `build.py` | Rebuilds `f1.db` and `f1-geometry.db` from the data modules. Idempotent, and byte-for-byte reproducible. <!-- fig:stages -->42<!-- /fig --> named stages; `STAGES` is the schedule. |
+| `build.py` | Rebuilds `f1.db` and `f1-geometry.db` from the data modules. Idempotent, and byte-for-byte reproducible. <!-- fig:stages -->43<!-- /fig --> named stages; `STAGES` is the schedule. |
 | `verify.py` | Integrity, cross-tabulation and sanity checks on the DATA. Exit code 1 on failure. |
 | `tests/` | Unit tests for the CODE — name matching, lap-closure arithmetic — plus `test_conventions.py`, the reviewer checklists' mechanical items as tests, and `test_verify_refuses.py`, the licence gate shown refusing each thing it exists to refuse. `make test`, stdlib only. |
 | `ruff.toml`, `web/biome.jsonc` | The linters CI runs on the Python and the front end, and every rule left out with its reason. `make lint`. Neither is a dependency of the build. |
@@ -71,6 +71,7 @@ here is a number the build checked.
 | `harvest/circuit_outlines.txt`, `race_layouts.txt` | The SVG outline of every F1DB circuit layout (drawn by Jules Roy, CC BY 4.0) and the layout each race ran. **Generated** by `tools/f1db_fetch.py`. |
 | `harvest/car_specs.txt` | Chassis specifications off the per-car articles. **Generated** by `tools/wikispec_fetch.py`. |
 | `harvest/car_specs.log` | Every chassis that was refused, and the reason. **Generated.** |
+| `harvest/chassis_rounds.txt`, `.log` | The results table on each of those car articles: which driver raced the car in which round, with the result. The build takes a row as a race entry's chassis only where its result is the classified one and it narrows F1DB's entry list to one chassis. Every article not read, and every column refused, and why. **Generated** by `tools/wikichassis_fetch.py`. |
 | `harvest/article_images.txt`, `.log` | The photograph of each car article and its licence; every article refused, and why. **Generated** by `tools/wikimedia_images.py`. |
 | `harvest/category_images.txt`, `.log` | For a chassis with no article, a photograph from the Commons category named for it; every such chassis refused, and why. **Generated** by `tools/wikimedia_images.py --route category`. |
 | `harvest/circuit_geometry.txt`, `.log` | The OSM centrelines and every relation refused. **Generated** by `tools/osm_geometry.py`. |
@@ -80,6 +81,7 @@ here is a number the build checked.
 | `harvest/race_weather_reported.txt`, `race_weather_modelled.txt`, and their `.log`s | Each race's weather twice over: the `Weather` line of its Wikipedia article's infobox, and ERA5's reanalysis of its day at the circuit through Open-Meteo, labelled modelled; every race with neither, and why. **Generated** by `tools/race_weather.py`. |
 | `tools/f1db_fetch.py` | Pulls the registers, the classification, qualifying, practice, standings and pit stops from F1DB (CC BY 4.0) into the generated harvest files. Needs network; not part of the build. |
 | `tools/wikispec_fetch.py` | Harvests chassis specifications from the `{{Racing car}}` infobox on each car's article, refusing any page that disagrees with the register. Needs network; not part of the build. |
+| `tools/wikichassis_fetch.py` | Harvests the results table on each car article `tools/wikispec_fetch.py` matched, reading each column's round from the race its header links to. Needs network; not part of the build. |
 | `tools/circuit_articles.py` | Maps each circuit to its Wikipedia article from one revision of the List of Formula One circuits, refusing any row whose country, seasons or race count is not one circuit's own. Needs network; not part of the build. |
 | `tools/ergast_load.py` | Loads the Jolpica-F1 classification onto a local copy and records where it disagrees with what is stored. A row it changes cites Jolpica-F1, not F1DB (`tools/loader_citation.py`). Needs network; not part of the build. |
 | `tools/fastf1_load.py` | Loads per-lap timing, stints, pit stops, race control and radio onto a **local** copy from the F1 live timing API. Needs network; never committed — see *Timing*. |
@@ -666,7 +668,7 @@ article. `chassis.car_id` joins the two.
 Of the chassis here, <!-- fig:chassis_published_wins -->785<!-- /fig --> carry a published
 career win total. The wins this database derives independently, from its own
 race records through the linkage below, **agree exactly
-for <!-- fig:chassis_wins_match -->636<!-- /fig --> of them and exceed
+for <!-- fig:chassis_wins_match -->679<!-- /fig --> of them and exceed
 for <!-- fig:chassis_wins_exceed -->0<!-- /fig -->**; the rest are lower bounds
 where a season could not be linked.
 
@@ -756,7 +758,7 @@ F1DB's per-season entry lists record which chassis a constructor ran in a
 season — the constraint the abandoned chassis harvest was missing, because the
 race winner tells you which race a row describes and nothing whatever about
 what he drove. The winning chassis is now known for
-**<!-- fig:races_with_winning_chassis -->885<!-- /fig -->
+**<!-- fig:races_with_winning_chassis -->1,093<!-- /fig -->
 of <!-- fig:races_run -->1,172<!-- /fig --> races**.
 
 The limit is hard and it decides the shape of the whole result:
@@ -765,8 +767,7 @@ The limit is hard and it decides the shape of the whole result:
 > record which chassis ran in which ROUND.**
 
 Where a team used more than one design in a year, the entry list names them
-all with no round attribution, so the season constrains nothing and those
-entries stay NULL. Ferrari in 1952 entered five different chassis — the 500
+all with no round attribution, so the season constrains nothing. Ferrari in 1952 entered five different chassis — the 500
 Ascari won everything in, plus a 125, a 166, a 212 and a 375S in other
 people's hands — and gets no link at all. That is the correct answer for 1952,
 and it is the answer the abandoned harvest should have given.
@@ -776,20 +777,30 @@ teams actually operated:
 
 | Decade | Entries linked to a chassis |
 |---|---|
-| 1950s | <!-- fig:linked_1950s -->76%<!-- /fig --> |
-| 1960s | <!-- fig:linked_1960s -->51%<!-- /fig --> |
-| 1970s | <!-- fig:linked_1970s -->49%<!-- /fig --> |
-| 1980s | <!-- fig:linked_1980s -->64%<!-- /fig --> |
-| 1990s | <!-- fig:linked_1990s -->77%<!-- /fig --> |
-| 2000s | <!-- fig:linked_2000s -->83%<!-- /fig --> |
-| 2010s | <!-- fig:linked_2010s -->99%<!-- /fig --> |
+| 1950s | <!-- fig:linked_1950s -->84%<!-- /fig --> |
+| 1960s | <!-- fig:linked_1960s -->86%<!-- /fig --> |
+| 1970s | <!-- fig:linked_1970s -->82%<!-- /fig --> |
+| 1980s | <!-- fig:linked_1980s -->87%<!-- /fig --> |
+| 1990s | <!-- fig:linked_1990s -->91%<!-- /fig --> |
+| 2000s | <!-- fig:linked_2000s -->99%<!-- /fig --> |
+| 2010s | <!-- fig:linked_2010s -->100%<!-- /fig --> |
 | 2020s | <!-- fig:linked_2020s -->100%<!-- /fig --> |
 
 A modern team runs one car all season and the entry list settles it. A 1960s
 "constructor" was a name several privateers entered several different chassis
-under, and the season settles nothing. `./f1 ambiguous` lists
-all <!-- fig:ambiguous_seasons -->321<!-- /fig --> unresolvable
-constructor-seasons; the remaining work is in `known_gaps`.
+under, and the season settles nothing.
+
+The car's own article settles some of what the season cannot. Its results
+table has a row for each driver who raced that car and a cell for each round,
+so Rindt's 1970 Monaco win, in the Lotus 49 article's table, resolves to the
+49C his entrant entered beside the 72B and the 72C. A row is taken only where its result
+is the classified one and it narrows the entry list's chassis to exactly one;
+where it names a car the entry list does not give that entrant, the entry list
+stands, and `CHASSIS_ROUND_DISAGREEMENTS` in `data/harvest.py` says what each
+gives. An article that covers a family in one row cannot say which variant
+raced, so Rindt's wins in the 72 stay NULL. `./f1 ambiguous` lists
+the <!-- fig:ambiguous_seasons -->153<!-- /fig --> constructor-seasons that
+still hold an entry no rule resolves; the remaining work is in `known_gaps`.
 
 Poles were once a lower bound by construction, because the pole harvest
 recorded who took pole but not what they drove. The entry lists now supply the
@@ -1340,7 +1351,7 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   table for 1982 is there; the driver-by-seat list for it is not.
 - **Most cars, as designs.** `cars` holds <!-- fig:cars -->29<!-- /fig -->
   landmark chassis, not the several hundred that have started a Grand Prix,
-  and <!-- fig:entries_with_car -->1,635<!-- /fig -->
+  and <!-- fig:entries_with_car -->2,138<!-- /fig -->
   of <!-- fig:race_entries -->27,702<!-- /fig --> race entries reach one. The
   `chassis` register covers the rest at the level of the entry list, and the
   schema says which entries are unlinked rather than guessing.
