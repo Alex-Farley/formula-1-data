@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { THUMB_WIDTH, attribution, canShow, fileLinkName, fileTitle, photoAlt, thumbUrl } from '../lib/commons.js'
 import { UNCHECKED_MARK } from '../lib/site.js'
 import { PHOTO_OUTLINE_BY } from '../lib/outline.js'
@@ -60,8 +61,12 @@ export function useThumbSrc(image, width) {
  * (AF-177), as photoOutline() in lib/outline.js returns it. The drawing is
  * F1DB's, so the caption credits it beside the photograph's own credit, and
  * the line is decoration to the alt, which says it is there.
+ *
+ * `captionTo` makes the caption a link to the page of what the photograph is
+ * of - a strip's car (IA-24) - and is given only where that page is one
+ * page. The alt is still the caption's words.
  */
-export default function CommonsImage({ image, width = THUMB_WIDTH, caption, alt, showCheck = true, trace = null }) {
+export default function CommonsImage({ image, width = THUMB_WIDTH, caption, alt, showCheck = true, trace = null, captionTo }) {
   // Loading, arrived, or failed: three states that used to look the same -
   // a sunk grey box - for the seconds a Commons thumbnail takes to arrive,
   // and for ever when it does not. The box now says which it is.
@@ -124,8 +129,9 @@ export default function CommonsImage({ image, width = THUMB_WIDTH, caption, alt,
       <figcaption>
         {/* The subject, above the credit: which car this is, where the page
             is showing several (VD-33). A class rather than an inline style so
-            that scripts/prerender.js can write the same figure. */}
-        {caption && <div className="photo-subject">{caption}</div>}
+            that scripts/prerender.js can write the same figure, link and
+            all (IA-24). */}
+        {caption && <div className="photo-subject">{captionTo ? <Link to={captionTo}>{caption}</Link> : caption}</div>}
         <a href={image.description_url} target="_blank" rel="noreferrer noopener" aria-label={fileLinkName(image)}>
           {fileTitle(image.file_name)}
         </a>

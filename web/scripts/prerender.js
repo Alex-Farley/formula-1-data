@@ -2339,7 +2339,7 @@ const creditParts = (note) =>
     .map((part) =>
       typeof part === 'string'
         ? esc(part)
-        : `<a href="${esc(part.href)}" target="_blank" rel="noreferrer noopener">${esc(part.text)}</a>`,
+        : `<a href="${esc(part.href)}" target="_blank" rel="noreferrer noopener"${part.label ? ` aria-label="${esc(part.label)}"` : ''}>${esc(part.text)}</a>`,
     )
     .join('')
 
@@ -2814,8 +2814,11 @@ const outbound = (url, label, name = null) =>
  * photoOutline()'s, as CommonsImage draws it: the same frame, the same two
  * paths under the same transform, and the same credit after the photograph's
  * own.
+ *
+ * `captionPath` links the subject line, as CommonsImage's `captionTo` does: a
+ * strip's car, where its article is one chassis (IA-24).
  */
-const photograph = (image, width, caption = null, alt = caption, checks = true, trace = null) => {
+const photograph = (image, width, caption = null, alt = caption, checks = true, trace = null, captionPath = null) => {
   const title = fileTitle(image.file_name)
   const licence = (image.licence ?? '').trim()
   const size = image.width && image.height ? ` width="${esc(image.width)}" height="${esc(image.height)}"` : ''
@@ -2826,7 +2829,7 @@ const photograph = (image, width, caption = null, alt = caption, checks = true, 
             ? `<div class="photo-frame">${picture}<svg class="photo-trace" viewBox="0 0 ${esc(trace.width)} ${esc(trace.height)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><path class="photo-trace-casing" d="${esc(trace.d)}" transform="${esc(trace.transform)}"></path><path class="photo-trace-line" d="${esc(trace.d)}" transform="${esc(trace.transform)}"></path></svg></div>`
             : picture
         }
-        <figcaption>${caption ? `<div class="photo-subject">${esc(caption)}</div>` : ''}${outbound(image.description_url, title, fileLinkName(image))} · ${esc(attribution(image))} · ${
+        <figcaption>${caption ? `<div class="photo-subject">${captionPath ? link(captionPath, caption) : esc(caption)}</div>` : ''}${outbound(image.description_url, title, fileLinkName(image))} · ${esc(attribution(image))} · ${
           image.licence_url ? outbound(image.licence_url, licence) : esc(licence)
         }${trace ? ` · ${esc(PHOTO_OUTLINE_BY)}` : ''}${checks && image.name_matches === 0 ? ` · <span class="pill pill-unverified">${esc(UNCHECKED_MARK)}</span>` : ''}${
           image.route === 'category' ? ` · ${confidencePill(image.confidence)}` : ''
@@ -2886,7 +2889,8 @@ const CARD_WIDTH = 1200
  * of where the page is showing several cars, and the caveat.
  *
  * `subjects` is what the app's `subjects` prop is — the car a photograph is
- * of, above its credit. A car page needs none: the page is that car. The
+ * of, above its credit, linking the car's page where its article is one
+ * chassis (IA-24). A car page needs none: the page is that car. The
  * rest are the app's props too (PD-64): `title` and `note` say what the
  * photographs are, `alt` describes one with no subject line, `checks` is
  * false where the `unchecked` mark's question is not one the rows answer,
@@ -2911,7 +2915,19 @@ const photographSection = (
   const drawn = images.slice(0, PHOTOGRAPHS_SHOWN)
   const rest = images.slice(PHOTOGRAPHS_SHOWN)
   const figures = (list) =>
-    list.map((image) => photograph(image, width, subjects ? image.article : null, alt ?? (subjects ? image.article : null), checks)).join('')
+    list
+      .map((image) =>
+        photograph(
+          image,
+          width,
+          subjects ? image.article : null,
+          alt ?? (subjects ? image.article : null),
+          checks,
+          null,
+          subjects && image.subject_id ? `cars/${image.subject_id}` : null,
+        ),
+      )
+      .join('')
   // Where the mark is, as Photographs.jsx decides it: under the strip when
   // the six DRAWN carry one - a caveat explaining a mark nowhere in sight
   // explains nothing - and inside the disclosure when only its photographs

@@ -3508,6 +3508,15 @@ figure.photo figcaption a {
   margin-bottom: var(--space-1);
 }
 
+/* The subject as a link to its car's page (IA-24) is a line of its own over
+   the credit's links, not a link inside a sentence, so it is 24 px a target
+   at the least (WCAG 2.5.8). */
+.photo-subject a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 /* The circuit's photograph (VD-62): an identification image beside the
    heading, not a hero. It is <Page aside>, so it sits in the header in both
    renderers. Below the lede on a narrow screen; beside the heading block on a

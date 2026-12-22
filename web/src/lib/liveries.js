@@ -1591,11 +1591,15 @@ function joinParts(items) {
  * title and a link and the palette adapts the articles' tables (AF-19,
  * decided on #301). Every article an entry cites is credited this way, not
  * only the sponsorship liveries one, so that one source is never named two
- * ways in a sentence.
+ * ways in a sentence. A link's `label` is the name it is given out of its
+ * sentence, *Ferrari SF-25, on Wikipedia*: the article's title alone is also
+ * the name of a photograph's caption that links the car's own page (IA-24),
+ * and one name is never two places (DP-30, DP-31).
  */
 export function liveryCredit(livery) {
   const hosts = [...new Set(livery.source.filter((url) => !isWikipedia(url)).map(sourceHost))].map((host) => [host])
-  const articles = [...new Set(livery.source.filter(isWikipedia))].map((url) => [{ text: articleTitle(url), href: url }])
+  const articles = [...new Set(livery.source.filter(isWikipedia))]
+    .map((url) => [{ text: articleTitle(url), href: url, label: `${articleTitle(url)}, on Wikipedia` }])
   const wikipedia = articles.length
     ? [
         [
