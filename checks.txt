@@ -247,7 +247,7 @@ EXTERNAL FIGURES VS THE RACE RECORDS
   PASS  every stored figure explained as older equals the race records on the day it was read
   PASS  every corrected stored figure holds its correction, with the typed one on the record
   PASS  every race result a second source classifies otherwise is filed on its race, as stored, and every career row pointing at a race finds it
-  WARN  no open discrepancies awaiting an official check — 87 open - see the discrepancies table
+  WARN  no open discrepancies awaiting an official check — 90 open - see the discrepancies table
   PASS  every recorded disagreement the site shows can be shown beside the fact it is about
   PASS  F1DB's career totals are from the release the harvest was read from
   PASS  headline career records match the official figures: typed for a retired driver, F1DB's published total for one still racing
@@ -874,7 +874,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 57
   PASS  fig:views = 43
-  PASS  fig:rows = 181,810
+  PASS  fig:rows = 181,813
   PASS  fig:stages = 42
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -975,8 +975,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 175
-  PASS  fig:discrepancies_open = 87
+  PASS  fig:discrepancies = 178
+  PASS  fig:discrepancies_open = 90
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 24
   PASS  fig:known_gaps_open = 17
@@ -991,12 +991,12 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 13
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 75,247
-  PASS  fig:prose_gap_reader = 8,239
-  PASS  fig:prose_gap_description = 19,714
-  PASS  fig:prose_gap_resolution = 6,521
+  PASS  fig:prose_assessment = 77,676
+  PASS  fig:prose_gap_reader = 8,355
+  PASS  fig:prose_gap_description = 20,440
+  PASS  fig:prose_gap_resolution = 6,675
   PASS  fig:prose_gap_area = 1,245
-  PASS  fig:prose_kb = 137 KB
+  PASS  fig:prose_kb = 141 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 342
   PASS  fig:prose_authored_kb = 29 KB
