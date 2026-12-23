@@ -1356,6 +1356,47 @@ STANDINGS_ADJUSTMENTS = {
         "table at round 5 and carried by every total after it.")),
 }
 
+# A race whose finishing order formula1.com's championship table does not
+# follow F1DB on, where the build cannot find the cause itself (AF-39). A
+# points disagreement between the two tables that nets to zero is one race
+# classified two ways, and it is filed on that race. The build finds the race
+# where the difference is one time penalty F1DB records
+# (`_one_penalty_explains`); a disqualification, a position penalty or a
+# penalty F1DB never recorded is declared here instead.
+#
+# A declaration carries its evidence. Keyed on (year, round):
+#
+#   "f1db"        the drivers F1DB classifies, by this register's ids, in
+#                 consecutive places from the first one that differs, or
+#                 from any above it
+#   "classified"  the drivers in the same places by the other classification
+#   "why"         one sentence, for a reader: what the difference is
+#   "source"      the URL of the document that gives the other classification
+#
+# A driver only one side classifies is in that side's list alone, and then
+# everybody below moves, so a list that is longer than the other runs down to
+# F1DB's last classified finisher. A disqualification from ninth of eleven:
+#
+#   (2030, 4): {
+#       "f1db": ["ninth", "tenth", "eleventh"],
+#       "classified": ["tenth", "eleventh"],
+#       "why": "The stewards disqualified Ninth after the race.",
+#       "source": "https://www.fia.com/..."},
+#
+# build.py scores the race in the second order, each place keeping the points
+# F1DB gave it, and stops unless that is formula1.com's difference exactly, on
+# every driver and constructor its table lists; verify.py does the sum again
+# from the filed row and the race entries. A declaration that explains nothing,
+# or that the build no longer needs, stops the build too. The sum proves only
+# what a table can tell apart: two finishers below the paid places named in
+# the wrong order change nothing, nor do two team-mates where only the
+# constructors' table is held, so those rest on the source, and the row filed
+# says so. What cannot be declared: a sprint, two races at once (both
+# #1580), a constructors' difference with the drivers' table agreeing, a first
+# order over a place F1DB gives to two drivers or to none, and a driver added where F1DB's last classified finisher scored, because what the
+# next place paid is then not known.
+RECLASSIFICATIONS = {}
+
 # A constructor that ran two engines in one season has two championship
 # entries - the championship is contested by a chassis-engine pair - and
 # `race_entries` names no engine, so a round's points cannot be split between

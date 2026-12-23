@@ -524,6 +524,152 @@ def arithmetic():
           "; ".join(str(r["year"]) for r in neg))
 
 
+def order_points(db, race_id, held, other):
+    """({(table_type, id): change in points}, None) for a race scored in the
+    second of two finishing orders instead of the first, or (None, why it
+    cannot be).
+
+    held, other   the orders as a 'reclassification' row stores them, drivers'
+                  names joined by ", ", from the same place down
+
+    Done from race_entries, and apart from build.py's own sum over the
+    harvest, because this is what holds a declared cause to its arithmetic
+    (AF-39): the first order must be the one the race entries hold, the pair
+    must account for everybody who moves, and each place keeps the points the
+    entry in it scored."""
+    entries = {name: (did, cid, pos, pts) for name, did, cid, pos, pts in db.execute(
+        """SELECT d.full_name, e.driver_id, e.constructor_id, e.finish_position,
+                  e.points
+             FROM race_entries e JOIN drivers d ON d.id = e.driver_id
+            WHERE e.race_id = ?""", (race_id,))}
+    was, now = ((order or "").split(", ") for order in (held, other))
+    named = list(dict.fromkeys(was + now))
+    missing = [n for n in named if n not in entries]
+    if missing:
+        return None, f"names {missing[0]!r}, who has no entry in the race"
+    if was == now or len(set(was)) != len(was) or len(set(now)) != len(now):
+        return None, "does not hold two different orders of distinct drivers"
+    unscored = [n for n in named if entries[n][3] is None]
+    if unscored:
+        return None, f"names {unscored[0]}, whose points are not established"
+    paid = {}
+    for _did, _cid, pos, pts in entries.values():
+        if pos is not None:
+            paid.setdefault(pos, []).append(pts)
+    first = entries[was[0]][2]
+    if first is None or any(entries[n][2] != first + i or len(paid[first + i]) != 1
+                            for i, n in enumerate(was)):
+        return None, "gives an F1DB order the race entries do not hold"
+    placed = [n for n in now if n not in was and entries[n][2] is not None]
+    if placed:
+        return None, f"moves {placed[0]} from a place outside the first order"
+    last = max(paid)
+    if len(was) != len(now) and first + len(was) - 1 != last:
+        return None, "leaves out finishers below, who move too"
+    if first + len(now) - 1 > last and paid[last][0] != 0:
+        return None, "uses a place nobody was paid for"
+    score = {n: paid[first + i][0] if first + i <= last else 0.0
+             for i, n in enumerate(now)}
+    change = {}
+    for n in named:
+        did, cid, _pos, pts = entries[n]
+        for key in (("drivers", did), ("constructors", cid)):
+            change[key] = change.get(key, 0.0) + score.get(n, 0.0) - pts
+    return {k: d for k, d in change.items() if abs(d) > 0.001}, None
+
+
+def points_cause_faults(db, declared):
+    """What is wrong with the causes filed for the points disagreements
+    between formula1.com's running tables and F1DB's.
+
+    declared   data/current.py RECLASSIFICATIONS
+
+    Points that net to zero, in the drivers' table or the constructors', moved
+    within some race: that is a reclassification and not a scoring
+    difference. Such a snapshot must cite one race, on every row. Any race
+    cited, whether or not the points net to zero, must carry one open
+    finishing-order disagreement, and the two orders in it must
+    produce the observed difference exactly, on every entity of the tables the
+    snapshot holds (AF-34, AF-39). The constructors' table used to be read
+    only beside the drivers', and the orders never."""
+    faults = []
+    # A snapshot is (year, the round it stands after), the head of the row
+    # key. Only running tables are snapshots: a final table's disagreement
+    # is filed as its own kind and is not traced to a race.
+    groups = {}
+    for row_key, stored, derived, text in db.execute("""
+            SELECT row_key, stored_value, derived_value, assessment
+              FROM discrepancies
+             WHERE kind = 'running-table' AND tbl = 'standings'
+               AND field = 'points' AND status = 'open'"""):
+        yr, kind, after, _basis, *ids = row_key.split("|")
+        groups.setdefault((int(yr), int(after)), []).append(
+            ((kind, ids[-1]), float(stored) - float(derived), text or ""))
+    filed = {}
+    for subject, rk, held, other, yr, rnd in db.execute("""
+            SELECT x.subject, x.row_key, x.stored_value, x.derived_value,
+                   r.year, r.round
+              FROM discrepancies x
+              LEFT JOIN races r ON CAST(r.id AS TEXT) = x.row_key
+             WHERE x.kind = 'reclassification' AND x.tbl = 'race_entries'
+               AND x.field = 'finish_position' AND x.status = 'open'"""):
+        if subject != f"{yr} round {rnd}":
+            faults.append(f"a finishing-order disagreement on race {rk} is filed "
+                          f"under {subject!r}")
+        filed[subject] = (rk, held, other)
+    all_cited = set()
+    for (yr, after), rows in sorted(groups.items()):
+        where = f"{yr} after round {after}"
+        cites = [set(re.findall(rf"'({yr} round \d+)'", text)) for _k, _d, text in rows]
+        cited = set().union(*cites)
+        all_cited |= cited
+        level = [t for t in ("drivers", "constructors")
+                 if any(k[0] == t for k, _d, _x in rows)
+                 and abs(sum(d for k, d, _x in rows if k[0] == t)) < 0.001]
+        if not cited and not level:
+            continue
+        if len(cited) != 1 or any(c != cited for c in cites):
+            faults.append(f"{where}: " + (f"{' and '.join(level)} net to zero"
+                                          if level else "one cause")
+                          + f" and the rows do not all cite one race "
+                            f"({', '.join(sorted(cited)) or 'none'})")
+            continue
+        race = next(iter(cited))
+        if int(race.rsplit(" ", 1)[1]) > after or race not in filed:
+            faults.append(f"{where}: cites {race}, which carries no open "
+                          f"finishing-order disagreement it could follow")
+            continue
+        change, why = order_points(db, *filed[race])
+        if why:
+            faults.append(f"{race}: the finishing-order disagreement {why}")
+            continue
+        tables = {t for t, source in db.execute(
+            """SELECT DISTINCT table_type, source FROM standings WHERE year = ?
+                 AND after_round = ? AND basis = 'running'""", (yr, after))
+            if _is_formula1_source(source)}
+        change = {k: d for k, d in change.items() if k[0] in tables}
+        observed = {k: d for k, d, _x in rows}
+        wrong = [f"{k[1]} {observed.get(k, 0.0):+g}, the orders give "
+                 f"{change.get(k, 0.0):+g}" for k in sorted(observed.keys() | change.keys())
+                 if abs(observed.get(k, 0.0) - change.get(k, 0.0)) > 0.001]
+        if wrong:
+            faults.append(f"{where}: {race} does not account for it - "
+                          + ", ".join(wrong[:3]))
+    faults += [f"{race}: carries a finishing-order disagreement no points row cites"
+               for race in sorted(set(filed) - all_cited)]
+    # Every declaration is on the record as declared. The other way round
+    # is not asked: a computed cause is a row with no declaration.
+    names = dict(db.execute("SELECT id, full_name FROM drivers"))
+    for (yr, rnd), d in sorted(declared.items()):
+        want = tuple(", ".join(names.get(i, i) for i in d[side])
+                     for side in ("f1db", "classified"))
+        got = filed.get(f"{yr} round {rnd}")
+        if got is None or got[1:] != want:
+            faults.append(f"{yr} round {rnd}: declared in RECLASSIFICATIONS and "
+                          f"filed as {got[1:] if got else 'nothing'}")
+    return faults
+
+
 @section('STANDINGS')
 def standings():
     # Every check here is scoped to ONE classification. The table now holds the
@@ -824,46 +970,13 @@ def standings():
           not unfiled, "; ".join(unfiled[:3]),
           covers={"standings.points.official_snapshot_vs_f1db": snap_agreed,
                   "standings.points.f1db_vs_official_snapshot": f1db_agreed})
-    # Its counterpart (AF-34). Drivers' disagreements that net to zero are a
-    # reclassification, not a scoring difference: points moved between
-    # drivers in some race. Such a set must cite one race, and that race must
-    # carry the open finishing-order disagreement - otherwise the cause is
-    # filed nine times over as season totals and nowhere on the race.
-    uncaused = []
-    groups = {}
-    # A snapshot is (year, the round it stands after), the head of the row
-    # key. Only running tables are snapshots: a final table's disagreement
-    # is filed as its own kind and is not traced to a race.
-    for row_key_, stored_, derived_, text_, is_driver_ in con.execute("""
-            SELECT d.row_key, d.stored_value, d.derived_value, d.assessment,
-                   d.row_key LIKE '%|drivers|%'
-              FROM discrepancies d
-             WHERE d.kind = 'running-table' AND d.tbl = 'standings'
-               AND d.field = 'points' AND d.status = 'open'"""):
-        yr_, _kind, after_, _rest = row_key_.split("|", 3)
-        groups.setdefault((yr_, after_), []).append((stored_, derived_, text_, is_driver_))
-    for (yr_, after_), rows_ in sorted(groups.items()):
-        field_ = f"{yr_} after round {after_}"
-        driver_rows = [r for r in rows_ if r[3]]
-        net = sum(float(r[0]) - float(r[1]) for r in driver_rows)
-        cited = {m for r in rows_
-                 for m in re.findall(rf"'({yr_} round \d+)'", r[2] or "")}
-        if abs(net) < 0.001 and driver_rows:
-            if len(cited) != 1 or any(f"'{next(iter(cited))}'" not in (r[2] or "")
-                                      for r in rows_):
-                uncaused.append(f"{field_}: nets to zero and cites "
-                                f"{sorted(cited) or 'no race'}")
-                continue
-        for race_ in cited:
-            rn_ = int(race_.rsplit(" ", 1)[1])
-            if rn_ > int(after_) or not con.execute(
-                    """SELECT 1 FROM discrepancies WHERE subject = ?
-                         AND kind = 'reclassification' AND tbl = 'race_entries'
-                         AND field = 'finish_position' AND status = 'open'""",
-                    (race_,)).fetchone():
-                uncaused.append(f"{field_}: cites {race_}, which carries no open "
-                                f"finishing-order disagreement")
-    check("a points disagreement caused by one race is filed on that race",
+    # Its counterpart (AF-34): where one race is the cause, it is filed on the
+    # race - otherwise the cause is there nine times over as season totals and
+    # nowhere on the race - and the orders filed there prove it (AF-39).
+    from data.current import RECLASSIFICATIONS
+    uncaused = points_cause_faults(con, RECLASSIFICATIONS)
+    check("a points disagreement caused by one race is filed on that race, whose "
+          "two orders account for it exactly",
           not uncaused, "; ".join(uncaused[:3]))
     # The view is a classification: positions 1..n, points non-increasing.
     for y in recent_seasons():
