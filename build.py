@@ -3313,6 +3313,9 @@ def _declared_points(cur, yr, rnd, declared, f1db_drivers):
         refuse(f"F1DB's order from {_ordinal(first)} is "
                f"{', '.join(str(d) for d in held)}, not {', '.join(before)}. "
                f"Say what changed.")
+    if any(len(at.get(first + i, ())) != 1 for i in range(len(before))):
+        refuse("the first order runs over a place F1DB gives to two drivers or "
+               "to none, so what each place paid is not one figure.")
     for d in after:
         if d not in before and str(entered[d]["position"]).isdigit():
             refuse(f"{d} is classified {_ordinal(int(entered[d]['position']))} "
@@ -3347,8 +3350,8 @@ def _declared_causes(cur, unexplained, f1db_drivers):
     reclassification accounts for (AF-39). `unexplained` maps the snapshots
     `_one_penalty_explains` found no cause for to (observed, tables). A
     declaration meets the standard a computed cause does - an exact match on
-    every entity - and one that explains no snapshot stops the build, so a
-    cause is never on the record on its author's word."""
+    every entity - and one that explains no snapshot stops the build. What
+    that proves is the points; an order that moves none rests on its source."""
     causes = {}
     for (yr, rnd), declared in sorted(N.RECLASSIFICATIONS.items()):
         change, first = _declared_points(cur, yr, rnd, declared, f1db_drivers)
@@ -3889,7 +3892,9 @@ def _declared_race_words(cause, name_of, proof):
         for n in names if n not in rest)
     return held, other, (
         f"Finishing order, {places}. {declared['why'].strip()}{alone} Scoring this "
-        f"race in the second order, and nothing else, {proof} "
+        f"race in the second order, and nothing else, {proof} The points prove "
+        f"only the places that moved them; any other place in the second order "
+        f"rests on the source. "
         f"Source: {declared['source'].strip()}")
 
 

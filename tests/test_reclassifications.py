@@ -45,7 +45,7 @@ def name(driver):
 
 def race_rows(penalty=None):
     """The race as F1DB's harvest gives it. `penalty` is (driver, seconds):
-    a time penalty already inside that driver's time. The finishers are ten
+    a time penalty already inside that driver's time. The finishers are five
     seconds apart."""
     rows = []
     for i, d in enumerate(DRIVERS):
@@ -158,6 +158,7 @@ class ADeclaredCauseIsProved(ASeason):
         self.assertIn("Finishing order, 9th to 11th.", text)
         self.assertIn("Only F1DB's order classifies Driver 9.", text)
         self.assertIn("The stewards changed the result.", text)
+        self.assertIn("any other place in the second order rests on the source", text)
         self.assertIn("Source: https://www.fia.com/a-document", text)
 
     def test_a_driver_only_the_other_classification_holds(self):
@@ -238,6 +239,42 @@ class TheBuildRefusesADeclaration(ASeason):
     def test_that_names_nobody_in_the_race(self):
         self.assert_stops(declared(["d9", "d99"], ["d99", "d9"]), "no entry for d99")
 
+    def test_with_an_empty_order(self):
+        self.assert_stops(declared(["d11"], []), "at least one driver")
+
+    def test_that_names_a_driver_twice(self):
+        self.assert_stops(declared(["d9", "d10"], ["d10", "d10"]), "nobody twice")
+
+    def test_whose_orders_are_the_same(self):
+        self.assert_stops(declared(["d9", "d10"], ["d9", "d10"]), "are the same")
+
+    def test_that_opens_with_a_driver_f1db_does_not_classify(self):
+        self.assert_stops(declared(["d12", "d11"], ["d11", "d12"]),
+                          "does not classify d12")
+
+    def test_over_a_shared_place(self):
+        # d10 shares ninth, so nobody is tenth and eleventh stands below.
+        self.rows[9]["position"] = "9"
+        self.assert_stops(declared(["d9", "d10"], ["d10", "d9"]),
+                          "a place F1DB gives to two drivers or to none")
+
+    def test_of_a_constructor_not_in_the_register(self):
+        self.rows[8]["constructor_id"] = "t99"
+        self.assert_stops(NINTH_OUT, "d9's constructor, t99")
+
+    def test_of_a_race_after_the_table(self):
+        self.snapshot("drivers", NINTH_OUT_DRIVERS, after=ROUND - 1)
+        with self.assertRaises(SystemExit) as stop:
+            self.file({(YEAR, ROUND): NINTH_OUT})
+        self.assertIn("accounts for no points disagreement", str(stop.exception))
+
+    def test_beside_another_that_explains_the_same_table(self):
+        self.rows += [{**r, "round": str(ROUND + 1)} for r in self.rows]
+        self.snapshot("drivers", NINTH_OUT_DRIVERS)
+        with self.assertRaises(SystemExit) as stop:
+            self.file({(YEAR, ROUND): NINTH_OUT, (YEAR, ROUND + 1): NINTH_OUT})
+        self.assertIn("rounds 4 and 5 of 2030 each account", str(stop.exception))
+
     def test_with_no_source(self):
         self.assert_stops({**NINTH_OUT, "source": " "}, "no 'source'")
 
@@ -245,7 +282,7 @@ class TheBuildRefusesADeclaration(ASeason):
         self.assert_stops({**NINTH_OUT, "why": ""}, "no 'why'")
 
     def test_that_the_build_finds_by_itself(self):
-        # d3's ten seconds put him behind d2 and d1: without them he wins.
+        # d3's eleven seconds put him behind d2 and d1: without them he wins.
         self.rows = race_rows(penalty=("d3", 11))
         self.snapshot("drivers", {"d3": +10, "d1": -7, "d2": -3})
         self.snapshot("constructors", {"t2": +10, "t1": -10})
@@ -331,10 +368,66 @@ class TheCheckRefusesARecord(ASeason):
         self.change("DELETE FROM discrepancies WHERE kind = 'running-table'")
         self.assert_fault("no points row cites")
 
+    def test_filed_under_another_race(self):
+        self.filed()
+        self.change("UPDATE discrepancies SET subject = '2030 round 3' "
+                    "WHERE kind = 'reclassification'")
+        self.assert_fault("is filed under '2030 round 3'")
+
     def test_that_is_not_the_one_declared(self):
         self.filed()
         self.declarations = {(YEAR, ROUND): declared(["d10", "d11"], ["d11", "d10"])}
         self.assert_fault("declared in RECLASSIFICATIONS and filed as")
+
+
+class TheOrdersAreScoredFromTheEntries(ASeason):
+    """verify.order_points, on each pair of orders it must not score."""
+
+    def assert_unscored(self, held, other, words):
+        change, why = verify.order_points(
+            self.con, 77, *(", ".join(map(name, o)) for o in (held, other)))
+        self.assertIsNone(change)
+        self.assertIn(words, why)
+
+    def test_a_pair_it_can_score(self):
+        change, why = verify.order_points(
+            self.con, 77, "Driver 9, Driver 10, Driver 11", "Driver 10, Driver 11")
+        self.assertIsNone(why)
+        self.assertEqual(change, {("drivers", "d9"): -2, ("drivers", "d10"): 1,
+                                  ("drivers", "d11"): 1, ("constructors", "t5"): -1,
+                                  ("constructors", "t6"): 1})
+
+    def test_a_name_with_no_entry(self):
+        self.assert_unscored(["d9", "d99"], ["d99", "d9"], "no entry in the race")
+
+    def test_orders_that_are_the_same_or_repeat_a_name(self):
+        for held, other in ((["d9", "d10"], ["d9", "d10"]),
+                            (["d9", "d10"], ["d10", "d10"]),
+                            (["d9", "d9"], ["d9", "d10"])):
+            with self.subTest(held=held, other=other):
+                self.assert_unscored(held, other, "two different orders")
+
+    def test_points_not_established(self):
+        self.con.execute("UPDATE race_entries SET points = NULL WHERE driver_id = 'd10'")
+        self.assert_unscored(["d9", "d10"], ["d10", "d9"], "not established")
+
+    def test_a_first_order_that_opens_unclassified(self):
+        self.assert_unscored(["d12", "d11"], ["d11", "d12"], "do not hold")
+
+    def test_a_shared_place(self):
+        self.con.execute("UPDATE race_entries SET finish_position = 9 "
+                         "WHERE driver_id = 'd8'")
+        self.assert_unscored(["d9", "d10"], ["d10", "d9"], "do not hold")
+
+    def test_a_driver_from_outside_the_first_order(self):
+        self.assert_unscored(["d9", "d10"], ["d8", "d9"], "from a place outside")
+
+    def test_finishers_below_left_out(self):
+        self.assert_unscored(["d9", "d10"], ["d10"], "finishers below")
+
+    def test_a_place_nobody_was_paid_for(self):
+        self.con.execute("DELETE FROM race_entries WHERE driver_id = 'd11'")
+        self.assert_unscored(["d10"], ["d12", "d10"], "nobody was paid for")
 
 
 if __name__ == "__main__":

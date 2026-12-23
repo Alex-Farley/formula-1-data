@@ -1364,7 +1364,7 @@ STANDINGS_ADJUSTMENTS = {
 # (`_one_penalty_explains`); a disqualification, a position penalty or a
 # penalty F1DB never recorded is declared here instead.
 #
-# A declaration is evidence and not an assertion. Keyed on (year, round):
+# A declaration carries its evidence. Keyed on (year, round):
 #
 #   "f1db"        the drivers F1DB classifies, by this register's ids, in
 #                 consecutive places from the first one that differs, or
@@ -1387,9 +1387,13 @@ STANDINGS_ADJUSTMENTS = {
 # F1DB gave it, and stops unless that is formula1.com's difference exactly, on
 # every driver and constructor its table lists; verify.py does the sum again
 # from the filed row and the race entries. A declaration that explains nothing,
-# or that the build no longer needs, stops the build too. What two orders of
-# one grand prix cannot express has no entry here: a sprint, two races at
-# once, or a constructors' difference with the drivers' table agreeing.
+# or that the build no longer needs, stops the build too. The sum proves only
+# the places that moved points: two finishers below the paid places named in
+# the wrong order change nothing, so those rest on the source, and the row
+# filed says so. What cannot be declared: a sprint, two races at once (both
+# #1580), a constructors' difference with the drivers' table agreeing, and a
+# driver added where F1DB's last classified finisher scored, because what the
+# next place paid is then not known.
 RECLASSIFICATIONS = {}
 
 # A constructor that ran two engines in one season has two championship
