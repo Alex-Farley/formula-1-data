@@ -24,10 +24,16 @@ source_patterns table that resolves a row's free-text `source` to an entry,
 and table_provenance for the tables that have no `source` column. Steps 1 and
 2 of the doc are done, so this tool no longer stands in for them.
 
-CONSTRAINT is still seeded — CONSTRAINED_BY below is a hand-written map of
-which checks in verify.py cover which table, and of what kind. It is the
-sketch's weakest claim, and closing it is step 4: a `checks` table where each
-check declares its own kind and the rows it actually covered.
+CONSTRAINT is measured too, since step 4 (PM-15): `checks` holds, for every
+check that compared a value with a second source, SQL returning the rows it
+compared and found in agreement. Until then this tool carried a hand-written
+map that counted a table as constrained or not as a whole.
+
+What is left to judgement is the GRAIN. A tier belongs to a row and a check
+constrains one column of it, and here one column a second source agreed on is
+enough for the row: a race entry whose fastest lap is F1DB's as well counts as
+corroborated, finishing place and all. That is the most generous reading the
+table allows, so the figures below are its ceiling. Step 5 has to choose.
 """
 import os
 import re
@@ -36,62 +42,19 @@ import sys
 
 DB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "f1.db")
 
-# Seed for the `checks` table. Which tables verify.py demonstrably constrains,
-# and the check names it prints while doing it.
-# Seed for the `checks` table. Which tables verify.py demonstrably constrains,
-# of what KIND, and the check names it prints while doing it. Only 'cross'
-# raises a tier: it means a source held here independently agreed.
-CONSTRAINED_BY = {
-    "seasons": ("cross", [
-        "every season's champion and runner-up match the final standings",
-        "champion_wins matches the race records in every season"]),
-    "drivers": ("cross", [
-        "every driver's wins, poles and fastest laps equal the race records",
-        "headline career records match the known official figures",
-        "every external-vs-derived difference is accounted for"]),
-    # The first compares a total with the race records; for a constructor
-    # still racing build.py derives the total from those records, so it is
-    # the second, against F1DB's published wins, that constrains it (CR-117).
-    "constructors": ("cross", [
-        "every constructor win total equals the number of races it won",
-        "every constructor still racing holds the win total F1DB publishes"]),
-    "races": ("cross", [
-        "every winner agreed with the independently harvested winner (build.py)",
-        "completed race count per season matches the rounds recorded"]),
-    "standings": ("cross", [
-        "every season's champion and runner-up match the final standings"]),
-    "qualifying": ("cross", [
-        "the re-derived fastest lap matches the setter stored from the pole harvest"]),
-    "chassis": ("cross", [
-        "published_races/wins/poles compared against the derived figures"]),
-    "circuit_geometry": ("cross", [
-        "measured_km checked against published_km, delta_pct stored"]),
-    "car_seasons": ("cross", [
-        "corroborated against the season entry lists"]),
 
-    "race_entries": ("cross", [
-        "the winner of every race agreed with the one already held from the "
-        "Wikipedia harvest, or the race was refused (build.py)",
-        "the podium reconciles against the published figures, 7 of 7"]),
+def constrained(con):
+    """{table: {primary key of each row a cross check covers}}, and the names
+    of the checks that did it, from `checks`."""
+    covered, names = {}, {}
+    for tbl, name, sql in con.execute(
+            "SELECT tbl, name, constrains FROM checks WHERE kind = 'cross' ORDER BY id"):
+        keys = {k for (k,) in con.execute(sql)}
+        covered.setdefault(tbl, set()).update(keys)
+        if keys:
+            names.setdefault(tbl, set()).add(name)
+    return covered, names
 
-    # Internal only. These pass, and they matter, but nothing outside the
-    # database had a chance to disagree.
-    "circuits": ("internal", [
-        "circuit usage runs forwards"]),
-    "season_entrants": ("internal", [
-        "every entry resolves to a driver / constructor"]),
-    # NB: season_entrants is what CONSTRAINS race_entries ("no entry is
-    # credited to a constructor that was not racing that season"). Nothing
-    # constrains season_entrants itself - it is single-source F1DB.
-
-    # Deliberately absent: article_images, glossary, eras, records, governance,
-    # technical_innovations, safety_milestones, points_systems, tyre_suppliers,
-    # engine_eras, grands_prix, constructor_lineage, personnel, circuit_layouts.
-    # Nothing in verify.py constrains their values. constructor_lineage comes
-    # closest: its constructor_id and years are held to race_entries (DA-02),
-    # which places a period and says nothing about whether the names in a
-    # chain are one operation - the claim the table makes.
-}
 
 LADDER = ["verified", "high", "reference", "medium", "unverified",
           "catalogued"]
@@ -126,7 +89,7 @@ def authority(con, source, tbl):
 
 
 def derive(auth, kind, contested, unconstrained=False):
-    """The rule itself. `kind` is 'cross', 'internal' or None."""
+    """The rule itself. `kind` is 'cross' or None: no other raises a tier."""
     if auth == "forbidden":
         return "REJECT"
     if auth is None:
@@ -161,6 +124,7 @@ def main():
 
     print(f"\nDERIVED-CONFIDENCE SKETCH — {os.path.basename(DB)}")
     print("Read-only. Nothing is written.\n")
+    covered, names = constrained(con)
     print(f"  {'table':24} {'rows':>6}  {'agree':>6} {'differ':>6}   derived tiers")
     print("  " + "-" * 76)
 
@@ -172,7 +136,8 @@ def main():
         rows = con.execute(f'SELECT * FROM "{t}"').fetchall()
         if not rows:
             continue
-        kind = CONSTRAINED_BY.get(t, (None, []))[0]
+        pk = [c[1] for c in con.execute(f'PRAGMA table_info("{t}")') if c[5]]
+        keys = covered.get(t, set())
         row = con.execute("SELECT unconstrained FROM table_provenance WHERE tbl=?",
                           (t,)).fetchone()
         unconstrained = bool(row and row[0])
@@ -180,7 +145,8 @@ def main():
         for r in rows:
             src = r["source"] if has_source else None
             auth, _ = authority(con, src, t)
-            new = derive(auth, kind, False, unconstrained)
+            cross = len(pk) == 1 and r[pk[0]] in keys
+            new = derive(auth, "cross" if cross else None, False, unconstrained)
             old = r["confidence"]
             tiers[new] = tiers.get(new, 0) + 1
             if new == old:
@@ -217,11 +183,14 @@ def main():
         print("\n  No row sits at 'high' without a source behind it. The 333 that did")
         print("  were re-rated in v2.16 when the `authored` authority was added.\n")
 
-    print("CAVEAT: CONSTRAINT is seeded from CONSTRAINED_BY, not measured. Until")
-    print("verify.py's checks declare their kind and the rows they cover, a table")
-    print("counts as constrained or not as a whole, which is coarser than the rule")
-    print("intends -- and the cross/internal split is a reading of the checks, not")
-    print("a property the database records.\n")
+    print("WHAT A SECOND SOURCE AGREED ON\n")
+    for t in sorted(covered):
+        total = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+        print(f"  {t:24} {len(covered[t]):6} of {total:6} rows, "
+              f"by {len(names.get(t, ()))} check(s)")
+    print("\nCAVEAT: a row counts as corroborated here when any one of its columns")
+    print("was. Which columns a row's tier should rest on is a choice step 5 of")
+    print("docs/DERIVED-CONFIDENCE.md has to make.\n")
     return 0
 
 

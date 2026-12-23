@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,150 checks: 1,144 passed, 6 warned, 0 failed.
+1,163 checks: 1,157 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -165,6 +165,8 @@ POLE POSITION AND FASTEST LAP
   PASS  a pole credited from grid 1 rather than the season record is only ever in the current season
   WARN  every pole comes from the season record — 11 credited from F1DB's grid 1 awaiting the harvest: 2026 r13; 2026 r14; 2026 r15; 2026 r16; 2026 r17
   PASS  pole and the fastest qualifier part company only where they should
+  PASS  every race winner is the one F1DB names, wherever F1DB has classified the race
+  PASS  every fastest lap the season record credits is F1DB's, or the disagreement is filed
   PASS  a race has one winner, unless the drive was shared
   PASS  the shared drives are the three known ones
   PASS  shared fastest laps are recorded as such
@@ -243,6 +245,7 @@ IDENTIFIER STABILITY
 EXTERNAL FIGURES VS THE RACE RECORDS
   PASS  every external-vs-derived difference is accounted for
   PASS  every driver's wins, poles and fastest laps equal the race records
+  PASS  every career total a source gives equals the race records' count, or the difference is filed
   PASS  every stored entries, starts or points figure that differs from the race records is filed carrying both
   PASS  every stored figure explained as older equals the race records on the day it was read
   PASS  every corrected stored figure holds its correction, with the typed one on the record
@@ -877,9 +880,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 57
+  PASS  fig:tables = 58
   PASS  fig:views = 43
-  PASS  fig:rows = 185,507
+  PASS  fig:rows = 185,552
   PASS  fig:stages = 43
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1270,3 +1273,15 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  known_gaps.resolution (id 24) is what the counts say
   PASS  no figure token survived into the database
   PASS  every figure computed is stated in some prose
+
+THE CHECKS SAY WHICH ROWS THEY COVER
+  PASS  the checks table is data/checks.py, row for row
+  PASS  every check that reports the rows it covered is declared
+  PASS  every declared check ran
+  PASS  every declared check ran under the name it is declared by
+  PASS  every declared check covers rows of its table that hold a value, once each
+  PASS  every declared check compared exactly the rows it says it covers
+  PASS  checks.rows_covered is the number of rows its SQL returns
+  PASS  a declared check covers no row only where data/checks.py says why
+  PASS  every cross check compares two publishers, neither of them this project
+  PASS  every row a cross check covers cites the source its value is said to stand on

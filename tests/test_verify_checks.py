@@ -109,6 +109,20 @@ MUTATIONS = [
     ("two_cars_at_grid_one", "pole_position_and_fastest_lap",
      "no race has two cars at grid 1",
      f"UPDATE race_entries SET grid = 1 WHERE id = {entry(3)}"),
+    # Two places exchanged, so every check on the shape of the result holds.
+    ("a_winner_f1db_does_not_name", "pole_position_and_fastest_lap",
+     "every race winner is the one F1DB names, wherever F1DB has classified the race",
+     "UPDATE race_entries SET finish_position = 4 - finish_position "
+     f"WHERE id IN ({entry(1)}, {entry(3)})"),
+    ("a_fastest_lap_f1db_does_not_name", "pole_position_and_fastest_lap",
+     "every fastest lap the season record credits is F1DB's, or the disagreement is filed",
+     "UPDATE race_entries SET fastest_lap = 1 - fastest_lap "
+     f"WHERE race_id = {R2019_1} AND (fastest_lap = 1 OR finish_position = 5)"),
+    ("a_career_total_no_row_explains", "external_figures_vs_the_race_records",
+     "every career total a source gives equals the race records' count, or the "
+     "difference is filed",
+     "UPDATE claims SET value_given = value_given + 1 WHERE tbl = 'drivers' "
+     "AND row_key = 'senna' AND field = 'wins_external'"),
     ("a_race_day_that_does_not_exist", "calendar",
      "every ISO race date is a well-formed day",
      f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),

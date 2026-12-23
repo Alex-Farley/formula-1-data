@@ -33,6 +33,7 @@ from data import cars as CR        # noqa: E402
 from data import radio as RA       # noqa: E402
 from data import results as RS     # noqa: E402
 from data import sessions as SS    # noqa: E402
+from data import checks as K       # noqa: E402
 
 
 def _tool(name):
@@ -5217,6 +5218,19 @@ def _stage_35_link_race_entries_to_the_curated(b):
         lowered += cur.rowcount
     print(f"  authored ceiling: {lowered} rows capped at 'medium' across "
           f"{len(authored)} tables")
+
+    # What each check compares and the rows it compared (PM-15). Here, after
+    # every loader and after the ids are settled, because each row's SQL is
+    # run once over the finished tables for its count. verify.py runs it
+    # again and holds it to the rows the check itself compared.
+    for id_, name, tbl, field, kind, value, against, constrains, note in K.CHECKS:
+        covered = len(cur.execute(constrains).fetchall())
+        cur.execute("""INSERT INTO checks (id, name, tbl, field, kind, value_source,
+            against_source, constrains, rows_covered, note)
+            VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (id_, name, tbl, field, kind, value, against, constrains, covered, note))
+    print(f"  checks: {len(K.CHECKS)} declared, "
+          f"{sum(1 for c in K.CHECKS if c[4] == 'cross')} against a second source")
 
     # Where each column has its values from (DA-30, #622): the facts
     # artefact's declaration, read column by column. Last, because it reads

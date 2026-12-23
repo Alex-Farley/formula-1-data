@@ -215,6 +215,50 @@ CREATE TABLE claims (
     UNIQUE (tbl, row_key, field, source_id)
 );
 
+-- What each check compares, and the rows it compared (PM-15).
+--
+-- verify.py prints a sentence per check and checks.txt keeps every one with
+-- its result. Neither can say which rows a check held for, or whether it held
+-- them to anything but this database. A row here says both, for one column of
+-- one table: `constrains` returns the primary keys of the rows the check
+-- compared and found in agreement, and `kind` says what with. So "has a
+-- second source agreed with this value?" is a query:
+--
+--   SELECT id FROM checks WHERE tbl = 'seasons' AND field = 'champion_points'
+--      AND kind = 'cross';   -- then run its `constrains`
+--
+-- Only 'cross' is evidence about a value. The other kinds hold the database
+-- to itself, and a database can agree with itself and be wrong throughout.
+-- What the table says a second source agreed with is a floor: a check with no
+-- row here claims nothing, and data/checks.py names the comparisons known to
+-- be left out. A row where the two sources DIFFER is not covered: where the
+-- check files what it finds, it is in `discrepancies`.
+--
+-- Whether each held is not a column. A database one of them failed on is not
+-- published, checks.txt is the result of the run, and a time would make this
+-- file differ between two builds of the same sources. data/checks.py declares
+-- the rows; verify.py collects what each check compared as it runs and fails
+-- unless `constrains` returns exactly that.
+CREATE TABLE checks (
+    id              TEXT PRIMARY KEY,  -- 'drivers.poles.vs_f1db_total'
+    name            TEXT NOT NULL,     -- the check, as verify.py prints it
+    tbl             TEXT NOT NULL,
+    field           TEXT NOT NULL,     -- the column whose value it constrains
+    kind            TEXT NOT NULL
+                    CHECK (kind IN ('cross', 'arithmetic', 'referential', 'temporal')),
+    -- For 'cross': the source the stored value stands on, and the one it was
+    -- compared with. A value counted from other rows stands on theirs.
+    value_source    INTEGER REFERENCES source_registry(id),
+    against_source  INTEGER REFERENCES source_registry(id),
+    constrains      TEXT NOT NULL,     -- SQL returning primary keys of `tbl`
+    -- How many that is. 0 is a check that passes without comparing anything,
+    -- which a reader of its PASS could not tell.
+    rows_covered    INTEGER NOT NULL,
+    note            TEXT,
+    CHECK ((kind = 'cross') = (value_source IS NOT NULL)),
+    CHECK ((kind = 'cross') = (against_source IS NOT NULL))
+);
+
 -- Where each column of this database has its values from (DA-30).
 --
 -- source_id says where a ROW came from, and a row is not the grain of its

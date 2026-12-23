@@ -1,8 +1,8 @@
 # Deriving confidence, rather than declaring it
 
 A sketch, first written against v2.15. **Steps 1 and 2 of the order of work
-are now implemented in v2.16, and step 3 after v2.24** — see *What shipped*
-at the end. The rest is still a sketch; `tools/confidence_rule.py` runs the
+are now implemented in v2.16, step 3 after v2.24 and step 4 after v2.28** —
+see *What shipped* at the end. Step 5 is still a sketch; `tools/confidence_rule.py` runs the
 whole rule read-only and reports what it would change.
 
 ## The problem
@@ -173,6 +173,9 @@ all. Add `url_pattern` and match on it.
 
 ### 2. Checks become data
 
+*(Built, with two columns fewer and four more than this sketch: see* What
+shipped after v2.28 *below. The table as it is stands in `schema.sql`.)*
+
 Each `verify.py` check is an English string printed to stdout:
 
 ```python
@@ -339,6 +342,11 @@ the strength of a fastest-lap re-derivation that covers 446 races, not 1,161.
 The `checks` table with a real `constrains` clause is what closes that gap,
 and it is why step 4 below is the expensive one.
 
+*(Closed after v2.28, and the example was worse than it says: the
+re-derivation constrains `race_entries.fastest_lap` and no column of
+`qualifying`, and in the published database, whose `laps` is empty, it covers
+no race at all.)*
+
 Two of the 3,776 differences are also mine rather than the database's: the
 `cross`/`internal` split is my reading of what each check compares, and a
 check I misread moves thousands of rows. `race_entries` alone swings 27,446
@@ -357,14 +365,14 @@ declared by the check's author rather than inferred later.
    after v2.24** (`PM-14`), with `source_id` on every sourced row (`DA-03`).
    Three of the five encodings are back-filled; the other two are declared
    out, with the reason — see *What shipped after v2.24* below.
-4. **`checks`**, with `kind` and `constrains`. The largest piece, and
-   mechanical: each check declares whether it compares against an independent
-   source, and which rows it actually covered.
+4. ~~**`checks`**, with `kind` and `constrains`~~ — **done after v2.28**
+   (`PM-15`): each check that compared a value with a second source declares
+   the two sources and the rows they agreed on, and is held to them.
 5. **Derivation in `build.py`**, `confidence_basis`, and the check that says
    no stored confidence differs from the derived one.
 
-Steps 4–5 are still ahead. Step 3 was worth doing whether or not 4 and 5 ever
-happen: it retires five ad-hoc encodings of the same idea and makes
+Step 5 is still ahead, and step 4's measurement changes what it would do: see
+the end. Step 3 was worth doing whether or not 4 and 5 ever happened: it retires five ad-hoc encodings of the same idea and makes
 corroboration expressible at all, which is the precondition for a new source
 adding *constraint* rather than only rows — and that, rather than breadth, is
 the case for adding one.
@@ -481,3 +489,78 @@ definition names it. That is all it holds. A phrase is matched as text, not
 read, and the definition's account of what is cross-checked is prose nothing
 checks: a new F1DB table with no second source would fail nothing. Holding
 that part is what `checks` (step 4) is for.
+
+## What shipped after v2.28
+
+**`checks`** (`PM-15`): one row per column a check constrains, declared in
+`data/checks.py` and written by the build. It differs from the sketch above in
+these ways:
+
+- **`value_source` and `against_source`** name the two registry entries a
+  `cross` check compared. A `kind` alone would have been the author's word.
+  With both named, `verify.py` refuses a pair sharing a host — two Wikipedia
+  articles, or two formula1.com pages, are one publisher twice — and, on every
+  column whose value comes from the source its row cites, holds each covered
+  row to `value_source`.
+- **`constrains` returns the rows where the two sources agree**, not every row
+  the check read. A row where they differ is in `discrepancies`, where the
+  check files what it finds.
+- **`rows_covered`** is the count. A check that compared nothing prints the
+  same PASS as one that compared everything; here it is a 0, and `verify.py`
+  fails on a 0 that `data/checks.py` does not explain.
+- **`last_run` and `passed` are not columns.** A database one of them failed
+  on is not published, `checks.txt` is the result of the run, and a time would
+  make two builds of the same sources differ (`[D-01]`).
+- **Not every check has a row**, so what the table says was agreed is a floor.
+  Most without one hold the database to itself or are about something other
+  than a stored value; `data/checks.py` names the comparisons with a second
+  source known to be left out, and why. A few internal checks are declared,
+  the ones most easily read as more than they are.
+
+What keeps a declaration honest is that it is compared with the check. Each
+declared check hands `verify.py` the keys it found agreeing, collected in its
+own comparison, and the last section fails unless `constrains` returns exactly
+those. It found two errors in the first draft: a car with no published total
+counted as matching one, and two races whose fastest lap is an open
+disagreement counted as agreed. What it cannot find is a pair that is not
+independent. Review found that one: a chassis's wins were held to its Wikipedia
+article through links another part of the build had taken from that article,
+and those chassis are now left out.
+
+Two comparisons only `build.py` made are now made by `verify.py` too, from the
+harvest files: every race winner, and every fastest lap the season record
+credits, against F1DB's.
+
+### What it measures
+
+On 2026-12-23, the rows at least one column of which a second source agreed
+on:
+
+| table | rows agreed on | of | what was agreed |
+|---|---|---|---|
+| `race_entries` | 2,418 | 27,702 | the winner, pole, first on the grid, the fastest lap |
+| `qualifying` | 1,136 | 27,214 | first place |
+| `standings` | 202 | 34,915 | the first two of each drivers' final table, and one mid-season snapshot |
+| `chassis` | 729 | 1,153 | the article's wins, and aspiration |
+| `drivers` | 229 | 919 | career wins, poles, fastest laps, podiums |
+| `seasons` | 76 | 78 | champion, points, wins, runner-up |
+| `circuits` | 33 | 80 | length |
+| `season_entries` | 22 | 3,716 | the car number |
+| `cars` | 10 | 29 | wins |
+| `constructors` | 8 | 150 | wins |
+
+`tools/confidence_rule.py` reads the table now, and the rule it runs is the
+one above. Counting whole tables as constrained, it reproduced 60.1% of stored
+tiers on the same day; counting rows, it reproduces 4.4%. Almost all of the
+difference is F1DB's rows moving from `reference` to `medium`: practice
+(50,125), standings (34,673), qualifying (26,078) and race entries (25,284)
+lead the list.
+
+That is not step 5 waiting to be run. `medium` is `may_publish = 0`, "confirm
+first", and the rule would put it on nearly every fourth place this database
+holds, because nothing here compares a fourth place with a second source. Whether that is what
+the ladder should say, or `reference` already says it — its definition has said
+since `DA-05` that not every table at the tier has a second source — is a
+choice about what the tiers mean, and it is `PM-16`'s (#248) to put to a person
+before anything is derived. So is the grain: a tier is a row's and a check is a
+column's, and the figures above let one column speak for its whole row.
