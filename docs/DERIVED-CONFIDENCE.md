@@ -220,7 +220,7 @@ ALTER TABLE <each fact table> ADD COLUMN confidence_basis TEXT;
 -- 'official × constrained: checks drivers.wins.vs_race_records, drivers.titles.vs_seasons'
 ```
 
-`build.py` computes both from `claims` and `checks` as its last step, after
+`build.py` computes both from `claims` and `checks` in a late stage, after
 every loader has run. `data/*.py` stops carrying confidence values. And
 `verify.py` gains check 134, which is the one that keeps the whole thing
 honest:
@@ -394,8 +394,8 @@ existed. The provenance was previously only in `ATTRIBUTION.md`, where nothing
 could read it.
 
 **The `authored` authority** — registry entry 18, and the ceiling that follows
-from it. `build.py` now caps every authored table at `medium` as its last
-step, which is the first confidence value in this database that is *derived*
+from it. `build.py` now caps every authored table at `medium` in a late
+stage, which is the first confidence value in this database that is *derived*
 rather than carried up from `data/*.py`. 333 rows moved.
 
 **`table_provenance.unconstrained`** — one flag, set for `article_images`,

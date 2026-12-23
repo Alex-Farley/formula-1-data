@@ -50,8 +50,9 @@ def misnumbered(tree):
 
 def on_b(node):
     """[(attribute, 'Load' or 'Store')] for every `b.x` under a node, in the
-    order the lines run; on one line a read comes before the assignment it
-    feeds."""
+    order of their lines; on one line a read comes before the assignment it
+    feeds. A `b.x += 1`, or a statement whose read of b.x is on a line below
+    its assignment to it, is not told apart."""
     found = sorted((n.lineno, type(n.ctx).__name__, n.attr) for n in ast.walk(node)
                    if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
                    and n.value.id == "b")
