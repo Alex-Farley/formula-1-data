@@ -8541,14 +8541,15 @@ try {
   await section('/circuits/<circuit>  (the layouts\u2019 disagreements: AF-05)', async () => {
     const filed = db
       .prepare(
-        `SELECT l.circuit_id AS id, l.layout_name AS layout, d.field, d.stored_value || '/' || d.derived_value AS pair
+        `SELECT l.circuit_id AS id, l.layout_name AS layout, l.from_year, l.to_year, d.field, d.stored_value || '/' || d.derived_value AS pair
            FROM discrepancies d JOIN circuit_layouts l ON l.circuit_id || '|' || l.layout_key = d.row_key
           WHERE d.tbl = 'circuit_layouts' AND d.status = 'open' ORDER BY l.from_year, d.id`,
       )
       .all()
     const wanted = new Map()
     for (const row of filed) {
-      const label = `${row.layout}: ${row.field === 'length_km' ? 'length, km' : row.field}`
+      const years = row.to_year === null ? `since ${row.from_year}` : row.to_year === row.from_year ? row.from_year : `${row.from_year} to ${row.to_year}`
+      const label = `${row.layout}${/\d{4}/.test(row.layout) ? '' : `, ${years}`}: ${row.field === 'length_km' ? 'length, km' : row.field}`
       wanted.set(row.id, [...(wanted.get(row.id) ?? []), `${label} = ${row.pair}`])
     }
     const most = [...wanted].sort((a, b) => b[1].length - a[1].length)[0]?.[0]

@@ -343,6 +343,9 @@ function CircuitBody({ circuit, data }) {
 
       <WinnerStarts title={STARTS_HEADING} block={block} onScope={(scope) => setScope({ history: scope })} />
 
+      {/* AF-05: directly over the section whose lengths it is about. */}
+      <Disagreement rows={rows(data, 'disagreements')} what={WHAT_DISAGREES} />
+
       {/* AF-23: this page used to draw the circuit twice — the ODbL trace and
           then every layout F1DB draws (AF-03) — two pictures of one thing,
           from two sources, with no rule for which to believe. The outline is
@@ -365,9 +368,6 @@ function CircuitBody({ circuit, data }) {
           the same disclosure. The lead drawing is the opening slot's since
           VD-84, so a venue with one layout and no timeline has nothing left
           to put here, and no section. */}
-      {/* AF-05: directly over the section whose lengths it is about. */}
-      <Disagreement rows={rows(data, 'disagreements')} what={WHAT_DISAGREES} />
-
       {history && (
         <Section
           title="Every layout raced here"

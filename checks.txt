@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,167 checks: 1,161 passed, 6 warned, 0 failed.
+1,168 checks: 1,162 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -611,8 +611,9 @@ CIRCUITS AND VENUES
   PASS  every circuit that has hosted a race has an outline
   PASS  every outline was run by a race here
   PASS  every race's F1DB layout is the length the register says it raced, within 0.15 km
-  PASS  every layout length and turn count F1DB gives differently is on the record, as the two stand
+  PASS  every layout length and turn count F1DB gives differently is on the record
   PASS  no layout figure of the season being run waits to be filed
+  PASS  every layout reading on the record is one F1DB still gives
   PASS  every corrected layout figure holds its correction, with the typed one on the record
   PASS  every outline drawn over a photograph is placed within 24 px of its marked points, on the file it was marked on
   PASS  every outline placed on a photograph is drawn
@@ -1005,8 +1006,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 84,811
-  PASS  fig:prose_gap_reader = 8,335
+  PASS  fig:prose_assessment = 84,721
+  PASS  fig:prose_gap_reader = 8,366
   PASS  fig:prose_gap_description = 20,726
   PASS  fig:prose_gap_resolution = 6,881
   PASS  fig:prose_gap_area = 1,245

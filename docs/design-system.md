@@ -1349,8 +1349,8 @@ flattened into the disclosure's name by some screen readers. VD-119 set
 only the heading's type: the element is still an h2, and that question is
 where VD-131 left it. A reader
 who opened the box on the static page finds it open at the handover
-(`lib/handover.js`). Driver, constructor and car pages keep the box open
-above what it concerns.
+(`lib/handover.js`). Driver, constructor, car and circuit pages keep
+the box open above what it concerns.
 
 **A row mark** (provisional, DA-46 #911). Where one row of a table needs a
 reason the columns cannot give, its row-header cell carries a mark after

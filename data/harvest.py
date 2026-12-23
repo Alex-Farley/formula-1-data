@@ -1018,8 +1018,9 @@ KNOWN_GAPS = [
      "database knows the length raced that year, F1DB's length for the layout "
      "must agree within 150 metres, and a difference of ten metres or a turn "
      "must be on the record. Where it holds only the current figures, or where "
-     "two layouts of one circuit differ by less than that or are both on the "
-     "record, F1DB's choice is taken as given, not checked.",
+     "another layout of the circuit either comes that close to this database's "
+     "figures or is on the record already, F1DB's choice is taken as given, "
+     "not checked.",
      "AF-06 (#277). races.f1db_layout_id is F1DB's own circuitLayoutId, "
      "refreshed with the calendar, so it is trusted rather than established. "
      "verify.py holds the circuit the layout belongs to, and where "
@@ -1181,17 +1182,16 @@ _LAYOUT_RAN = """SELECT r.id AS race_id, l.id AS lid, l.length_km AS our_length_
 def _swap_unseen(field, apart):
     """SQL: naming layout x for race r, in place of its own o, leaves F1DB's
     readings of `field` against the race's timeline row `h` as they are on
-    file. A swap is seen where it brings a reading no other race of the row
-    gives - before the season being run, where verify.py only warns of one -
-    or takes away one no other race gives."""
-    def reading(side):
-        return (f"h.our_{field} IS NOT NULL AND {side}.{field} IS NOT NULL "
-                f"AND ROUND(ABS({side}.{field} - h.our_{field}), 3) >= {apart} "
-                f"AND NOT EXISTS (SELECT 1 FROM ran k WHERE k.lid = h.lid "
-                f"AND k.race_id <> r.id AND k.{field} = {side}.{field})")
-    return f"""NOT ({reading("x")} AND r.year <
-                    (SELECT MAX(year) FROM races WHERE status = 'completed'))
-              AND NOT ({reading("o")} AND o.{field} IS NOT x.{field})"""
+    file. A swap is seen where it brings a reading no race of the row gives,
+    before the season being run, where verify.py only warns of one. The race's
+    own reading counts as given: it is on file either way, and verify.py only
+    warns of one that has gone."""
+    return f"""NOT (h.our_{field} IS NOT NULL AND x.{field} IS NOT NULL
+                   AND ROUND(ABS(x.{field} - h.our_{field}), 3) >= {apart}
+                   AND NOT EXISTS (SELECT 1 FROM ran k WHERE k.lid = h.lid
+                                   AND k.{field} = x.{field})
+                   AND r.year <
+                    (SELECT MAX(year) FROM races WHERE status = 'completed'))"""
 
 
 GAP_RACES = {

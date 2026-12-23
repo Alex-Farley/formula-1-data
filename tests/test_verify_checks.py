@@ -58,7 +58,7 @@ def entry(position):
 # (test name, section, the check that must fail, the SQL that breaks it).
 # The section is a verify.py function name, as `verify.py --list` prints it.
 LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on the "
-                "record, as the two stand")
+                "record")
 
 MUTATIONS = [
     # What a rollover that forgot data/current.py looks like. build.py reads
@@ -167,7 +167,7 @@ MUTATIONS = [
      LAYOUT_CHECK,
      "UPDATE races SET f1db_layout_id = 'monza-7' "
      "WHERE year = 1995 AND circuit_id = 'monza'"),
-    ("a_layout_reading_no_race_gives", "circuits_and_venues",
+    ("an_f1db_turn_count_that_moved", "circuits_and_venues",
      LAYOUT_CHECK,
      "UPDATE circuit_outlines SET turns = 9 WHERE f1db_layout_id = 'spielberg-3'"),
     ("a_corrected_layout_figure_put_back", "circuits_and_venues",

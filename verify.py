@@ -5834,10 +5834,11 @@ def circuits_and_venues():
     # And under that 0.15 km, every reading of F1DB's that differs from the
     # register's by 10 metres or a turn is a `discrepancies` row (AF-05). The
     # two sides are compared again here, race by race, and held to the rows:
-    # a reading with no row fails, and so does a row whose reading has gone.
-    # One that only the season being run, or a later one, gives is a warning:
-    # a layout F1DB adds with the calendar is correct data, and correct data
-    # does not stop a refresh (CR-69).
+    # a reading with no row fails. Two cases only warn: a reading that only the
+    # season being run, or a later one, gives, and a row whose reading F1DB no
+    # longer gives. A layout added with the calendar and a figure F1DB has
+    # corrected are correct data, and correct data does not stop a refresh
+    # (CR-69).
     now = season_in_progress()
     held, readings = {}, {}
     for cid, key, y, *pair in con.execute("""SELECT l.circuit_id, l.layout_key, r.year,
@@ -5858,22 +5859,23 @@ def circuits_and_venues():
     for rk, field, sv, dv, status in con.execute("""SELECT row_key, field, stored_value,
             derived_value, status FROM discrepancies WHERE kind = 'layout-figure'"""):
         (fixed if status == "resolved" else filed)[(rk, field)] = (sv, dv)
-    bad, new = [], []
+    bad, new, gone = [], [], []
     for at in sorted(set(readings) | set(filed)):
         there = readings.get(at, {})
         sv, dv = filed.get(at, (None, ""))
         on_file = {float(x) for x in dv.split(" and ") if x}
         if sv is not None and float(sv) != held.get(at):
             bad.append(f"{at[0]} {at[1]}: filed as {sv}, the layout holds {held.get(at)}")
-        bad += [f"{at[0]} {at[1]}: {x:g} filed, no race gives it"
-                for x in sorted(on_file - set(there))]
+        gone += [f"{at[0]} {at[1]}: {x:g} filed, no race gives it"
+                 for x in sorted(on_file - set(there))]
         for x in sorted(set(there) - on_file):
             (bad if there[x] < now else new).append(
                 f"{at[0]} {at[1]}: {held[at]:g} v F1DB's {x:g} from {there[x]}, not filed")
-    check("every layout length and turn count F1DB gives differently is on the record, as "
-          "the two stand", bool(filed) and not bad, "; ".join(bad[:4]))
+    check("every layout length and turn count F1DB gives differently is on the record", bool(filed) and not bad, "; ".join(bad[:4]))
     warn("no layout figure of the season being run waits to be filed", not new,
          "; ".join(new[:4]) + " - LAYOUT_READINGS in data/circuits.py")
+    warn("every layout reading on the record is one F1DB still gives", not gone,
+         "; ".join(gone[:4]) + " - LAYOUT_READINGS in data/circuits.py")
     from data import circuits as _C
     want = {(f"{cid}|{key}", field): (f"{typed:g}", f"{fixed_:g}")
             for cid, key, field, typed, fixed_, _why in _C.LAYOUT_FIGURES_CORRECTED}
