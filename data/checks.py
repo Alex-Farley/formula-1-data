@@ -52,10 +52,10 @@ why:
   seasons.tyre_suppliers    the list was read against Wikipedia's table of tyre
                             makers and the row cites formula1.com, so no
                             entry is the one the value stands on
-  drivers.entries, .starts, a figure is the source's on the day it was read,
-  .career_points            and is held to the records as they stood that day;
-                            where races since have moved the count, the row
-                            is in discrepancies
+  drivers.entries, .starts, a figure is the source's on the day it was read, and
+  .career_points            every one that differs from the count now is in
+                            discrepancies; the row does not name the source
+                            of each of the three
   race_entries.chassis_id,  build.py holds the entry lists' links to the car
   .constructor_id           articles, and to the constructors the race
                             harvest gives, and verify.py does not make either
@@ -251,8 +251,10 @@ CHECKS = [
      "chassis", "published_wins", "cross", 11, 10,
      """SELECT c.id FROM chassis c WHERE c.published_wins = c.wins AND c.races > 0
    AND NOT EXISTS (SELECT 1 FROM race_entries e JOIN races r ON r.id = e.race_id
-         JOIN season_entrants s ON s.year = r.year AND s.constructor_id = e.constructor_id
-        WHERE e.chassis_id = c.id AND s.chassis_ids <> c.id)""",
+         LEFT JOIN season_entrants s ON s.year = r.year
+                                    AND s.constructor_id = e.constructor_id
+                                    AND s.chassis_ids IS NOT NULL
+        WHERE e.chassis_id = c.id AND s.chassis_ids IS NOT c.id)""",
      "The chassis whose article gives exactly the wins counted here, and whose "
      "every entry was made in a season F1DB's lists give its constructor no "
      "other chassis. Where they give several, a car article may have said which "
