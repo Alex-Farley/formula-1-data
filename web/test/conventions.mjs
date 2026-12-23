@@ -1576,6 +1576,7 @@ describe('the button carries a foreground that clears 4.5:1 on its own fill (AX-
     '.button:hover': rule(/\n\.button:hover \{([^}]*)\}/, '.button:hover'),
     '.button.secondary': rule(/\n\.button\.secondary \{([^}]*)\}/, '.button.secondary'),
     '.button.secondary:hover': rule(/\n\.button\.secondary:hover \{([^}]*)\}/, '.button.secondary:hover'),
+    '.button:disabled': rule(/\n\.button:disabled,\n\.button\.secondary:disabled \{([^}]*)\}/, '.button:disabled'),
     'a.button:hover': rule(/\na\.button:hover \{([^}]*)\}/, 'a.button:hover'),
     'a.button.secondary:hover': rule(/\na\.button\.secondary:hover \{([^}]*)\}/, 'a.button.secondary:hover'),
   }
@@ -1587,6 +1588,9 @@ describe('the button carries a foreground that clears 4.5:1 on its own fill (AX-
     ['.button:hover', '.button:hover', '.button'],
     ['.button.secondary', '.button.secondary', '.button.secondary'],
     ['.button.secondary:hover', '.button.secondary:hover', '.button.secondary:hover'],
+    // WCAG 1.4.3 exempts an inactive control and §7 of the design system
+    // does not: Run is disabled for as long as a query runs (AX-24).
+    ['.button:disabled', '.button:disabled', '.button:disabled'],
   ]
 
   it('no button rule declares a colour of its own: the defect was a literal #fff', () => {
@@ -1594,6 +1598,17 @@ describe('the button carries a foreground that clears 4.5:1 on its own fill (AX-
       .filter(([, body]) => /#[0-9a-f]{3,8}\b/i.test(body))
       .map(([label, body]) => `${label}: ${body.trim()}`)
     assert.deepEqual(offenders, [])
+  })
+
+  it('no rule for a disabled control sets an opacity, which fades the label with the fill (AX-24)', () => {
+    // The pairs above measure the tokens as declared, and an opacity beside
+    // them would thin both without changing either.
+    const disabled = [...app.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector, body]) => [selector.trim(), body])
+      .filter(([selector]) => /:disabled|\[(?:aria-)?disabled/.test(selector.replace(/:not\([^()]*\)/g, '')))
+    assert.ok(disabled.some(([selector]) => selector.startsWith('.button:disabled')), 'the walk no longer finds .button:disabled')
+    const faded = disabled.filter(([, body]) => /(?:^|[;\s])opacity\s*:/.test(body)).map(([selector]) => selector)
+    assert.deepEqual(faded, [])
   })
 
   it('the anchor variants restate the foreground of the rule they shadow, never a second one', () => {

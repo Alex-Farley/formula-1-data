@@ -3978,8 +3978,17 @@ textarea.sql {
   color: var(--ink);
 }
 
-.button:disabled {
-  opacity: 0.5;
+/* Colours of its own, not an opacity: opacity fades the label with the fill,
+   and at 0.5 Run read 2.6:1 in light and 2.2:1 in dark for as long as a query
+   ran (AX-24). WCAG exempts an inactive control; this site does not. The
+   accent and the pointer go, which is what says "not now", and the label
+   stays at 4.8:1 in light and 5.1:1 in dark. The second selector is there to
+   outweigh .button.secondary:hover. */
+.button:disabled,
+.button.secondary:disabled {
+  background: var(--panel-sunk);
+  color: var(--ink-faint);
+  border-color: var(--rule-strong);
   cursor: default;
 }
 

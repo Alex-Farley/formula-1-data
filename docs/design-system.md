@@ -1815,7 +1815,7 @@ without choosing puts the chosen name back, and leaving it emptied clears
 the choice. A search with no match says so in the list, in one sentence,
 and announces it.
 
-### States (core) — built: *Not established* and *Late*; Loading, Empty and Error pending (VD-100 #1023)
+### States (core) — built: *Not established* and *Late*; provisional: *Disabled* (AX-24 #477); Loading, Empty and Error pending (VD-100 #1023)
 
 | State | Rule |
 |---|---|
@@ -1824,6 +1824,7 @@ and announces it.
 | Empty | One sentence saying what is absent and whether it is expected to arrive |
 | Late | A round whose results F1DB has not published yet says so (SD-37). A fresh race's pit stops say they usually arrive after the classification, not "F1DB records no pit stop" (SD-40) |
 | Error | Says what failed and what still works |
+| Disabled | A button that cannot be used yet loses the accent and the pointer and keeps its words: `--ink-faint` on `--panel-sunk` inside a `--rule-strong` border, never an opacity, which fades the label with the fill (`conventions.mjs`, AX-24). The static page's search button and toggle keep their own colours, since they are disabled only until the app takes over (*Masthead and dateline*) |
 
 ---
 
@@ -2186,7 +2187,7 @@ control (VD-82).
 | Every focusable element shows a visible change on `:focus-visible` | **floor** | `conventions.mjs` refuses an unset outline with no `:focus-visible` ring beside it (VD-78); `smoke.mjs` *Sorting* focuses a sort button and a console example from the keyboard and reads the ring (VD-82) |
 | DOM order equals reading order at every width; no grid placement lifts content above earlier markup | **floor** | `smoke.mjs` *The grid* (VD-86): on the driver, race and circuit pages at 1440, 1024 and 400, in both halves, no block stands left of an earlier one in its container on its row, or above it in its column. A block wholly to the right of an earlier one is a column read after it, and may start higher. Declared there: A's opening slot, beside the header and above the tiles it follows in the markup, read header → tiles → slot as §6 keeps it. Declared here: the podium's slabs on home and on a race page (§3 *Season cycle*), listed first, second, third and stood second, first, third as a podium stands, so the eye and the keyboard part company inside that one block; ruled with the approved designs (AF-135, VD-108 #1330), and under 768 px the slabs stand in reading order |
 | Focus on the h1 after the handover, on every page type | **floor** | `smoke.mjs` *The handover* (VD-79): eleven page types, the first a held cold load |
-| Text contrast 4.5:1 and a chart series 3:1, in both themes | **floor** | `web/test/conventions.mjs` (AX-06, AX-07, VD-27; a field's placeholder, AX-27; selected text, VD-118) |
+| Text contrast 4.5:1 and a chart series 3:1, in both themes | **floor** | `web/test/conventions.mjs` (AX-06, AX-07, VD-27; a field's placeholder, AX-27; selected text, VD-118; a disabled button's label, which WCAG would exempt, AX-24) |
 | Every table names its rows; one h1; focus to h1 on navigation | **floor** | `conventions.mjs` (AX-21), `smoke.mjs` |
 | No meaning by colour alone | **floor** (1.4.1) | review, `frontend-reviewer` item 7 |
 | Reflow at 400 and 320 px with no sideways page scroll | **floor** | smoke at 400 |
