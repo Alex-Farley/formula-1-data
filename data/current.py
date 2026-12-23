@@ -1388,11 +1388,12 @@ STANDINGS_ADJUSTMENTS = {
 # every driver and constructor its table lists; verify.py does the sum again
 # from the filed row and the race entries. A declaration that explains nothing,
 # or that the build no longer needs, stops the build too. The sum proves only
-# the places that moved points: two finishers below the paid places named in
-# the wrong order change nothing, so those rest on the source, and the row
-# filed says so. What cannot be declared: a sprint, two races at once (both
-# #1580), a constructors' difference with the drivers' table agreeing, and a
-# driver added where F1DB's last classified finisher scored, because what the
+# what a table can tell apart: two finishers below the paid places named in
+# the wrong order change nothing, nor do two team-mates where only the
+# constructors' table is held, so those rest on the source, and the row filed
+# says so. What cannot be declared: a sprint, two races at once (both
+# #1580), a constructors' difference with the drivers' table agreeing, a first
+# order over a place F1DB gives to two drivers or to none, and a driver added where F1DB's last classified finisher scored, because what the
 # next place paid is then not known.
 RECLASSIFICATIONS = {}
 

@@ -158,7 +158,7 @@ class ADeclaredCauseIsProved(ASeason):
         self.assertIn("Finishing order, 9th to 11th.", text)
         self.assertIn("Only F1DB's order classifies Driver 9.", text)
         self.assertIn("The stewards changed the result.", text)
-        self.assertIn("any other place in the second order rests on the source", text)
+        self.assertIn("the rest of the second order rests on the source", text)
         self.assertIn("Source: https://www.fia.com/a-document", text)
 
     def test_a_driver_only_the_other_classification_holds(self):

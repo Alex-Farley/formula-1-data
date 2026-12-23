@@ -3351,7 +3351,8 @@ def _declared_causes(cur, unexplained, f1db_drivers):
     `_one_penalty_explains` found no cause for to (observed, tables). A
     declaration meets the standard a computed cause does - an exact match on
     every entity - and one that explains no snapshot stops the build. What
-    that proves is the points; an order that moves none rests on its source."""
+    that proves is the points: a place in the order that the tables cannot
+    tell from another rests on the source."""
     causes = {}
     for (yr, rnd), declared in sorted(N.RECLASSIFICATIONS.items()):
         change, first = _declared_points(cur, yr, rnd, declared, f1db_drivers)
@@ -3893,7 +3894,7 @@ def _declared_race_words(cause, name_of, proof):
     return held, other, (
         f"Finishing order, {places}. {declared['why'].strip()}{alone} Scoring this "
         f"race in the second order, and nothing else, {proof} The points prove "
-        f"only the places that moved them; any other place in the second order "
+        f"only what a table can tell apart; the rest of the second order "
         f"rests on the source. "
         f"Source: {declared['source'].strip()}")
 
