@@ -228,10 +228,11 @@ CREATE TABLE claims (
 --      AND kind = 'cross';   -- then run its `constrains`
 --
 -- Only 'cross' is evidence about a value. The other kinds hold the database
--- to itself, and a database can agree with itself and be wrong throughout. A
--- check with no row here is one of those, or is about something other than a
--- stored value; it is not a claim that nothing was checked. A row where the
--- two sources DIFFER is not covered: it is in `discrepancies`.
+-- to itself, and a database can agree with itself and be wrong throughout.
+-- What the table says a second source agreed with is a floor: a check with no
+-- row here claims nothing, and data/checks.py names the comparisons known to
+-- be left out. A row where the two sources DIFFER is not covered: where the
+-- check files what it finds, it is in `discrepancies`.
 --
 -- Whether each held is not a column. A database one of them failed on is not
 -- published, checks.txt is the result of the run, and a time would make this

@@ -503,24 +503,29 @@ these ways:
   column whose value comes from the source its row cites, holds each covered
   row to `value_source`.
 - **`constrains` returns the rows where the two sources agree**, not every row
-  the check read. A row where they differ is a `discrepancies` row.
+  the check read. A row where they differ is in `discrepancies`, where the
+  check files what it finds.
 - **`rows_covered`** is the count. A check that compared nothing prints the
   same PASS as one that compared everything; here it is a 0, and `verify.py`
   fails on a 0 that `data/checks.py` does not explain.
 - **`last_run` and `passed` are not columns.** A database one of them failed
   on is not published, `checks.txt` is the result of the run, and a time would
   make two builds of the same sources differ (`[D-01]`).
-- **Not every check has a row.** One without holds the database to itself, or
-  is about something other than a stored value, and is evidence for no value.
-  Leaving one out understates; declaring one is the claim. A few internal ones
-  are declared, the ones most easily read as more than they are.
+- **Not every check has a row**, so what the table says was agreed is a floor.
+  Most without one hold the database to itself or are about something other
+  than a stored value; `data/checks.py` names the comparisons with a second
+  source known to be left out, and why. A few internal checks are declared,
+  the ones most easily read as more than they are.
 
 What keeps a declaration honest is that it is compared with the check. Each
 declared check hands `verify.py` the keys it found agreeing, collected in its
 own comparison, and the last section fails unless `constrains` returns exactly
 those. It found two errors in the first draft: a car with no published total
 counted as matching one, and two races whose fastest lap is an open
-disagreement counted as agreed.
+disagreement counted as agreed. What it cannot find is a pair that is not
+independent. Review found that one: a chassis's wins were held to its Wikipedia
+article through links another part of the build had taken from that article,
+and those chassis are now left out.
 
 Two comparisons only `build.py` made are now made by `verify.py` too, from the
 harvest files: every race winner, and every fastest lap the season record
@@ -536,7 +541,7 @@ on:
 | `race_entries` | 2,418 | 27,702 | the winner, pole, first on the grid, the fastest lap |
 | `qualifying` | 1,136 | 27,214 | first place |
 | `standings` | 202 | 34,915 | the first two of each drivers' final table, and one mid-season snapshot |
-| `chassis` | 771 | 1,153 | the article's wins, and aspiration |
+| `chassis` | 729 | 1,153 | the article's wins, and aspiration |
 | `drivers` | 229 | 919 | career wins, poles, fastest laps, podiums |
 | `seasons` | 76 | 78 | champion, points, wins, runner-up |
 | `circuits` | 33 | 80 | length |

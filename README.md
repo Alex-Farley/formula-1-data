@@ -1201,9 +1201,9 @@ the project constrains it. The build stores that resolution as `source_id` on
 every sourced row, so a row's licence is a join to `source_registry`, and
 `claims` records, wherever one is named, which source gave the value in a
 column that can come from somewhere other than the rest of its row. `checks`
-records which rows a second source agreed with, and on which column: for each
-check that compared two publishers, the two, and the SQL that returns the rows
-they agreed on. See `docs/DERIVED-CONFIDENCE.md`, and `./f1
+records which rows a second source agreed with, and on which column: the two
+publishers a check compared, and the SQL that returns the rows they agreed on.
+See `docs/DERIVED-CONFIDENCE.md`, and `./f1
 licences` for what each source permits.
 
 ### On admitting Wikipedia

@@ -26,16 +26,16 @@ returns (its last section).
                     publisher: verify.py refuses two entries sharing a host.
     constrains      SQL returning the primary key of every row covered: the
                     rows where both sources gave the value AND THEY AGREE.
-                    A row where they differ is in `discrepancies`, not here.
+                    A row where they differ is not covered, and is in
+                    `discrepancies` where the check files what it finds.
     note            what a reader of the row would otherwise get wrong
 
-A check with no row here is not a gap in this list. It either holds the
-database to itself, or is about something other than a stored value - a
-licence, a document, a view - and either way it is evidence for no value, so
-leaving one out can only ever understate. Declaring one is the claim.
-
-SOME COMPARISONS WITH A SECOND SOURCE ARE LEFT OUT ON PURPOSE, because each
-constrains less than the value and a row here would claim too much:
+A check with no row here claims nothing. Most hold the database to itself, or
+are about something other than a stored value - a licence, a document, a view.
+A few do compare a value with a second source and are left out, so what this
+list says a second source agreed with is a floor: leaving a check out can only
+understate, and declaring one is the claim. Those known to be left out, and
+why:
 
   races.f1db_layout_id      F1DB's length for the layout is held to the
                             register's within 0.15 km, which two layouts of
@@ -52,6 +52,14 @@ constrains less than the value and a row here would claim too much:
   seasons.tyre_suppliers    the list was read against Wikipedia's table of tyre
                             makers and the row cites formula1.com, so no
                             entry is the one the value stands on
+  drivers.entries, .starts, a figure is the source's on the day it was read,
+  .career_points            and is held to the records as they stood that day;
+                            where races since have moved the count, the row
+                            is in discrepancies
+  race_entries.chassis_id,  build.py holds the entry lists' links to the car
+  .constructor_id           articles, and to the constructors the race
+                            harvest gives, and verify.py does not make either
+                            comparison again
 """
 
 # The season being run is left out wherever the season record - Wikipedia's
@@ -241,10 +249,16 @@ CHECKS = [
     ("chassis.published_wins.vs_race_records",
      "no chassis has more derived wins than its article publishes",
      "chassis", "published_wins", "cross", 11, 10,
-     "SELECT id FROM chassis WHERE published_wins = wins AND races > 0",
-     "The chassis whose article gives exactly the wins of the entries F1DB's "
-     "lists put it in. The check itself refuses only a count above the "
-     "article's, and a count below it is not agreement."),
+     """SELECT c.id FROM chassis c WHERE c.published_wins = c.wins AND c.races > 0
+   AND NOT EXISTS (SELECT 1 FROM race_entries e JOIN races r ON r.id = e.race_id
+         JOIN season_entrants s ON s.year = r.year AND s.constructor_id = e.constructor_id
+        WHERE e.chassis_id = c.id AND s.chassis_ids <> c.id)""",
+     "The chassis whose article gives exactly the wins counted here, and whose "
+     "every entry was made in a season F1DB's lists give its constructor no "
+     "other chassis. Where they give several, a car article may have said which "
+     "was raced, and an article agreeing with an article is one source. The "
+     "check itself refuses only a count above the article's; a count below it "
+     "is not agreement."),
     ("chassis.aspiration.vs_f1db_engines",
      "every chassis's and car's aspiration agrees with an engine F1DB entered it with",
      "chassis", "aspiration", "cross", 11, 10,
@@ -272,7 +286,7 @@ CHECKS = [
      "every entry number is the driver's permanent number, or the reigning champion's 1",
      "season_entries", "car_number", "cross", 3, 10,
      """SELECT e.id FROM season_entries e JOIN drivers d ON d.id = e.driver_id
- WHERE e.car_number = d.permanent_number""",
+ WHERE e.source_id = 3 AND e.car_number = d.permanent_number""",
      "The reigning champion's 1 is allowed by the rule and is not agreement."),
 
     # ------------------------------------------------------------- internal
@@ -312,6 +326,18 @@ CHECKS = [
 COVERS_NOTHING = {
     "race_entries.fastest_lap.vs_lap_times":
         "laps is empty in the published database (AGENTS.md, [D-06])",
+}
+
+# The checks whose second source is a reading taken on one day, which later
+# races overtake. A driver passes the total formula1.com gave him and the two
+# no longer agree on it, so each of these comes to cover fewer rows and then
+# none, on correct data and with nobody having changed anything. verify.py
+# accepts a 0 from these and from no other check outside COVERS_NOTHING.
+OVERTAKEN = {
+    "drivers.wins.vs_official_total", "drivers.poles.vs_official_total",
+    "drivers.podiums.vs_official_total",
+    "standings.points.official_snapshot_vs_f1db",
+    "standings.points.f1db_vs_official_snapshot",
 }
 
 # Columns whose value does not come from the source the row cites, so the

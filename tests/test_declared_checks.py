@@ -42,6 +42,11 @@ MUTATIONS = [
     ("a_check_denied_rows_it_did_compare", "pole_position", ROWS,
      "UPDATE checks SET constrains = constrains || ' AND r.year > 1960' "
      f"WHERE id = '{QUALI}'"),
+    # A car article's wins held to entries the same article placed: the Ferrari
+    # 158's two were, and F1DB's lists do not say which Ferrari won them.
+    ("a_chassis_an_article_placed", "the_chassis_register", ROWS,
+     "UPDATE checks SET constrains = 'SELECT id FROM chassis WHERE published_wins = wins "
+     "AND races > 0' WHERE id = 'chassis.published_wins.vs_race_records'"),
     # The rows move under a declaration nobody touched.
     ("a_winner_recited_to_f1db", "pole_position", ROWS,
      "UPDATE race_entries SET source_id = 10 WHERE finish_position = 1 AND race_id = "
@@ -99,6 +104,24 @@ class TheDeclarationsAreHeld(unittest.TestCase):
         code, out = run(db, section, LAST)
         self.assertEqual(code, 1, out[-2000:])
         self.assertIn(name, failed_checks(out), out[-2000:])
+
+    def test_a_reading_the_season_has_overtaken_is_not_a_failure(self):
+        """formula1.com's totals were read on one day. The last driver still
+        on his passes it with his next podium, and the refresh that brings it
+        is correct data."""
+        db = self.database()
+        con = sqlite3.connect(db)
+        still = "status = 'active' AND podiums = podiums_external"
+        con.execute("UPDATE claims SET value_given = value_given - 1 WHERE "
+                    "tbl = 'drivers' AND field = 'podiums_external' AND row_key IN "
+                    f"(SELECT id FROM drivers WHERE {still})")
+        con.execute(f"UPDATE drivers SET podiums_external = podiums - 1 WHERE {still}")
+        con.execute("UPDATE checks SET rows_covered = 0 "
+                    "WHERE id = 'drivers.podiums.vs_official_total'")
+        con.commit()
+        con.close()
+        code, out = run(db, "finishing_order_and_podiums", LAST)
+        self.assertEqual(code, 0, out[-2000:])
 
     def test_a_partial_match_is_no_agreement_on_the_whole_sheet(self):
         """The figure the table exists for: qualifying was read as

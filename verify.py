@@ -1940,7 +1940,11 @@ def external_figures_vs_the_race_records():
     explained = {(k, f): (s, v) for k, f, s, v in con.execute("""SELECT row_key, field,
         stored_value, derived_value FROM discrepancies
         WHERE kind = 'external-figure' AND tbl = 'drivers'""")}
-    bad, by_f1db, by_official = [], {}, {}
+    # Every field of each, so a check none of whose rows agree any more still
+    # reports that it ran and found none.
+    bad = []
+    by_f1db = {f: set() for f in ("wins", "poles", "fastest_laps")}
+    by_official = {f: set() for f in ("wins", "poles")}
     for d, field, given, src in con.execute("""SELECT row_key, field, value_given, source
             FROM claims WHERE tbl = 'drivers' AND field IN
             ('wins_external', 'poles_external', 'fastest_laps_external')"""):
@@ -1950,7 +1954,6 @@ def external_figures_vs_the_race_records():
             if explained.get((d, field)) != (given, str(counted)):
                 bad.append(f"{d} {field}: {given} given, {counted} counted")
         elif src == f1db_url:
-            by_f1db.setdefault(field, set())
             if d not in leaned[field]:
                 by_f1db[field].add(d)
         elif _is_formula1_source(src):
@@ -4073,9 +4076,9 @@ def the_driver_register():
           "reigning champion's 1",
           not _num_vs_entry, "; ".join(_num_vs_entry[:4]),
           covers={"season_entries.car_number.vs_f1db_number": {
-              i for i, d, n in con.execute(
-                  "SELECT id, driver_id, car_number FROM season_entries")
-              if n is not None and n == _own.get(d)}})
+              i for i, d, n, src in con.execute(
+                  "SELECT id, driver_id, car_number, source FROM season_entries")
+              if n is not None and n == _own.get(d) and _is_formula1_source(src)}})
 
     # Where F1DB's register and its own entries disagree on the number, the
     # declaration in data/drivers.py withholds it and files the two readings
@@ -4766,14 +4769,26 @@ def the_chassis_register():
     over = con.execute("""SELECT full_name, wins, published_wins FROM chassis
         WHERE published_wins IS NOT NULL AND wins > published_wins""").fetchall()
     # Agreement is the two counts being equal, on a chassis some entry is
-    # linked to: none won and none linked is a count of nothing (PM-15).
-    won = dict(con.execute("""SELECT chassis_id, SUM(finish_position IS 1) FROM race_entries
-        WHERE chassis_id IS NOT NULL GROUP BY chassis_id""").fetchall())
+    # linked to: none won and none linked is a count of nothing (PM-15). And
+    # every link has to be F1DB's, which it is where the entry lists, read
+    # here from the harvest file, give the constructor one chassis that
+    # season. Where they give several build.py may have taken the choice from
+    # the car's own article, which is where the published total is from too.
+    ran = {}
+    for y, _ent, cons, _eng, chs, *_ in harvest_module().load_entrants():
+        ran.setdefault((y, harvest_module().constructor_for_f1db(cons, y)), set()).update(chs)
+    won, chosen = {}, set()
+    for ch, y, cons, pos in con.execute("""SELECT e.chassis_id, r.year, e.constructor_id,
+            e.finish_position FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE e.chassis_id IS NOT NULL"""):
+        won[ch] = won.get(ch, 0) + (pos == 1)
+        if ran.get((y, cons)) != {ch}:
+            chosen.add(ch)
     check("no chassis has more derived wins than its article publishes", not over,
           "; ".join(f"{r[0]} {r[1]}>{r[2]}" for r in over),
           covers={"chassis.published_wins.vs_race_records": {
               i for i, p in con.execute("SELECT id, published_wins FROM chassis")
-              if p is not None and won.get(i) == p}})
+              if p is not None and won.get(i) == p and i not in chosen}})
     cmp_ = con.execute("""SELECT COUNT(*) FROM chassis
         WHERE published_wins IS NOT NULL AND wins > 0""").fetchone()[0]
     exact = con.execute("""SELECT COUNT(*) FROM chassis
@@ -8997,7 +9012,7 @@ def checks_say_what_they_cover():
         if i in ran and set(keys) != COVERED[i][2]:
             differ.append(f"{i}: declares {len(set(keys) - COVERED[i][2])} the check did "
                           f"not compare, leaves out {len(COVERED[i][2] - set(keys))} it did")
-        if bool(keys) == (i in K.COVERS_NOTHING):
+        if bool(keys) == (i in K.COVERS_NOTHING) and (keys or i not in K.OVERTAKEN):
             empty.append(f"{i}: {len(keys)} rows")
     verdict = warn if LOCAL_TIMING else check
     check("every declared check covers rows of its table that hold a value, once each",
@@ -9007,7 +9022,8 @@ def checks_say_what_they_cover():
     verdict("checks.rows_covered is the number of rows its SQL returns", not uncounted,
             "; ".join(uncounted[:3]))
     verdict("a declared check covers no row only where data/checks.py says why",
-            not empty and set(K.COVERS_NOTHING) <= set(rows), "; ".join(empty[:3]))
+            not empty and set(K.COVERS_NOTHING) | K.OVERTAKEN <= set(rows),
+            "; ".join(empty[:3]))
 
     # Two publishers. Registry entries are finer than that - five are
     # formula1.com's and three Wikipedia's - so the comparison is of hosts:
