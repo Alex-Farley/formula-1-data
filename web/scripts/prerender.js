@@ -488,6 +488,7 @@ import {
 } from '../src/queries/constructor.js'
 import {
   CIRCUIT as CIRCUIT_ROW,
+  CIRCUIT_DISAGREEMENTS,
   CIRCUIT_SOURCES,
   GEOMETRY,
   GRANDS_PRIX as CIRCUIT_GRANDS_PRIX,
@@ -509,6 +510,7 @@ import {
   STARTS_HEADING,
   STARTS_SEASONS,
   TIMELINE_HEADING,
+  WHAT_DISAGREES,
   WINNERS as WINNERS_HERE,
   WINNER_COLUMNS,
   byDecade,
@@ -5004,6 +5006,10 @@ page({
             : ''
         }
         ${startsBlock(historyBlock({ races: startsHere, layouts: layoutsHere, seasons: STARTS_BY_SEASON }), STARTS_HEADING)}
+        ${
+          // AF-05, as Circuit.jsx: directly over the layouts it is about.
+          disagree(all(CIRCUIT_DISAGREEMENTS, c.id), WHAT_DISAGREES)
+        }
         ${
           // VD-83 (SD-41), as Circuit.jsx: after the winners on all 80.
           layoutHistory

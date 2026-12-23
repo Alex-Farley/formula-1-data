@@ -57,6 +57,9 @@ def entry(position):
 
 # (test name, section, the check that must fail, the SQL that breaks it).
 # The section is a verify.py function name, as `verify.py --list` prints it.
+LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on the "
+                "record")
+
 MUTATIONS = [
     # What a rollover that forgot data/current.py looks like. build.py reads
     # that constant for drivers.status and constructors.active on the
@@ -154,6 +157,24 @@ MUTATIONS = [
      "every disagreement's field is a column of its table",
      "UPDATE discrepancies SET field = 'no_such_column' "
      "WHERE id = (SELECT MIN(id) FROM discrepancies WHERE field IS NOT NULL)"),
+    # AF-05. The first is F1DB's reading with no row; the second a race moved
+    # to a neighbouring layout, 23 m off and inside the 0.15 km.
+    ("a_layout_length_f1db_gives_that_is_not_filed", "circuits_and_venues",
+     LAYOUT_CHECK,
+     "UPDATE discrepancies SET derived_value = '6.94' "
+     "WHERE kind = 'layout-figure' AND row_key = 'spa|modern'"),
+    ("a_race_on_a_neighbouring_layout", "circuits_and_venues",
+     LAYOUT_CHECK,
+     "UPDATE races SET f1db_layout_id = 'monza-7' "
+     "WHERE year = 1995 AND circuit_id = 'monza'"),
+    ("an_f1db_turn_count_that_moved", "circuits_and_venues",
+     LAYOUT_CHECK,
+     "UPDATE circuit_outlines SET turns = 9 WHERE f1db_layout_id = 'spielberg-3'"),
+    ("a_corrected_layout_figure_put_back", "circuits_and_venues",
+     "every corrected layout figure holds its correction, with the typed one on "
+     "the record",
+     "UPDATE circuit_layouts SET turns = 19 "
+     "WHERE circuit_id = 'spa' AND layout_key = 'old'"),
 ]
 
 
@@ -226,6 +247,28 @@ class TheChecksFire(unittest.TestCase):
         code, out = run_section(db, section)
         self.assertEqual(code, 1, out[-2000:])
         self.assertIn(name, failed_checks(out), out[-2000:])
+
+
+    def test_a_view_that_falls_back_to_the_current_figure_is_refused(self):
+        """CR-119: a view cannot be UPDATEd, so it is made again as it was."""
+        section = "circuits_and_venues"
+        self.assertEqual(self.clean[section][0], 0)
+        tmp = tempfile.mkdtemp(prefix="lapledger-checks-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        db = copy_database(tmp)
+        con = sqlite3.connect(db)
+        sql = con.execute("SELECT sql FROM sqlite_master "
+                          "WHERE name = 'v_race_venues'").fetchone()[0]
+        now = "CASE WHEN l.id IS NOT NULL THEN l.turns ELSE c.turns END"
+        self.assertEqual(sql.count(now), 1)
+        con.execute("DROP VIEW v_race_venues")
+        con.execute(sql.replace(now, "COALESCE(l.turns, c.turns)"))
+        con.commit()
+        con.close()
+        code, out = run_section(db, section)
+        self.assertEqual(code, 1, out[-2000:])
+        self.assertIn("every figure v_race_venues gives as raced is the layout's own, and "
+                      "blank where the layout holds none", failed_checks(out), out[-2000:])
 
 
 def _make(section, name, sql):

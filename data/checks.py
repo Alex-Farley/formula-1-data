@@ -38,8 +38,9 @@ understate, and declaring one is the claim. Those known to be left out, and
 why:
 
   races.f1db_layout_id      F1DB's length for the layout is held to the
-                            register's within 0.15 km, which two layouts of
-                            one length both pass
+                            register's within 0.15 km, and every difference
+                            of 10 m or a turn to its discrepancies row, which
+                            two layouts of the same figures both pass
   qualifying_formats        a period is held to whether F1DB's sheets carry
                             Q1 times, which settles knockout or not and
                             nothing else about the format

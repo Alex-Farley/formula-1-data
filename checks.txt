@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,163 checks: 1,157 passed, 6 warned, 0 failed.
+1,168 checks: 1,162 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -250,7 +250,7 @@ EXTERNAL FIGURES VS THE RACE RECORDS
   PASS  every stored figure explained as older equals the race records on the day it was read
   PASS  every corrected stored figure holds its correction, with the typed one on the record
   PASS  every race result a second source classifies otherwise is filed on its race, as stored, and every career row pointing at a race finds it
-  WARN  no open discrepancies awaiting an official check — 90 open - see the discrepancies table
+  WARN  no open discrepancies awaiting an official check — 107 open - see the discrepancies table
   PASS  every recorded disagreement the site shows can be shown beside the fact it is about
   PASS  F1DB's career totals are from the release the harvest was read from
   PASS  headline career records match the official figures: typed for a retired driver, F1DB's published total for one still racing
@@ -598,6 +598,7 @@ CIRCUITS AND VENUES
   PASS  every race at a multi-layout circuit falls in the timeline
   PASS  v_race_venues returns one row per race
   PASS  v_race_venues covers every race
+  PASS  every figure v_race_venues gives as raced is the layout's own, and blank where the layout holds none
   PASS  every one-off layout is claimed by a race
   PASS  every race layout override resolves
   PASS  every layout hosted at least one championship race
@@ -610,6 +611,10 @@ CIRCUITS AND VENUES
   PASS  every circuit that has hosted a race has an outline
   PASS  every outline was run by a race here
   PASS  every race's F1DB layout is the length the register says it raced, within 0.15 km
+  PASS  every layout length and turn count F1DB gives differently is on the record
+  PASS  no layout figure of the season being run waits to be filed
+  PASS  every layout reading on the record is one F1DB still gives
+  PASS  every corrected layout figure holds its correction, with the typed one on the record
   PASS  every outline drawn over a photograph is placed within 24 px of its marked points, on the file it was marked on
   PASS  every outline placed on a photograph is drawn
   WARN  every circuit in the register has hosted a race — 1 with none (expected: 1, the Nurburgring Sudschleife, plus any venue on a future calendar)
@@ -882,7 +887,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 58
   PASS  fig:views = 43
-  PASS  fig:rows = 185,552
+  PASS  fig:rows = 185,573
   PASS  fig:stages = 57
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -985,8 +990,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 178
-  PASS  fig:discrepancies_open = 90
+  PASS  fig:discrepancies = 199
+  PASS  fig:discrepancies_open = 107
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 24
   PASS  fig:known_gaps_open = 17
@@ -1001,12 +1006,12 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 77,676
-  PASS  fig:prose_gap_reader = 8,285
-  PASS  fig:prose_gap_description = 20,598
-  PASS  fig:prose_gap_resolution = 6,808
+  PASS  fig:prose_assessment = 84,721
+  PASS  fig:prose_gap_reader = 8,371
+  PASS  fig:prose_gap_description = 20,726
+  PASS  fig:prose_gap_resolution = 6,881
   PASS  fig:prose_gap_area = 1,245
-  PASS  fig:prose_kb = 141 KB
+  PASS  fig:prose_kb = 148 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 342
   PASS  fig:prose_authored_kb = 29 KB

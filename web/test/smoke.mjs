@@ -211,6 +211,7 @@ import {
   STARTS_HEADING,
   STARTS_SEASONS,
   TEAMS as CIRCUIT_TEAMS,
+  WHAT_DISAGREES,
   WINNERS as CIRCUIT_WINNERS,
   OUTLINES as CIRCUIT_OUTLINES,
   historyBlock,
@@ -8528,6 +8529,71 @@ try {
       }
     }
     await noJs.close()
+  })
+
+  /**
+   * AF-05. A layout figure F1DB gives differently is filed against its
+   * circuit_layouts row, and the circuit's page shows the open ones directly
+   * over the section that lists the layouts, each named by its layout. The
+   * static page of every circuit is read; the app's is on the one with the
+   * most and on one whose differences were all corrected.
+   */
+  await section('/circuits/<circuit>  (the layouts\u2019 disagreements: AF-05)', async () => {
+    const filed = db
+      .prepare(
+        `SELECT l.circuit_id AS id, l.layout_name AS layout, l.from_year, l.to_year, d.field, d.stored_value || '/' || d.derived_value AS pair
+           FROM discrepancies d JOIN circuit_layouts l ON l.circuit_id || '|' || l.layout_key = d.row_key
+          WHERE d.tbl = 'circuit_layouts' AND d.status = 'open' ORDER BY l.from_year, d.id`,
+      )
+      .all()
+    const wanted = new Map()
+    for (const row of filed) {
+      const years = row.to_year === null ? `since ${row.from_year}` : row.to_year === row.from_year ? row.from_year : `${row.from_year} to ${row.to_year}`
+      const label = `${row.layout}${/\d{4}/.test(row.layout) ? '' : `, ${years}`}: ${row.field === 'length_km' ? 'length, km' : row.field}`
+      wanted.set(row.id, [...(wanted.get(row.id) ?? []), `${label} = ${row.pair}`])
+    }
+    const most = [...wanted].sort((a, b) => b[1].length - a[1].length)[0]?.[0]
+    const settled = one(`SELECT l.circuit_id FROM discrepancies d JOIN circuit_layouts l ON l.circuit_id || '|' || l.layout_key = d.row_key
+      WHERE d.tbl = 'circuit_layouts' GROUP BY l.circuit_id HAVING SUM(d.status = 'open') = 0 LIMIT 1`)
+    truthy(most && settled, 'a circuit has an open layout disagreement and another only corrected ones')
+    const read = (root) => {
+      const main = document.querySelector(root)
+      const box = main.querySelector('aside.disagreement')
+      const blocks = [...main.querySelectorAll('h2')].map((h) => h.textContent.trim())
+      return {
+        boxes: main.querySelectorAll('aside.disagreement').length,
+        after: box ? blocks[blocks.indexOf(box.querySelector('h2').textContent.trim()) + 1] : null,
+        heading: box?.querySelector('h2').textContent.trim() ?? null,
+        rows: [...(box?.querySelectorAll('dl > div') ?? [])].map(
+          (row) =>
+            `${row.querySelector('dt').textContent.trim()} = ${[...row.querySelectorAll('.disagreement-pair > span:not(.disagreement-vs)')].map((s) => s.textContent.trim()).join('/')}`,
+        ),
+        wide: box ? box.scrollWidth > box.clientWidth + 1 : false,
+      }
+    }
+    const check = (where, got, id) => {
+      const want = wanted.get(id) ?? []
+      is(JSON.stringify(got.rows), JSON.stringify(want), `${where}: the box holds each open row, by its layout`)
+      if (want.length === 0) return is(got.boxes, 0, `${where}: no box where nothing is open`)
+      truthy(got.after?.startsWith('Every layout raced here'), `${where}: the box is directly over the layouts \u2014 ${got.after}`)
+      is(got.heading, openHeading(WHAT_DISAGREES, want.length), `${where}: and says how many`)
+      truthy(!got.wide, `${where}: nothing in it is wider than the box`)
+    }
+    const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
+    const plain = await noJs.newPage()
+    for (const id of [...wanted.keys(), settled]) {
+      await plain.goto(`${BASE}/circuits/${id}`, { waitUntil: 'load' })
+      check(`/circuits/${id}, the static page`, await plain.evaluate(read, '#prerendered main'), id)
+    }
+    await noJs.close()
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const id of [most, settled]) {
+        await go(`/circuits/${id}`)
+        check(`/circuits/${id}, the app at ${width}`, await page.evaluate(read, '#root main'), id)
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
   })
 
   await section('/circuits/silverstone', async () => {

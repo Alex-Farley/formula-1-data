@@ -2186,6 +2186,7 @@ CREATE TABLE discrepancies (
                         'race-weather',        -- a race article's wet or dry against the model's day
                         'records-list',        -- a derived record against Wikipedia's lists
                         'entrant-tyres',       -- F1DB's tyres for an entrant against another source's
+                        'layout-figure',       -- a layout's length or turns against F1DB's
                         'jolpica-result')),    -- tools/ergast_load.py, local only
     subject         TEXT NOT NULL,
     tbl             TEXT NOT NULL,
@@ -2723,11 +2724,13 @@ GROUP BY c.country ORDER BY races DESC;
 CREATE VIEW v_race_venues AS
 SELECT r.id AS race_id, r.year, r.round, r.name_used AS gp_name, r.gp_id,
        r.circuit_id, c.name AS circuit, c.country, c.locality,
-       l.layout_name, COALESCE(l.length_km, c.length_km) AS length_km,
-       COALESCE(l.turns, c.turns) AS turns,
        -- Where the circuit has a researched layout timeline the figures are
-       -- those actually raced that year. Otherwise they are the circuit's
-       -- current figures, which may not be what was raced.
+       -- those actually raced that year, and one the layout does not hold is
+       -- NULL, never the circuit's current figure (CR-119). Otherwise they
+       -- are the circuit's current figures, which may not be what was raced.
+       l.layout_name,
+       CASE WHEN l.id IS NOT NULL THEN l.length_km ELSE c.length_km END AS length_km,
+       CASE WHEN l.id IS NOT NULL THEN l.turns ELSE c.turns END AS turns,
        CASE WHEN l.id IS NOT NULL THEN 'as raced' ELSE 'current layout' END
             AS figures
 FROM races r

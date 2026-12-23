@@ -5610,7 +5610,7 @@ def _stage_38_file_late_disagreements(b):
                           f"{year} credited to " + " and ".join(teams), listed, why, status,
                           note)
     # AF-94: an entrant's tyres as another source lists them, where F1DB's
-    # entry list names others. Written after WK-14's, last of all, so they
+    # entry list names others. Written after WK-14's, so they
     # move no existing id. F1DB's side is the entrant's rows as they now
     # stand - an engine split is two rows, so their makers are pooled - and a
     # reading F1DB has come round to is filed resolved.
@@ -5633,6 +5633,40 @@ def _stage_38_file_late_disagreements(b):
                           " and ".join(listed), why,
                           "resolved" if agree else "open",
                           "the entry list now agrees" if agree else None)
+    _file_layout_figures(cur)
+
+
+def _file_layout_figures(cur):
+    """a layout's length or turns where F1DB gives another figure (AF-05)
+
+    Written after the tyre readings, last of all, so the rows move no
+    existing id. The build files what data/circuits.py declares against the
+    figure the layout row holds; whether the declarations are the
+    disagreements there are is verify.py's to say, from its own comparison.
+    """
+    def held(cid, key, field):
+        if field not in ("length_km", "turns"):
+            raise SystemExit(f"layout figures: {cid} {key} {field!r} is not a layout's figure")
+        row = cur.execute(f"""SELECT l.{field}, c.name || ', ' || l.layout_name
+              FROM circuit_layouts l JOIN circuits c ON c.id = l.circuit_id
+             WHERE l.circuit_id = ? AND l.layout_key = ?""", (cid, key)).fetchone()
+        if row is None or row[0] is None:
+            raise SystemExit(f"layout figures: {cid} {key} holds no {field} to compare")
+        return row
+
+    for cid, key, field, readings, why in C.LAYOUT_READINGS:
+        value, subject = held(cid, key, field)
+        _file_discrepancy(cur, "layout-figure", "circuit_layouts", f"{cid}|{key}", field,
+                          subject, f"{value:g}", " and ".join(f"{x:g}" for x in readings),
+                          why, "open")
+    for cid, key, field, typed, fixed, why in C.LAYOUT_FIGURES_CORRECTED:
+        value, subject = held(cid, key, field)
+        if value != fixed:
+            raise SystemExit(f"LAYOUT_FIGURES_CORRECTED {cid} {key} {field}: LAYOUTS holds "
+                             f"{value:g}, not the corrected {fixed:g}")
+        _file_discrepancy(cur, "layout-figure", "circuit_layouts", f"{cid}|{key}", field,
+                          subject, f"{typed:g}", f"{fixed:g}", why, "resolved", "corrected")
+
 
 def _stage_39_chassis_and_car_counts(b):
     """hold the chassis links to the entry lists, then count each chassis's and car's races"""

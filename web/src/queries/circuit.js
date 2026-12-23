@@ -71,6 +71,33 @@ export const LAYOUTS = `
 `
 
 /**
+ * The open disagreements about the lengths and turn counts of this circuit's
+ * layouts (AF-05): the register's figure against F1DB's, found by the
+ * circuit's id at the head of the row key, which verify.py holds to a row of
+ * circuit_layouts. The box labels a row by its field, and one circuit can
+ * have three lengths in it, so the field is given here as the layout's name,
+ * its years where the name does not carry them, and what is measured. In the timeline's order. Read by Circuit.jsx and by
+ * scripts/prerender.js; WHAT_DISAGREES is the heading's object in both.
+ */
+export const WHAT_DISAGREES = 'this circuit\u2019s layouts'
+export const CIRCUIT_DISAGREEMENTS = `
+  SELECT d.id, d.kind, d.status, d.status_note, d.assessment,
+         l.layout_name || CASE WHEN l.layout_name GLOB '*[0-9][0-9][0-9][0-9]*' THEN ''
+                               WHEN l.to_year IS NULL THEN ', since ' || l.from_year
+                               WHEN l.to_year = l.from_year THEN ', ' || l.from_year
+                               ELSE ', ' || l.from_year || ' to ' || l.to_year END
+                       || CASE d.field WHEN 'length_km' THEN ': length, km'
+                                       ELSE ': ' || d.field END AS field,
+         d.stored_value, d.derived_value
+    FROM discrepancies d
+    JOIN circuit_layouts l ON l.circuit_id || '|' || l.layout_key = d.row_key
+   WHERE d.tbl = 'circuit_layouts'
+     AND d.status = 'open'
+     AND l.circuit_id = ?1
+   ORDER BY l.from_year, d.id
+`
+
+/**
  * F1DB's outline of every layout raced here (AF-03), with the years and
  * the rounds run on each, counted from the completed races that name it —
  * the same split v_circuits makes for the stats above, so a layout on the
