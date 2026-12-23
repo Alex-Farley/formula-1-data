@@ -1607,7 +1607,7 @@ describe('the button carries a foreground that clears 4.5:1 on its own fill (AX-
       .map(([, selector, body]) => [selector.trim(), body])
       .filter(([selector]) => /:disabled|\[(?:aria-)?disabled/.test(selector.replace(/:not\([^()]*\)/g, '')))
     assert.ok(disabled.some(([selector]) => selector.startsWith('.button:disabled')), 'the walk no longer finds .button:disabled')
-    const faded = disabled.filter(([, body]) => /(?:^|[;\s])opacity\s*:/.test(body)).map(([selector]) => selector)
+    const faded = disabled.filter(([, body]) => /(?:^|[;\s])opacity\s*:|filter\s*:[^;]*opacity\(/.test(body)).map(([selector]) => selector)
     assert.deepEqual(faded, [])
   })
 

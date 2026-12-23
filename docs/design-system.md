@@ -1824,7 +1824,7 @@ and announces it.
 | Empty | One sentence saying what is absent and whether it is expected to arrive |
 | Late | A round whose results F1DB has not published yet says so (SD-37). A fresh race's pit stops say they usually arrive after the classification, not "F1DB records no pit stop" (SD-40) |
 | Error | Says what failed and what still works |
-| Disabled | A button that cannot be used yet loses the accent and the pointer and keeps its words: `--ink-faint` on `--panel-sunk` inside a `--rule-strong` border, never an opacity, which fades the label with the fill (`conventions.mjs`, AX-24). The static page's search button and toggle keep their own colours, since they are disabled only until the app takes over (*Masthead and dateline*) |
+| Disabled | A button that cannot be used yet loses the pointer, and a primary one the accent, and keeps its words: `--ink-faint` on `--panel-sunk` inside a `--rule-strong` border, never an opacity, which fades the label with the fill (`conventions.mjs`, AX-24). The static page's search button and toggle keep their own colours, since they are disabled only until the app takes over (*Masthead and dateline*) |
 
 ---
 
