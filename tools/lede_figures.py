@@ -37,8 +37,8 @@ A margin is not a total the strip shows and is left alone: a count of points
 after "by" or "margin of", with nothing between but one entry of HEDGE - "by
 two points", "by a margin of two points", "by just two points". It is read
 whole, so the "three" of "by twenty-three points" is not a figure either.
-Only points, because "by" introduces totals too: "preceded by ten wins" and
-"by a run of ten wins" are caught. The rule cannot tell a margin from any
+Only points, because "by" introduces totals too: "preceded by ten wins",
+"by ten points finishes" and "by a run of ten wins" are caught. The rule cannot tell a margin from any
 other points after "by", so "helped by thirty points" passes (AF-71).
 
 Up to two lower-case words may sit between the number and the noun: "four
@@ -84,8 +84,11 @@ BETWEEN = rf"(?-i:(?:(?!{STOP} )[a-z][\w-]* ){{0,2}})"
 # The words that may stand between "by" or "margin of" and a margin's count.
 HEDGE = (r"(?:just|only|exactly|nearly|almost|about|over|under|a mere|"
          r"(?:more|less|fewer) than)")
+# The words before "points" are BETWEEN's, less the nouns of a total: "by two
+# wins on points" counts wins, and "by ten points finishes" counts finishes.
 MARGIN = (rf"\b(?:by|margin of) (?:{HEDGE} )?{CARDINAL}(?:\.\d+)?"
-          rf"(?= (?-i:(?:[a-z][\w-]* )?{QUALIFIER})points\b)")
+          rf"(?= (?-i:(?:(?!(?:{STOP}|{PLURAL}) )[a-z][\w-]* ){{0,2}}{QUALIFIER})"
+          rf"points\b(?!-| finishes))")
 # "Formula One wins" with no count: "One wins" is not a figure.
 TOTAL = (rf"(?<!Formula )\b(?:{CARDINAL} {BETWEEN}(?-i:{QUALIFIER}){PLURAL}"
          rf"|{ORDINAL} {BETWEEN}(?-i:{QUALIFIER}){EITHER})\b")

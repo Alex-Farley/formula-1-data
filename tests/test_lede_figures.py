@@ -44,6 +44,10 @@ CAUGHT = {
     "Preceded by twenty-three wins.": "twenty-three wins",
     "His career was defined by over thirty podiums.": "thirty podiums",
     "A winner by twenty-third start.": "twenty-third start",
+    "Preceded by over ten points finishes.": "ten points finishes",
+    "Preceded by three straight points finishes.": "three straight points finishes",
+    "Preceded by ten points-paying finishes.": "ten points-paying finishes",
+    "Beaten by two wins on points.": "two wins on points",
     "Champion by two points with ten wins.": "ten wins",
 }
 
@@ -61,6 +65,8 @@ LEFT_ALONE = [
     "Lost the title by 4.5 points.",
     "Won the title by two clear points.",
     "Won the title by two World Championship points.",
+    "Won the title by two world championship points.",
+    "Won the title by ten or more points.",
     # A position or another number before the margin does not reach into it.
     "Finished second by two points.",
     "Third in the standings, second by one point.",
