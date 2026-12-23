@@ -38,8 +38,9 @@ after "by" or "margin of", with nothing between but one entry of HEDGE - "by
 two points", "by a margin of two points", "by just two points". It is read
 whole, so the "three" of "by twenty-three points" is not a figure either.
 Only points, because "by" introduces totals too: "preceded by ten wins",
-"by ten points finishes" and "by a run of ten wins" are caught. The rule cannot tell a margin from any
-other points after "by", so "helped by thirty points" passes (AF-71).
+"by ten points finishes" and "by a run of ten wins" are caught. The rule
+cannot tell a margin from any other points after "by", so "helped by thirty
+points" passes (AF-71).
 
 Up to two lower-case words may sit between the number and the noun: "four
 runner-up finishes", "Ten career wins", "three straight wins" are the same
