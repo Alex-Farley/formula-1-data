@@ -883,7 +883,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:tables = 58
   PASS  fig:views = 43
   PASS  fig:rows = 185,552
-  PASS  fig:stages = 43
+  PASS  fig:stages = 57
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
   PASS  fig:seasons = 78

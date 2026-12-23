@@ -144,7 +144,7 @@ Practical notes for whoever builds it:
 
 1. A source with lap times **and** a licence that permits redistribution.
 2. A build stage writing them to a **separate** reproducible file. `build.py` is
-   34 named stages now, so this is another entry in `STAGES`, not surgery.
+   a list of named stages, so this is another entry in `STAGES`, not surgery.
 3. That file published as a release asset, never committed.
 
 Until (1), the tables stay empty and the database says so, which is what

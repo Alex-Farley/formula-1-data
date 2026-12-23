@@ -285,7 +285,7 @@ def coverage():
         "SELECT DISTINCT year FROM season_entries ORDER BY year")]
     check("meta.current_season is a season the entry list covers",
           current in entry_years, f"entries for {entry_years}")
-    # meta.coverage_seasons is derived in the same final stage, off the same
+    # meta.coverage_seasons is derived in build.py stage 42, off the same
     # register. Until now nothing checked it directly - a skipped stage was
     # caught only through coverage_note, one transitive step away.
     lo, hi = con.execute("SELECT MIN(year), MAX(year) FROM seasons").fetchone()
@@ -8922,7 +8922,7 @@ def prose_figures():
     # totals stale beside them, because nothing read them (CD-38, AF-63).
     # `known_gaps` on /data/quality had the same (CD-45). Each is now a
     # {{fig:name}} token in data/*.py; build.py expands it off
-    # the counts in its final stage. Here the literals are re-expanded from
+    # the counts in stage 43. Here the literals are re-expanded from
     # the same tables and the stored prose is compared WHOLE, the way
     # meta.coverage_note is, so a row whose other figures were wrong could
     # not pass on the strength of one.
