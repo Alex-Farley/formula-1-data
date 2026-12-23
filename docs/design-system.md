@@ -1136,7 +1136,9 @@ style.
     sentence, named for what it explains and, for a screen reader, for its
     table: *How it is derived: distance, Practice 2*. **Provisional**
     (AF-131): the race page's session sheets and their *≈ Distance* column
-    are its first user. The derived column is its own column, never a second
+    are its first user, and the same page's *Grid move* (PD-44), on the
+    classification and the qualifying sheet, its second. A table with two
+    derived columns carries a disclosure for each. The derived column is its own column, never a second
     line in another's cell, so it sorts and copies as one value;
   - the **fold**.
 - **The fold is the one reveal control.** It applies to any table over 25
@@ -1261,7 +1263,11 @@ style.
   over, by up to 54 px, so between the breakpoints its heads may also
   break at a space and its cells pad `--space-2` a side. Every qualifying
   and sprint qualifying sheet from 2006, and every fourth season's before,
-  then fitted at 768 in the static page. The sprint's classification and the practice
+  then fitted at 768 in the static page. *Grid move* (PD-44) is a second
+  derived column on the qualifying sheet and the classification's first, on
+  the races where a driver's slot was not their qualifying position; with it
+  every classification and qualifying sheet that shows it, on 473 races, fits
+  at 768 in the static page, and in the app on every eighth of them. The sprint's classification and the practice
   sheets are not yet held to it (IX-49 #944); the practice sheets carry
   the derived column too, keep one line, and since it some run over at
   900 as well as at 768. The season calendar is the second page (VD-116):

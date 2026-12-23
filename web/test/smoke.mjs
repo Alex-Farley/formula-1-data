@@ -5805,6 +5805,86 @@ try {
   })
 
   /*
+   * PD-44: the grid move, on the classification and the qualifying sheet of
+   * both halves. The expected words come out of f1.db by a CASE written here
+   * rather than from gridMove(), so a sign read the wrong way round
+   * disagrees with it. Suzuka 2025 has drivers moved each way and Melbourne
+   * 2025 a pit-lane start; the latest race where nobody moved has neither the
+   * column nor its disclosure.
+   */
+  await section('/races  (the grid move, a slot against a qualifying position: PD-44)', async () => {
+    const words = (year, round) =>
+      new Map(
+        db
+          .prepare(
+            `SELECT d.full_name AS name,
+                    CASE WHEN e.grid_text = 'PL' THEN 'PL'
+                         WHEN e.grid IS NULL OR q.position IS NULL THEN '—'
+                         WHEN e.grid > q.position THEN (e.grid - q.position) || ' back'
+                         WHEN e.grid < q.position THEN (q.position - e.grid) || ' up'
+                         ELSE '0' END AS said
+               FROM race_entries e JOIN races r ON r.id = e.race_id JOIN drivers d ON d.id = e.driver_id
+               LEFT JOIN qualifying q ON q.race_id = e.race_id AND q.driver_id = e.driver_id
+              WHERE r.year = ? AND r.round = ?`,
+          )
+          .all(year, round)
+          .map((r) => [r.name, r.said]),
+      )
+    const read = ([root, name]) => {
+      const main = document.querySelector(root)
+      const h2 = [...main.querySelectorAll('section > h2')].find((h) => h.textContent.trim().startsWith(name))
+      const part = h2?.parentElement
+      const heads = [...(part?.querySelectorAll('thead tr:last-child th') ?? [])].map((th) => (th.getAttribute('aria-label') ?? th.textContent).replace(/[▲▼↕]/g, '').trim())
+      const at = heads.indexOf('Grid move')
+      return {
+        table: heads.length > 0,
+        how: [...(part?.querySelectorAll('.table-how summary') ?? [])].filter((s) => s.textContent.includes('grid move')).length,
+        cells: at < 0 ? null : [...part.querySelectorAll('tbody tr')].map((tr) => [tr.querySelector('th').textContent.trim(), tr.children[at].textContent.replace(/\u00a0/g, ' ').trim()]),
+      }
+    }
+    const still = db
+      .prepare(
+        `SELECT r.year, r.round, r.name_used FROM races r JOIN race_entries e ON e.race_id = r.id
+           LEFT JOIN qualifying q ON q.race_id = e.race_id AND q.driver_id = e.driver_id
+          GROUP BY r.id
+         HAVING COUNT(q.position) > 10 AND TOTAL(e.grid_text = 'PL') = 0 AND TOTAL(e.grid <> q.position) = 0
+          ORDER BY r.year DESC, r.round DESC LIMIT 1`,
+      )
+      .get()
+    const noJs = await browser.newContext({ javaScriptEnabled: false })
+    const plain = await noJs.newPage()
+    for (const [year, round, heading, moves] of [
+      [2025, 3, 'Japanese', true],
+      [2025, 1, 'Australian', true],
+      [still.year, still.round, still.name_used, false],
+    ]) {
+      const route = `/races/${year}/${round}`
+      const said = words(year, round)
+      await go(route, heading)
+      await page.waitForSelector('#root main .table-scroll table', { state: 'attached', timeout: 20000 })
+      await plain.goto(`${BASE}${route}`, { waitUntil: 'load' })
+      for (const name of ['Classification', 'Qualifying']) {
+        for (const [half, got] of [
+          ['app', await page.evaluate(read, ['#root main', name])],
+          ['static', await plain.evaluate(read, ['#prerendered main', name])],
+        ]) {
+          const where = `${route} (${half}), ${name}`
+          truthy(got.table, `${where}: the table is there`)
+          is(got.how, moves ? 1 : 0, `${where}: ${moves ? 'one disclosure says how the grid move is derived' : 'no disclosure for a column not shown'}`)
+          if (!moves) {
+            is(got.cells, null, `${where}: nobody moved, so no Grid move column`)
+            continue
+          }
+          truthy(got.cells?.length > 10, `${where}: a Grid move cell on every row`)
+          const wrong = (got.cells ?? []).filter(([driver, cell]) => said.get(driver) !== cell)
+          is(wrong.map((w) => w.join(': ')).join('; '), '', `${where}: each driver's grid move is the database's`)
+        }
+      }
+    }
+    await noJs.close()
+  })
+
+  /*
    * PD-30: grid to flag. One line per car that started, from its slot to its
    * place in the result at the last lap it completed, drawn by both halves
    * from charts/gridFlag.js. The counts come out of f1.db by a rule written

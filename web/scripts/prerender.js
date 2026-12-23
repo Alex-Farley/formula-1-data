@@ -395,7 +395,6 @@ import {
 } from '../src/queries/circuits.js'
 import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, GALLERY, GALLERY_COLUMNS, CARS_LEDE } from '../src/queries/cars.js'
 import {
-  CLASSIFICATION_COLUMNS,
   ENTRY_NOTE_MARK,
   ENTRY_NOTE_SPOKEN,
   ENTRIES,
@@ -421,7 +420,10 @@ import {
   QUALIFYING,
   QUALIFYING_FOOTER,
   SPRINT_QUALIFYING,
+  classificationColumns,
   DISTANCE_HOW,
+  GRID_MOVE_HOW,
+  gridMoveMethod,
   distanceMethod,
   layoutLength,
   withDistance,
@@ -4048,14 +4050,15 @@ const seasonsTable = (rows) =>
           weather.modelled ? `<details class="table-how"><summary>${esc(WEATHER_HOW)}</summary><p>${esc(weather.method)}</p></details>` : ''
         }</div>`
       : ''
-  // AF-131: how a sheet's distance column is derived, as Race.jsx's
-  // DistanceHow writes it; nothing where the sheet shows no distance.
-  const distanceHow = (sheet, table, laps = 1) => {
-    const method = distanceMethod(sheet, laps)
-    return method
-      ? `<details class="table-how"><summary>${esc(DISTANCE_HOW)}<span class="sr-only">, ${esc(table)}</span></summary><p>${esc(method)}</p></details>`
+  // How a derived column is worked out, as Race.jsx's ColumnHow writes it;
+  // nothing where the table does not show the column. AF-131's distance and
+  // PD-44's grid move.
+  const columnHow = (how, method, table) =>
+    method
+      ? `<details class="table-how"><summary>${esc(how)}<span class="sr-only">, ${esc(table)}</span></summary><p>${esc(method)}</p></details>`
       : ''
-  }
+  const distanceHow = (sheet, table, laps = 1) => columnHow(DISTANCE_HOW, distanceMethod(sheet, laps), table)
+  const gridMoveHow = (sheet, table) => columnHow(GRID_MOVE_HOW, gridMoveMethod(sheet), table)
 
   // The span of rounds with a stop recorded, which a race's empty pit-stop
   // section reads (PD-56, SD-40).
@@ -4232,7 +4235,7 @@ const seasonsTable = (rows) =>
         }
         ${
           entries.length
-            ? `<section class="section"><h2 id="classification">${esc(CLASSIFICATION_HEADING)}</h2>${fromColumns(CLASSIFICATION_COLUMNS, entries, {
+            ? `<section class="section"><h2 id="classification">${esc(CLASSIFICATION_HEADING)}</h2>${fromColumns(classificationColumns(entries), entries, {
                 rail,
                 position_text: (_, row) =>
                   missing(row.finish_position) ? `<span class="tag tag-dnf">${esc(result(row))}</span>` : `<b>${esc(result(row))}</b>`,
@@ -4249,7 +4252,7 @@ const seasonsTable = (rows) =>
                 status: outCell,
                 fastest_lap: (value) =>
                   value === 1 ? `<span class="fl" aria-hidden="true">●</span><span class="sr-only">${esc(FASTEST_LAP)}</span>` : '',
-              }, { unfolded: UNFOLDED.subject, footer: classificationFooter(entries) })}</section>`
+              }, { unfolded: UNFOLDED.subject, footer: classificationFooter(entries) })}${gridMoveHow(entries, CLASSIFICATION_HEADING)}</section>`
             : ''
         }
         ${disagree(raceDisagreements, 'this race', true)}
@@ -4296,7 +4299,7 @@ const seasonsTable = (rows) =>
             ? `<h2 id="qualifying">${esc(QUALIFYING_HEADING)}</h2>${fromColumns(qualifyingColumns(qualifying), qualifying, {
                 driver: driverCell,
                 constructor: constructorCell,
-              }, { unfolded: UNFOLDED.subject, footer: QUALIFYING_FOOTER })}${distanceHow(qualifying, 'Qualifying', r.qualifying_laps)}`
+              }, { unfolded: UNFOLDED.subject, footer: QUALIFYING_FOOTER })}${distanceHow(qualifying, 'Qualifying', r.qualifying_laps)}${gridMoveHow(qualifying, 'Qualifying')}`
             : ''
         }
         ${

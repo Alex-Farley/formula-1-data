@@ -63,11 +63,14 @@ export const RACE = `
    WHERE r.year = ? AND r.round = ?
 `
 
+/** PD-44: `grid_move` is the slot minus the qualifying position; gridMoveColumns() below prints it. */
 export const ENTRIES = `
   SELECT e.*, d.full_name AS driver, d.abbreviation, d.nationality, k.name AS constructor,
-         k.country AS constructor_country, ch.name AS chassis
+         k.country AS constructor_country, ch.name AS chassis,
+         e.grid - q.position AS grid_move
     FROM race_entries e
     JOIN races r         ON r.id = e.race_id
+    LEFT JOIN qualifying q ON q.race_id = e.race_id AND q.driver_id = e.driver_id
     LEFT JOIN drivers d  ON d.id = e.driver_id
     LEFT JOIN constructors k ON k.id = e.constructor_id
     LEFT JOIN chassis ch ON ch.id = e.chassis_id
@@ -166,9 +169,11 @@ export const RACE_HISTORY = `
 `
 
 export const QUALIFYING = `
-  SELECT q.*, d.full_name AS driver, k.name AS constructor, k.country AS constructor_country
+  SELECT q.*, d.full_name AS driver, k.name AS constructor, k.country AS constructor_country,
+         e.grid_text, e.grid - q.position AS grid_move
     FROM qualifying q
     JOIN races r         ON r.id = q.race_id
+    LEFT JOIN race_entries e ON e.race_id = q.race_id AND e.driver_id = q.driver_id
     LEFT JOIN drivers d  ON d.id = q.driver_id
     LEFT JOIN constructors k ON k.id = q.constructor_id
    WHERE r.year = ? AND r.round = ?
@@ -499,8 +504,52 @@ export const firstHomeNote = (entries) => {
 }
 
 /*
+ * `derived` marks a column worked out at query time, header included, so a
+ * table that fits its box (IX-45, IX-48) closes up a step further to take it:
+ * app.css, "A table that fits its box".
+ */
+export const DERIVED = 'derived'
+
+/*
+ * PD-44: how far each driver's grid slot was from the position they
+ * qualified in, on the classification and on the qualifying sheet. The two
+ * queries above subtract one from the other, and nothing stores it.
+ *
+ * It says that the two differ and never why, because the database does not
+ * hold why (CD-13): GRID_MOVE_METHOD names what can part them and claims none
+ * of them for a race.
+ *
+ * "3 back" and "2 up" rather than a sign, which would leave a reader to work
+ * out which way is forward; 0 is a driver who started where they qualified.
+ * A pit-lane start is the Grid column's PL, no slot and so no number, and a
+ * driver with no slot or no qualifying position on record is an em dash. A
+ * race where nobody moved leaves the column and its disclosure out.
+ */
+export const GRID_MOVE_LABEL = 'Grid move'
+export const GRID_MOVE_HOW = `${DERIVATION}: grid move`
+export const GRID_MOVE_METHOD =
+  'The grid slot a driver started from against the position they qualified in: 3 back is three places further back, 2 up is two places nearer the front, and PL is a start from the pit lane. ' +
+  'The record holds the two and not why they differ; a penalty, a sprint that set the grid, or a change to another driver’s slot can each be the reason.'
+
+const PIT_LANE = 'PL'
+
+export const gridMove = (move, row) => {
+  if (missing(move)) return row.grid_text === PIT_LANE ? PIT_LANE : EMPTY
+  return move === 0 ? '0' : `${number(Math.abs(move))}\u00a0${move > 0 ? 'back' : 'up'}`
+}
+
+const gridMoveColumns = (rows) =>
+  rows.some((row) => (missing(row.grid_move) ? row.grid_text === PIT_LANE : row.grid_move !== 0))
+    ? [{ key: 'grid_move', label: GRID_MOVE_LABEL, align: 'num', text: gridMove, cellClass: DERIVED }]
+    : []
+
+/** What the table's disclosure says, or null where the table shows no grid move. */
+export const gridMoveMethod = (rows) => (gridMoveColumns(rows).length === 0 ? null : GRID_MOVE_METHOD)
+
+/*
  * The classification fits its own box from --bp-tablet (IX-45): its ten
- * columns (eleven since AF-157's Time) at max-content were about 960 px, so
+ * columns (eleven since AF-157's Time, and twelve where PD-44's Grid move is
+ * shown) at max-content were about 960 px, so
  * from 768 to 1,010 px Points and FL scrolled out of view. `WRAPS` on its four columns of words lets a name or
  * a reason break at a space between those widths, and the stylesheet closes
  * the table's cells up there (app.css, "A table that fits its box"); the
@@ -509,7 +558,7 @@ export const firstHomeNote = (entries) => {
  */
 const WRAPS = 'wraps'
 
-export const CLASSIFICATION_COLUMNS = [
+export const classificationColumns = (entries) => [
   rail,
   { key: 'position_text', label: 'Pos', align: 'num', text: position, glossary: 'results' },
   { key: 'driver', rowHeader: true, label: 'Driver', text: classifiedName, cellClass: WRAPS },
@@ -517,6 +566,7 @@ export const CLASSIFICATION_COLUMNS = [
   { key: 'constructor', label: 'Constructor', text: (_, row) => text(carName(row)), cellClass: WRAPS },
   { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id), cellClass: WRAPS },
   { key: 'grid_text', label: 'Grid', align: 'num' },
+  ...gridMoveColumns(entries),
   { key: 'laps_completed', label: 'Laps', align: 'num' },
   { key: 'time', label: 'Time', align: 'num', text: (_, row) => text(raceTime(row)), sort: raceBehind },
   { key: 'status', label: 'Out', text: outcome, cellClass: WRAPS },
@@ -643,13 +693,6 @@ export const withDistance = (rows, km, laps = 1) => {
 
 const metres = (value) => (missing(value) ? EMPTY : `${number(value)}\u00a0m`)
 
-/*
- * `derived` marks the column, header included, so a sheet that fits its box
- * (IX-48) closes up a step further to take it: app.css, "A table that fits
- * its box".
- */
-export const DERIVED = 'derived'
-
 const distanceColumns = (rows) =>
   rows.some((row) => row.distance_m !== null && row.distance_m !== undefined)
     ? [{ key: 'distance_m', label: DISTANCE_LABEL, align: 'num', text: metres, cellClass: DERIVED }]
@@ -691,6 +734,9 @@ export const qualifyingColumns = (rows) => [
   { key: 'gap', label: 'Gap', align: 'num' },
   ...distanceColumns(rows),
   { key: 'interval', label: 'Interval', align: 'num' },
+  // The grand prix's own sheet alone: sprint qualifying's rows carry no
+  // grid_move, since the slot they set is the sprint's.
+  ...gridMoveColumns(rows),
 ]
 
 export const QUALIFYING_FOOTER =

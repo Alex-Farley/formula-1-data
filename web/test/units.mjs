@@ -212,9 +212,15 @@ import { nameParts } from '../src/lib/format.js'
 import { RACING_INK, SLAB_INK, contrastRatio, inkOn, placesMoved, slab, slabVars } from '../src/lib/podium.js'
 import {
   AGGREGATE_METHOD,
+  classificationColumns,
   DISTANCE_LABEL,
   DISTANCE_METHOD,
   KNOCKOUT_METHOD,
+  ENTRIES as ENTRIES_QUERY,
+  GRID_MOVE_LABEL,
+  GRID_MOVE_METHOD,
+  gridMove,
+  gridMoveMethod,
   QUALIFYING as QUALIFYING_QUERY,
   RACE as RACE_QUERY,
   distanceMethod,
@@ -5846,6 +5852,70 @@ describe("/data's identifier policy reads meta as the file states it (DA-25)", (
       stable: ['races', 'qualifying'],
       keys: ['races(year, round)', 'records(key)'],
     })
+  })
+})
+
+// PD-44: the grid slot against the qualifying position, on the classification
+// and the qualifying sheet, said as places and never with a cause.
+describe('the grid move, a slot against a qualifying position (PD-44)', () => {
+  const moved = { grid_text: '15', grid_move: 3 }
+  const kept = { grid_text: '4', grid_move: 0 }
+  const pits = { grid_text: 'PL', grid_move: null }
+  const unknown = { grid_text: null, grid_move: null }
+  const keys = (columns) => columns.map((c) => c.key)
+
+  it('says which way and how many, 0 for a slot kept, PL for the pit lane, and a dash for what is not on record', () => {
+    assert.equal(gridMove(moved.grid_move, moved), '3\u00a0back')
+    assert.equal(gridMove(-1, { grid_text: '11' }), '1\u00a0up')
+    assert.equal(gridMove(kept.grid_move, kept), '0')
+    assert.equal(gridMove(pits.grid_move, pits), 'PL')
+    assert.equal(gridMove(unknown.grid_move, unknown), '\u2014')
+    // A slot with no qualifying position beside it is not a slot kept.
+    assert.equal(gridMove(null, { grid_text: '20' }), '\u2014')
+  })
+
+  it('stands beside Grid in the classification and last on the qualifying sheet, with its method', () => {
+    const classification = keys(classificationColumns([kept, moved]))
+    assert.equal(classification[classification.indexOf('grid_text') + 1], 'grid_move')
+    assert.equal(keys(qualifyingColumns([kept, moved])).at(-1), 'grid_move')
+    assert.equal(classificationColumns([moved]).find((c) => c.key === 'grid_move').label, GRID_MOVE_LABEL)
+    assert.equal(gridMoveMethod([kept, moved]), GRID_MOVE_METHOD)
+  })
+
+  it('is left out, disclosure and all, where nobody moved, and drawn where the only move is to the pit lane', () => {
+    for (const rows of [[], [kept], [kept, unknown]]) {
+      assert.ok(!keys(classificationColumns(rows)).includes('grid_move'))
+      assert.ok(!keys(qualifyingColumns(rows)).includes('grid_move'))
+      assert.equal(gridMoveMethod(rows), null)
+    }
+    assert.ok(keys(qualifyingColumns([kept, pits])).includes('grid_move'))
+  })
+
+  it('never stands on sprint qualifying, whose rows set the sprint grid and carry no move', () => {
+    assert.ok(!keys(sprintQualifyingColumns([{ position: 1, q1: '1:20.000' }])).includes('grid_move'))
+  })
+
+  it('both queries subtract the qualifying position from the slot, and keep one row per driver', () => {
+    const db = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
+    try {
+      // Suzuka 2025: Sainz qualified 12th and started 15th.
+      const entries = db.prepare(ENTRIES_QUERY).all(2025, 3)
+      const sheet = db.prepare(QUALIFYING_QUERY).all(2025, 3)
+      const count = (table) =>
+        db.prepare(`SELECT COUNT(*) AS n FROM ${table} t JOIN races r ON r.id = t.race_id WHERE r.year = 2025 AND r.round = 3`).get().n
+      assert.equal(entries.length, count('race_entries'))
+      assert.equal(sheet.length, count('qualifying'))
+      for (const rows of [entries, sheet]) {
+        assert.equal(rows.find((r) => r.driver_id === 'sainz').grid_move, 3)
+        assert.equal(rows.find((r) => r.driver_id === 'alonso').grid_move, -1)
+        assert.equal(rows.find((r) => r.driver_id === 'verstappen').grid_move, 0)
+      }
+      // Melbourne 2025: Lawson qualified 18th and started from the pit lane.
+      const lawson = db.prepare(QUALIFYING_QUERY).all(2025, 1).find((r) => r.driver_id === 'lawson')
+      assert.deepEqual([lawson.grid_move, lawson.grid_text], [null, 'PL'])
+    } finally {
+      db.close()
+    }
   })
 })
 

@@ -1698,7 +1698,8 @@ tbody th:not(.prose) {
  * calendar, VD-116; the qualifying sheets, IX-48).
  *
  * The race classification is the page's subject, and from 768 to 1,010 px its
- * ten columns at max-content (about 960 px) ran past the content box, so
+ * ten columns at max-content (about 960 px; twelve columns now, where AF-157's
+ * Time and PD-44's Grid move are both shown) ran past the content box, so
  * Points and FL scrolled out of view behind the fade. From --bp-tablet its
  * columns of words - those marked `.wraps` in queries/race.js and
  * queries/season.js - may break at a space, and between the two breakpoints
@@ -1727,8 +1728,9 @@ tbody th:not(.prose) {
     padding-inline: var(--space-3);
   }
 
-  /* A fitting sheet with a derived column (AF-131: the qualifying sheets'
-     distance) is one column wider, about 97 px, and at 768 all but 2 of the
+  /* A fitting table with a derived column (AF-131: the qualifying sheets'
+     distance; PD-44: the grid move, there and on the classification) is a
+     column wider. The distance is about 97 px, and at 768 all but 2 of the
      441 sheets from 2006 then ran over, by up to 54 px. So its heads may break at a space, as
      "≈ Distance" and the glossary key beside "Pos" do, and its cells close
      up to --space-2 a side. A figure still never wraps. */
