@@ -9,7 +9,7 @@
 --               | 'catalogued'
 --   source      URL or citation where the fact was checked
 --   source_id   the source_registry entry `source` resolves to. Not written
---               out below: the build's last stage adds it to every table
+--               out below: a late build stage adds it to every table
 --               carrying `source` and fills it by the resolution described
 --               at source_patterns, so the answer to "which source, under
 --               what licence" is a join rather than ten regular expressions
@@ -207,7 +207,7 @@ CREATE TABLE claims (
     value_given     TEXT,              -- as the source gave it; NULL = it names none
     as_of           TEXT,              -- when the source said it, where the build knows
     source          TEXT NOT NULL,
-    -- Resolved by the build's last stage, like every other table's; declared
+    -- Resolved by a late build stage, like every other table's; declared
     -- here so the constraint below can name it. Two URLs resolving to the
     -- same entry would be one source counted twice.
     source_id       INTEGER REFERENCES source_registry(id),
@@ -276,7 +276,7 @@ CREATE TABLE checks (
 -- table's table_provenance row.
 --
 -- One row per column of every table here, this one included. build.py
--- writes it in its last stage and verify.py derives it again and compares
+-- writes it in a late stage and verify.py derives it again and compares
 -- the whole table.
 --
 -- It records ORIGINS. It states no licence on which this project releases

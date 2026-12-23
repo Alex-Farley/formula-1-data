@@ -177,8 +177,10 @@ class _Build:
     function did implicitly; the difference is that it is now written down:
     every name a stage reads off `b` is an input, every name it sets on `b` is
     an output, and a name it would only overwrite it does not read
-    (tests/test_build_stages.py). Stage 08 also adds the constructors it admits
-    to known_cons in place. Whatever else a stage depends on is in the tables.
+    (tests/test_build_stages.py). Two names also change in place: stage 08
+    adds the constructors it admits to known_cons, and race_for adds to
+    skipped_rounds whenever a loader asks it for a round the calendar lacks.
+    Whatever else a stage depends on is in the tables.
 
     The proof that the split changed nothing is that f1.db still builds to the
     same bytes.
@@ -6309,9 +6311,11 @@ def split_geometry(con):
 # stage added between two others takes a letter, and one retired leaves a gap,
 # as 35 did when CR-12 split it into 37 to 48 and 99.
 #
-# No loader may come after 48, whose counts and origins are read off the
-# finished tables. 99 is last: it commits, moves the geometry out and runs the
-# VACUUM, so a stage after it would write into a connection nothing commits.
+# A loader goes before 37. From there to 48 the stages link, count, check and
+# rewrite what the loaders left, so rows arriving among them would miss a
+# count, a source id or the authored ceiling. 99 is last: it commits, moves the
+# geometry out and runs the VACUUM, so a stage after it would write into a
+# connection nothing commits.
 STAGES = [
     _stage_00_open_the_database,
     _stage_01_meta_and_source_registry,

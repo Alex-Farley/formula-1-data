@@ -417,7 +417,7 @@ that *constrains* `race_entries` while nothing constrains it.
 
 ## What shipped after v2.24
 
-**`source_id`** on every table carrying `source` (`DA-03`). The build's last
+**`source_id`** on every table carrying `source` (`DA-03`). A late build
 stage adds the column wherever `source` is — read from `sqlite_master`, not
 listed — and fills it by the resolution `source_patterns` describes, so which
 registry entry a row belongs to, and under what licence it may be

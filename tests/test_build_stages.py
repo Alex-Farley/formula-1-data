@@ -49,10 +49,13 @@ def misnumbered(tree):
 
 
 def on_b(node):
-    """[(attribute, 'Load' or 'Store')] for every `b.x` under a node."""
-    return [(n.attr, type(n.ctx).__name__) for n in ast.walk(node)
-            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
-            and n.value.id == "b"]
+    """[(attribute, 'Load' or 'Store')] for every `b.x` under a node, in the
+    order the lines run; on one line a read comes before the assignment it
+    feeds."""
+    found = sorted((n.lineno, type(n.ctx).__name__, n.attr) for n in ast.walk(node)
+                   if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
+                   and n.value.id == "b")
+    return [(attr, kind) for _, kind, attr in found]
 
 
 def declared(tree):
@@ -69,29 +72,35 @@ def undeclared(tree):
 
 
 def false_inputs(tree):
-    """`x = b.x` where the next thing the stage does with x is assign it."""
+    """`x = b.x` where the next thing the stage does with x is assign it, by
+    `x = ...` or by a `def x` of its own."""
     bad = []
     for f in stages(tree):
         for s in f.body:
             if not (isinstance(s, ast.Assign) and isinstance(s.targets[0], ast.Name)
                     and [k for _, k in on_b(s.value)] == ["Load"]):
                 continue
-            uses = sorted((n.lineno, n.col_offset, type(n.ctx).__name__)
-                          for n in ast.walk(f) if isinstance(n, ast.Name)
-                          and n.id == s.targets[0].id and n.lineno > s.end_lineno)
+            name = s.targets[0].id
+            uses = sorted([(n.lineno, n.col_offset, type(n.ctx).__name__)
+                           for n in ast.walk(f) if isinstance(n, ast.Name)
+                           and n.id == name and n.lineno > s.end_lineno] +
+                          [(n.lineno, n.col_offset, "Store")
+                           for n in ast.walk(f) if isinstance(n, ast.FunctionDef)
+                           and n.name == name])
             if not uses or uses[0][2] == "Store":
-                bad.append(f"{f.name}: {s.targets[0].id}")
+                bad.append(f"{f.name}: {name}")
     return bad
 
 
 def read_before_set(tree):
-    """Names a stage reads off `b` that no stage up to it has set."""
+    """Names a stage reads off `b` before any line above has set them."""
     bad, have = [], set()
     for f in stages(tree):
-        sets = {a for a, k in on_b(f) if k == "Store"}
-        bad += [f"{f.name}: b.{a}" for a, k in on_b(f)
-                if k == "Load" and a not in have | sets]
-        have |= sets
+        for a, kind in on_b(f):
+            if kind == "Store":
+                have.add(a)
+            elif a not in have:
+                bad.append(f"{f.name}: b.{a}")
     return bad
 
 
@@ -127,6 +136,7 @@ class TheRulesRefuse(unittest.TestCase):
 class _Build:
     cur = None
     known = None
+    late = None
 
 def _stage_00_open(b):
     b.cur = 1
@@ -135,6 +145,10 @@ def _stage_02_late(b):
     known = b.known
     known = set()
     b.known = known
+    cur = b.cur
+    def cur(): pass
+    b.late.add(1)
+    b.late = set()
 
 def _stage_01_early(b):
     b.cur.execute(b.lookup)
@@ -147,8 +161,10 @@ STAGES = [_stage_00_open, _stage_01_early, _stage_02_late]
                             schedule(self.BROKEN))
         self.assertEqual(misnumbered(self.BROKEN), ["_stage_01_early"])
         self.assertEqual(undeclared(self.BROKEN), ["_stage_01_early: b.lookup"])
-        self.assertEqual(false_inputs(self.BROKEN), ["_stage_02_late: known"])
-        self.assertEqual(read_before_set(self.BROKEN), ["_stage_01_early: b.lookup"])
+        self.assertEqual(false_inputs(self.BROKEN), ["_stage_02_late: known", "_stage_02_late: cur"])
+        self.assertEqual(read_before_set(self.BROKEN),
+                         ["_stage_02_late: b.known", "_stage_02_late: b.late",
+                          "_stage_01_early: b.lookup"])
 
 
 if __name__ == "__main__":
