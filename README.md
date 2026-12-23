@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->181,813<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,507<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -204,9 +204,12 @@ full classification, and
 the <!-- fig:drivers_practice_only -->56<!-- /fig --> who drove in practice and never
 started a race, with the World Champions and the current grid carrying
 full career figures, and the
-complete <!-- fig:season_entries_year -->2026<!-- /fig --> entry list
-(<!-- fig:season_entries -->25<!-- /fig --> rows, reserves and substitutes
-among them).
+complete <!-- fig:current_entries_year -->2026<!-- /fig --> entry list
+(<!-- fig:current_entries -->25<!-- /fig --> rows, reserves and substitutes
+among them). Every season before it has F1DB's entry lists in the same
+table, <!-- fig:past_entries_span -->1950–2025<!-- /fig -->: <!-- fig:past_entries -->3,691<!-- /fig -->
+rows, one per driver per entrant block (an entrant, its constructor and its
+engine maker), each with the rounds that driver entered.
 
 Their wins, poles, fastest laps and podiums are **computed from the race
 records**, so they are internally consistent by construction and cannot drift.
@@ -1344,11 +1347,13 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   length and corner count, which for Montreal or Monaco is not what was
   raced. `v_race_venues.figures` labels every row `as raced` or `current
   layout`, so the fallback is visible rather than silently wrong.
-- **Entry lists before the current season.** `season_entries`
-  covers <!-- fig:season_entries_year -->2026<!-- /fig --> only. The historical
-  equivalent is `season_entrants` — constructor, chassis, engine and tyre per
-  season from F1DB — and `standings` covers every season, so the full points
-  table for 1982 is there; the driver-by-seat list for it is not.
+- **A past season's entry list, seat by seat.** Before the
+  season in progress, <!-- fig:current_entries_year -->2026<!-- /fig -->, `season_entries` is
+  F1DB's entry lists, which name each entrant's drivers and the rounds each
+  entered and nothing more per driver: no number, no race-or-substitute role,
+  and no car of the driver's own. The car is the entrant's, in
+  `season_entrants`, and where a team ran two designs F1DB does not say who
+  drove which; `race_entries` resolves that round by round where it can.
 - **Most cars, as designs.** `cars` holds <!-- fig:cars -->29<!-- /fig -->
   landmark chassis, not the several hundred that have started a Grand Prix,
   and <!-- fig:entries_with_car -->2,138<!-- /fig -->

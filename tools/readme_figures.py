@@ -357,11 +357,24 @@ class Figures:
         return n(sum(self.count(t) for t in
                      ("race_entries", "qualifying", "standings", "pit_stops")))
 
-    def season_entries(self):
-        return n(self.count("season_entries"))
+    # season_entries holds two kinds of list (PM-10): the season in
+    # progress's, as declared, and F1DB's for every season before it. The
+    # documents describe them apart, so each is counted apart.
+    _CURRENT = "(SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'current_season')"
 
-    def season_entries_year(self):
-        lo, hi = self.con.execute("SELECT MIN(year), MAX(year) FROM season_entries").fetchone()
+    def current_entries(self):
+        return n(self.count("season_entries", f"year = {self._CURRENT}"))
+
+    def current_entries_year(self):
+        return str(self.one(f"SELECT {self._CURRENT}"))
+
+    def past_entries(self):
+        return n(self.count("season_entries", f"year < {self._CURRENT}"))
+
+    def past_entries_span(self):
+        lo, hi = self.con.execute(
+            f"SELECT MIN(year), MAX(year) FROM season_entries WHERE year < {self._CURRENT}"
+        ).fetchone()
         return str(lo) if lo == hi else f"{lo}–{hi}"
 
     # -- Structure -------------------------------------------------------------
@@ -682,7 +695,8 @@ class Figures:
     # cover an unread table would assert that on nobody's behalf.
     ITEMISED = ("drivers", "circuits", "seasons", "standings", "constructors",
                 "races", "race_entries", "regulation_changes", "regulation_limits",
-                "qualifying_formats", "tie_breaks", "sessions", "claims")
+                "qualifying_formats", "tie_breaks", "sessions", "claims",
+                "season_entries")
 
     def facts_only_tables(self):
         held = {t for t, _ in self._licence_tally()[2]}
@@ -1296,6 +1310,7 @@ class Figures:
     def fo_tie_breaks(self):         return self._fo("tie_breaks")
     def fo_sessions(self):           return self._fo("sessions")
     def fo_claims(self):             return self._fo("claims")
+    def fo_season_entries(self):     return self._fo("season_entries")
 
     # -- the Copernicus credit (AF-149) ----------------------------------------
     def copernicus_year(self):

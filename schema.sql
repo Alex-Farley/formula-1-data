@@ -119,10 +119,12 @@ CREATE TABLE source_patterns (
 
 -- Provenance for a table that has no `source` column of its own.
 --
--- Fifteen tables carry `confidence` and no `source`. Thirteen of them are
--- authored; two are sourced and simply never got the column. Either way the
--- provenance existed only in ATTRIBUTION.md, where nothing could read it.
--- A row here says, for the whole table, where its content came from.
+-- Fifteen tables carried `confidence` and no `source` when this was added
+-- (v2.16). Most are authored; the rest are sourced and simply never got the
+-- column, or did not until they gained a second source, as season_entries
+-- did with PM-10. Either way the provenance existed only in ATTRIBUTION.md,
+-- where nothing could read it. A row here says, for the whole table, where
+-- its content came from.
 CREATE TABLE table_provenance (
     tbl             TEXT PRIMARY KEY,
     source_id       INTEGER NOT NULL REFERENCES source_registry(id),
@@ -527,7 +529,32 @@ CREATE TABLE seasons (
     source          TEXT
 );
 
--- Championship entries: who drove what, in which year
+-- Championship entries: who drove what, in which year.
+--
+-- Two sources, one per kind of season, and `source` says which a row is.
+-- The season in progress is the entry list formula1.com declares - car,
+-- power unit, number and role as it gives them - with any substitute it does
+-- not list typed from F1DB (data/current.py ENTRIES_2026). Every season
+-- before it is F1DB's entry lists (PM-10): one row per driver per entrant
+-- block - an entrant, its constructor and its engine maker, season_entrants'
+-- grain - so a driver in two blocks in a season has two rows.
+--
+-- F1DB's lists name the drivers of an entrant and the rounds each entered,
+-- and nothing per driver beyond that. So on those rows `rounds` and
+-- `season_entrant_id` are set, and car, power_unit, car_number and role are
+-- NULL. The car is not established per driver: the block's chassis are
+-- season_entrants' through season_entrant_id, and a team that ran two
+-- designs lists both because F1DB does not say which driver had which. The
+-- engine maker is established, being part of the block's grain, but as
+-- season_entrants.engine_manufacturer_id, an F1DB id; power_unit is a
+-- maker's name as formula1.com's list gives it, and this database holds no
+-- name for F1DB's maker ids, so it is left NULL rather than filled with a slug. The
+-- lists carry no number and no race-or-substitute role. On the rows of the
+-- season in progress `rounds` and `season_entrant_id` are NULL:
+-- formula1.com's list gives neither, and a substitute typed beside it
+-- carries that list's columns, not F1DB's. constructor_id is NULL where the
+-- entrant's constructor is not in this register (the Indianapolis-only
+-- builders), as in season_entrants.
 CREATE TABLE season_entries (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -537,8 +564,12 @@ CREATE TABLE season_entries (
     power_unit      TEXT,
     car_number      INTEGER,
     role            TEXT DEFAULT 'race',       -- race | reserve | substitute
+    -- The rounds entered, as ranges: '1-2,4-7'.
+    rounds          TEXT,
+    season_entrant_id INTEGER REFERENCES season_entrants(id),
     note            TEXT,
-    confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence)
+    confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence),
+    source          TEXT
 );
 
 CREATE TABLE standings (

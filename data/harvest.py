@@ -2674,6 +2674,22 @@ def parse_rounds(spec):
     return out
 
 
+def format_rounds(rounds):
+    """{1, 2, 4, 5, 6} -> '1-2,4-6': a set of rounds written back as ranges,
+    every unbroken run as one, which is how season_entries.rounds carries
+    it. It is not F1DB's text verbatim: entrant_drivers.txt as harvested
+    from v2026.23.0 writes one pair of adjacent rounds as '9,10'."""
+    runs, out = sorted(rounds), []
+    i = 0
+    while i < len(runs):
+        j = i
+        while j + 1 < len(runs) and runs[j + 1] == runs[j] + 1:
+            j += 1
+        out.append(str(runs[i]) if i == j else f"{runs[i]}-{runs[j]}")
+        i = j + 1
+    return ",".join(out)
+
+
 # F1DB driver id -> this database's driver id, where the names do not match
 # on their own. Three of them; written out and checked one at a time.
 F1DB_DRIVER_ALIASES = {

@@ -127,6 +127,12 @@ ENTRIES_2026 = [
 # a substitute's team, number and car to the race records.
 ENTRY_CONFIDENCE = {"ryo-hirakawa": "reference", "rafael-camara": "reference"}
 
+# And its own source: the two substitutes cite F1DB, every other row
+# formula1.com, whose list it was read from (PM-10 gave the table `source`).
+ENTRY_SOURCE_LIST = "https://www.formula1.com/"
+ENTRY_SOURCE = {"ryo-hirakawa": "https://github.com/f1db/f1db",
+                "rafael-camara": "https://github.com/f1db/f1db"}
+
 TEAM_PERSONNEL_2026 = [
     ("mercedes", "Toto Wolff", "James Allison"),
     ("ferrari", "Frédéric Vasseur", "Loïc Serra / Enrico Gualtieri"),
@@ -831,8 +837,6 @@ TABLE_PROVENANCE = [
      "inputs and rule. verify.py recomputes a sample by a different query."),
     # Sourced, and simply never given the column.
     ("circuit_layouts", 17, 0, "Wikipedia per-circuit articles; see ATTRIBUTION.md."),
-    ("season_entries", 3, 0,
-     "The 2026 entry list, from formula1.com; a substitute's row from F1DB's."),
     ("article_images", 15, 1,
      "The article is well constrained - it passed the constructor, seasons "
      "and name checks before being accepted. That the PHOTOGRAPH shows the "

@@ -2404,6 +2404,17 @@ try {
       'the static season page carries the grid too',
     )
 
+    // A season before the declared one holds F1DB's entry lists (PM-10),
+    // which are not this table: no number, car or role. Its page has no
+    // section, in either renderer, rather than one with those columns empty.
+    const past = one('SELECT MAX(year) FROM season_entries WHERE year < ?', year)
+    truthy(past, 'a season before this one has an entry list to leave out')
+    await go(`/seasons/${past}`, String(past))
+    const pastHeads = await page.$$eval('#root main h2', (hs) => hs.map((h) => h.textContent))
+    truthy(!pastHeads.some((h) => h.startsWith('On the grid')), `/seasons/${past} has no grid section`)
+    const pastHtml = await (await fetch(`${BASE}/seasons/${past}`)).text()
+    truthy(!pastHtml.includes('<h2>On the grid'), `the static /seasons/${past} has none either`)
+
   })
 
   // The app's SQL page carries the download paragraph the static one does,

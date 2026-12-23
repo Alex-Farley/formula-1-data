@@ -201,13 +201,24 @@ def main():
             print()
             para("  Notes", d["notes"], 4)
             para("  Provenance", d["provenance"], 4)
-            ent = c.execute("""SELECT year, car, power_unit, car_number, c.name AS team
+            ent = c.execute("""SELECT year, car, power_unit, car_number, rounds,
+                                      c.name AS team
                                FROM season_entries e LEFT JOIN constructors c
-                               ON c.id=e.constructor_id WHERE driver_id=?""",
+                               ON c.id=e.constructor_id WHERE driver_id=?
+                               ORDER BY year, e.id""",
                             (d["id"],)).fetchall()
+            if ent:
+                print("\n  Entries")
             for e in ent:
-                print(f"\n  {e['year']} entry: {e['team']} {e['car']} "
-                      f"({e['power_unit']}), #{e['car_number']}")
+                # A season before this one is F1DB's list, which gives the
+                # rounds and no car, engine or number (PM-10).
+                team = e["team"] or "-"
+                if e["rounds"] is not None:
+                    print(f"    {e['year']}  {team}, rounds {e['rounds']}")
+                else:
+                    print(f"    {e['year']}  {team} {e['car'] or '-'} "
+                          f"({e['power_unit'] or '-'}), "
+                          f"#{e['car_number'] if e['car_number'] is not None else '-'}")
             w = c.execute("""SELECT year, COUNT(*) n FROM race_results WHERE winner_id=?
                              GROUP BY year""", (d["id"],)).fetchall()
             if w:

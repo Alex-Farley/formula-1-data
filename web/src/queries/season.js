@@ -469,6 +469,12 @@ export const GRID = 'SELECT * FROM v_season_grid WHERE year = ?'
  * - so a reserve is a row here and carries the word. It is the same set the
  * drivers' register filters on ("On the 2026 grid", queries/drivers.js
  * `on_grid`), because the entry list is what this site means by the grid.
+ *
+ * Only from the declared season on. Every earlier season's rows are F1DB's
+ * entry lists (PM-10): every driver who entered a round, with the rounds and
+ * no number, car or role, which is a different list from this one and not
+ * yet one this page shows. Until it does, those seasons have no section here
+ * rather than this table with three of its columns empty.
  */
 export const CURRENT_GRID = `
   SELECT e.id, e.car_number, e.driver_id, d.full_name AS driver, d.abbreviation,
@@ -477,7 +483,7 @@ export const CURRENT_GRID = `
     FROM season_entries e
     LEFT JOIN drivers d      ON d.id = e.driver_id
     LEFT JOIN constructors k ON k.id = e.constructor_id
-   WHERE e.year = ?
+   WHERE e.year = ? AND e.year >= ${CURRENT_SEASON_SQL}
    ORDER BY CASE e.role WHEN 'race' THEN 0 WHEN 'substitute' THEN 1 WHEN 'reserve' THEN 2 ELSE 3 END,
             k.name IS NULL, k.name COLLATE NOCASE, e.car_number
 `
@@ -574,8 +580,7 @@ export const NEXT_TRACE = `
  * to run, by the next round's section and by the app's next-session tile,
  * which is the one thing here that depends on the clock, so the whole
  * season's sessions are named rather than the ones still ahead. The entry
- * list has no `source_id`, so its whole-table entry in `table_provenance`
- * stands for its rows.
+ * list is cited by its rows' own sources, under CURRENT_GRID's rule.
  *
  * The points-system rows are TITLE_SOURCES, and seasonSources() adds them
  * where the page reads them: titleAnswer() decides whether the arithmetic is
@@ -604,8 +609,8 @@ export const SEASON_SOURCES = `
                                ORDER BY COUNT(DISTINCT after_round) DESC, MAX(after_round) DESC, source
                                LIMIT 1)
      UNION SELECT source_id FROM season_entrants WHERE year = ?1
-     UNION SELECT p.source_id FROM table_provenance p
-            WHERE p.tbl = 'season_entries' AND EXISTS (SELECT 1 FROM season_entries WHERE year = ?1)
+     UNION SELECT e.source_id FROM season_entries e
+            WHERE e.year = ?1 AND e.year >= ${CURRENT_SEASON_SQL}
      UNION SELECT x.source_id FROM sessions x JOIN races r ON r.id = x.race_id
             WHERE r.year = ?1
               AND EXISTS (SELECT 1 FROM races y WHERE y.year = ?1 AND y.status <> 'completed')
