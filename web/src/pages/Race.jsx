@@ -39,7 +39,6 @@ import { canShow, categoryUrl } from '../lib/commons.js'
 import { LAYOUT_RACED, NO_LAYOUT_RECORDED, layoutRaced, outlineCaption, raceLayoutNote } from '../lib/outline.js'
 import { RACE_IMAGES, RACE_PHOTOGRAPHS } from '../queries/photographs.js'
 import {
-  CLASSIFICATION_COLUMNS,
   CLASSIFICATION_HEADING,
   QUALIFYING_HEADING,
   SPRINT_HEADING,
@@ -94,7 +93,10 @@ import {
   PRACTICE_ONLY_MARK,
   PRACTICE_SUMMARY,
   SPRINT_QUALIFYING,
+  classificationColumns,
   DISTANCE_HOW,
+  GRID_MOVE_HOW,
+  gridMoveMethod,
   distanceMethod,
   layoutLength,
   practiceBySession,
@@ -163,7 +165,8 @@ const outTag = {
  * Every column of the classification sorts on what it means rather than on
  * the string it prints (IX-20): a position on the number, so a retirement
  * sinks in both directions as it does in the classification; a grid slot on
- * `grid`, so "PL" is not a slot; a car on the name the cell shows.
+ * `grid`, so "PL" is not a slot, and a grid move on its places the same way;
+ * a car on the name the cell shows.
  */
 const classificationRenders = (year) => ({
   rail: RAIL,
@@ -245,22 +248,30 @@ const sessionDriverLink = {
 
 const sessionRenders = (year) => ({ driver: sessionDriverLink, constructor: constructorLink(year) })
 
-/* AF-131: how a sheet's distance column is derived, under the sheet that
-   shows one, named for its table as well for a screen reader, since a
-   weekend can carry six. scripts/prerender.js writes the same disclosure. */
-function DistanceHow({ rows: sheet, table, laps = 1 }) {
-  const method = distanceMethod(sheet, laps)
+/* How a derived column is worked out, under the table that shows one, named
+   for its table as well for a screen reader, since a weekend can carry several;
+   nothing where the table does not show the column. scripts/prerender.js
+   writes the same disclosure. */
+function ColumnHow({ how, method, table }) {
   if (!method) return null
   return (
     <details className="table-how">
       <summary>
-        {DISTANCE_HOW}
+        {how}
         <span className="sr-only">, {table}</span>
       </summary>
       <p>{method}</p>
     </details>
   )
 }
+
+/* AF-131: a session sheet's distance. */
+const DistanceHow = ({ rows: sheet, table, laps = 1 }) => (
+  <ColumnHow how={DISTANCE_HOW} method={distanceMethod(sheet, laps)} table={table} />
+)
+
+/* PD-44: the grid slot against the qualifying position. */
+const GridMoveHow = ({ rows: sheet, table }) => <ColumnHow how={GRID_MOVE_HOW} method={gridMoveMethod(sheet)} table={table} />
 
 /* AF-142: the header's weather line; raceWeather() in queries/race.js says
    what it reads. scripts/prerender.js writes the same block. */
@@ -533,9 +544,10 @@ function RaceBody({ race, data, year, round }) {
             opening={{ key: 'position_text', direction: 'asc' }}
             page={60}
             highlight={(row) => row.finish_position === 1}
-            columns={withRenders(CLASSIFICATION_COLUMNS, classificationRenders(year))}
+            columns={withRenders(classificationColumns(classified), classificationRenders(year))}
             footer={classificationFooter(classified)}
           />
+          <GridMoveHow rows={classified} table={CLASSIFICATION_HEADING} />
         </Section>
       )}
 
@@ -600,6 +612,7 @@ function RaceBody({ race, data, year, round }) {
             footer={QUALIFYING_FOOTER}
           />
           <DistanceHow rows={qualifying} table="Qualifying" laps={race.qualifying_laps} />
+          <GridMoveHow rows={qualifying} table="Qualifying" />
         </Section>
       )}
 
