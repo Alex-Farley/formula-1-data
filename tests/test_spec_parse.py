@@ -146,13 +146,13 @@ class NumberlessPower(unittest.TestCase):
         return row["power_note"], log
 
     def test_a_note_naming_no_number_is_dropped_and_logged(self):
-        for note in ("NNN hp", "See Table", "\u00b2 hp"):
+        for note in ("NNN hp", "See Table", "\u00b2 hp", "NNN&#160;hp"):
             self.assertEqual(self.after(note), (None, [
                 f"mclaren-m29|power_note dropped|McLaren M29: '{note}' "
                 "names no number"]), note)
 
     def test_a_note_with_a_figure_is_kept_and_not_logged(self):
-        for note in ("625 bhp @ 12,500 rpm", "over 900 hp"):
+        for note in ("625 bhp @ 12,500 rpm", "over 900 hp", "625&#160;bhp"):
             self.assertEqual(self.after(note), (note, []), note)
 
     def test_an_absent_note_is_not_logged(self):

@@ -124,6 +124,7 @@ build.py refuses the same thing again, because a harvest file is an input
 like any other and the build is the guarantee.
 """
 import argparse
+import html
 import os
 import re
 import sys
@@ -513,10 +514,12 @@ def drop_numberless_power(row, cid, title, log):
 
     An ASCII digit, as in build.py's _power_note() and verify.py's GLOB: a
     note this kept on the strength of a superscript two would be one the
-    build then discards with nothing in the log to say so.
+    build then discards with nothing in the log to say so. Entities are read
+    as the characters they name, as the build reads them, so the digits of
+    `NNN&#160;hp` are not taken for a figure.
     """
     v = row["power_note"]
-    if v and not re.search(r"[0-9]", v):
+    if v and not re.search(r"[0-9]", html.unescape(v)):
         log.append(f"{cid}|power_note dropped|{title}: '{v}' names no number")
         row["power_note"] = None
 
