@@ -1018,9 +1018,9 @@ KNOWN_GAPS = [
      "database knows the length raced that year, F1DB's length for the layout "
      "must agree within 150 metres, and a difference of ten metres or a turn "
      "must be on the record. Where it holds only the current figures, or where "
-     "another layout of the circuit either comes that close to this database's "
-     "figures or is on the record already, F1DB's choice is taken as given, "
-     "not checked.",
+     "another layout of the circuit differs from this "
+     "database's figures by less than that, or is on the record already, F1DB's "
+     "choice is taken as given, not checked.",
      "AF-06 (#277). races.f1db_layout_id is F1DB's own circuitLayoutId, "
      "refreshed with the calendar, so it is trusted rather than established. "
      "verify.py holds the circuit the layout belongs to, and where "
