@@ -105,7 +105,6 @@ def _haversine(a, b):
     return 2 * R * math.asin(math.sqrt(h))
 
 
-
 def _lap_topology(lines, join_m=1.0):
     """Does this bag of ways form one closed lap?
 
@@ -175,8 +174,11 @@ class _Build:
     boundary — and the answer is much shorter than the size of the function
     suggests. It is this list. Each stage pulls what it needs off this object
     and puts back what later stages read, which is precisely what the flat
-    function did implicitly; the difference is that it is now written down and
-    a stage's inputs and outputs can be seen from its first and last lines.
+    function did implicitly; the difference is that it is now written down:
+    every name a stage reads off `b` is an input, every name it sets on `b` is
+    an output, and a name it would only overwrite it does not read
+    (tests/test_build_stages.py). Stage 08 also adds the constructors it admits
+    to known_cons in place. Whatever else a stage depends on is in the tables.
 
     The proof that the split changed nothing is that f1.db still builds to the
     same bytes.
@@ -191,14 +193,14 @@ class _Build:
     lookup = None
     seen_cars = None
     driver_id = None
+    race_for = None         # stage 16: (year, round, loader) -> races.id or None
+    skipped_rounds = None   # what race_for passed over, printed in stage 44
+    deferred_fastest_laps = None    # stage 17 -> 28
     per_round = None        # stage 33 -> 33b: (year, round, driver) -> chassis
 
 
 def _stage_00_open_the_database(b):
-    """open the database"""
-    con = b.con
-    cur = b.cur
-
+    """start a fresh database from schema.sql"""
     if os.path.exists(BUILD_DB):
         os.remove(BUILD_DB)
     con = sqlite3.connect(BUILD_DB)
@@ -261,8 +263,8 @@ def _identifier_policy(con):
     return ", ".join(stable), "; ".join(keys)
 
 
-def _stage_01_meta(b):
-    """meta"""
+def _stage_01_meta_and_source_registry(b):
+    """meta, the source registry and what each table is sourced to"""
     cur = b.cur
 
     # ---------------------------------------------------------- meta
@@ -308,7 +310,7 @@ def _stage_01_meta(b):
         ("verification_date", BUILT),
         ("missing_fact_policy", "Mark UNVERIFIED / NOT FOUND IN OFFICIAL SOURCES; never invent."),
         ("promotion_rule", "Never promote a fact to 'verified' without an official FIA or Formula 1 source."),
-        # Both are overwritten in the final stage - the span off the season
+        # Both are overwritten in stage 42 - the span off the season
         # register, the note off the row counts - and a typed value here is
         # only ever the one that goes stale (SD-12, CR-07).
         ("coverage_seasons", "derived at the end of the build"),
@@ -316,7 +318,7 @@ def _stage_01_meta(b):
         # artefact carries it so verify.py, export_json.py and the renderers
         # read it rather than each repeating it (CR-07).
         ("current_season", str(N.CURRENT_SEASON)),
-        # Overwritten from the row counts in the final stage; a typed sentence
+        # Overwritten from the row counts in stage 42; a typed sentence
         # here said "qualifying ... (not held)" beside 26,997 qualifying rows
         # for seven releases, and a bulk-data consumer reads this before
         # anything else.
@@ -337,7 +339,7 @@ def _stage_01_meta(b):
 
 
 def _stage_02_drivers(b):
-    """drivers"""
+    """the drivers data/ names one by one, from the champions to those known only for a podium"""
     cur = b.cur
 
     # ------------------------------------------------------- drivers
@@ -425,8 +427,8 @@ def _stage_02_drivers(b):
              HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
 
 
-def _stage_03_drivers_admitted_from_the_f1db_register(b):
-    """drivers admitted from the F1DB register (data/drivers.py"""
+def _stage_03_drivers_from_f1db(b):
+    """drivers admitted from the F1DB register (data/drivers.py F1DB_DRIVERS)"""
     cur = b.cur
 
     # --- drivers admitted from the F1DB register (data/drivers.py
@@ -579,8 +581,8 @@ def _stage_03_drivers_admitted_from_the_f1db_register(b):
             (did_, str(fl_), src_))
 
 
-def _stage_04_constructors(b):
-    """constructors"""
+def _stage_04_constructors_engine_makers_and_personnel(b):
+    """constructors, engine manufacturers and eras, and personnel"""
     cur = b.cur
 
     # -------------------------------------------------- constructors
@@ -630,7 +632,7 @@ def _stage_04_constructors(b):
             last_year, wins, constructors_titles, drivers_titles, notes, confidence)
             VALUES (?,?,?,?,?,?,?,?,?,?)""", r)
 
-    for r in X_engine_eras():
+    for r in T.ENGINE_ERAS:
         cur.execute("""INSERT INTO engine_eras (id, from_year, to_year, era_name, formula,
             aspiration, typical_config, approx_power_bhp, rev_limit, notes)
             VALUES (?,?,?,?,?,?,?,?,?,?)""", r)
@@ -659,8 +661,8 @@ def _stage_05_seasons(b):
              else S.TITLE_DECIDED_SOURCES.get(yr, S.SEASON_NOTES_SOURCE)))
 
 
-def _stage_06_circuits(b):
-    """circuits"""
+def _stage_06_circuits_and_layouts(b):
+    """circuits, and the layouts each has had"""
     cur = b.cur
 
     # ------------------------------------------------------ circuits
@@ -688,11 +690,9 @@ def _stage_06_circuits(b):
             (i, cid, key, lname, fy, ty, byyear, length, turns, reason))
 
 
-def _stage_07_cars_inserted_in_file_order_so(b):
-    """cars. Inserted in file order so that a car can reference the one it"""
+def _stage_07_cars(b):
+    """the curated cars"""
     cur = b.cur
-    known_cons = b.known_cons
-    seen_cars = b.seen_cars
 
     # --- cars. Inserted in file order so that a car can reference the one it
     # supersedes, which is always listed before it.
@@ -741,8 +741,8 @@ def _stage_07_cars_inserted_in_file_order_so(b):
     b.seen_cars = seen_cars
 
 
-def _stage_08_constructors_admitted_from_the_f1db_register(b):
-    """constructors admitted from the F1DB register (data/teams.py"""
+def _stage_08_constructors_from_f1db(b):
+    """constructors admitted from the F1DB register (data/teams.py), and the lineage of each team"""
     cur = b.cur
     known_cons = b.known_cons
 
@@ -852,8 +852,8 @@ def _stage_08_constructors_admitted_from_the_f1db_register(b):
                         (derived, cid))
 
 
-def _stage_09_regulation_limits_loaded_before_the_chassis(b):
-    """regulation limits. Loaded before the chassis register so the"""
+def _stage_09_regulation_limits(b):
+    """regulation limits, before the chassis whose weights are measured against them"""
     cur = b.cur
 
     # --- regulation limits. Loaded before the chassis register so the
@@ -866,11 +866,10 @@ def _stage_09_regulation_limits_loaded_before_the_chassis(b):
             (i, fy, ty, field, value, unit, note, conf, src))
 
 
-def _stage_10_the_chassis_engine_and_entrant_register(b):
-    """the chassis, engine and entrant register (F1DB, via"""
+def _stage_10_chassis_and_engines(b):
+    """the chassis and engine registers, from F1DB, and the entrant lists read"""
     cur = b.cur
     known_cons = b.known_cons
-    entrants = b.entrants
     seen_cars = b.seen_cars
 
     # --- the chassis, engine and entrant register (F1DB, via
@@ -1124,7 +1123,7 @@ def _stage_10_the_chassis_engine_and_entrant_register(b):
     b.entrants = entrants
 
 
-def _stage_11_the_lead_image_of_each_accepted(b):
+def _stage_11_car_photographs(b):
     """the photograph of each accepted car article, and its credit"""
     cur = b.cur
 
@@ -1236,7 +1235,7 @@ def _stage_11_the_lead_image_of_each_accepted(b):
               f"{cat_skipped} for chassis that are not without an article")
 
 
-def _stage_11b_the_article_of_each_circuit_and_its(b):
+def _stage_11b_circuit_articles_and_photographs(b):
     """the article of each circuit, and its aerial photograph"""
     cur = b.cur
 
@@ -1334,7 +1333,7 @@ def _stage_11b_the_article_of_each_circuit_and_its(b):
           f"mapped; {circ_rows} carry an aerial photograph")
 
 
-def _stage_12_circuit_centrelines_re_measured_before_they(b):
+def _stage_12_circuit_centrelines(b):
     """circuit centrelines, re-measured before they are admitted"""
     cur = b.cur
 
@@ -1511,8 +1510,8 @@ def _place_traces_on_photographs(cur):
         print(f"    drawn over the photograph: {', '.join(placed)}")
 
 
-def _stage_13_a_regulation_figure_is_not_a(b):
-    """a regulation figure is not a measurement, part one"""
+def _stage_13_withdraw_figures_at_a_sourced_limit(b):
+    """withdraw a chassis figure that restates a limit the database has a source for"""
     cur = b.cur
 
     # --- a regulation figure is not a measurement, part one
@@ -1546,11 +1545,9 @@ def _stage_13_a_regulation_figure_is_not_a(b):
                     f"not this car.", "resolved", "withdrawn")
 
 
-def _stage_14_a_regulation_figure_is_not_a(b):
-    """a regulation figure is not a measurement, part two"""
+def _stage_14_withdraw_figures_a_grid_shares(b):
+    """withdraw a chassis weight that three or more constructors quote for one season"""
     cur = b.cur
-    known_cons = b.known_cons
-    entrants = b.entrants
 
     # --- a regulation figure is not a measurement, part two
     #
@@ -1624,6 +1621,13 @@ def _stage_14_a_regulation_figure_is_not_a(b):
                     f"belongs in regulation_limits.",
                     "resolved", "withdrawn")
 
+
+def _stage_14b_season_entrants(b):
+    """who entered each season, under whose name, with which chassis, engines and tyres"""
+    cur = b.cur
+    known_cons = b.known_cons
+    entrants = b.entrants
+
     known_years = {r[0] for r in cur.execute("SELECT year FROM seasons")}
     # The names a reader sees in place of the ids (UR-14), off F1DB's own
     # registers. An id with no name is refused rather than shown as a slug,
@@ -1667,14 +1671,19 @@ def _stage_14_a_regulation_figure_is_not_a(b):
              "+".join(tyre_names[t] for t in tyres) or None,
              HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
 
+
+def _stage_14c_grands_prix(b):
+    """the Grands Prix, as events the races are editions of"""
+    cur = b.cur
+
     for gid, name, country, aliases, notes in EV.GRANDS_PRIX:
         cur.execute("""INSERT INTO grands_prix (id, name, country, aliases, notes,
             confidence) VALUES (?,?,?,?,?,?)""",
             (gid, name, country, ", ".join(aliases) or None, notes or None, "high"))
 
 
-def _stage_15_rules_tech_safety(b):
-    """rules / tech / safety"""
+def _stage_15_rules_technology_and_safety(b):
+    """regulation changes, innovations, safety, tyre makers, points and qualifying formats, tie-breaks, eras, glossary and governance"""
     cur = b.cur
 
     # ------------------------------------------- rules / tech / safety
@@ -1790,11 +1799,9 @@ def _register_name(cur, kind, eid):
     return row[0]
 
 
-def _stage_16_current_season(b):
-    """current season"""
+def _stage_16_season_entries_races_and_sessions(b):
+    """season entries, the typed standings, every race and the winner of each one run, and the current season's sessions"""
     cur = b.cur
-    race_key = b.race_key
-    lookup = b.lookup
 
     # -------------------------------------------------- current season
     for i, (cid, did, car, pu, num, role) in enumerate(N.ENTRIES_2026, 1):
@@ -2047,7 +2054,7 @@ def _stage_16_current_season(b):
     b.skipped_rounds = skipped_rounds
 
 
-def _stage_17_pole_position_and_fastest_lap_as(b):
+def _stage_17_poles_and_fastest_laps(b):
     """pole position and fastest lap, as attributes of an entry"""
     cur = b.cur
     race_key = b.race_key
@@ -2138,7 +2145,7 @@ def _stage_17_pole_position_and_fastest_lap_as(b):
                           "shared fastest lap restored")
 
 
-def _stage_18_race_venue_as_circuit_id_on(b):
+def _stage_18_race_venues(b):
     """race venue, as circuit_id on the event"""
     cur = b.cur
     race_key = b.race_key
@@ -2186,7 +2193,7 @@ def _stage_18_race_venue_as_circuit_id_on(b):
     harvest_covers_every_completed_race(cur, race_key, venue_rows, "venue harvest")
 
 
-def _stage_19_races_that_used_a_layout_other(b):
+def _stage_19_race_layout_overrides(b):
     """races that used a layout other than the circuit's for that season"""
     cur = b.cur
 
@@ -2202,8 +2209,8 @@ def _stage_19_races_that_used_a_layout_other(b):
                 f"race layout override: no {cid} race at {yr} round {rnd}")
 
 
-def _stage_20_second_and_third_place_from_the(b):
-    """second and third place, from the Jolpica-F1 API"""
+def _stage_20_podiums_from_a_harvest_file(b):
+    """second and third place from harvest/podiums.txt, which the distributed build does not have"""
     cur = b.cur
     race_key = b.race_key
 
@@ -2296,10 +2303,9 @@ def _stage_20_second_and_third_place_from_the(b):
         print(f"  podiums: {applied} rows from harvest/podiums.txt")
 
 
-def _stage_21_the_full_classification_qualifying_and_stand(b):
-    """the full classification, qualifying and standings, from F1DB"""
+def _stage_21_race_results(b):
+    """the full classification of every race, from F1DB"""
     cur = b.cur
-    f1db_drivers = b.f1db_drivers
 
     # --- the full classification, qualifying and standings, from F1DB
     #
@@ -2502,8 +2508,8 @@ def _stage_21_the_full_classification_qualifying_and_stand(b):
     b.f1db_drivers = f1db_drivers
 
 
-def _stage_22_the_sprint_races(b):
-    """the sprint races"""
+def _stage_22_sprint_results(b):
+    """the sprint races, and the flag on each round that had one"""
     cur = b.cur
     f1db_drivers = b.f1db_drivers
 
@@ -2672,8 +2678,8 @@ def _zero_below_the_paid_places(cur):
           f"places whom the race's own rules did not pay")
 
 
-def _stage_23_a_round_that_has_a_result(b):
-    """a round that has a result has been run"""
+def _stage_23_complete_the_rounds_with_a_result(b):
+    """mark a round that has a result as run, and credit its pole where the harvest has none"""
     cur = b.cur
 
     # --- a round that has a result has been run
@@ -2725,8 +2731,7 @@ def _stage_23_a_round_that_has_a_result(b):
               f"the harvest is silent")
 
 
-
-def _stage_24_qualifying_checked_against_the_pole_already(b):
+def _stage_24_qualifying(b):
     """qualifying, checked against the pole already established"""
     cur = b.cur
     f1db_drivers = b.f1db_drivers
@@ -2787,7 +2792,7 @@ def _stage_24_qualifying_checked_against_the_pole_already(b):
               f"the fastest qualifier is not the stored pole-sitter")
 
 
-def _stage_24b_practice_and_sprint_qualifying_from_f1db(b):
+def _stage_24b_practice_and_sprint_qualifying(b):
     """practice and sprint qualifying, from F1DB"""
     cur = b.cur
     f1db_drivers = b.f1db_drivers
@@ -3257,7 +3262,7 @@ def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
     return found[0] if len(found) == 1 else None
 
 
-def _stage_25_championship_standings_after_every_round_and(b):
+def _stage_25_championship_standings(b):
     """championship standings, after every round and at season end"""
     cur = b.cur
     f1db_drivers = b.f1db_drivers
@@ -3712,7 +3717,7 @@ def _file_points_disagreements(cur, conflicts, f1db_drivers):
             f"stays open until it is read.", "open")
 
 
-def _stage_26_pit_stops_from_f1db_under_their(b):
+def _stage_26_pit_stops(b):
     """pit stops from F1DB, under their own source"""
     cur = b.cur
     f1db_drivers = b.f1db_drivers
@@ -3839,8 +3844,8 @@ def _pit_millis(r):
     return ((h * 60 + mi) * 60 + s) * 1000 + ms
 
 
-def _stage_27_notable_team_radio_a_small_curated(b):
-    """notable team radio. A small curated set, each checked against a"""
+def _stage_27_notable_team_radio(b):
+    """notable team radio: a small curated set, each checked against a written source"""
     cur = b.cur
     race_key = b.race_key
 
@@ -3860,8 +3865,145 @@ def _stage_27_notable_team_radio_a_small_curated(b):
             (rid, did, speaker, channel, text, ctx, conf, src))
 
 
-def _stage_29_career_figures_checked_against_the_official(b):
-    """career figures checked against the official driver pages."""
+def _stage_28_race_dates_and_missing_fastest_laps(b):
+    """race dates, and the fastest lap where the harvest has none"""
+    cur = b.cur
+    f1db_drivers = b.f1db_drivers
+
+    # --- the date each race was held
+    #
+    # 1,149 of 1,172 races carried no date, and the reason was structural
+    # rather than factual: F1DB publishes one for every race back to
+    # 1950-05-13, but it lives in the round's own race.yml and the results
+    # loader only ever opened race-results.yml beside it. The file was there
+    # the whole time and nothing read it. Every prerendered race page showed
+    # "Dates -", and the SportsEvent JSON-LD could not emit startDate, which
+    # is the one field a search engine most wants from an event.
+    #
+    # date_iso is set for EVERY race F1DB holds, over the calendar's last
+    # day where a weekend was announced. The weekend itself - date_from and
+    # date_to - is the calendar's and is not touched: F1DB states the race
+    # day, not the days around it. Until DA-15 this also copied the day into
+    # a `dates` display column wherever it was empty, which is how that
+    # column came to be a duplicate on 98% of its rows.
+    iso = 0
+    for h in HV.load_race_dates():
+        rid = b.race_for(h["year"], h["round"], "race dates")
+        if rid is None:
+            continue
+        cur.execute("UPDATE races SET date_iso=? WHERE id=?", (h["date"], rid))
+        iso += cur.rowcount
+
+    # --- whether F1DB's calendar lists the round (SD-37)
+    #
+    # The site has to say when a race's result is late, at the reader's date
+    # rather than a deploy's, and the rule decided on #786 has a half f1.db
+    # did not carry: within a season F1DB's calendar holds, a round F1DB no
+    # longer lists on its day is taken as cancelled or moved and is never
+    # late. date_iso alone cannot say that - it is F1DB's day where F1DB
+    # holds the round and the typed one otherwise, and nothing said which.
+    # Read off the final date_iso, so it is the same test
+    # .github/scripts/refresh_health.py makes against this database and the
+    # harvest; schema.sql says what each value means.
+    calendar = {(int(h["year"]), h["date"]) for h in HV.load_race_dates()}
+    held_seasons = {year for year, _ in calendar}
+    for rid, year, day in cur.execute(
+            "SELECT id, year, date_iso FROM races").fetchall():
+        listed = int((year, day) in calendar) if year in held_seasons else None
+        cur.execute("UPDATE races SET on_f1db_calendar=? WHERE id=?",
+                    (listed, rid))
+
+    # --- the fastest lap, where the pole harvest has none
+    #
+    # Mirrors how grid 1 is handled above, and for the same reason.
+    # race_entries.fastest_lap comes only from hand-written harvest/poles.txt
+    # while the rest of a completed race refreshes from F1DB on a schedule,
+    # so for a week after every Grand Prix a finished race has every other
+    # field and a blank fastest lap. 2026 round 13 was sitting in exactly
+    # that state.
+    #
+    # F1DB fills the VACANCY only. Where the harvest already names someone,
+    # it keeps the slot - it is the older, hand-checked source - and a
+    # disagreement is recorded rather than resolved quietly.
+    # The shared-fastest-lap names stage 17 held back until the
+    # classification had created their entries. One that still has none is
+    # refused: the share names a driver this database does not hold in the
+    # race, and an entry is not invented to carry it.
+    for yr_, rnd_, rid, did, n in b.deferred_fastest_laps:
+        if cur.execute("UPDATE race_entries SET fastest_lap=1, "
+                       "fastest_lap_shared=? WHERE race_id=? AND driver_id=?",
+                       (n, rid, did)).rowcount != 1:
+            raise SystemExit(
+                f"shared fastest lap {yr_} r{rnd_}: {did} has no entry in the "
+                f"race after the classification load")
+
+    fl_filled = 0
+    fl_no_entry = 0
+    fl_disagreements = []
+    # F1DB writes a tie as several rows at position 1, so a race's fastest
+    # lap is the set of its rows, and a share is how many there are.
+    f1db_fl = {}
+    for h in HV.load_fastest_laps():
+        f1db_fl.setdefault((h["year"], h["round"]), []).append(h)
+    for (yr_, rnd_), hs in f1db_fl.items():
+        rid = b.race_for(yr_, rnd_, "fastest laps")
+        if rid is None:
+            continue
+        held = [r[0] for r in cur.execute(
+            "SELECT driver_id FROM race_entries WHERE race_id=? AND "
+            "fastest_lap=1", (rid,))]
+        if held:
+            # One disagreement per race, whoever of F1DB's it names that the
+            # harvest does not, so a tie never files the same key twice.
+            missing = [d for d in (f1db_drivers.get(h["driver_id"]) for h in hs)
+                       if d and d not in held]
+            if missing:
+                fl_disagreements.append(
+                    (yr_, rnd_, " / ".join(held), " / ".join(missing), len(hs)))
+            continue
+        for h in hs:
+            did = f1db_drivers.get(h["driver_id"])
+            if not did:
+                continue
+            row = cur.execute("SELECT id FROM race_entries WHERE race_id=? AND "
+                              "driver_id=?", (rid, did)).fetchone()
+            if row is None:
+                # F1DB names a driver this database has no entry for in that
+                # race. Inventing the entry to hang a fastest lap on it would
+                # be asserting a start nothing here supports, so it is counted
+                # and skipped.
+                fl_no_entry += 1
+                continue
+            cur.execute("UPDATE race_entries SET fastest_lap=1, "
+                        "fastest_lap_shared=? WHERE id=?", (len(hs), row[0]))
+            fl_filled += 1
+
+    for yr_, rnd_, ours_, theirs_, shared_ in fl_disagreements:
+        status_, note_, assessment_ = HV.FASTEST_LAP_DISAGREEMENTS.get(
+            (int(yr_), int(rnd_)),
+            ("open", None,
+             f"F1DB records the fastest lap of the race as shared by "
+             f"{shared_} drivers on the same time, and the pole harvest "
+             f"credits fewer of them. The harvest keeps the slot because it is "
+             f"hand-checked and older; the shared reading is recorded here so "
+             f"somebody can look at it." if shared_ > 1 else
+             "The pole harvest and F1DB name different drivers as setting "
+             "the fastest lap of the race. Both are describing the same "
+             "thing, so one of them is wrong. The harvest keeps the slot "
+             "because it is hand-checked and older; the other reading is "
+             "recorded here so somebody can look at it."))
+        _file_discrepancy(cur, "f1db-fastest-lap", "race_entries",
+                          _race_row_key(cur, int(yr_), int(rnd_)),
+                          "fastest_lap", f"{yr_} round {rnd_}", ours_, theirs_,
+                          assessment_, status_, note_)
+
+    print(f"  race dates: {iso} ISO days from F1DB; fastest laps: "
+          f"{fl_filled} filled, {len(fl_disagreements)} disagreements, "
+          f"{fl_no_entry} with no matching entry")
+
+
+def _stage_29_official_career_figures(b):
+    """career figures from the official driver pages"""
     cur = b.cur
 
     # --- career figures checked against the official driver pages.
@@ -3895,8 +4037,8 @@ def _stage_29_career_figures_checked_against_the_official(b):
                      "https://www.formula1.com/en/drivers"))
 
 
-def _stage_30_derived_win_totals(b):
-    """derived win totals"""
+def _stage_30_career_totals_and_known_gaps(b):
+    """career totals counted from the race records and held to the outside figures, and the known gaps"""
     cur = b.cur
 
     # --- derived win totals
@@ -4022,7 +4164,7 @@ def _stage_30_derived_win_totals(b):
         cur.execute("""INSERT INTO known_gaps (id, key, field, area, state,
             reader, description, resolution) VALUES (?,?,?,?,?,?,?,?)""",
                     HV.held_gap(next_id + k, held, race[0]))
-    # races_affected is left NULL here and measured in the final stage,
+    # races_affected is left NULL here and measured in stage 42,
     # once the chassis links and the qualifying sheets it counts are loaded.
 
     # Record every stored-vs-derived difference, and assert that each one is
@@ -4310,7 +4452,7 @@ def _resource_typed_career_figures(cur, f1db_drivers):
                     ("; ".join(parts), did))
 
 
-def _stage_30b_dates_of_birth_and_death_from_f1db(b):
+def _stage_30b_dates_of_birth_and_death(b):
     """dates of birth and death from F1DB, before the records read them"""
     cur = b.cur
 
@@ -4370,8 +4512,8 @@ def _stage_30b_dates_of_birth_and_death_from_f1db(b):
           f"of death filled from F1DB")
 
 
-def _stage_31_figures_derivable_from_the_race_records(b):
-    """figures derivable from the race records"""
+def _stage_31_records(b):
+    """the records table, derived from the race records"""
     cur = b.cur
 
     # --- the records table, derived (PD-03, DA-19)
@@ -4407,8 +4549,8 @@ def _stage_31_figures_derivable_from_the_race_records(b):
     print(f"  records: {len(rows)} derived, as of {as_of}")
 
 
-def _stage_32_link_race_entries_to_the_chassis(b):
-    """link race entries to the CHASSIS that scored them"""
+def _stage_32_chassis_by_constructor_and_season(b):
+    """rule one: link an entry to the only chassis its constructor ran that season"""
     cur = b.cur
     known_cons = b.known_cons
     entrants = b.entrants
@@ -4464,8 +4606,8 @@ def _stage_32_link_race_entries_to_the_chassis(b):
                   (SELECT id FROM races WHERE year=?)""", (ch_id, cons, yr))
 
 
-def _stage_33_rule_two_resolve_through_the_driver(b):
-    """rule two: resolve through the driver and the round"""
+def _stage_33_chassis_by_driver_and_round(b):
+    """rule two: link an entry to its chassis through the driver and the round"""
     cur = b.cur
     known_cons = b.known_cons
     entrants = b.entrants
@@ -4622,8 +4764,8 @@ NOT_IN_THE_RACE = frozenset({"PO", "TD", "DNA", "WD", "DNP", "DNS", "DNQ",
                              "DNPQ"})
 
 
-def _stage_33b_rule_three_resolve_through_the_car(b):
-    """rule three: resolve through the car article's results table"""
+def _stage_33b_chassis_by_car_article(b):
+    """rule three: link an entry to its chassis through the car article's results table"""
     cur = b.cur
     per_round = b.per_round
 
@@ -4819,9 +4961,501 @@ def _stage_33b_rule_three_resolve_through_the_car(b):
           f"entry lists")
 
 
-def _stage_35_link_race_entries_to_the_curated(b):
+def _stage_34_race_layouts_and_circuit_outlines(b):
+    """the layout each race ran, and F1DB's drawing of every layout"""
+    cur = b.cur
+
+    # --- the layout each race ran, and the outline of every layout
+    #
+    # Two files from the same fetch. race_layouts.txt names the F1DB layout
+    # each race ran; circuit_outlines.txt carries one SVG path per layout.
+    # F1DB's circuit ids are not this register's - ten venues are spelt
+    # differently and its one `nurburgring` is three circuits here - so an
+    # outline's circuit_id is never read from F1DB. It is derived from the
+    # races that ran the layout, which already carry the register's
+    # circuit_id from the venue harvest, and a layout whose races sit at two
+    # circuits here is refused rather than guessed.
+    #
+    # The outline is a drawing and the trace in circuit_geometry is a
+    # measurement: different facts, different tables, and nothing here checks
+    # one against the other.
+    race_layouts = HV.load_race_layouts()
+    outlines = HV.load_circuit_outlines()
+    if not race_layouts or not outlines:
+        print("  circuit outlines: harvest absent, nothing loaded")
+        return
+
+    ran = {}        # layout id -> the register's circuit ids of the races that ran it
+    race_ids = {}   # layout id -> the ids of those races
+    for h in race_layouts:
+        rid = b.race_for(h["year"], h["round"], "race layouts")
+        if rid is None:
+            continue
+        cid = cur.execute("SELECT circuit_id FROM races WHERE id=?", (rid,)).fetchone()[0]
+        ran.setdefault(h["layout_id"], set()).add(cid)
+        race_ids.setdefault(h["layout_id"], []).append(rid)
+
+    inserted, unplaced = 0, []
+    for o in outlines:
+        lid = o["layout_id"]
+        # The path is written into a `d` attribute on every page that draws
+        # it. The fetch refused anything outside path syntax; so does this.
+        if not re.fullmatch(HV.SVG_PATH_DATA, o["path"] or ""):
+            raise SystemExit(
+                f"circuit outline {lid}: the path holds a character outside SVG "
+                f"path data and will not be stored")
+        circuits = ran.get(lid, set()) - {None}
+        if len(circuits) > 1:
+            raise SystemExit(
+                f"circuit outline {lid} (F1DB circuit {o['circuit_id']}) was run by "
+                f"races at {', '.join(sorted(circuits))}: one F1DB layout, two "
+                f"circuits here. Decide which before it is stored.")
+        if not circuits:
+            # Only races this register does not hold have run it.
+            unplaced.append(lid)
+            continue
+        cur.execute("""INSERT INTO circuit_outlines (f1db_layout_id, circuit_id,
+            f1db_circuit_id, length_km, turns, path, confidence, source)
+            VALUES (?,?,?,?,?,?,?,?)""",
+            (lid, circuits.pop(), o["circuit_id"],
+             float(o["length_km"]) if o["length_km"] else None,
+             int(o["turns"]) if o["turns"] else None,
+             o["path"], HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
+        inserted += 1
+        cur.executemany("UPDATE races SET f1db_layout_id=? WHERE id=?",
+                        [(lid, rid) for rid in race_ids[lid]])
+    tagged = cur.execute(
+        "SELECT COUNT(*) FROM races WHERE f1db_layout_id IS NOT NULL").fetchone()[0]
+
+    # --- which outline draws each of this register's layouts
+    #
+    # circuit_layouts is finer than F1DB's list in places (three Monza road
+    # courses where F1DB has one) and coarser in others (one chicane era where
+    # F1DB has two). Where every race in a row's span ran one F1DB layout, that
+    # outline draws it. Where the span crosses two, nothing is chosen and the
+    # column stays NULL - a race page draws the outline its own row names, so
+    # the NULL costs a reader nothing. A one-off row (by_year = 0) is matched
+    # through the races that name it; a timeline row through its years, less
+    # any race that names a one-off, or Bahrain's 2010 endurance loop would
+    # sit inside the Grand Prix circuit's span.
+    drawn, split = 0, []
+    for lid_, cid, key, fy, ty, by_year in cur.execute("""SELECT id, circuit_id,
+            layout_key, from_year, to_year, by_year FROM circuit_layouts""").fetchall():
+        if by_year:
+            ids = cur.execute("""SELECT DISTINCT f1db_layout_id FROM races
+                WHERE circuit_id=? AND layout_key IS NULL AND f1db_layout_id IS NOT NULL
+                  AND year >= ? AND year <= COALESCE(?, 9999)""", (cid, fy, ty)).fetchall()
+        else:
+            ids = cur.execute("""SELECT DISTINCT f1db_layout_id FROM races
+                WHERE circuit_id=? AND layout_key=? AND f1db_layout_id IS NOT NULL""",
+                (cid, key)).fetchall()
+        if len(ids) == 1:
+            cur.execute("UPDATE circuit_layouts SET f1db_layout_id=? WHERE id=?",
+                        (ids[0][0], lid_))
+            drawn += 1
+        elif len(ids) > 1:
+            split.append(f"{cid}:{key}")
+    print(f"  circuit outlines: {inserted} layouts from F1DB, {tagged} races name theirs, "
+          f"{drawn} of this register's layouts drawn by one outline"
+          + (f", {len(split)} span several ({', '.join(split)})" if split else "")
+          + (f"; {len(unplaced)} outlines no race here ran, skipped: "
+             f"{', '.join(unplaced)}" if unplaced else ""))
+
+    _place_outlines_on_photographs(cur)
+
+
+def _place_outlines_on_photographs(cur):
+    """F1DB's outline over the photograph (AF-177), checked before it is stored.
+
+    PHOTO_OUTLINE in data/harvest.py holds, per circuit, pairs of a point on
+    the outline and the point marked by eye on the middle of the track in
+    the photograph. The transform is the least-squares affine of the pairs,
+    which is arithmetic, so the build fits it here rather than reading one.
+    A placing is stored when the circuit's photograph is still the file it
+    was placed on, at the size its points were marked in, when the outline
+    it names is this circuit's and is still the drawing the pairs were read
+    from (its path's digest), and when every marked point lies within the
+    tolerance of its pair once placed. Otherwise the photograph is shown
+    plain - a new photograph or a new stored size is an ordinary refresh,
+    not a broken build - and verify.py says which entry is not drawn.
+    """
+    placed = []
+    for cid, entry in sorted(HV.PHOTO_OUTLINE.items()):
+        # The entry's own shape is refused whether or not it is drawn.
+        pairs = [(tuple(o), tuple(p)) for o, p in entry["pairs"]]
+        marks = [p for _, p in pairs]
+        if len(pairs) < HV.PHOTO_OUTLINE_MIN_POINTS:
+            raise SystemExit(
+                f"PHOTO_OUTLINE: {cid} pairs {len(pairs)} points; a lap "
+                f"needs {HV.PHOTO_OUTLINE_MIN_POINTS}.")
+        if len(set(marks)) != len(marks):
+            raise SystemExit(f"PHOTO_OUTLINE: {cid} marks a point twice; "
+                             f"each point counts once.")
+        if not all(0 <= x <= 500 and 0 <= y <= 500 for (x, y), _ in pairs):
+            raise SystemExit(f"PHOTO_OUTLINE: {cid} pairs a point outside "
+                             f"the outline's 500 x 500 box.")
+        owner = cur.execute(
+            "SELECT circuit_id, path FROM circuit_outlines "
+            "WHERE f1db_layout_id = ?", (entry["layout"],)).fetchone()
+        if owner is None or owner[0] != cid:
+            raise SystemExit(
+                f"PHOTO_OUTLINE: {cid} names outline {entry['layout']}, "
+                f"which is not one of its own.")
+        # The pairs' box points were read off one drawing. A redrawn
+        # outline, or an entry moved to another layout, is not it.
+        if HV.photo_outline_digest(owner[1]) != entry["drawing"]:
+            print(f"    outline not drawn over its photograph: {cid}, whose "
+                  f"outline {entry['layout']} is not the drawing it was "
+                  f"placed with")
+            continue
+        photo = cur.execute(
+            "SELECT file_name, width, height FROM article_images "
+            "WHERE route = 'circuit' AND circuit_id = ?", (cid,)).fetchone()
+        if photo is None or photo[0] != entry["file"]:
+            print(f"    outline not drawn over its photograph: {cid}, whose "
+                  f"photograph is no longer the file it was placed on")
+            continue
+        _, width, height = photo
+        if (width, height) != tuple(entry["frame"]):
+            print(f"    outline not drawn over its photograph: {cid}, stored "
+                  f"at {width} x {height}, not the {entry['frame'][0]} x "
+                  f"{entry['frame'][1]} its points were marked in")
+            continue
+        if not all(0 <= x <= width and 0 <= y <= height for x, y in marks):
+            raise SystemExit(f"PHOTO_OUTLINE: {cid} marks a point outside "
+                             f"its {width} x {height} photograph.")
+        matrix = HV.photo_outline_transform(pairs)
+        worst = max(HV.photo_outline_errors(matrix, pairs))
+        if worst > HV.PHOTO_OUTLINE_TOLERANCE_PX:
+            print(f"    outline not drawn over its photograph: {cid}, a point "
+                  f"{worst:.1f} px from its paired point of the outline, beyond "
+                  f"{HV.PHOTO_OUTLINE_TOLERANCE_PX:g} px")
+            continue
+        cur.execute(
+            """UPDATE circuit_outlines SET photo_file = ?, photo_points = ?,
+               photo_transform = ?, photo_error_px = ?, photo_source_id = 18,
+               photo_confidence = 'medium'
+               WHERE f1db_layout_id = ?""",
+            (entry["file"], json.dumps([[list(o), list(p)] for o, p in pairs]),
+             json.dumps(matrix), round(worst, 2), entry["layout"]))
+        placed.append(f"{cid} ({worst:.1f} px)")
+    if placed:
+        print(f"    outline drawn over the photograph: {', '.join(placed)}")
+
+
+def _stage_36_driver_facts_from_f1db(b):
+    """what F1DB publishes about a driver, and the id it publishes it under"""
+    cur = b.cur
+
+    # --- what F1DB publishes about a driver, and the id it publishes it under
+    #
+    # The harvest read eight columns out of F1DB's driver register and the
+    # build used seven. The abbreviation was fetched on every run and dropped
+    # on the floor; the place of birth, the country of birth and the permanent
+    # number were never fetched at all (PD-17). They are facts about a person
+    # from one CC BY 4.0 source, and the three-letter code and the car number
+    # are what a grid or a standings table is written with.
+    #
+    # This runs late and updates rather than inserting, because it has to
+    # reach every driver the register holds and not only the ones admitted
+    # from F1DB: `norris` was authored here and is `lando-norris` there, and
+    # b.f1db_drivers - resolved in stage 21, which refuses a collision rather
+    # than guessing - is what joins the two.
+    #
+    # f1db_id is the reconciliation key. Until now the only link between this
+    # register and the largest source for it was a name match recomputed on
+    # every read. Storing what it resolved to means a reader lining the two up
+    # does not repeat the match, and means the schema's UNIQUE constraint
+    # stands behind the one-to-one-ness that resolve_f1db_drivers checks.
+    #
+    # The dates of birth and death are not filled here but in stage 30b,
+    # before the records are derived from them.
+    f1db_drv = {r[0]: r for r in HV.load_f1db_drivers()}
+    f1db_ctry = {r[0]: r[1] for r in HV.load_f1db_countries()}
+    keyed = numbered = coded = 0
+    for f1db_id, our_id in sorted(b.f1db_drivers.items()):
+        meta = f1db_drv.get(f1db_id)
+        if meta is None:
+            raise SystemExit(
+                f"the driver map resolves {our_id} to {f1db_id}, which is not "
+                f"in harvest/f1db_drivers.txt. Rerun tools/f1db_fetch.py.")
+        (_id, _name, _first, _last, _born, _died, abbr, _nat,
+         place, born_country_id, number) = meta
+        if f1db_id in D.F1DB_NUMBER_UNSETTLED:
+            # F1DB's register against its own entries, declared in
+            # data/drivers.py: stored NULL and filed open, and refused once
+            # either reading moves, so the declaration cannot outlive the
+            # disagreement it records.
+            given, raced = D.F1DB_NUMBER_UNSETTLED[f1db_id]
+            entered = {r[0] for r in cur.execute("""SELECT car_number
+                FROM season_entries WHERE driver_id = ?""", (our_id,))}
+            if number != str(given) or raced not in entered:
+                raise SystemExit(
+                    f"F1DB_NUMBER_UNSETTLED declares {f1db_id} as {given} in "
+                    f"F1DB's register and {raced} in its entries; the harvest "
+                    f"now gives {number or 'none'} and season_entries "
+                    f"{sorted(n for n in entered if n is not None) or 'none'}. "
+                    f"Update or remove the declaration in data/drivers.py.")
+            _file_discrepancy(
+                cur, "f1db-number", "drivers", our_id, "permanent_number",
+                _full_name(cur, "drivers", our_id), str(given), str(raced),
+                f"F1DB's driver register gives {given} as the permanent "
+                f"number; F1DB's own entries give {raced}, the number it "
+                f"enters the driver under for every session they drove. "
+                f"Neither is established over the other, so no permanent "
+                f"number is stored until they agree.",
+                "open")
+            number = None
+        country = None
+        if born_country_id:
+            country = f1db_ctry.get(born_country_id)
+            if country is None:
+                raise SystemExit(
+                    f"F1DB gives {f1db_id} a country of birth "
+                    f"{born_country_id!r} that is not in "
+                    f"harvest/f1db_countries.txt. Rerun tools/f1db_fetch.py.")
+        cur.execute("""UPDATE drivers SET f1db_id = ?, abbreviation = ?,
+            place_of_birth = ?, country_of_birth = ?, permanent_number = ?
+            WHERE id = ?""",
+            (f1db_id, abbr, place, country,
+             int(number) if number else None, our_id))
+        keyed += cur.rowcount
+        numbered += 1 if number else 0
+        coded += 1 if abbr else 0
+
+    # THE CHECK on the number, and the reason it is worth storing. A permanent
+    # number is the number the driver races under, so it has to be the number
+    # the entry list gives them - with one exception the rule itself names:
+    # the REIGNING champion may carry 1 instead. Lando Norris is entered as 1
+    # for 2026 and his permanent number is 4, and that is the whole of the
+    # divergence in the register. Anything else means the two sources disagree
+    # about who is driving which car, which is not a thing to publish.
+    #
+    # "Reigning" is the whole of the escape, and it is read from title_years
+    # rather than from titles > 0. Any title-holder would leave the one driver
+    # the escape covers with a number nothing constrains in either direction -
+    # a 1992 champion entered as 1 in 2026 would pass - which is a check that
+    # stops checking exactly where it is used.
+    #
+    # One thing it cannot constrain, and the limit is in the data rather than
+    # here: a driver actually carrying 1 has no entry number to check their
+    # permanent number against, because the entry list records the 1. Their
+    # number is held only by F1DB until they carry it again.
+    for our_id, number, year, entered, title_years in cur.execute("""
+            SELECT d.id, d.permanent_number, e.year, e.car_number, d.title_years
+            FROM drivers d JOIN season_entries e ON e.driver_id = d.id
+            WHERE d.permanent_number IS NOT NULL
+              AND e.car_number IS NOT NULL
+              AND e.car_number != d.permanent_number
+            ORDER BY e.year, d.id""").fetchall():
+        if entered == 1 and str(year - 1) in (title_years or "").split(","):
+            continue
+        raise SystemExit(
+            f"{our_id} is entered with car number {entered} in {year} and "
+            f"F1DB gives the permanent number {number}. Only the champion of "
+            f"the season before may carry 1, and this driver's titles are "
+            f"{title_years or 'none'}: one of the two numbers is wrong.")
+
+    print(f"  f1db ids: {keyed} driver(s) keyed to the F1DB register, "
+          f"{coded} with a three-letter code, {numbered} with a permanent number")
+
+
+def _stage_36b_race_photographs(b):
+    """the photographs filed under each race's Commons category"""
+    cur = b.cur
+
+    # --- the race route (PD-64): a race's own photographs
+    #
+    # After the races exist and their status is settled, which is why this is
+    # a stage of its own and not a part of stage 11. Keyed on the race and
+    # held at 'catalogued', the category route's rung on the category route's
+    # claim: a Commons editor filed the file under the race's category. The
+    # harvest's rules run again here, from the race as the build holds it:
+    # the category is the one data/harvest.py race_category() names for that
+    # season and name, never a title carried through from the file; the race
+    # was run; the file is a JPEG whose name carries no copyright mark, says
+    # nothing of being taken elsewhere or another year, and is no other kept
+    # file's twin; the credit shown names somebody and claims nobody else's
+    # permission; and the licence checks every route keeps.
+    #
+    # A row whose race has since been renamed, renumbered or is not this
+    # build's completed race is passed over and counted, never a stop: the
+    # harvest reads its races from the last build, so a stop here would ask
+    # for a harvest that reads the same stale name back (the article route
+    # passes over an article no chassis claims for the same reason). The
+    # race loses its photographs until the next harvest; nothing it shows is
+    # under another race's name.
+    races = {(y, r): (rid, name, status) for rid, y, r, name, status in
+             cur.execute("SELECT id, year, round, name_used, status FROM races")}
+    kept, stale, per_race, twins = 0, 0, {}, set()
+    for im in HV.load_race_images():
+        try:
+            key = (int(im.get("year") or ""), int(im.get("round") or ""))
+        except ValueError:
+            raise SystemExit(f"race_images: a row names no season and round: "
+                             f"{im.get('file_name')}") from None
+        rid, name, status = races.get(key, (None, None, None))
+        if (rid is None or status != "completed"
+                or im.get("category") != HV.race_category(key[0], name)):
+            stale += 1
+            continue
+        f = im.get("file_name") or ""
+        where = f"race_images: {key[0]} round {key[1]}"
+        if not f.lower().endswith(HV.RACE_PHOTOGRAPH_SUFFIX):
+            raise SystemExit(f"{where}'s {f} is not a JPEG photograph.")
+        if HV.RACE_PHOTOGRAPH_MARKED.search(f):
+            raise SystemExit(f"{where}'s {f} carries a copyright mark in its "
+                             f"name.")
+        if (HV.RACE_PHOTOGRAPH_ELSEWHERE.search(f)
+                or HV.race_file_names_another_season(f, key[0])):
+            raise SystemExit(f"{where}'s {f} says in its name that it was "
+                             f"not taken at the race.")
+        # Commons answers 'local' about its own file; the harvest wrote
+        # 'commons' only after checking the answer came from Commons for a
+        # page in the File namespace, as on the category route.
+        if im.get("repository") != "commons":
+            raise SystemExit(f"{where} carries repository "
+                             f"{im.get('repository')!r}, not 'commons'.")
+        if not im.get("licence"):
+            raise SystemExit(f"{where} states no licence for {f}.")
+        if not (im.get("artist") or im.get("credit")):
+            raise SystemExit(f"{where} names no author for {f}.")
+        shown = HV.credit_shown(im.get("artist"), im.get("credit"))
+        if HV.CREDIT_BOILERPLATE.match(shown):
+            raise SystemExit(f"{where}'s {f} would be credited {shown!r}, "
+                             f"which names nobody.")
+        # A licence paragraph as the credit, or the unknown-author value
+        # where the credit names the source (CR-70): the harvest stores the
+        # fields as clean_credit leaves them, so a row it would change is
+        # one the harvest did not write.
+        if HV.clean_credit(im.get("artist"), im.get("credit")) != (
+                im.get("artist"), im.get("credit")):
+            raise SystemExit(f"{where}'s {f} carries artist and credit the "
+                             f"credit rule would change; rerun "
+                             f"tools/wikimedia_images.py --credits.")
+        if any(HV.CREDIT_PERMISSION.search(im.get(c) or "")
+               for c in ("artist", "credit")):
+            raise SystemExit(f"{where}'s {f} is credited as uploaded on "
+                             f"somebody else's permission.")
+        if (rid, HV.race_twin_key(f)) in twins:
+            raise SystemExit(f"{where}'s {f} is a version of a photograph "
+                             f"the race already keeps.")
+        twins.add((rid, HV.race_twin_key(f)))
+        if not im.get("description_url"):
+            raise SystemExit(f"{where} has no description page for {f}.")
+        per_race[rid] = per_race.get(rid, 0) + 1
+        if per_race[rid] > HV.RACE_PHOTOGRAPHS_KEPT:
+            raise SystemExit(f"{where} keeps more than "
+                             f"{HV.RACE_PHOTOGRAPHS_KEPT} photographs.")
+        cur.execute("""INSERT INTO article_images (route, race_id, category,
+            file_name, repository, licence, licence_url, artist, credit,
+            description_url, thumb_url, width, height, name_matches,
+            confidence)
+            VALUES ('race',?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (rid, im["category"], f, im["repository"], im["licence"],
+             im.get("licence_url"), im.get("artist"), im.get("credit"),
+             im["description_url"], im.get("thumb_url") or None,
+             int(im["width"]) if im.get("width") else None,
+             int(im["height"]) if im.get("height") else None,
+             0, "catalogued"))
+        kept += 1
+    print(f"  race images: {kept} photographs of {len(per_race)} races, at "
+          f"'catalogued'; {stale} for a race renamed, renumbered or not run "
+          f"since the harvest")
+
+
+def _stage_36c_race_weather(b):
+    """race-day weather: the race article's report, and ERA5's model of the day"""
+    cur = b.cur
+
+    # AF-136. Two harvests, two tables, each row citing its own source:
+    # what the race's article reports, read as wet or dry by
+    # data/harvest.py's rule on every build, and ERA5's reanalysis of the
+    # race's local day at the circuit, held at 'medium' because it is a
+    # model's figure for a grid cell and not a measurement at the track.
+    # Like the race photographs, the harvests read their races from the last
+    # build, so a row whose race has since been renumbered or is not a
+    # completed race of this build is passed over and counted, never a stop;
+    # the race loses its weather until the next harvest. A reported row is
+    # the race's only if its article is (data/harvest.py), and a modelled one
+    # only if its day still is: a renumbered round fails one or the other.
+    races = {(y, r): (rid, status, date_iso, cid, name, date_to)
+             for rid, y, r, status, date_iso, cid, name, date_to
+             in cur.execute("""SELECT id, year, round, status, date_iso,
+                                      circuit_id, name_used, date_to FROM races""")}
+
+    def race_of(row, where):
+        try:
+            key = (int(row.get("year") or ""), int(row.get("round") or ""))
+        except ValueError:
+            raise SystemExit(f"{where}: a row names no season and round") from None
+        rid, status, *rest = races.get(key, (None,) * 6)
+        return key, (rid if status == "completed" else None), *rest
+
+    reported, stale = [], 0
+    for row in HV.load_weather_reported():
+        key, rid, _, _, name, _ = race_of(row, "race_weather_reported")
+        if rid is None or not HV.weather_article_is_the_races(
+                key[0], key[1], name, row.get("article") or ""):
+            stale += 1
+            continue
+        phrase = row.get("reported")
+        if not phrase or not row.get("article") or not row.get("revision"):
+            raise SystemExit(f"race_weather_reported: {key[0]} round {key[1]} "
+                             f"lacks its phrase, article or revision.")
+        if HV.MARKUP.search(phrase) or HV.WIKILINK.search(phrase):
+            raise SystemExit(f"race_weather_reported: {key[0]} round {key[1]}'s "
+                             f"phrase carries markup: {phrase!r}")
+        url = "https://en.wikipedia.org/wiki/" + row["article"].replace(" ", "_")
+        reported.append((rid, phrase, HV.weather_reading(key[0], key[1], phrase),
+                         row["article"], int(row["revision"]), url))
+    # A declaration is about one phrase. One whose race has no row, or whose
+    # article now says something else, has nothing left to overrule.
+    held_by_race = {r[0]: r[1] for r in reported}
+    for key, (phrase, _, _) in HV.WEATHER_READINGS.items():
+        held = held_by_race.get(races.get(key, (None,))[0])
+        if held != phrase:
+            raise SystemExit(f"WEATHER_READINGS declares {key[0]} round {key[1]} "
+                             f"as {phrase!r}, and the harvest holds {held!r}. "
+                             f"Read the phrase again and redeclare or remove it.")
+    cur.executemany("""INSERT INTO race_weather_reported (race_id, reported,
+        conditions, article, revision, source) VALUES (?,?,?,?,?,?)""", reported)
+
+    modelled, stale_m = [], 0
+    for row in HV.load_weather_modelled():
+        key, rid, date_iso, cid, _, date_to = race_of(row, "race_weather_modelled")
+        # The day asked for must still be the race's local day: a race F1DB
+        # has since re-dated was modelled on the wrong day.
+        if rid is None or row.get("day") != HV.weather_day(
+                date_iso, cid, N.RACE_DAY_AFTER_WEEKEND, date_to):
+            stale_m += 1
+            continue
+        lat, lon = float(row["latitude"]), float(row["longitude"])
+        figures = [float(row[c]) for c in ("air_max_c", "rain_mm", "rain_hours",
+                                            "wind_max_kmh")]
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise SystemExit(f"race_weather_modelled: {key[0]} round {key[1]} "
+                             f"is at no point on Earth: {lat}, {lon}")
+        if figures[1] < 0 or not 0 <= figures[2] <= 24 or figures[3] < 0:
+            raise SystemExit(f"race_weather_modelled: {key[0]} round {key[1]} "
+                             f"holds an impossible day: {figures}")
+        modelled.append((rid, row["day"], lat, lon, row["timezone"], *figures,
+                         HV.weather_model_source(row["latitude"], row["longitude"],
+                                                 row["day"])))
+    cur.executemany("""INSERT INTO race_weather_modelled (race_id, day, latitude,
+        longitude, timezone, air_max_c, rain_mm, rain_hours, wind_max_kmh,
+        source) VALUES (?,?,?,?,?,?,?,?,?,?)""", modelled)
+    # The credit the figures carry wherever they go, its year the harvest's
+    # (AF-149): the race page and the facts artefact read it from here.
+    if modelled:
+        cur.execute("INSERT INTO meta VALUES (?,?)",
+                    ("copernicus_credit", HV.copernicus_credit()))
+    print(f"  race weather: {len(reported)} reported ({stale} passed over), "
+          f"{len(modelled)} modelled ({stale_m} passed over)")
+
+
+def _stage_37_link_entries_to_cars(b):
     """link race entries to the curated car that scored them"""
-    con = b.con
     cur = b.cur
     known_cons = b.known_cons
     entrants = b.entrants
@@ -4900,6 +5534,15 @@ def _stage_35_link_race_entries_to_the_curated(b):
              f"{', '.join(others)}. The blanket link is not applied; entries "
              f"that season get a car only where the entry lists resolved the "
              f"chassis itself.", "resolved", "claim not corroborated")
+
+    print(f"  car linkage: {len(CR.CAR_SEASONS) - len(uncorroborated)} of "
+          f"{len(CR.CAR_SEASONS)} CAR_SEASONS claims corroborated by the "
+          f"entry lists")
+
+
+def _stage_38_file_late_disagreements(b):
+    """file the disagreements that can only be read off the loaded tables"""
+    cur = b.cur
 
     _file_car_chassis_disagreements(cur)
     _file_session_sheet_disagreements(cur)
@@ -4988,9 +5631,10 @@ def _stage_35_link_race_entries_to_the_curated(b):
                           " and ".join(listed), why,
                           "resolved" if agree else "open",
                           "the entry list now agrees" if agree else None)
-    print(f"  car linkage: {len(CR.CAR_SEASONS) - len(uncorroborated)} of "
-          f"{len(CR.CAR_SEASONS)} CAR_SEASONS claims corroborated by the "
-          f"entry lists")
+
+def _stage_39_chassis_and_car_counts(b):
+    """hold the chassis links to the entry lists, then count each chassis's and car's races"""
+    cur = b.cur
 
     # A car's DESIGN life and its RACING life are different facts, and this
     # check used to conflate them. cars.from_year/to_year describe the works
@@ -5070,6 +5714,11 @@ def _stage_35_link_race_entries_to_the_curated(b):
         fastest_laps = (SELECT COUNT(DISTINCT e.race_id) FROM race_entries e
                         WHERE e.car_id = cars.id AND e.fastest_lap = 1)""")
 
+
+def _stage_40_circuit_event_and_constructor_counts(b):
+    """count the races of each circuit and Grand Prix, and the poles and last entry of each constructor"""
+    cur = b.cur
+
     cur.execute("""UPDATE circuits SET gp_count = (
         SELECT COUNT(*) FROM races r WHERE r.circuit_id = circuits.id
                                       AND r.status = 'completed')""")
@@ -5096,8 +5745,18 @@ def _stage_35_link_race_entries_to_the_curated(b):
         WHERE last_entry IS NULL AND active = 0
           AND EXISTS (SELECT 1 FROM race_entries e WHERE e.constructor_id = constructors.id)""")
 
+
+def _stage_41_one_spelling_per_country_and_status(b):
+    """one spelling for each country and each result status"""
+    cur = b.cur
+
     normalise_countries(cur)
     normalise_result_statuses(cur)
+
+
+def _stage_42_coverage_and_gap_counts(b):
+    """the coverage the database claims for itself, and the races each known gap touches, measured"""
+    cur = b.cur
 
     # The coverage claim inside the artefact is read off the season register,
     # so a new season cannot leave it saying last year's range (SD-12).
@@ -5127,6 +5786,12 @@ def _stage_35_link_race_entries_to_the_curated(b):
                        (n, key)).rowcount != 1:
             raise SystemExit(f"GAP_RACES measures {key!r}, which is not a known gap")
 
+
+def _stage_43_prose_figures(b):
+    """expand the figures in the prose the database carries about itself"""
+    con = b.con
+    cur = b.cur
+
     # The same discipline for the prose the database carries about itself.
     # `source_registry` is read straight onto /data/sources, and its figures
     # were typed: 1,161 races and 27,555 entries against 1,163 and 27,504
@@ -5146,11 +5811,21 @@ def _stage_35_link_race_entries_to_the_curated(b):
             + "; ".join(f"{t}.{c} ({n} row(s))" for t, c, n in left)
             + ". Expand it by naming the column in tools/prose_figures.py PROSE.")
     print(f"  prose figures: {rewritten} row(s) rewritten from the counts")
+
+def _stage_44_report_skipped_rounds(b):
+    """print the rounds F1DB has and the calendar does not"""
+
     # Every loader's skipped rounds, in one place, so a round F1DB has and
     # the calendar does not is visible whichever loader met it first.
     for what, rounds in sorted(b.skipped_rounds.items()):
         print(f"  {what}: {len(rounds)} round(s) not yet on the calendar: "
               + ", ".join(f"{y} r{r}" for y, r in sorted(rounds)))
+
+
+def _stage_45_source_ids_and_declared_claims(b):
+    """resolve every citation to a registry entry, and refuse a claim nothing declares"""
+    con = b.con
+    cur = b.cur
 
     resolved = store_source_ids(con)
     print(f"  source_id: {resolved} rows across the tables carrying `source` "
@@ -5165,6 +5840,11 @@ def _stage_35_link_race_entries_to_the_curated(b):
     print("  claims: " + ", ".join(
         f"{t} {n}" for t, n in cur.execute(
             "SELECT tbl, COUNT(*) FROM claims GROUP BY tbl ORDER BY tbl")))
+
+
+def _stage_46_released_ids(b):
+    """give back the surrogate ids a release published"""
+    con = b.con
 
     # ------------------------------------------- the ids a release published
     #
@@ -5192,6 +5872,11 @@ def _stage_35_link_race_entries_to_the_curated(b):
         print(f"  {table}: {moved:,} ids set apart from insert order, to keep the "
               f"ones releases up to {held[0]} published")
 
+
+def _stage_47_authored_ceiling(b):
+    """cap the confidence of authored content at 'medium'"""
+    cur = b.cur
+
     # ------------------------------------------- the authored ceiling
     #
     # The first instalment of the rule in docs/DERIVED-CONFIDENCE.md, and the
@@ -5207,7 +5892,7 @@ def _stage_35_link_race_entries_to_the_curated(b):
     # standing rule that nothing reaches 'verified' without an official
     # source.
     #
-    # This runs last, after every loader, so it cannot be undone by one.
+    # This runs after every loader, so it cannot be undone by one.
     authored = [r[0] for r in cur.execute(
         """SELECT tp.tbl FROM table_provenance tp
            JOIN source_registry s ON s.id = tp.source_id
@@ -5219,6 +5904,12 @@ def _stage_35_link_race_entries_to_the_curated(b):
         lowered += cur.rowcount
     print(f"  authored ceiling: {lowered} rows capped at 'medium' across "
           f"{len(authored)} tables")
+
+
+def _stage_48_checks_and_column_origins(b):
+    """record what each check compares, and where each column has its values from"""
+    con = b.con
+    cur = b.cur
 
     # What each check compares and the rows it compared (PM-15). Here, after
     # every loader and after the ids are settled, because each row's SQL is
@@ -5243,6 +5934,11 @@ def _stage_35_link_race_entries_to_the_curated(b):
     print(f"  column origins: {len(rows)} columns, "
           f"{sum(1 for r in rows if r[2] is None)} not established")
 
+
+def _stage_99_finish(b):
+    """commit, split the geometry out of f1.db, and reclaim the free pages"""
+    con = b.con
+
     con.commit()
 
     # The ODbL centrelines leave f1.db here, before the VACUUM reclaims the
@@ -5258,7 +5954,6 @@ def _stage_35_link_race_entries_to_the_curated(b):
     # whole, so reclaiming them is not housekeeping.
     con.execute("VACUUM")
     con.commit()
-    return con
 
 
 def store_source_ids(con):
@@ -5466,7 +6161,6 @@ def normalise_countries(cur):
           f"{len(COUNTRY_EXCEPTIONS)} declared exception(s)")
 
 
-
 # The two tables whose `status` is a result's own wording - how a car finished
 # or why it stopped - held to one vocabulary between them, so a reason is
 # spelled one way whether the car stopped in a race or a sprint.
@@ -5609,8 +6303,74 @@ def split_geometry(con):
     return len(rows)
 
 
-def X_engine_eras():
-    return T.ENGINE_ERAS
+# In order, because the build is a sequence. The order is this list's, and the
+# file defines the stages in the same order (tests/test_build_stages.py). A
+# number is a stage's name in comments here and in verify.py, not a count: a
+# stage added between two others takes a letter, and one retired leaves a gap,
+# as 35 did when CR-12 split it into 37 to 48 and 99.
+#
+# No loader may come after 48, whose counts and origins are read off the
+# finished tables. 99 is last: it commits, moves the geometry out and runs the
+# VACUUM, so a stage after it would write into a connection nothing commits.
+STAGES = [
+    _stage_00_open_the_database,
+    _stage_01_meta_and_source_registry,
+    _stage_02_drivers,
+    _stage_03_drivers_from_f1db,
+    _stage_04_constructors_engine_makers_and_personnel,
+    _stage_05_seasons,
+    _stage_06_circuits_and_layouts,
+    _stage_07_cars,
+    _stage_08_constructors_from_f1db,
+    _stage_09_regulation_limits,
+    _stage_10_chassis_and_engines,
+    _stage_11_car_photographs,
+    _stage_11b_circuit_articles_and_photographs,
+    _stage_12_circuit_centrelines,
+    _stage_13_withdraw_figures_at_a_sourced_limit,
+    _stage_14_withdraw_figures_a_grid_shares,
+    _stage_14b_season_entrants,
+    _stage_14c_grands_prix,
+    _stage_15_rules_technology_and_safety,
+    _stage_16_season_entries_races_and_sessions,
+    _stage_17_poles_and_fastest_laps,
+    _stage_18_race_venues,
+    _stage_19_race_layout_overrides,
+    _stage_20_podiums_from_a_harvest_file,
+    _stage_21_race_results,
+    _stage_22_sprint_results,
+    _stage_23_complete_the_rounds_with_a_result,
+    _stage_24_qualifying,
+    _stage_24b_practice_and_sprint_qualifying,
+    _stage_25_championship_standings,
+    _stage_26_pit_stops,
+    _stage_27_notable_team_radio,
+    _stage_28_race_dates_and_missing_fastest_laps,
+    _stage_29_official_career_figures,
+    _stage_30_career_totals_and_known_gaps,
+    _stage_30b_dates_of_birth_and_death,
+    _stage_31_records,
+    _stage_32_chassis_by_constructor_and_season,
+    _stage_33_chassis_by_driver_and_round,
+    _stage_33b_chassis_by_car_article,
+    _stage_34_race_layouts_and_circuit_outlines,
+    _stage_36_driver_facts_from_f1db,
+    _stage_36b_race_photographs,
+    _stage_36c_race_weather,
+    _stage_37_link_entries_to_cars,
+    _stage_38_file_late_disagreements,
+    _stage_39_chassis_and_car_counts,
+    _stage_40_circuit_event_and_constructor_counts,
+    _stage_41_one_spelling_per_country_and_status,
+    _stage_42_coverage_and_gap_counts,
+    _stage_43_prose_figures,
+    _stage_44_report_skipped_rounds,
+    _stage_45_source_ids_and_declared_claims,
+    _stage_46_released_ids,
+    _stage_47_authored_ceiling,
+    _stage_48_checks_and_column_origins,
+    _stage_99_finish,
+]
 
 
 def build():
@@ -5626,687 +6386,6 @@ def build():
         stage(b)
     return b.con
 
-
-# In order, because the build is a sequence.
-def _stage_28_race_dates_and_the_fastest_lap_where(b):
-    """race dates, and the fastest lap where the harvest has none"""
-    cur = b.cur
-    f1db_drivers = b.f1db_drivers
-
-    # --- the date each race was held
-    #
-    # 1,149 of 1,172 races carried no date, and the reason was structural
-    # rather than factual: F1DB publishes one for every race back to
-    # 1950-05-13, but it lives in the round's own race.yml and the results
-    # loader only ever opened race-results.yml beside it. The file was there
-    # the whole time and nothing read it. Every prerendered race page showed
-    # "Dates -", and the SportsEvent JSON-LD could not emit startDate, which
-    # is the one field a search engine most wants from an event.
-    #
-    # date_iso is set for EVERY race F1DB holds, over the calendar's last
-    # day where a weekend was announced. The weekend itself - date_from and
-    # date_to - is the calendar's and is not touched: F1DB states the race
-    # day, not the days around it. Until DA-15 this also copied the day into
-    # a `dates` display column wherever it was empty, which is how that
-    # column came to be a duplicate on 98% of its rows.
-    iso = 0
-    for h in HV.load_race_dates():
-        rid = b.race_for(h["year"], h["round"], "race dates")
-        if rid is None:
-            continue
-        cur.execute("UPDATE races SET date_iso=? WHERE id=?", (h["date"], rid))
-        iso += cur.rowcount
-
-    # --- whether F1DB's calendar lists the round (SD-37)
-    #
-    # The site has to say when a race's result is late, at the reader's date
-    # rather than a deploy's, and the rule decided on #786 has a half f1.db
-    # did not carry: within a season F1DB's calendar holds, a round F1DB no
-    # longer lists on its day is taken as cancelled or moved and is never
-    # late. date_iso alone cannot say that - it is F1DB's day where F1DB
-    # holds the round and the typed one otherwise, and nothing said which.
-    # Read off the final date_iso, so it is the same test
-    # .github/scripts/refresh_health.py makes against this database and the
-    # harvest; schema.sql says what each value means.
-    calendar = {(int(h["year"]), h["date"]) for h in HV.load_race_dates()}
-    held_seasons = {year for year, _ in calendar}
-    for rid, year, day in cur.execute(
-            "SELECT id, year, date_iso FROM races").fetchall():
-        listed = int((year, day) in calendar) if year in held_seasons else None
-        cur.execute("UPDATE races SET on_f1db_calendar=? WHERE id=?",
-                    (listed, rid))
-
-    # --- the fastest lap, where the pole harvest has none
-    #
-    # Mirrors how grid 1 is handled above, and for the same reason.
-    # race_entries.fastest_lap comes only from hand-written harvest/poles.txt
-    # while the rest of a completed race refreshes from F1DB on a schedule,
-    # so for a week after every Grand Prix a finished race has every other
-    # field and a blank fastest lap. 2026 round 13 was sitting in exactly
-    # that state.
-    #
-    # F1DB fills the VACANCY only. Where the harvest already names someone,
-    # it keeps the slot - it is the older, hand-checked source - and a
-    # disagreement is recorded rather than resolved quietly.
-    # The shared-fastest-lap names stage 17 held back until the
-    # classification had created their entries. One that still has none is
-    # refused: the share names a driver this database does not hold in the
-    # race, and an entry is not invented to carry it.
-    for yr_, rnd_, rid, did, n in b.deferred_fastest_laps:
-        if cur.execute("UPDATE race_entries SET fastest_lap=1, "
-                       "fastest_lap_shared=? WHERE race_id=? AND driver_id=?",
-                       (n, rid, did)).rowcount != 1:
-            raise SystemExit(
-                f"shared fastest lap {yr_} r{rnd_}: {did} has no entry in the "
-                f"race after the classification load")
-
-    fl_filled = 0
-    fl_no_entry = 0
-    fl_disagreements = []
-    # F1DB writes a tie as several rows at position 1, so a race's fastest
-    # lap is the set of its rows, and a share is how many there are.
-    f1db_fl = {}
-    for h in HV.load_fastest_laps():
-        f1db_fl.setdefault((h["year"], h["round"]), []).append(h)
-    for (yr_, rnd_), hs in f1db_fl.items():
-        rid = b.race_for(yr_, rnd_, "fastest laps")
-        if rid is None:
-            continue
-        held = [r[0] for r in cur.execute(
-            "SELECT driver_id FROM race_entries WHERE race_id=? AND "
-            "fastest_lap=1", (rid,))]
-        if held:
-            # One disagreement per race, whoever of F1DB's it names that the
-            # harvest does not, so a tie never files the same key twice.
-            missing = [d for d in (f1db_drivers.get(h["driver_id"]) for h in hs)
-                       if d and d not in held]
-            if missing:
-                fl_disagreements.append(
-                    (yr_, rnd_, " / ".join(held), " / ".join(missing), len(hs)))
-            continue
-        for h in hs:
-            did = f1db_drivers.get(h["driver_id"])
-            if not did:
-                continue
-            row = cur.execute("SELECT id FROM race_entries WHERE race_id=? AND "
-                              "driver_id=?", (rid, did)).fetchone()
-            if row is None:
-                # F1DB names a driver this database has no entry for in that
-                # race. Inventing the entry to hang a fastest lap on it would
-                # be asserting a start nothing here supports, so it is counted
-                # and skipped.
-                fl_no_entry += 1
-                continue
-            cur.execute("UPDATE race_entries SET fastest_lap=1, "
-                        "fastest_lap_shared=? WHERE id=?", (len(hs), row[0]))
-            fl_filled += 1
-
-    for yr_, rnd_, ours_, theirs_, shared_ in fl_disagreements:
-        status_, note_, assessment_ = HV.FASTEST_LAP_DISAGREEMENTS.get(
-            (int(yr_), int(rnd_)),
-            ("open", None,
-             f"F1DB records the fastest lap of the race as shared by "
-             f"{shared_} drivers on the same time, and the pole harvest "
-             f"credits fewer of them. The harvest keeps the slot because it is "
-             f"hand-checked and older; the shared reading is recorded here so "
-             f"somebody can look at it." if shared_ > 1 else
-             "The pole harvest and F1DB name different drivers as setting "
-             "the fastest lap of the race. Both are describing the same "
-             "thing, so one of them is wrong. The harvest keeps the slot "
-             "because it is hand-checked and older; the other reading is "
-             "recorded here so somebody can look at it."))
-        _file_discrepancy(cur, "f1db-fastest-lap", "race_entries",
-                          _race_row_key(cur, int(yr_), int(rnd_)),
-                          "fastest_lap", f"{yr_} round {rnd_}", ours_, theirs_,
-                          assessment_, status_, note_)
-
-    print(f"  race dates: {iso} ISO days from F1DB; fastest laps: "
-          f"{fl_filled} filled, {len(fl_disagreements)} disagreements, "
-          f"{fl_no_entry} with no matching entry")
-
-
-
-def _stage_34_circuit_outlines_from_f1db(b):
-    """circuit outlines: F1DB's drawing of every layout, and the layout each race ran"""
-    cur = b.cur
-
-    # --- the layout each race ran, and the outline of every layout
-    #
-    # Two files from the same fetch. race_layouts.txt names the F1DB layout
-    # each race ran; circuit_outlines.txt carries one SVG path per layout.
-    # F1DB's circuit ids are not this register's - ten venues are spelt
-    # differently and its one `nurburgring` is three circuits here - so an
-    # outline's circuit_id is never read from F1DB. It is derived from the
-    # races that ran the layout, which already carry the register's
-    # circuit_id from the venue harvest, and a layout whose races sit at two
-    # circuits here is refused rather than guessed.
-    #
-    # The outline is a drawing and the trace in circuit_geometry is a
-    # measurement: different facts, different tables, and nothing here checks
-    # one against the other.
-    race_layouts = HV.load_race_layouts()
-    outlines = HV.load_circuit_outlines()
-    if not race_layouts or not outlines:
-        print("  circuit outlines: harvest absent, nothing loaded")
-        return
-
-    ran = {}        # layout id -> the register's circuit ids of the races that ran it
-    race_ids = {}   # layout id -> the ids of those races
-    for h in race_layouts:
-        rid = b.race_for(h["year"], h["round"], "race layouts")
-        if rid is None:
-            continue
-        cid = cur.execute("SELECT circuit_id FROM races WHERE id=?", (rid,)).fetchone()[0]
-        ran.setdefault(h["layout_id"], set()).add(cid)
-        race_ids.setdefault(h["layout_id"], []).append(rid)
-
-    inserted, unplaced = 0, []
-    for o in outlines:
-        lid = o["layout_id"]
-        # The path is written into a `d` attribute on every page that draws
-        # it. The fetch refused anything outside path syntax; so does this.
-        if not re.fullmatch(HV.SVG_PATH_DATA, o["path"] or ""):
-            raise SystemExit(
-                f"circuit outline {lid}: the path holds a character outside SVG "
-                f"path data and will not be stored")
-        circuits = ran.get(lid, set()) - {None}
-        if len(circuits) > 1:
-            raise SystemExit(
-                f"circuit outline {lid} (F1DB circuit {o['circuit_id']}) was run by "
-                f"races at {', '.join(sorted(circuits))}: one F1DB layout, two "
-                f"circuits here. Decide which before it is stored.")
-        if not circuits:
-            # Only races this register does not hold have run it.
-            unplaced.append(lid)
-            continue
-        cur.execute("""INSERT INTO circuit_outlines (f1db_layout_id, circuit_id,
-            f1db_circuit_id, length_km, turns, path, confidence, source)
-            VALUES (?,?,?,?,?,?,?,?)""",
-            (lid, circuits.pop(), o["circuit_id"],
-             float(o["length_km"]) if o["length_km"] else None,
-             int(o["turns"]) if o["turns"] else None,
-             o["path"], HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
-        inserted += 1
-        cur.executemany("UPDATE races SET f1db_layout_id=? WHERE id=?",
-                        [(lid, rid) for rid in race_ids[lid]])
-    tagged = cur.execute(
-        "SELECT COUNT(*) FROM races WHERE f1db_layout_id IS NOT NULL").fetchone()[0]
-
-    # --- which outline draws each of this register's layouts
-    #
-    # circuit_layouts is finer than F1DB's list in places (three Monza road
-    # courses where F1DB has one) and coarser in others (one chicane era where
-    # F1DB has two). Where every race in a row's span ran one F1DB layout, that
-    # outline draws it. Where the span crosses two, nothing is chosen and the
-    # column stays NULL - a race page draws the outline its own row names, so
-    # the NULL costs a reader nothing. A one-off row (by_year = 0) is matched
-    # through the races that name it; a timeline row through its years, less
-    # any race that names a one-off, or Bahrain's 2010 endurance loop would
-    # sit inside the Grand Prix circuit's span.
-    drawn, split = 0, []
-    for lid_, cid, key, fy, ty, by_year in cur.execute("""SELECT id, circuit_id,
-            layout_key, from_year, to_year, by_year FROM circuit_layouts""").fetchall():
-        if by_year:
-            ids = cur.execute("""SELECT DISTINCT f1db_layout_id FROM races
-                WHERE circuit_id=? AND layout_key IS NULL AND f1db_layout_id IS NOT NULL
-                  AND year >= ? AND year <= COALESCE(?, 9999)""", (cid, fy, ty)).fetchall()
-        else:
-            ids = cur.execute("""SELECT DISTINCT f1db_layout_id FROM races
-                WHERE circuit_id=? AND layout_key=? AND f1db_layout_id IS NOT NULL""",
-                (cid, key)).fetchall()
-        if len(ids) == 1:
-            cur.execute("UPDATE circuit_layouts SET f1db_layout_id=? WHERE id=?",
-                        (ids[0][0], lid_))
-            drawn += 1
-        elif len(ids) > 1:
-            split.append(f"{cid}:{key}")
-    print(f"  circuit outlines: {inserted} layouts from F1DB, {tagged} races name theirs, "
-          f"{drawn} of this register's layouts drawn by one outline"
-          + (f", {len(split)} span several ({', '.join(split)})" if split else "")
-          + (f"; {len(unplaced)} outlines no race here ran, skipped: "
-             f"{', '.join(unplaced)}" if unplaced else ""))
-
-    _place_outlines_on_photographs(cur)
-
-
-def _place_outlines_on_photographs(cur):
-    """F1DB's outline over the photograph (AF-177), checked before it is stored.
-
-    PHOTO_OUTLINE in data/harvest.py holds, per circuit, pairs of a point on
-    the outline and the point marked by eye on the middle of the track in
-    the photograph. The transform is the least-squares affine of the pairs,
-    which is arithmetic, so the build fits it here rather than reading one.
-    A placing is stored when the circuit's photograph is still the file it
-    was placed on, at the size its points were marked in, when the outline
-    it names is this circuit's and is still the drawing the pairs were read
-    from (its path's digest), and when every marked point lies within the
-    tolerance of its pair once placed. Otherwise the photograph is shown
-    plain - a new photograph or a new stored size is an ordinary refresh,
-    not a broken build - and verify.py says which entry is not drawn.
-    """
-    placed = []
-    for cid, entry in sorted(HV.PHOTO_OUTLINE.items()):
-        # The entry's own shape is refused whether or not it is drawn.
-        pairs = [(tuple(o), tuple(p)) for o, p in entry["pairs"]]
-        marks = [p for _, p in pairs]
-        if len(pairs) < HV.PHOTO_OUTLINE_MIN_POINTS:
-            raise SystemExit(
-                f"PHOTO_OUTLINE: {cid} pairs {len(pairs)} points; a lap "
-                f"needs {HV.PHOTO_OUTLINE_MIN_POINTS}.")
-        if len(set(marks)) != len(marks):
-            raise SystemExit(f"PHOTO_OUTLINE: {cid} marks a point twice; "
-                             f"each point counts once.")
-        if not all(0 <= x <= 500 and 0 <= y <= 500 for (x, y), _ in pairs):
-            raise SystemExit(f"PHOTO_OUTLINE: {cid} pairs a point outside "
-                             f"the outline's 500 x 500 box.")
-        owner = cur.execute(
-            "SELECT circuit_id, path FROM circuit_outlines "
-            "WHERE f1db_layout_id = ?", (entry["layout"],)).fetchone()
-        if owner is None or owner[0] != cid:
-            raise SystemExit(
-                f"PHOTO_OUTLINE: {cid} names outline {entry['layout']}, "
-                f"which is not one of its own.")
-        # The pairs' box points were read off one drawing. A redrawn
-        # outline, or an entry moved to another layout, is not it.
-        if HV.photo_outline_digest(owner[1]) != entry["drawing"]:
-            print(f"    outline not drawn over its photograph: {cid}, whose "
-                  f"outline {entry['layout']} is not the drawing it was "
-                  f"placed with")
-            continue
-        photo = cur.execute(
-            "SELECT file_name, width, height FROM article_images "
-            "WHERE route = 'circuit' AND circuit_id = ?", (cid,)).fetchone()
-        if photo is None or photo[0] != entry["file"]:
-            print(f"    outline not drawn over its photograph: {cid}, whose "
-                  f"photograph is no longer the file it was placed on")
-            continue
-        _, width, height = photo
-        if (width, height) != tuple(entry["frame"]):
-            print(f"    outline not drawn over its photograph: {cid}, stored "
-                  f"at {width} x {height}, not the {entry['frame'][0]} x "
-                  f"{entry['frame'][1]} its points were marked in")
-            continue
-        if not all(0 <= x <= width and 0 <= y <= height for x, y in marks):
-            raise SystemExit(f"PHOTO_OUTLINE: {cid} marks a point outside "
-                             f"its {width} x {height} photograph.")
-        matrix = HV.photo_outline_transform(pairs)
-        worst = max(HV.photo_outline_errors(matrix, pairs))
-        if worst > HV.PHOTO_OUTLINE_TOLERANCE_PX:
-            print(f"    outline not drawn over its photograph: {cid}, a point "
-                  f"{worst:.1f} px from its paired point of the outline, beyond "
-                  f"{HV.PHOTO_OUTLINE_TOLERANCE_PX:g} px")
-            continue
-        cur.execute(
-            """UPDATE circuit_outlines SET photo_file = ?, photo_points = ?,
-               photo_transform = ?, photo_error_px = ?, photo_source_id = 18,
-               photo_confidence = 'medium'
-               WHERE f1db_layout_id = ?""",
-            (entry["file"], json.dumps([[list(o), list(p)] for o, p in pairs]),
-             json.dumps(matrix), round(worst, 2), entry["layout"]))
-        placed.append(f"{cid} ({worst:.1f} px)")
-    if placed:
-        print(f"    outline drawn over the photograph: {', '.join(placed)}")
-
-
-def _stage_36b_the_photographs_filed_under_each_race(b):
-    """the photographs filed under each race's Commons category"""
-    cur = b.cur
-
-    # --- the race route (PD-64): a race's own photographs
-    #
-    # After the races exist and their status is settled, which is why this is
-    # a stage of its own and not a part of stage 11. Keyed on the race and
-    # held at 'catalogued', the category route's rung on the category route's
-    # claim: a Commons editor filed the file under the race's category. The
-    # harvest's rules run again here, from the race as the build holds it:
-    # the category is the one data/harvest.py race_category() names for that
-    # season and name, never a title carried through from the file; the race
-    # was run; the file is a JPEG whose name carries no copyright mark, says
-    # nothing of being taken elsewhere or another year, and is no other kept
-    # file's twin; the credit shown names somebody and claims nobody else's
-    # permission; and the licence checks every route keeps.
-    #
-    # A row whose race has since been renamed, renumbered or is not this
-    # build's completed race is passed over and counted, never a stop: the
-    # harvest reads its races from the last build, so a stop here would ask
-    # for a harvest that reads the same stale name back (the article route
-    # passes over an article no chassis claims for the same reason). The
-    # race loses its photographs until the next harvest; nothing it shows is
-    # under another race's name.
-    races = {(y, r): (rid, name, status) for rid, y, r, name, status in
-             cur.execute("SELECT id, year, round, name_used, status FROM races")}
-    kept, stale, per_race, twins = 0, 0, {}, set()
-    for im in HV.load_race_images():
-        try:
-            key = (int(im.get("year") or ""), int(im.get("round") or ""))
-        except ValueError:
-            raise SystemExit(f"race_images: a row names no season and round: "
-                             f"{im.get('file_name')}") from None
-        rid, name, status = races.get(key, (None, None, None))
-        if (rid is None or status != "completed"
-                or im.get("category") != HV.race_category(key[0], name)):
-            stale += 1
-            continue
-        f = im.get("file_name") or ""
-        where = f"race_images: {key[0]} round {key[1]}"
-        if not f.lower().endswith(HV.RACE_PHOTOGRAPH_SUFFIX):
-            raise SystemExit(f"{where}'s {f} is not a JPEG photograph.")
-        if HV.RACE_PHOTOGRAPH_MARKED.search(f):
-            raise SystemExit(f"{where}'s {f} carries a copyright mark in its "
-                             f"name.")
-        if (HV.RACE_PHOTOGRAPH_ELSEWHERE.search(f)
-                or HV.race_file_names_another_season(f, key[0])):
-            raise SystemExit(f"{where}'s {f} says in its name that it was "
-                             f"not taken at the race.")
-        # Commons answers 'local' about its own file; the harvest wrote
-        # 'commons' only after checking the answer came from Commons for a
-        # page in the File namespace, as on the category route.
-        if im.get("repository") != "commons":
-            raise SystemExit(f"{where} carries repository "
-                             f"{im.get('repository')!r}, not 'commons'.")
-        if not im.get("licence"):
-            raise SystemExit(f"{where} states no licence for {f}.")
-        if not (im.get("artist") or im.get("credit")):
-            raise SystemExit(f"{where} names no author for {f}.")
-        shown = HV.credit_shown(im.get("artist"), im.get("credit"))
-        if HV.CREDIT_BOILERPLATE.match(shown):
-            raise SystemExit(f"{where}'s {f} would be credited {shown!r}, "
-                             f"which names nobody.")
-        # A licence paragraph as the credit, or the unknown-author value
-        # where the credit names the source (CR-70): the harvest stores the
-        # fields as clean_credit leaves them, so a row it would change is
-        # one the harvest did not write.
-        if HV.clean_credit(im.get("artist"), im.get("credit")) != (
-                im.get("artist"), im.get("credit")):
-            raise SystemExit(f"{where}'s {f} carries artist and credit the "
-                             f"credit rule would change; rerun "
-                             f"tools/wikimedia_images.py --credits.")
-        if any(HV.CREDIT_PERMISSION.search(im.get(c) or "")
-               for c in ("artist", "credit")):
-            raise SystemExit(f"{where}'s {f} is credited as uploaded on "
-                             f"somebody else's permission.")
-        if (rid, HV.race_twin_key(f)) in twins:
-            raise SystemExit(f"{where}'s {f} is a version of a photograph "
-                             f"the race already keeps.")
-        twins.add((rid, HV.race_twin_key(f)))
-        if not im.get("description_url"):
-            raise SystemExit(f"{where} has no description page for {f}.")
-        per_race[rid] = per_race.get(rid, 0) + 1
-        if per_race[rid] > HV.RACE_PHOTOGRAPHS_KEPT:
-            raise SystemExit(f"{where} keeps more than "
-                             f"{HV.RACE_PHOTOGRAPHS_KEPT} photographs.")
-        cur.execute("""INSERT INTO article_images (route, race_id, category,
-            file_name, repository, licence, licence_url, artist, credit,
-            description_url, thumb_url, width, height, name_matches,
-            confidence)
-            VALUES ('race',?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (rid, im["category"], f, im["repository"], im["licence"],
-             im.get("licence_url"), im.get("artist"), im.get("credit"),
-             im["description_url"], im.get("thumb_url") or None,
-             int(im["width"]) if im.get("width") else None,
-             int(im["height"]) if im.get("height") else None,
-             0, "catalogued"))
-        kept += 1
-    print(f"  race images: {kept} photographs of {len(per_race)} races, at "
-          f"'catalogued'; {stale} for a race renamed, renumbered or not run "
-          f"since the harvest")
-
-
-def _stage_36_what_f1db_publishes_about_a_driver_and(b):
-    """what F1DB publishes about a driver, and the id it publishes it under"""
-    cur = b.cur
-
-    # --- what F1DB publishes about a driver, and the id it publishes it under
-    #
-    # The harvest read eight columns out of F1DB's driver register and the
-    # build used seven. The abbreviation was fetched on every run and dropped
-    # on the floor; the place of birth, the country of birth and the permanent
-    # number were never fetched at all (PD-17). They are facts about a person
-    # from one CC BY 4.0 source, and the three-letter code and the car number
-    # are what a grid or a standings table is written with.
-    #
-    # This runs late and updates rather than inserting, because it has to
-    # reach every driver the register holds and not only the ones admitted
-    # from F1DB: `norris` was authored here and is `lando-norris` there, and
-    # b.f1db_drivers - resolved in stage 21, which refuses a collision rather
-    # than guessing - is what joins the two.
-    #
-    # f1db_id is the reconciliation key. Until now the only link between this
-    # register and the largest source for it was a name match recomputed on
-    # every read. Storing what it resolved to means a reader lining the two up
-    # does not repeat the match, and means the schema's UNIQUE constraint
-    # stands behind the one-to-one-ness that resolve_f1db_drivers checks.
-    #
-    # The dates of birth and death are not filled here but in stage 30b,
-    # before the records are derived from them.
-    f1db_drv = {r[0]: r for r in HV.load_f1db_drivers()}
-    f1db_ctry = {r[0]: r[1] for r in HV.load_f1db_countries()}
-    keyed = numbered = coded = 0
-    for f1db_id, our_id in sorted(b.f1db_drivers.items()):
-        meta = f1db_drv.get(f1db_id)
-        if meta is None:
-            raise SystemExit(
-                f"the driver map resolves {our_id} to {f1db_id}, which is not "
-                f"in harvest/f1db_drivers.txt. Rerun tools/f1db_fetch.py.")
-        (_id, _name, _first, _last, _born, _died, abbr, _nat,
-         place, born_country_id, number) = meta
-        if f1db_id in D.F1DB_NUMBER_UNSETTLED:
-            # F1DB's register against its own entries, declared in
-            # data/drivers.py: stored NULL and filed open, and refused once
-            # either reading moves, so the declaration cannot outlive the
-            # disagreement it records.
-            given, raced = D.F1DB_NUMBER_UNSETTLED[f1db_id]
-            entered = {r[0] for r in cur.execute("""SELECT car_number
-                FROM season_entries WHERE driver_id = ?""", (our_id,))}
-            if number != str(given) or raced not in entered:
-                raise SystemExit(
-                    f"F1DB_NUMBER_UNSETTLED declares {f1db_id} as {given} in "
-                    f"F1DB's register and {raced} in its entries; the harvest "
-                    f"now gives {number or 'none'} and season_entries "
-                    f"{sorted(n for n in entered if n is not None) or 'none'}. "
-                    f"Update or remove the declaration in data/drivers.py.")
-            _file_discrepancy(
-                cur, "f1db-number", "drivers", our_id, "permanent_number",
-                _full_name(cur, "drivers", our_id), str(given), str(raced),
-                f"F1DB's driver register gives {given} as the permanent "
-                f"number; F1DB's own entries give {raced}, the number it "
-                f"enters the driver under for every session they drove. "
-                f"Neither is established over the other, so no permanent "
-                f"number is stored until they agree.",
-                "open")
-            number = None
-        country = None
-        if born_country_id:
-            country = f1db_ctry.get(born_country_id)
-            if country is None:
-                raise SystemExit(
-                    f"F1DB gives {f1db_id} a country of birth "
-                    f"{born_country_id!r} that is not in "
-                    f"harvest/f1db_countries.txt. Rerun tools/f1db_fetch.py.")
-        cur.execute("""UPDATE drivers SET f1db_id = ?, abbreviation = ?,
-            place_of_birth = ?, country_of_birth = ?, permanent_number = ?
-            WHERE id = ?""",
-            (f1db_id, abbr, place, country,
-             int(number) if number else None, our_id))
-        keyed += cur.rowcount
-        numbered += 1 if number else 0
-        coded += 1 if abbr else 0
-
-    # THE CHECK on the number, and the reason it is worth storing. A permanent
-    # number is the number the driver races under, so it has to be the number
-    # the entry list gives them - with one exception the rule itself names:
-    # the REIGNING champion may carry 1 instead. Lando Norris is entered as 1
-    # for 2026 and his permanent number is 4, and that is the whole of the
-    # divergence in the register. Anything else means the two sources disagree
-    # about who is driving which car, which is not a thing to publish.
-    #
-    # "Reigning" is the whole of the escape, and it is read from title_years
-    # rather than from titles > 0. Any title-holder would leave the one driver
-    # the escape covers with a number nothing constrains in either direction -
-    # a 1992 champion entered as 1 in 2026 would pass - which is a check that
-    # stops checking exactly where it is used.
-    #
-    # One thing it cannot constrain, and the limit is in the data rather than
-    # here: a driver actually carrying 1 has no entry number to check their
-    # permanent number against, because the entry list records the 1. Their
-    # number is held only by F1DB until they carry it again.
-    for our_id, number, year, entered, title_years in cur.execute("""
-            SELECT d.id, d.permanent_number, e.year, e.car_number, d.title_years
-            FROM drivers d JOIN season_entries e ON e.driver_id = d.id
-            WHERE d.permanent_number IS NOT NULL
-              AND e.car_number IS NOT NULL
-              AND e.car_number != d.permanent_number
-            ORDER BY e.year, d.id""").fetchall():
-        if entered == 1 and str(year - 1) in (title_years or "").split(","):
-            continue
-        raise SystemExit(
-            f"{our_id} is entered with car number {entered} in {year} and "
-            f"F1DB gives the permanent number {number}. Only the champion of "
-            f"the season before may carry 1, and this driver's titles are "
-            f"{title_years or 'none'}: one of the two numbers is wrong.")
-
-    print(f"  f1db ids: {keyed} driver(s) keyed to the F1DB register, "
-          f"{coded} with a three-letter code, {numbered} with a permanent number")
-
-
-def _stage_36c_race_day_weather_reported_and_modelled(b):
-    """race-day weather: the race article's report, and ERA5's model of the day"""
-    cur = b.cur
-
-    # AF-136. Two harvests, two tables, each row citing its own source:
-    # what the race's article reports, read as wet or dry by
-    # data/harvest.py's rule on every build, and ERA5's reanalysis of the
-    # race's local day at the circuit, held at 'medium' because it is a
-    # model's figure for a grid cell and not a measurement at the track.
-    # Like the race photographs, the harvests read their races from the last
-    # build, so a row whose race has since been renumbered or is not a
-    # completed race of this build is passed over and counted, never a stop;
-    # the race loses its weather until the next harvest. A reported row is
-    # the race's only if its article is (data/harvest.py), and a modelled one
-    # only if its day still is: a renumbered round fails one or the other.
-    races = {(y, r): (rid, status, date_iso, cid, name, date_to)
-             for rid, y, r, status, date_iso, cid, name, date_to
-             in cur.execute("""SELECT id, year, round, status, date_iso,
-                                      circuit_id, name_used, date_to FROM races""")}
-
-    def race_of(row, where):
-        try:
-            key = (int(row.get("year") or ""), int(row.get("round") or ""))
-        except ValueError:
-            raise SystemExit(f"{where}: a row names no season and round") from None
-        rid, status, *rest = races.get(key, (None,) * 6)
-        return key, (rid if status == "completed" else None), *rest
-
-    reported, stale = [], 0
-    for row in HV.load_weather_reported():
-        key, rid, _, _, name, _ = race_of(row, "race_weather_reported")
-        if rid is None or not HV.weather_article_is_the_races(
-                key[0], key[1], name, row.get("article") or ""):
-            stale += 1
-            continue
-        phrase = row.get("reported")
-        if not phrase or not row.get("article") or not row.get("revision"):
-            raise SystemExit(f"race_weather_reported: {key[0]} round {key[1]} "
-                             f"lacks its phrase, article or revision.")
-        if HV.MARKUP.search(phrase) or HV.WIKILINK.search(phrase):
-            raise SystemExit(f"race_weather_reported: {key[0]} round {key[1]}'s "
-                             f"phrase carries markup: {phrase!r}")
-        url = "https://en.wikipedia.org/wiki/" + row["article"].replace(" ", "_")
-        reported.append((rid, phrase, HV.weather_reading(key[0], key[1], phrase),
-                         row["article"], int(row["revision"]), url))
-    # A declaration is about one phrase. One whose race has no row, or whose
-    # article now says something else, has nothing left to overrule.
-    held_by_race = {r[0]: r[1] for r in reported}
-    for key, (phrase, _, _) in HV.WEATHER_READINGS.items():
-        held = held_by_race.get(races.get(key, (None,))[0])
-        if held != phrase:
-            raise SystemExit(f"WEATHER_READINGS declares {key[0]} round {key[1]} "
-                             f"as {phrase!r}, and the harvest holds {held!r}. "
-                             f"Read the phrase again and redeclare or remove it.")
-    cur.executemany("""INSERT INTO race_weather_reported (race_id, reported,
-        conditions, article, revision, source) VALUES (?,?,?,?,?,?)""", reported)
-
-    modelled, stale_m = [], 0
-    for row in HV.load_weather_modelled():
-        key, rid, date_iso, cid, _, date_to = race_of(row, "race_weather_modelled")
-        # The day asked for must still be the race's local day: a race F1DB
-        # has since re-dated was modelled on the wrong day.
-        if rid is None or row.get("day") != HV.weather_day(
-                date_iso, cid, N.RACE_DAY_AFTER_WEEKEND, date_to):
-            stale_m += 1
-            continue
-        lat, lon = float(row["latitude"]), float(row["longitude"])
-        figures = [float(row[c]) for c in ("air_max_c", "rain_mm", "rain_hours",
-                                            "wind_max_kmh")]
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            raise SystemExit(f"race_weather_modelled: {key[0]} round {key[1]} "
-                             f"is at no point on Earth: {lat}, {lon}")
-        if figures[1] < 0 or not 0 <= figures[2] <= 24 or figures[3] < 0:
-            raise SystemExit(f"race_weather_modelled: {key[0]} round {key[1]} "
-                             f"holds an impossible day: {figures}")
-        modelled.append((rid, row["day"], lat, lon, row["timezone"], *figures,
-                         HV.weather_model_source(row["latitude"], row["longitude"],
-                                                 row["day"])))
-    cur.executemany("""INSERT INTO race_weather_modelled (race_id, day, latitude,
-        longitude, timezone, air_max_c, rain_mm, rain_hours, wind_max_kmh,
-        source) VALUES (?,?,?,?,?,?,?,?,?,?)""", modelled)
-    # The credit the figures carry wherever they go, its year the harvest's
-    # (AF-149): the race page and the facts artefact read it from here.
-    if modelled:
-        cur.execute("INSERT INTO meta VALUES (?,?)",
-                    ("copernicus_credit", HV.copernicus_credit()))
-    print(f"  race weather: {len(reported)} reported ({stale} passed over), "
-          f"{len(modelled)} modelled ({stale_m} passed over)")
-
-
-STAGES = [
-    _stage_00_open_the_database,
-    _stage_01_meta,
-    _stage_02_drivers,
-    _stage_03_drivers_admitted_from_the_f1db_register,
-    _stage_04_constructors,
-    _stage_05_seasons,
-    _stage_06_circuits,
-    _stage_07_cars_inserted_in_file_order_so,
-    _stage_08_constructors_admitted_from_the_f1db_register,
-    _stage_09_regulation_limits_loaded_before_the_chassis,
-    _stage_10_the_chassis_engine_and_entrant_register,
-    _stage_11_the_lead_image_of_each_accepted,
-    _stage_11b_the_article_of_each_circuit_and_its,
-    _stage_12_circuit_centrelines_re_measured_before_they,
-    _stage_13_a_regulation_figure_is_not_a,
-    _stage_14_a_regulation_figure_is_not_a,
-    _stage_15_rules_tech_safety,
-    _stage_16_current_season,
-    _stage_17_pole_position_and_fastest_lap_as,
-    _stage_18_race_venue_as_circuit_id_on,
-    _stage_19_races_that_used_a_layout_other,
-    _stage_20_second_and_third_place_from_the,
-    _stage_21_the_full_classification_qualifying_and_stand,
-    _stage_22_the_sprint_races,
-    _stage_23_a_round_that_has_a_result,
-    _stage_24_qualifying_checked_against_the_pole_already,
-    _stage_24b_practice_and_sprint_qualifying_from_f1db,
-    _stage_25_championship_standings_after_every_round_and,
-    _stage_26_pit_stops_from_f1db_under_their,
-    _stage_27_notable_team_radio_a_small_curated,
-    _stage_28_race_dates_and_the_fastest_lap_where,
-    _stage_29_career_figures_checked_against_the_official,
-    _stage_30_derived_win_totals,
-    _stage_30b_dates_of_birth_and_death_from_f1db,
-    _stage_31_figures_derivable_from_the_race_records,
-    _stage_32_link_race_entries_to_the_chassis,
-    _stage_33_rule_two_resolve_through_the_driver,
-    _stage_33b_rule_three_resolve_through_the_car,
-    _stage_34_circuit_outlines_from_f1db,
-    _stage_36_what_f1db_publishes_about_a_driver_and,
-    _stage_36b_the_photographs_filed_under_each_race,
-    _stage_36c_race_day_weather_reported_and_modelled,
-    # Last on purpose: it closes the build - the authored ceiling, the
-    # geometry split and the VACUUM live at its end - so a loader after it
-    # would write into a connection nothing commits.
-    _stage_35_link_race_entries_to_the_curated,
-]
 
 def report(con):
     cur = con.cursor()
@@ -7446,7 +7525,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     # ------------------------------------------------------- constructors
     # From race_entries, not constructors.poles: that column is filled at
-    # stage 35, after this one.
+    # stage 40, after this one.
     rows = q("""SELECT COUNT(*) n, c.name, c.id
                   FROM race_entries e JOIN constructors c ON c.id = e.constructor_id
                  WHERE e.pole = 1

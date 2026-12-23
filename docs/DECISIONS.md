@@ -56,7 +56,7 @@ as `races.note` had under `AF-63`.
 
 The remedy is that file's idea pointed at the database's own prose, and it
 retires the class rather than reporting it: a figure is a `{{fig:name}}`
-token in `data/*.py`, `build.py` expands it off the counts in its final
+token in `data/*.py`, `build.py` expands it off the counts in a late
 stage — after every loader, because the tables it counts are filled by the
 stages above — and `verify.py` re-expands the literal and compares the stored
 prose whole, the way it already does `meta.coverage_note`. A token that

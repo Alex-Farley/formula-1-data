@@ -18,7 +18,7 @@ lands:
 
     "the full classification for all {{fig:races_completed}} races"
 
-build.py expands the tokens in its final stage, after every loader, off the
+build.py expands the tokens in stage 43, after every loader, off the
 tables the figures count; verify.py re-expands the literals from data/*.py,
 compares the stored prose whole, and refuses a token that survived into any
 text column of any table. A figure cannot go stale because no figure is
@@ -62,7 +62,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKEN = re.compile(r"\{\{fig:([a-z0-9_]+)\}\}")
 
 # One name, one expression, each a count of this database's own rows. Nothing
-# here may read a table the build has not filled by its final stage.
+# here may read a table the build has not filled by stage 43.
 FIGURES = {
     "races_completed": "SELECT COUNT(*) FROM races WHERE status = 'completed'",
     "race_entries": "SELECT COUNT(*) FROM race_entries",

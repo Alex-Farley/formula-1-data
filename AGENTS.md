@@ -64,7 +64,7 @@ the build, which is the point.
 
 **Never type a figure into `source_registry` prose.** A count of this
 database's own rows is a `{{fig:name}}` token in `data/current.py`;
-`build.py` expands it off the counts in its final stage and `verify.py`
+`build.py` expands it off the counts after every loader and `verify.py`
 re-expands the literal and compares whole `[D-39]`. Adding a figure means
 adding its one expression to `FIGURES` in `tools/prose_figures.py`, and
 `PROSE` there is where a table joins — `source_registry` and `known_gaps`
