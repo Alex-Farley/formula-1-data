@@ -114,6 +114,14 @@ were all built to. It runs there rather than here so that this file records
 what the page said, and the database records what survived the checks. The consequence is that
 going backwards yields much richer rows than starting at 2026, and the recent
 rows are thin. That is the honest shape of the data, not a gap to pad.
+
+A power note with no figure in it is not a power note
+-----------------------------------------------------
+Some articles leave the template's unfilled `NNN hp` in the `power` field, or
+answer it with "See Table". Neither states a power, and seeing that needs
+nothing but the value, so `power_note` is dropped here and the value logged.
+build.py refuses the same thing again, because a harvest file is an input
+like any other and the build is the guarantee.
 """
 import argparse
 import os
@@ -498,6 +506,19 @@ def number(box, keys, unit):
     if v is None:
         return None
     return v
+
+
+def drop_numberless_power(row, cid, title, log):
+    """Clear a `power_note` that names no number, and log what it said.
+
+    An ASCII digit, as in build.py's _power_note() and verify.py's GLOB: a
+    note this kept on the strength of a superscript two would be one the
+    build then discards with nothing in the log to say so.
+    """
+    v = row["power_note"]
+    if v and not re.search(r"[0-9]", v):
+        log.append(f"{cid}|power_note dropped|{title}: '{v}' names no number")
+        row["power_note"] = None
 
 
 def years_in(text):
@@ -908,6 +929,9 @@ def main():
                     log.append(f"{cid}|{col} dropped|{title}: {row[col]} is the "
                                f"{y} regulation {what}, not a measurement")
                     row[col] = None
+
+        # ---- nor is an unfilled placeholder a power figure
+        drop_numberless_power(row, cid, title, log)
 
         if title in accepted:
             # A family article - Ferrari 312T covers 312T through 312T5.

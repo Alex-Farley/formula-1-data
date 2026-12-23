@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 How tools/wikispec_fetch.py reads an infobox's single `track` field and its
-list templates, tested directly (PM-68), its footnotes (CR-76), and which
-`Category` it admits (PM-75).
+list templates, tested directly (PM-68), its footnotes (CR-76), which
+`Category` it admits (PM-75), and which `power` it drops (AF-67).
 
 WHY THIS FILE EXISTS
     The parse runs only against the live API, and the committed harvest shows
@@ -14,9 +14,13 @@ WHY THIS FILE EXISTS
 
     python3 -m unittest discover -s tests
 """
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "tools"))
@@ -131,6 +135,62 @@ class DistinctItems(unittest.TestCase):
         self.assertEqual(WS.distinct_items("Ross Brawn; John Owen"),
                          "Ross Brawn; John Owen")
         self.assertIsNone(WS.distinct_items(None))
+
+
+class NumberlessPower(unittest.TestCase):
+    """A power note with no ASCII digit is cleared and logged (AF-67)."""
+
+    def after(self, note):
+        row, log = {"power_note": note, "power_bhp": None}, []
+        WS.drop_numberless_power(row, "mclaren-m29", "McLaren M29", log)
+        return row["power_note"], log
+
+    def test_a_note_naming_no_number_is_dropped_and_logged(self):
+        for note in ("NNN hp", "See Table", "\u00b2 hp"):
+            self.assertEqual(self.after(note), (None, [
+                f"mclaren-m29|power_note dropped|McLaren M29: '{note}' "
+                "names no number"]), note)
+
+    def test_a_note_with_a_figure_is_kept_and_not_logged(self):
+        for note in ("625 bhp @ 12,500 rpm", "over 900 hp"):
+            self.assertEqual(self.after(note), (note, []), note)
+
+    def test_an_absent_note_is_not_logged(self):
+        self.assertEqual(self.after(None), (None, []))
+
+    def test_a_harvest_writes_the_drop_to_both_files(self):
+        page = ("{{Racing car\n| Constructor = [[McLaren]]\n"
+                "| Category = [[Formula One]]\n| Fuel = Texaco\n"
+                "| Power = See Table\n}}")
+        inputs = {
+            "chassis.txt": "mclaren-m29|mclaren|M29|McLaren M29\n",
+            "f1db_constructors.txt":
+                "mclaren|McLaren|McLaren Racing|united-kingdom\n",
+            "entrants.txt": "# year|chassis_ids\n1979|mclaren-m29\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in inputs.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            with mock.patch.object(WS, "HARVEST", tmp), \
+                    mock.patch.object(WS, "fetch", lambda title: page), \
+                    mock.patch.object(WS, "search", lambda term: []), \
+                    mock.patch.object(WS, "limits", dict), \
+                    mock.patch.object(sys, "argv", ["wikispec_fetch.py"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                WS.main()
+            _cols, rows = self.read(tmp, "car_specs.txt")
+            with open(os.path.join(tmp, "car_specs.log"),
+                      encoding="utf-8") as f:
+                log = f.read()
+        self.assertEqual([(r["article"], r["fuel"], r["power_note"])
+                          for r in rows], [("McLaren M29", "Texaco", "")])
+        self.assertIn("mclaren-m29|power_note dropped|McLaren M29: "
+                      "'See Table' names no number\n", log)
+
+    def read(self, folder, name):
+        with mock.patch.object(WS, "HARVEST", folder):
+            return WS.read_pipe_named(name)
 
 
 class CategoryGate(unittest.TestCase):

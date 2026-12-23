@@ -987,10 +987,10 @@ def _stage_10_the_chassis_engine_and_entrant_register(b):
         the NULL beside it and puts "NNN hp" on the car's page. 45 chassis
         carried one when this was written.
 
-        It is refused here rather than in tools/wikispec_fetch.py because the
-        harvest file records what the page said and the build records what
-        survived the checks, and because this check needs no network: the
-        harvest can be re-run by anyone, and this cannot be skipped.
+        tools/wikispec_fetch.py drops the same notes as it harvests, and logs
+        each one in harvest/car_specs.log. It is refused here as well because
+        a harvest file is an input like any other: one written before the tool
+        did so still carries them, and this check cannot be skipped.
 
         The digit is an ASCII one, because verify.py restates this rule as a
         GLOB and SQLite's character classes are ASCII. str.isdigit() is not:
