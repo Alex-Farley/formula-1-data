@@ -521,11 +521,11 @@ export const DERIVED = 'derived'
  *
  * "3 back" and "2 up" rather than a sign, which would leave a reader to work
  * out which way is forward; 0 is a slot that is the qualifying position. The
- * pit lane is the Grid column's PL, no slot and so no number, and a driver
- * with no slot or no qualifying position on record is an em dash. A slot is
- * the one given, not a start made: a driver classed DNS can hold
- * one, so the words never say the driver started. A race where nobody moved
- * leaves the column and its disclosure out.
+ * pit lane is the Grid column's PL, no slot and so no number, and any
+ * other driver with no slot or no qualifying position on record is an em
+ * dash. A slot is the one given, not a start made: a driver classed DNS can
+ * hold one, so the words never say the driver started. A race where nobody
+ * moved leaves the column and its disclosure out.
  */
 export const GRID_MOVE_LABEL = 'Grid move'
 export const GRID_MOVE_HOW = `${DERIVATION}: grid move`
