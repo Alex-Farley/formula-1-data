@@ -58,6 +58,13 @@ def entry(position):
 # (test name, section, the check that must fail, the SQL that breaks it).
 # The section is a verify.py function name, as `verify.py --list` prints it.
 MUTATIONS = [
+    # What a rollover that forgot data/current.py looks like. build.py reads
+    # that constant for drivers.status and constructors.active on the
+    # strength of this check (CR-39).
+    ("a_current_season_left_behind", "coverage",
+     "meta.current_season is the season the rows are in",
+     "UPDATE meta SET value = CAST(value AS INTEGER) - 1 "
+     "WHERE key = 'current_season'"),
     ("an_orphaned_champion", "referential_integrity",
      "seasons.drivers_champion -> drivers",
      "UPDATE seasons SET drivers_champion = 'no-such-driver' WHERE year = 1988"),
