@@ -3224,8 +3224,8 @@ def calendar():
     # recomputed from the records every build and cannot go stale. Amon's note
     # said 96 starts beside a strip that counted 108 (CD-21, CD-23), and
     # nothing applied that rule to the largest page type until now (AF-63).
-    # The pattern is tools/lede_figures.py, the one compiled expression the
-    # driver check reads, proved by tests/test_lede_figures.py on both of CI's
+    # The reading is figure() in tools/lede_figures.py, the same one the
+    # driver check calls, proved by tests/test_lede_figures.py on both of CI's
     # interpreters; the subset-figure machinery beside it totals a career and
     # has no subset to count here. It is a driver's vocabulary applied to race
     # prose, so it is the conservative way round, and wider than a race page's
@@ -3235,10 +3235,10 @@ def calendar():
     # and on a race note need not - "six drivers scored points" is caught as
     # "six drivers scored points". Both fail loudly at build time and both
     # cost a rewording, which is the right way for this to be wrong.
-    _rfigure = _lede_figures().FIGURE
-    _rtyped = [f"{r[1]} r{r[2]} ({_m.group(0)})" for r in con.execute(
+    _rfigure = _lede_figures().figure
+    _rtyped = [f"{r[1]} r{r[2]} ({_f})" for r in con.execute(
         "SELECT id, year, round, note FROM races WHERE note IS NOT NULL ORDER BY id")
-        if (_m := _rfigure.search(r[3]))]
+        if (_f := _rfigure(r[3]))]
     check("no race note states a figure the page derives",
           not _rtyped, "; ".join(_rtyped[:6]))
 
@@ -4120,13 +4120,13 @@ def the_driver_register():
     check("no driver note opens with how the row entered the register",
           not _prov, "; ".join(_prov[:6]))
     # The figure the note must not state - what it is, and why - is
-    # tools/lede_figures.py, one pattern with its own unit test, so both of
+    # figure() in tools/lede_figures.py, with its own unit test, so both of
     # CI's interpreters prove what it matches rather than merely that it
     # compiles (CD-21, CD-23).
-    _figure = _lede_figures().FIGURE
-    _typed = [f"{r[0]} ({_m.group(0)})" for r in con.execute(
+    _figure = _lede_figures().figure
+    _typed = [f"{r[0]} ({_f})" for r in con.execute(
         "SELECT id, notes FROM drivers WHERE notes IS NOT NULL ORDER BY id")
-        if (_m := _figure.search(r[1]))]
+        if (_f := _figure(r[1]))]
     check("no driver note states a figure the page derives",
           not _typed, "; ".join(_typed[:6]))
     # A note's citation is for a note (LV-08). The driver page lists every

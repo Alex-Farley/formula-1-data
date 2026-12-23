@@ -1,12 +1,12 @@
 """
-The figure a lede must not state, as one compiled pattern.
+The figure a lede must not state, and figure(), which finds it.
 
 `drivers.notes` and `races.note` are each read as their page's lede and part
 of its meta description. A figure the page derives - starts, entries, wins,
 poles, podiums, points, fastest laps, titles - belongs to the strip beside the
 lede, where it cannot go stale: Amon's note said 96 starts beside a strip that
 counted 108, and Montoya's said a fourth start where the race records held a
-third. verify.py fails the build on any note this pattern matches, in either
+third. verify.py fails the build on any note figure() finds one in, in either
 column; tests/test_lede_figures.py proves what it matches on every interpreter
 CI runs, so a version difference that narrowed it to nothing would be seen
 (CD-21, CD-23, AF-63).
@@ -31,8 +31,16 @@ A cardinal in digits (up to three, so a year is not one) or spelled ("Ten",
 written "a win", and "Formula 2 race" is not a figure - or an ordinal that
 states a running count ("300th start", "eighteenth start"), which takes
 either number. "first" is left out because a first win states no count;
-every ordinal above it does. A margin ("by two points") is not a total the
-strip shows and is left alone.
+every ordinal above it does.
+
+A margin is not a total the strip shows and is left alone: a count of points
+after "by" or "margin of", with nothing between but one entry of HEDGE - "by
+two points", "by a margin of two points", "by just two points". It is read
+whole, so the "three" of "by twenty-three points" is not a figure either.
+Only points, because "by" introduces totals too: "preceded by ten wins",
+"by ten points finishes" and "by a run of ten wins" are caught. The rule
+cannot tell a margin from any other points after "by", so "helped by thirty
+points" passes (AF-71).
 
 Up to two lower-case words may sit between the number and the noun: "four
 runner-up finishes", "Ten career wins", "three straight wins" are the same
@@ -70,21 +78,32 @@ EITHER = (r"(?:starts?|races?|entries|entry|wins?|poles?|podiums?|points?|"
 # The lower-case words allowed between number and noun. Case-sensitive inside
 # an otherwise case-insensitive pattern, which is what tells an adjective from
 # a subset's name.
-STOP = r"(?:of|his|her|their|the|a|an|in|at|for|with)"
+# "by" is not one: "second by two points" is a position and a margin.
+STOP = r"(?:of|his|her|their|the|a|an|in|at|for|with|by)"
 BETWEEN = rf"(?-i:(?:(?!{STOP} )[a-z][\w-]* ){{0,2}})"
 
+# The words that may stand between "by" or "margin of" and a margin's count.
+HEDGE = (r"(?:just|only|exactly|nearly|almost|about|over|under|a mere|"
+         r"(?:more|less|fewer) than)")
+# The words before "points" are BETWEEN's, less the nouns of a total: "by two
+# wins on points" counts wins, and "by ten points finishes" counts finishes.
+MARGIN = (rf"\b(?:by|margin of) (?:{HEDGE} )?{CARDINAL}(?:\.\d+)?"
+          rf"(?= (?-i:(?:(?!(?:{STOP}|{PLURAL}) )[a-z][\w-]* ){{0,2}}{QUALIFIER})"
+          rf"points\b(?!-| finishes))")
 # "Formula One wins" with no count: "One wins" is not a figure.
-FIGURE = re.compile(
-    rf"(?<!\bby )(?<!Formula )\b(?:{CARDINAL} {BETWEEN}(?-i:{QUALIFIER}){PLURAL}"
-    rf"|{ORDINAL} {BETWEEN}(?-i:{QUALIFIER}){EITHER})\b",
-    re.IGNORECASE,
-)
+TOTAL = (rf"(?<!Formula )\b(?:{CARDINAL} {BETWEEN}(?-i:{QUALIFIER}){PLURAL}"
+         rf"|{ORDINAL} {BETWEEN}(?-i:{QUALIFIER}){EITHER})\b")
+# The margin is an alternative rather than a lookbehind, which Python holds to
+# a fixed width: matching it consumes its count, so the search for a total
+# resumes after the whole of it. Read this through figure(), never directly -
+# a match may be a margin.
+_MARGIN_OR_TOTAL = re.compile(rf"{MARGIN}|(?P<total>{TOTAL})", re.IGNORECASE)
 
 
 def figure(text):
     """The first figure stated in `text`, or None."""
-    m = FIGURE.search(text)
-    return m.group(0) if m else None
+    return next((m["total"] for m in _MARGIN_OR_TOTAL.finditer(text)
+                 if m["total"]), None)
 
 
 # ---------------------------------------------------------------------
