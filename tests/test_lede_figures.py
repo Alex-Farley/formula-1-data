@@ -38,10 +38,12 @@ CAUGHT = {
     "Nine consecutive championship races.": "Nine consecutive championship races",
     "Twenty-three podiums.": "Twenty-three podiums",
     "Won on his twenty-first start.": "twenty-first start",
-    # "by" with other words before the count is not a margin (AF-71), and a
-    # margin does not hide the total stated after it.
+    # "by" before a count of anything but points is not a margin (AF-71), nor
+    # is an ordinal after it, and a margin does not hide the total that follows.
     "Followed by a run of ten wins.": "ten wins",
-    "Followed by two wins.": "two wins",
+    "Preceded by twenty-three wins.": "twenty-three wins",
+    "His career was defined by over thirty podiums.": "thirty podiums",
+    "A winner by twenty-third start.": "twenty-third start",
     "Champion by two points with ten wins.": "ten wins",
 }
 
@@ -49,7 +51,7 @@ LEFT_ALONE = [
     "Six Monaco wins including five straight.",
     "Twice champion; six Le Mans wins.",
     "Won the title by two points.",
-    # A margin however it is worded, and read whole (AF-71).
+    # Margins beyond the plain "by two points", each read whole (AF-71).
     "Won the title by a margin of two points.",
     "Won the title by the narrow margin of two points.",
     "Won the title by just two points.",
@@ -57,6 +59,12 @@ LEFT_ALONE = [
     "Won the title by twenty-three points.",
     "Won the title by one hundred points.",
     "Lost the title by 4.5 points.",
+    "Won the title by two clear points.",
+    "Won the title by two World Championship points.",
+    # A position or another number before the margin does not reach into it.
+    "Finished second by two points.",
+    "Third in the standings, second by one point.",
+    "Beat the other two by ten points.",
     "Champion in 1961 with a title clinched at Monza.",
     "Four of his wins came in the wet.",
     "His Formula One wins were all for Ferrari.",
