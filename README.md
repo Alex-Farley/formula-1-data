@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,552<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,573<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -610,7 +610,8 @@ twice. <!-- fig:layout_circuits -->23<!-- /fig --> circuits have that
 timeline; <!-- fig:as_raced -->700<!-- /fig --> races
 (<!-- fig:as_raced_pct -->59%<!-- /fig -->) therefore report the layout as
 raced, and `v_race_venues.figures` says of every row whether it is `as raced`
-or a fallback to `current layout`. The rest is a declared gap, not silence.
+or a fallback to `current layout`. An `as raced` figure the layout does not
+hold is NULL, never today's. The rest is a declared gap, not silence.
 
 Every layout also has a **drawing**. F1DB ships an outline of each of
 its <!-- fig:circuit_outlines -->160<!-- /fig --> circuit layouts
@@ -1288,8 +1289,8 @@ and `known_gaps` says so.
 
 **Where two sources disagree and neither can be checked against an official
 source, the disagreement is itself the fact worth storing.** `discrepancies`
-holds <!-- fig:discrepancies -->178<!-- /fig -->
-rows: <!-- fig:discrepancies_open -->90<!-- /fig -->
+holds <!-- fig:discrepancies -->199<!-- /fig -->
+rows: <!-- fig:discrepancies_open -->107<!-- /fig -->
 open, <!-- fig:discrepancies_explained -->30<!-- /fig --> explained — an external
 figure older than the race it lacks, a championship total net of the scores
 the best-results rule dropped, an entry or a car a source counts that the race

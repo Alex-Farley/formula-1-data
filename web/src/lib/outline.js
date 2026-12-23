@@ -125,8 +125,10 @@ export const OUTLINE_REGISTER_NOTE = `${OUTLINE_RULE} ${OUTLINE_SCALE_NOTE} ${OU
 
 /**
  * Over a circuit's timeline, where the register's length sits beside F1DB's
- * for the same layout and nine circuits disagree (Silverstone's 1950 layout
- * 4.649 v 4.711 km; Spa 19 v 21 turns).
+ * for the same layout and some circuits disagree (Silverstone 1952-74, 4.711
+ * v 4.649 km; the Osterreichring, 12 v 16 and 18 turns). Each difference of
+ * 10 metres or a turn is a discrepancies row (AF-05), and CIRCUIT_DISAGREEMENTS
+ * (queries/circuit.js) puts the open ones over this section.
  */
 export const OUTLINE_FIGURES_NOTE = 'The length listed with each layout is this register’s, from its own sources; the figures under its drawing are F1DB’s, and at some circuits the two disagree.'
 
@@ -134,7 +136,7 @@ export const OUTLINE_FIGURES_NOTE = 'The length listed with each layout is this 
  * AF-07: a race page's "Layout raced", in both renderers - the register's
  * name for the layout and its figures, "Original long circuit · 7.96 km ·
  * 26 turns". Like the timeline's length above they are the register's, and
- * at the same nine circuits they differ from F1DB's under the race's
+ * at the same circuits they differ from F1DB's under the race's
  * drawing (Interlagos 1973-80: 7.96 v 7.873 km), so RACE_LAYOUT_NOTE says
  * whose each is wherever both are on the page. Null where the round names
  * no layout, which both renderers drop and NO_LAYOUT_RECORDED explains.

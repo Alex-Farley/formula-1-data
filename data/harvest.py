@@ -1016,29 +1016,33 @@ KNOWN_GAPS = [
      "open",
      "The outline drawn for a race is the layout F1DB says it ran. Where this "
      "database knows the length raced that year, F1DB's length for the layout "
-     "must agree within 150 metres, which stops a layout of another length. "
-     "Where it holds only the current figures, or where two layouts of one "
-     "circuit are that close in length, F1DB's choice is taken as given, not "
-     "checked.",
+     "must agree within 150 metres, and a difference of ten metres or a turn "
+     "must be on the record. Where it holds only the current figures, or where "
+     "two layouts of one circuit differ by less than that or are both on the "
+     "record, F1DB's choice is taken as given, not checked.",
      "AF-06 (#277). races.f1db_layout_id is F1DB's own circuitLayoutId, "
      "refreshed with the calendar, so it is trusted rather than established. "
      "verify.py holds the circuit the layout belongs to, and where "
      "v_race_venues reads 'as raced' it holds F1DB's length for the layout "
-     "to the register's within 0.15 km. Nothing else constrains it: an "
+     "to the register's within 0.15 km, and holds every length 10 metres "
+     "or more and every turn count one or more from the register's to its "
+     "row in discrepancies (AF-05). Nothing else constrains it: an "
      "outline no race names is skipped by build.py, not refused. A race at "
      "a circuit with no layout timeline here ('current layout') is not "
-     "reached by the length check, so Montreal's six layouts could swap "
-     "unseen. Where it does reach, two F1DB layouts of one circuit both "
-     "within 0.15 km of the length raced swap unseen too, as among most of "
-     "Monza's, Catalunya's and Hockenheim's, spa-francorchamps-2 to -4, "
-     "melbourne-1 and -2, and marina-bay-2 and -3, which F1DB gives one "
-     "length, and among all of Zandvoort's, Imola's, Suzuka's, Estoril's, "
-     "Zolder's and Brands Hatch's, and paul-ricard-1 and -3. races_affected counts the completed races the "
-     "length check would not stop from naming another layout of the same "
+     "reached by either check, so Montreal's six layouts could swap "
+     "unseen. Where they do reach, two F1DB layouts swap unseen where the "
+     "second gives nothing that is not on record for the same row of the "
+     "timeline, as among spa-francorchamps-2 to -4, spielberg-1 and -2, "
+     "marina-bay-1 to -3 and zandvoort-2 and -3, and "
+     "as monza-5 and monza-6 or catalunya-4 and -5 do. A race of the season "
+     "being run is held only to the 0.15 km, and a new difference there is a "
+     "warning. races_affected counts the completed races "
+     "neither check would stop from naming another layout of the same "
      "circuit; a race at a circuit F1DB draws once is held by the circuit "
      "alone.",
      "Extending the layout timelines (known_gaps #7) brings a circuit's "
-     "races under the length check; a figure that tells layouts of nearly "
+     "races under both checks, and dividing a row that covers two lengths "
+     "takes its readings off the record; a figure that tells layouts of nearly "
      "one length apart - the turns, or the years each layout was raced, read from a "
      "source other than F1DB - would close the rest."),
     (22, "tie-break-before-2009", "tie_breaks",
@@ -1162,6 +1166,34 @@ KNOWN_GAPS = [
 # or position gap that measures 0 - the gap has closed, or its query has
 # stopped finding it - and a closed one that measures anything else.
 _RUN = "SELECT r.id FROM races r WHERE r.status = 'completed'"
+
+# Every race that names an F1DB layout at a circuit with a timeline: its row of
+# the timeline, that row's figures and F1DB's.
+_LAYOUT_RAN = """SELECT r.id AS race_id, l.id AS lid, l.length_km AS our_length_km,
+           l.turns AS our_turns, o.length_km, o.turns
+      FROM races r JOIN circuit_outlines o ON o.f1db_layout_id = r.f1db_layout_id
+      JOIN circuit_layouts l ON l.circuit_id = r.circuit_id
+       AND CASE WHEN r.layout_key IS NOT NULL THEN l.layout_key = r.layout_key
+           ELSE l.by_year = 1 AND r.year BETWEEN l.from_year
+                AND COALESCE(l.to_year, 9999) END"""
+
+
+def _swap_unseen(field, apart):
+    """SQL: naming layout x for race r, in place of its own o, leaves F1DB's
+    readings of `field` against the race's timeline row `h` as they are on
+    file. A swap is seen where it brings a reading no other race of the row
+    gives - before the season being run, where verify.py only warns of one -
+    or takes away one no other race gives."""
+    def reading(side):
+        return (f"h.our_{field} IS NOT NULL AND {side}.{field} IS NOT NULL "
+                f"AND ROUND(ABS({side}.{field} - h.our_{field}), 3) >= {apart} "
+                f"AND NOT EXISTS (SELECT 1 FROM ran k WHERE k.lid = h.lid "
+                f"AND k.race_id <> r.id AND k.{field} = {side}.{field})")
+    return f"""NOT ({reading("x")} AND r.year <
+                    (SELECT MAX(year) FROM races WHERE status = 'completed'))
+              AND NOT ({reading("o")} AND o.{field} IS NOT x.{field})"""
+
+
 GAP_RACES = {
     # a race won in a car nobody here can name
     "winning-chassis": f"""SELECT COUNT(*) FROM ({_RUN}) r WHERE EXISTS (
@@ -1186,16 +1218,21 @@ GAP_RACES = {
                 WHERE e.race_id = q.race_id AND e.driver_id = q.driver_id))""",
     # a race whose F1DB layout could be swapped for another of its circuit's
     # and pass: not reached by the length check, or within its 0.15 km of
-    # another layout - verify.py's predicate, read the other way round
-    "f1db-layout-unchecked": f"""SELECT COUNT(*) FROM ({_RUN}) q
+    # another layout with the readings on file unchanged - verify.py's two
+    # checks, read the other way round
+    "f1db-layout-unchecked": f"""WITH ran AS ({_LAYOUT_RAN})
+        SELECT COUNT(*) FROM ({_RUN}) q
         JOIN races r ON r.id = q.id
         JOIN v_race_venues v ON v.race_id = r.id
         JOIN circuit_outlines o ON o.f1db_layout_id = r.f1db_layout_id
+        LEFT JOIN ran h ON h.race_id = r.id
         WHERE EXISTS (SELECT 1 FROM circuit_outlines x
             WHERE x.circuit_id = r.circuit_id AND x.f1db_layout_id <> o.f1db_layout_id
-              AND (v.figures <> 'as raced' OR v.length_km IS NULL
-                   OR o.length_km IS NULL OR x.length_km IS NULL
-                   OR ABS(x.length_km - v.length_km) <= 0.15))""",
+              AND (v.figures <> 'as raced'
+                   OR ((v.length_km IS NULL OR o.length_km IS NULL OR x.length_km IS NULL
+                        OR ABS(x.length_km - v.length_km) <= 0.15)
+              AND {_swap_unseen("length_km", 0.01)}
+              AND {_swap_unseen("turns", 1)})))""",
     # a race where a driver's F1DB stops skip a number: a stop the official
     # summary numbers and does not list - every driver's stop 1 at 2026
     # round 12, one or more drivers' at seven other races (LV-19); round 13's

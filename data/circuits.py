@@ -529,7 +529,7 @@ NOT_ON_PAGE = {
 # Bahrain ran the Grand Prix circuit and the Outer circuit in the same
 # fortnight of December 2020.
 LAYOUTS = [
-    ("spa", "old", "Original road circuit", 1950, 1970, 1, 14.100, 19, "Public roads through the Ardennes; abandoned as unmarshallable at modern speeds"),
+    ("spa", "old", "Original road circuit", 1950, 1970, 1, 14.100, 21, "Public roads through the Ardennes; abandoned as unmarshallable at modern speeds"),
     ("spa", "modern", "Modern circuit", 1983, None, 1, 7.004, 19, "Shortened permanent circuit retaining Eau Rouge and Blanchimont"),
 
     ("monza", "road", "Road course", 1950, 1954, 1, 6.300, None, "The pre-war road course, without chicanes"),
@@ -537,7 +537,7 @@ LAYOUTS = [
     ("monza", "road-2", "Road course, banking unused", 1957, 1959, 1, 5.750, None, "Three seasons on the road course alone; the banking was not used"),
     ("monza", "banked-2", "Road course with banked oval", 1960, 1961, 1, 10.000, None, "The combined layout returned, then was abandoned for good after tyre and structural concerns"),
     ("monza", "road-3", "Road course, no banking", 1962, 1971, 1, 5.750, None, "The 1971 race was decided by 0.01 s after a full slipstreaming tow"),
-    ("monza", "chicane-1", "First chicane layout", 1972, 1973, 1, 5.755, None, "Variante del Rettifilo and Variante Ascari added to break up the slipstreaming packs"),
+    ("monza", "chicane-1", "First chicane layout", 1972, 1973, 1, 5.775, None, "Variante del Rettifilo and Variante Ascari added to break up the slipstreaming packs"),
     ("monza", "chicane-2", "Revised chicanes", 1974, 1993, 1, 5.800, None, "Chicanes reprofiled and the Roggia variante added"),
     ("monza", "chicane-3", "Gravel-trap revisions", 1994, 1999, 1, 5.770, None, "Corners tightened and run-off enlarged in the safety review that followed Imola 1994"),
     ("monza", "current", "Current layout", 2000, None, 1, 5.793, 11, "Rettifilo rebuilt as a single left-right after a startline accident killed a marshal in 2000"),
@@ -579,8 +579,8 @@ LAYOUTS = [
     ("red-bull-ring", "a1-ring", "A1-Ring", 1997, 2003, 1, 4.326, 9, "Shortened by Hermann Tilke, cutting the fastest curves for three heavy braking zones"),
     ("red-bull-ring", "current", "Red Bull Ring", 2014, None, 1, 4.318, 10, "Bought and rebuilt by Red Bull; the A1-Ring layout with revised kerbs and facilities"),
 
-    ("rodriguez", "original", "Original circuit", 1963, 1970, 1, 5.000, 15, "Ran the full Peraltada, a long banked final corner taken flat"),
-    ("rodriguez", "short", "Shortened circuit", 1986, 1992, 1, 4.421, 15, "Chicane added before the Peraltada; the layout of Mansell's 1990 pass around the outside of Berger"),
+    ("rodriguez", "original", "Original circuit", 1963, 1970, 1, 5.000, 14, "Ran the full Peraltada, a long banked final corner taken flat"),
+    ("rodriguez", "short", "Shortened circuit", 1986, 1992, 1, 4.421, 14, "Chicane added before the Peraltada; the layout of Mansell's 1990 pass around the outside of Berger"),
     ("rodriguez", "stadium", "Stadium layout", 2015, None, 1, 4.304, 17, "Returned with the final sector routed slowly through the Foro Sol baseball stadium"),
 
     ("bahrain", "gp", "Grand Prix circuit", 2004, None, 1, 5.412, 15, "The standard configuration; realigned five metres at Turn 4 after the first race"),
@@ -649,6 +649,148 @@ LAYOUTS = [
 RACE_LAYOUTS = [
     ("bahrain", "endurance", 2010, 1),   # Bahrain GP, the 60th-season long loop
     ("bahrain", "outer", 2020, 16),      # Sakhir GP, a week after the Bahrain GP
+]
+
+# AF-05: where a figure in LAYOUTS and F1DB's figure for the layout its races
+# ran are two readings of one fact. F1DB's are circuit_outlines.length_km and
+# .turns, reached through races.f1db_layout_id. A length is a reading of its
+# own from LAYOUT_LENGTH_APART km, and a turn count from one turn; a figure
+# either side does not hold is not compared.
+#
+# Each row is filed in `discrepancies` against its circuit_layouts row, and
+# verify.py compares the two sides again and fails on a reading not declared
+# here, or declared and no longer there - except one only the season being
+# run, or a later one, gives, which is a warning, so that a layout F1DB adds
+# with the calendar does not stop a refresh.
+#
+# The article links are the revisions read on 2026-12-23. Each circuit's
+# article is where LAYOUTS says its figures come from (source 17).
+LAYOUT_LENGTH_APART = 0.01
+
+_ARTICLE = "https://en.wikipedia.org/w/index.php?oldid="
+_F1_PAGE = "https://www.formula1.com/en/racing/"
+
+# circuit_id, layout_key, field, F1DB's readings that differ, in the order
+# they were first raced, why. All open.
+LAYOUT_READINGS = [
+    ("spa", "old", "length_km", (14.12,),
+     "The circuit's Wikipedia article gives the old road circuit 14.100 km, the figure "
+     "held here; F1DB gives the layout 14.12 km. No official figure was found. Source: "
+     + _ARTICLE + "1388358715"),
+    ("spa", "modern", "length_km", (6.94, 6.976),
+     "7.004 km is the circuit's length since 2007, and this row gives it to every race "
+     "since 1983. F1DB gives 6.94 km for the races of 1983 to 2002 and 6.976 km for those "
+     "of 2004 and 2005. The circuit's own history says the shortened track measured 6.947 "
+     "km and reached 7.004 km after later modifications, and the Wikipedia article gives "
+     "the Grand Prix circuit five lengths since 1981. The row covers more than one length and has not been "
+     "divided. Sources: https://www.spa-francorchamps.be/en/circuit-history, "
+     + _ARTICLE + "1388358715"),
+    ("monza", "chicane-2", "length_km", (5.78,),
+     "This row covers 1974 to 1993 at 5.8 km. F1DB gives 5.78 km for the races of 1974 and "
+     "1975 and 5.8 km from 1976. The circuit's own history says the chicanes built in 1976 "
+     "brought the lap to 5,800 metres, and the Wikipedia article gives 5.780 km before "
+     "them. The row covers both and has not been divided. Sources: "
+     "https://www.monzanet.it/en/history/, " + _ARTICLE + "1389123764"),
+    ("monza", "chicane-3", "length_km", (5.8,),
+     "The circuit's own history says the works of 1994 and 1995 took 30 metres off the "
+     "earlier 5,800 and left 5,770, the figure held here; F1DB draws one layout from 1976 "
+     "to 1999 and gives it 5.8 km. The Wikipedia article gives 5.834 km for 1994 and 1995 "
+     "and 5.770 km from 1996, so the length of the first two seasons is not settled. "
+     "Sources: https://www.monzanet.it/en/history/, " + _ARTICLE + "1389123764"),
+    ("silverstone", "perimeter-2", "length_km", (4.649,),
+     "The circuit's Wikipedia article gives 4.711 km for 1952 to 1974, the figure held "
+     "here, and 4.649 km for the layout before it. F1DB draws one layout for the races of "
+     "1950 to 1973 and gives it 4.649 km. No official figure was found. Source: "
+     + _ARTICLE + "1388359052"),
+    ("interlagos", "long", "length_km", (7.873,),
+     "The page of the city that owns the circuit says the original track measured 7,960 "
+     "metres and was cut to 7,873 in 1979, though the same page also gives 7,823. The "
+     "Wikipedia article puts the shorter length from 1980. This row gives every race of "
+     "1973 to 1980 the longer figure and F1DB gives every one the shorter. Which race was "
+     "the first on the shorter track is not settled. Sources: "
+     "https://prefeitura.sp.gov.br/web/autodromodeinterlagos/circuito, "
+     + _ARTICLE + "1391328849"),
+    ("interlagos", "short-1", "length_km", (4.309,),
+     "The page of the city that owns the circuit says the rebuilding at the end of the "
+     "1980s left 4,325 metres, and the Wikipedia article gives 4.325 km for 1990 to 1995, "
+     "the figure held here. F1DB draws one layout for every race since 1990 and gives it "
+     "4.309 km, the circuit's length today. The city's page is not consistent about the "
+     "circuit's lengths, so it does not settle this one. Sources: "
+     "https://prefeitura.sp.gov.br/web/autodromodeinterlagos/circuito, "
+     + _ARTICLE + "1391328849"),
+    ("interlagos", "short-2", "length_km", (4.309,),
+     "The circuit's Wikipedia article gives 4.292 km for 1996 to 1998, the figure held "
+     "here. F1DB draws one layout for every race since 1990 and gives it 4.309 km, the "
+     "circuit's length today. No official figure was found. Source: "
+     + _ARTICLE + "1391328849"),
+    ("catalunya", "nissan-chicane", "turns", (14,),
+     "The circuit's Wikipedia article counts 16 turns with the chicane added for 1994, the "
+     "figure held here. F1DB places the 1994 race on the layout of 1991 to 1993 and counts "
+     "14. No official count was found. Source: " + _ARTICLE + "1387091170"),
+    ("catalunya", "t10-chicane", "length_km", (4.655,),
+     "This row covers 2007 to 2022 at 4.675 km. F1DB gives 4.655 km for the races of 2007 "
+     "to 2020 and 4.675 km for 2021 and 2022. formula1.com gives 4.655 km on its pages for "
+     "2018, 2019 and 2020 and 4.675 km on those for 2021 and 2022, and the Wikipedia "
+     "article gives 4.655 km from 2007. The row covers both and has not been divided. "
+     "Sources: " + _F1_PAGE + "2020/spain, " + _F1_PAGE + "2021/spain, "
+     + _ARTICLE + "1387091170"),
+    ("red-bull-ring", "osterreichring", "length_km", (5.911,),
+     "This row covers 1970 to 1987 at 5.942 km. F1DB gives 5.911 km for the races of 1970 "
+     "to 1976 and 5.942 km for those from 1977, when the Hella-Licht chicane was in place. "
+     "The Wikipedia article gives 5.911 km and 5.941 km for the same two periods. The row "
+     "covers both and has not been divided. Source: " + _ARTICLE + "1386171865"),
+    ("red-bull-ring", "osterreichring", "turns", (16, 18),
+     "F1DB counts 16 turns for the races of 1970 to 1976 and 18 for those from 1977, and "
+     "the Wikipedia article gives the same two counts. No source was found for the 12 held "
+     "here. The row covers both layouts and has not been divided, so no one count is right "
+     "for all of it. Source: " + _ARTICLE + "1386171865"),
+    ("red-bull-ring", "a1-ring", "turns", (10,),
+     "The circuit's Wikipedia article counts nine turns for the A1-Ring, the figure held "
+     "here, and ten only from August 2016. F1DB draws one layout for every race since 1997 "
+     "and counts ten. No official count for the A1-Ring was found. Source: "
+     + _ARTICLE + "1386171865"),
+    ("marina-bay", "original", "length_km", (5.073,),
+     "This row covers 2008 to 2022 at 5.063 km. F1DB gives 5.073 km for the races of 2008 "
+     "to 2012, and so does the Wikipedia article. formula1.com gives 5.063 km on its pages "
+     "for 2018, 2019 and 2022; none was found for the seasons to 2012. Sources: "
+     + _F1_PAGE + "2018/singapore, " + _ARTICLE + "1385585142"),
+    ("marina-bay", "current", "length_km", (4.927,),
+     "formula1.com gives 4.94 km on its pages for 2023 and 2024 and 4.927 km on those for "
+     "2025 and 2026, and the Wikipedia article gives the same. This row gives every race "
+     "since 2023 the first figure and F1DB gives every one the second. Each is official "
+     "for its own seasons, and the row has not been divided. Sources: "
+     + _F1_PAGE + "2024/singapore, " + _F1_PAGE + "2025/singapore, "
+     + _ARTICLE + "1385585142"),
+    ("kyalami", "gp-1968", "length_km", (4.094,),
+     "The circuit's Wikipedia article gives 4.104 km from 1968, the figure held here, and "
+     "4.094 km for the layout before it. F1DB draws one layout for the races of 1967 to "
+     "1985 and gives it 4.094 km. No official figure was found. Source: "
+     + _ARTICLE + "1386072378"),
+    ("suzuka", "gp-2002", "length_km", (5.86,),
+     "The circuit's Wikipedia article gives 5.821 km for 2002 alone, the figure held here. "
+     "F1DB places the 2002 race on the layout of 1987 to 2001 and gives it 5.86 km. No "
+     "official figure was found. Source: " + _ARTICLE + "1385953632"),
+]
+
+# A figure LAYOUTS held that no source read gives, corrected there and kept on
+# the record as resolved: circuit_id, layout_key, field, what was typed, the
+# figure now in LAYOUTS, why.
+LAYOUT_FIGURES_CORRECTED = [
+    ("spa", "old", "turns", 19, 21,
+     "No source read gives the old road circuit 19 turns, which is the count of the modern "
+     "one. Its Wikipedia article gives 21 and so does F1DB. Corrected to 21. Source: "
+     + _ARTICLE + "1388358715"),
+    ("monza", "chicane-1", "length_km", 5.755, 5.775,
+     "No source read gives 5.755 km. The circuit's own history says the track with the two "
+     "chicanes built in 1972 measured 5,775 metres, and the Wikipedia article and F1DB give "
+     "the same. Corrected to 5.775. Sources: https://www.monzanet.it/en/history/, "
+     + _ARTICLE + "1389123764"),
+    ("rodriguez", "original", "turns", 15, 14,
+     "No source read gives the original circuit 15 turns. Its Wikipedia article gives 14 "
+     "and so does F1DB. Corrected to 14. Source: " + _ARTICLE + "1390447327"),
+    ("rodriguez", "short", "turns", 15, 14,
+     "No source read gives the circuit of 1986 to 1992 15 turns. Its Wikipedia article "
+     "gives 14 and so does F1DB. Corrected to 14. Source: " + _ARTICLE + "1390447327"),
 ]
 
 

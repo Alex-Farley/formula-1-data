@@ -7,6 +7,7 @@ import { OutlineCard } from '../components/Outline.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
 import { useUrlState } from '../lib/urlstate.js'
 import CommonsImage from '../components/CommonsImage.jsx'
+import Disagreement from '../components/Disagreement.jsx'
 import { currentProgress } from '../data/client.js'
 import { rows, row as firstRow, useQueries } from '../data/useQuery.js'
 import { EMPTY } from '../lib/format.js'
@@ -41,6 +42,7 @@ import {
 import { EYEBROWS, LABELS, NAMES, NOT_YET_RUN, PHOTOGRAPH_WIDTH } from '../lib/site.js'
 import {
   CIRCUIT,
+  CIRCUIT_DISAGREEMENTS,
   CIRCUIT_SOURCES,
   GEOMETRY,
   GRANDS_PRIX,
@@ -57,6 +59,7 @@ import {
   TEAMS,
   TEAM_COLUMNS,
   TRACE_COVERAGE,
+  WHAT_DISAGREES,
   WINNERS,
   WINNER_COLUMNS,
   circuitStrip,
@@ -127,6 +130,7 @@ export default function Circuit() {
     geometry: [GEOMETRY, [id]],
     layouts: [LAYOUTS, [id]],
     outlines: [OUTLINES, [id]],
+    disagreements: [CIRCUIT_DISAGREEMENTS, [id]],
     photograph: [PHOTOGRAPH, [id]],
     coverage: [TRACE_COVERAGE],
     races: [RACES, [id]],
@@ -361,6 +365,9 @@ function CircuitBody({ circuit, data }) {
           the same disclosure. The lead drawing is the opening slot's since
           VD-84, so a venue with one layout and no timeline has nothing left
           to put here, and no section. */}
+      {/* AF-05: directly over the section whose lengths it is about. */}
+      <Disagreement rows={rows(data, 'disagreements')} what={WHAT_DISAGREES} />
+
       {history && (
         <Section
           title="Every layout raced here"

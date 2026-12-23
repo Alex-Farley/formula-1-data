@@ -2123,6 +2123,16 @@ def external_figures_vs_the_race_records():
             if not con.execute("SELECT 1 FROM cars WHERE id=? AND full_name=?",
                                (row_key, subject)).fetchone():
                 unresolved.append(f"#{did} '{subject}' is not the name of car {row_key!r}")
+        # A circuit's page asks for the rows filed against its layouts, by
+        # the circuit's id at the head of the row key (AF-05), and the
+        # subject is the circuit's name and the layout's.
+        elif tbl == "circuit_layouts":
+            if not con.execute("""SELECT 1 FROM circuit_layouts l
+                    JOIN circuits c ON c.id = l.circuit_id
+                    WHERE l.circuit_id || '|' || l.layout_key = ?
+                      AND c.name || ', ' || l.layout_name = ?""",
+                               (row_key, subject)).fetchone():
+                unresolved.append(f"#{did} '{subject}' is not the name of layout {row_key!r}")
         else:
             unresolved.append(f"#{did} '{subject}' joins to nothing a reader can reach")
     check("every recorded disagreement the site shows can be shown beside the fact it is about",
@@ -4225,12 +4235,13 @@ def the_driver_register():
                           WHERE e.driver_id = d.id) = ?) FROM drivers d WHERE d.id = ?""",
                      (int(sv), int(dv), d)).fetchone()[0]]
     # WK-12's readings of Wikipedia's records lists are written after them,
-    # and AF-94's tyre readings last of all, so the spans end where those
-    # begin.
-    from data import seasons as _S
+    # then AF-94's tyre readings and AF-05's layout figures, so the spans end
+    # where those begin.
+    from data import circuits as _C, seasons as _S
     _n_list = (len(harvest_module().RECORDS_LIST_READINGS)
                + len(harvest_module().RECORDS_LIST_CREDITS)
-               + len(_S.TYRE_READINGS))
+               + len(_S.TYRE_READINGS)
+               + len(_C.LAYOUT_READINGS) + len(_C.LAYOUT_FIGURES_CORRECTED))
     _top = con.execute("SELECT MAX(id) FROM discrepancies").fetchone()[0] - _n_list
     _exp_ids = sorted(r[0] for r in con.execute("""SELECT id FROM discrepancies
         WHERE status = 'explained' AND status_note = ?""", (build.EACH_SIDE_RIGHT,)))
@@ -5719,6 +5730,29 @@ def circuits_and_venues():
     check("v_race_venues returns one row per race", dup == 0, f"{dup} duplicated")
     check("v_race_venues covers every race",
           con.execute("SELECT COUNT(*) FROM v_race_venues").fetchone()[0] == n)
+    # A figure the layout does not hold is NULL in the view (CR-119). It fell
+    # back to the circuit's current one, so Silverstone's 1950 race read 18
+    # turns "as raced". The layout is found here from the race, not read back
+    # from the view.
+    as_raced, blank, bad = 0, 0, []
+    for y, rd, cid, key, fig, km, turns in con.execute("""SELECT r.year, r.round,
+            r.circuit_id, r.layout_key, v.figures, v.length_km, v.turns
+            FROM races r JOIN v_race_venues v ON v.race_id = r.id""").fetchall():
+        held = con.execute("""SELECT length_km, turns FROM circuit_layouts
+            WHERE circuit_id = ? AND CASE WHEN ? IS NOT NULL THEN layout_key = ?
+              ELSE by_year = 1 AND ? BETWEEN from_year AND COALESCE(to_year, 9999) END""",
+            (cid, key, key, y)).fetchone()
+        if (fig == "as raced") != (held is not None):
+            bad.append(f"{y} r{rd}: {fig!r}, layout {held and tuple(held)}")
+        elif held is not None:
+            as_raced += 1
+            blank += None in tuple(held)
+            if (km, turns) != tuple(held):
+                bad.append(f"{y} r{rd}: {km} km, {turns} turns; the layout {tuple(held)}")
+    check("every figure v_race_venues gives as raced is the layout's own, and blank where "
+          "the layout holds none", as_raced > 0 and not bad, "; ".join(bad[:4]))
+    print(f"  [info] {as_raced} races read as raced, {blank} of them with a figure the "
+          f"layout does not hold")
 
     bad = con.execute("""SELECT circuit_id, layout_key FROM circuit_layouts l
         WHERE by_year = 0 AND NOT EXISTS (SELECT 1 FROM races r
@@ -5797,6 +5831,58 @@ def circuits_and_venues():
           AND ABS(v.length_km - o.length_km) > 0.15""").fetchall()
     check("every race's F1DB layout is the length the register says it raced, within 0.15 km",
           not bad, "; ".join(f"{y} r{rd} {lid}: {a} v {b} km" for y, rd, lid, a, b in bad[:4]))
+    # And under that 0.15 km, every reading of F1DB's that differs from the
+    # register's by 10 metres or a turn is a `discrepancies` row (AF-05). The
+    # two sides are compared again here, race by race, and held to the rows:
+    # a reading with no row fails, and so does a row whose reading has gone.
+    # One that only the season being run, or a later one, gives is a warning:
+    # a layout F1DB adds with the calendar is correct data, and correct data
+    # does not stop a refresh (CR-69).
+    now = season_in_progress()
+    held, readings = {}, {}
+    for cid, key, y, *pair in con.execute("""SELECT l.circuit_id, l.layout_key, r.year,
+            l.length_km, o.length_km, l.turns, o.turns
+            FROM races r JOIN circuit_outlines o ON o.f1db_layout_id = r.f1db_layout_id
+            JOIN circuit_layouts l ON l.circuit_id = r.circuit_id
+             AND CASE WHEN r.layout_key IS NOT NULL THEN l.layout_key = r.layout_key
+                 ELSE l.by_year = 1 AND r.year BETWEEN l.from_year
+                      AND COALESCE(l.to_year, 9999) END"""):
+        for field, ours, theirs, apart in (("length_km", *pair[:2], 0.01),
+                                           ("turns", *pair[2:], 1)):
+            at = (f"{cid}|{key}", field)
+            held[at] = ours
+            if None not in (ours, theirs) and round(abs(ours - theirs), 3) >= apart:
+                first = readings.setdefault(at, {})
+                first[theirs] = min(y, first.get(theirs, y))
+    filed, fixed = {}, {}
+    for rk, field, sv, dv, status in con.execute("""SELECT row_key, field, stored_value,
+            derived_value, status FROM discrepancies WHERE kind = 'layout-figure'"""):
+        (fixed if status == "resolved" else filed)[(rk, field)] = (sv, dv)
+    bad, new = [], []
+    for at in sorted(set(readings) | set(filed)):
+        there = readings.get(at, {})
+        sv, dv = filed.get(at, (None, ""))
+        on_file = {float(x) for x in dv.split(" and ") if x}
+        if sv is not None and float(sv) != held.get(at):
+            bad.append(f"{at[0]} {at[1]}: filed as {sv}, the layout holds {held.get(at)}")
+        bad += [f"{at[0]} {at[1]}: {x:g} filed, no race gives it"
+                for x in sorted(on_file - set(there))]
+        for x in sorted(set(there) - on_file):
+            (bad if there[x] < now else new).append(
+                f"{at[0]} {at[1]}: {held[at]:g} v F1DB's {x:g} from {there[x]}, not filed")
+    check("every layout length and turn count F1DB gives differently is on the record, as "
+          "the two stand", bool(filed) and not bad, "; ".join(bad[:4]))
+    warn("no layout figure of the season being run waits to be filed", not new,
+         "; ".join(new[:4]) + " - LAYOUT_READINGS in data/circuits.py")
+    from data import circuits as _C
+    want = {(f"{cid}|{key}", field): (f"{typed:g}", f"{fixed_:g}")
+            for cid, key, field, typed, fixed_, _why in _C.LAYOUT_FIGURES_CORRECTED}
+    bad = [f"{at}: declared {want.get(at)}, filed {fixed.get(at)}"
+           for at in sorted(set(want) | set(fixed)) if want.get(at) != fixed.get(at)]
+    bad += [f"{at}: holds {held.get(at)}, corrected to {was[1]}"
+            for at, was in fixed.items() if held.get(at) != float(was[1])]
+    check("every corrected layout figure holds its correction, with the typed one on the "
+          "record", bool(want) and not bad, "; ".join(bad[:4]))
     outlines, drawn, split = con.execute("""SELECT
         (SELECT COUNT(*) FROM circuit_outlines),
         SUM(f1db_layout_id IS NOT NULL), SUM(f1db_layout_id IS NULL) FROM circuit_layouts""").fetchone()
