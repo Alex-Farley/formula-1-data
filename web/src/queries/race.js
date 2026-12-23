@@ -520,16 +520,18 @@ export const DERIVED = 'derived'
  * of them for a race.
  *
  * "3 back" and "2 up" rather than a sign, which would leave a reader to work
- * out which way is forward; 0 is a driver who started where they qualified.
- * A pit-lane start is the Grid column's PL, no slot and so no number, and a
- * driver with no slot or no qualifying position on record is an em dash. A
- * race where nobody moved leaves the column and its disclosure out.
+ * out which way is forward; 0 is a slot that is the qualifying position. The
+ * pit lane is the Grid column's PL, no slot and so no number, and a driver
+ * with no slot or no qualifying position on record is an em dash. A slot is
+ * the one given, not a start made: a driver classed DNS can hold
+ * one, so the words never say the driver started. A race where nobody moved
+ * leaves the column and its disclosure out.
  */
 export const GRID_MOVE_LABEL = 'Grid move'
 export const GRID_MOVE_HOW = `${DERIVATION}: grid move`
 export const GRID_MOVE_METHOD =
-  'The grid slot a driver started from against the position they qualified in: 3 back is three places further back, 2 up is two places nearer the front, and PL is a start from the pit lane. ' +
-  'The record holds the two and not why they differ; a penalty, a sprint that set the grid, or a change to another driver’s slot can each be the reason.'
+  'The grid slot a driver was given against the position they qualified in: 3 back is three places further back, 2 up is two places nearer the front, and PL is a place in the pit lane instead of a slot. A driver who did not start can still have one. ' +
+  'The record holds both positions and not why they differ; a penalty, a sprint that set the grid, or a change to another driver’s slot can each be the reason.'
 
 const PIT_LANE = 'PL'
 

@@ -5880,6 +5880,30 @@ try {
           is(wrong.map((w) => w.join(': ')).join('; '), '', `${where}: each driver's grid move is the database's`)
         }
       }
+      if (!moves) continue
+      // Sorted, it orders by the places moved, furthest up to furthest back
+      // and the other way round, with PL and the em dash last both ways.
+      const places = (cell) => (cell === '0' ? 0 : /back$/.test(cell) ? parseInt(cell, 10) : /up$/.test(cell) ? -parseInt(cell, 10) : null)
+      const numbers = [...said.values()].map(places).filter((n) => n !== null)
+      for (const [direction, sign] of [['ascending', 1], ['descending', -1]]) {
+        const sorted = await page.evaluate(async (direction) => {
+          const h2 = [...document.querySelectorAll('#root main section > h2')].find((h) => h.textContent.trim().startsWith('Classification'))
+          const head = () => [...h2.parentElement.querySelectorAll('thead th')].find((th) => th.textContent.includes('Grid move'))
+          for (let tries = 0; tries < 3 && head()?.getAttribute('aria-sort') !== direction; tries++) {
+            head()?.querySelector('button')?.click()
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          }
+          if (head()?.getAttribute('aria-sort') !== direction) return null
+          const at = [...head().parentElement.children].indexOf(head())
+          return [...h2.parentElement.querySelectorAll('tbody tr')].map((tr) => tr.children[at].textContent.replace(/\u00a0/g, ' ').trim())
+        }, direction)
+        const want = [...numbers].sort((a, b) => sign * (a - b))
+        is(
+          sorted?.map(places).join(' '),
+          [...want, ...Array(said.size - want.length).fill(null)].join(' '),
+          `${route}: the classification sorts ${direction} on the places moved, with no number last`,
+        )
+      }
     }
     await noJs.close()
   })
