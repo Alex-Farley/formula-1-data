@@ -93,7 +93,7 @@ STANDINGS
   PASS  v_standings_final fills a blank from the other source's one row, and only from that
   PASS  v_standings_final keeps every entry the kept source asserts
   PASS  every points disagreement between the official snapshot and F1DB is filed
-  PASS  a points disagreement caused by one race is filed on that race
+  PASS  a points disagreement caused by one race is filed on that race, whose two orders account for it exactly
   PASS  v_standings_final 2025 drivers positions are 1..n with no gaps
   PASS  v_standings_final 2025 drivers points are non-increasing
   PASS  v_standings_final 2025 constructors positions are 1..n with no gaps

@@ -3184,12 +3184,35 @@ def _race_clock(seconds):
     return f"{h}:{m:02d}:{rest // 1000:02d}.{rest % 1000:03d}"
 
 
-def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
+def _register_constructor(cur, f1db_id, yr):
+    """This register's id for an F1DB constructor in a season, or None."""
+    mapped = HV.constructor_for_f1db(f1db_id, yr)
+    if mapped and cur.execute("SELECT 1 FROM constructors WHERE id=?",
+                              (mapped,)).fetchone():
+        return mapped
+    return None
+
+
+def _harvest_points(r):
+    return float(r["points"]) if r["points"] not in (None, "") else 0.0
+
+
+def _accounts_for(predicted, observed, tables):
+    """Whether a change of points is the observed one exactly, on every
+    entity of the tables the snapshot holds. formula1.com's two tables can
+    stand after different rounds, and a change to a table this snapshot does
+    not hold is not evidence either way (AF-39)."""
+    held = {k: v for k, v in predicted.items() if k[0] in tables and abs(v) > 0.001}
+    return held.keys() == observed.keys() and all(
+        abs(held[k] - observed[k]) < 0.001 for k in observed)
+
+
+def _one_penalty_explains(cur, yr, after, observed, tables, f1db_drivers):
     """The one race whose reclassification accounts for every points
     disagreement between an official snapshot and F1DB after the same round.
 
     `observed` maps (table_type, driver or constructor id) to official minus
-    F1DB. For each
+    F1DB, and `tables` names the table types the snapshot holds. For each
     time penalty F1DB applied in a round up to `after`, the race is reordered
     without that one penalty - the finishers on the same lap re-sorted by
     time, each position keeping the points F1DB gave it - and the change in
@@ -3202,16 +3225,6 @@ def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
     for r in HV.load_race_results():
         if int(r["year"]) == yr and int(r["round"]) <= after:
             by_round.setdefault(int(r["round"]), []).append(r)
-
-    def points(r):
-        return float(r["points"]) if r["points"] not in (None, "") else 0.0
-
-    def constructor(cid):
-        mapped = HV.constructor_for_f1db(cid, yr)
-        if mapped and cur.execute("SELECT 1 FROM constructors WHERE id=?",
-                                  (mapped,)).fetchone():
-            return mapped
-        return None
 
     found = []
     for rnd, rows in sorted(by_round.items()):
@@ -3231,11 +3244,11 @@ def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
             if reordered == timed:
                 continue
             slots = [int(r["position"]) for r in timed]
-            at = {int(r["position"]): points(r) for r in timed}
+            at = {int(r["position"]): _harvest_points(r) for r in timed}
             predicted = {}
             moved = []
             for slot, r in zip(slots, reordered):
-                delta = at[slot] - points(r)
+                delta = at[slot] - _harvest_points(r)
                 if slot != int(r["position"]):
                     # Every driver who moves is named in the filed row, so an
                     # unresolvable one declines the explanation rather than
@@ -3247,7 +3260,7 @@ def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
                 if not delta:
                     continue
                 did = f1db_drivers.get(r["driver_id"])
-                cid = constructor(r["constructor_id"])
+                cid = _register_constructor(cur, r["constructor_id"], yr)
                 if not did or not cid:
                     predicted = None
                     break
@@ -3255,13 +3268,114 @@ def _one_penalty_explains(cur, yr, after, observed, f1db_drivers):
                     predicted[key] = predicted.get(key, 0.0) + delta
             if predicted is None:
                 continue
-            predicted = {k: v for k, v in predicted.items() if abs(v) > 0.001}
-            if predicted.keys() == observed.keys() and all(
-                    abs(predicted[k] - observed[k]) < 0.001 for k in observed):
+            if _accounts_for(predicted, observed, tables):
                 found.append({"round": rnd, "penalised": pen,
                               "penalty": float(pen["time_penalty"]),
                               "unpenalised": unpenalised, "moved": moved})
     return found[0] if len(found) == 1 else None
+
+
+def _declared_points(cur, yr, rnd, declared, f1db_drivers):
+    """What a declared reclassification (data/current.py RECLASSIFICATIONS)
+    does to the points: ({(table_type, id): change}, the first place it
+    names). Each place keeps the points F1DB gave it and a driver the second
+    order leaves out scores none. An order the harvest does not hold, or a
+    pair that does not account for everybody who moves, stops the build."""
+    def refuse(why):
+        raise SystemExit(f"RECLASSIFICATIONS {yr} round {rnd}: {why}")
+
+    before, after = declared["f1db"], declared["classified"]
+    for field in ("why", "source"):
+        if not (declared[field] or "").strip():
+            refuse(f"no {field!r}. A declared cause says what happened and "
+                   f"which document says so.")
+    for order in (before, after):
+        if not order or len(set(order)) != len(order):
+            refuse("each order names at least one driver, and nobody twice.")
+    if before == after:
+        refuse("the two orders are the same.")
+    rows = [r for r in HV.load_race_results()
+            if int(r["year"]) == yr and int(r["round"]) == rnd]
+    entered = {f1db_drivers.get(r["driver_id"]): r for r in rows}
+    at = {}
+    for r in rows:
+        if str(r["position"]).isdigit():
+            at.setdefault(int(r["position"]), []).append(r)
+    strangers = [d for d in dict.fromkeys(before + after) if d not in entered]
+    if strangers:
+        refuse(f"F1DB's result has no entry for {', '.join(strangers)}.")
+    if not str(entered[before[0]]["position"]).isdigit():
+        refuse(f"F1DB does not classify {before[0]}, whom the first order opens with.")
+    first = int(entered[before[0]]["position"])
+    held = [f1db_drivers.get(r["driver_id"])
+            for place in range(first, first + len(before)) for r in at.get(place, ())]
+    if held != before:
+        refuse(f"F1DB's order from {_ordinal(first)} is "
+               f"{', '.join(str(d) for d in held)}, not {', '.join(before)}. "
+               f"Say what changed.")
+    for d in after:
+        if d not in before and str(entered[d]["position"]).isdigit():
+            refuse(f"{d} is classified {_ordinal(int(entered[d]['position']))} "
+                   f"by F1DB and is not in the first order.")
+    if len(before) != len(after) and first + len(before) - 1 != max(at):
+        refuse(f"one order is longer, so everybody below moves: both run down to "
+               f"F1DB's last classified finisher, {_ordinal(max(at))}.")
+
+    pays = {place: _harvest_points(rs[0]) for place, rs in at.items()}
+    for place in range(max(at) + 1, first + len(after)):
+        if pays[max(at)]:
+            refuse(f"F1DB classifies nobody {_ordinal(place)}, so what that place "
+                   f"paid is not known.")
+        pays[place] = 0.0
+    scored = {d: pays[first + i] for i, d in enumerate(after)}
+    change = {}
+    for d in dict.fromkeys(before + after):
+        delta = scored.get(d, 0.0) - _harvest_points(entered[d])
+        if not delta:
+            continue
+        cid = _register_constructor(cur, entered[d]["constructor_id"], yr)
+        if not cid:
+            refuse(f"{d}'s constructor, {entered[d]['constructor_id']}, is not "
+                   f"in the register.")
+        for key in (("drivers", d), ("constructors", cid)):
+            change[key] = change.get(key, 0.0) + delta
+    return change, first
+
+
+def _declared_causes(cur, unexplained, f1db_drivers):
+    """{(year, round of the snapshot): cause} for each snapshot a declared
+    reclassification accounts for (AF-39). `unexplained` maps the snapshots
+    `_one_penalty_explains` found no cause for to (observed, tables). A
+    declaration meets the standard a computed cause does - an exact match on
+    every entity - and one that explains no snapshot stops the build, so a
+    cause is never on the record on its author's word."""
+    causes = {}
+    for (yr, rnd), declared in sorted(N.RECLASSIFICATIONS.items()):
+        change, first = _declared_points(cur, yr, rnd, declared, f1db_drivers)
+        explains = [snap for snap, (observed, tables) in unexplained.items()
+                    if snap[0] == yr and snap[1] >= rnd
+                    and _accounts_for(change, observed, tables)]
+        if not explains:
+            def said(points):
+                return ", ".join(f"{eid} {v:+g}" for (_t, eid), v in
+                                 sorted(points.items()) if abs(v) > 0.001) or "nothing"
+            open_ = "; ".join(f"after round {a}: {said(o)}" for (y, a), (o, _t)
+                              in sorted(unexplained.items()) if y == yr)
+            raise SystemExit(
+                f"RECLASSIFICATIONS {yr} round {rnd} accounts for no points "
+                f"disagreement. Its orders move {said(change)}; the "
+                f"disagreements still without a cause are "
+                f"{open_ or 'none'}. Correct the orders, or remove the "
+                f"declaration if the sources now agree or the build finds the "
+                f"cause itself.")
+        for snap in explains:
+            if snap in causes:
+                raise SystemExit(
+                    f"RECLASSIFICATIONS: rounds {causes[snap]['round']} and {rnd} "
+                    f"of {yr} each account for the table after round {snap[1]}, "
+                    f"and the cause is one race. Remove the wrong one.")
+            causes[snap] = {"round": rnd, "first": first, "declared": declared}
+    return causes
 
 
 def _stage_25_championship_standings(b):
@@ -3627,22 +3741,36 @@ def _standings_row_key(yr, kind, after_round, basis, eid):
 def _file_points_disagreements(cur, conflicts, f1db_drivers):
     """One discrepancy per entity whose official and F1DB points differ, and
     - where one race accounts for all of a snapshot's differences - one on
-    that race, which the points rows cite rather than restate (AF-34)."""
+    that race, which the points rows cite rather than restate (AF-34). The
+    race is one the build finds, or one data/current.py RECLASSIFICATIONS
+    declares and the build proves (AF-39)."""
     def name_of(kind, eid):
         row = cur.execute(
             "SELECT full_name FROM drivers WHERE id=?" if kind == "drivers"
             else "SELECT name FROM constructors WHERE id=?", (eid,)).fetchone()
         return row[0] if row else eid
 
-    causes = {}
+    causes, unexplained, tables_at = {}, {}, {}
     for yr, after in sorted({(c[0], c[3]) for c in conflicts if c[3] is not None}):
         observed = {(kind, eid): official - f1db
                     for (y, kind, eid, a, official, f1db, _r) in conflicts
                     if (y, a) == (yr, after) and official is not None
                     and f1db is not None}
-        cause = _one_penalty_explains(cur, yr, after, observed, f1db_drivers)
+        tables = tables_at[(yr, after)] = {t for (t,) in cur.execute(
+            """SELECT DISTINCT table_type FROM standings WHERE year=?
+                 AND after_round=? AND basis='running' AND source <> ?""",
+            (yr, after, HV.F1DB_SOURCE))}
+        cause = _one_penalty_explains(cur, yr, after, observed, tables, f1db_drivers)
         if cause:
             causes[(yr, after)] = cause
+        else:
+            unexplained[(yr, after)] = (observed, tables)
+    causes.update(_declared_causes(cur, unexplained, f1db_drivers))
+
+    def listed(tables, verb="it lists"):
+        return ("every " + " and ".join(
+            w for t, w in (("drivers", "driver"), ("constructors", "constructor"))
+            if t in tables) + f" {verb}")
 
     generic = ("formula1.com and F1DB give different championship points for "
                "the same entity at the same point in the season. The official "
@@ -3655,13 +3783,19 @@ def _file_points_disagreements(cur, conflicts, f1db_drivers):
         if cause:
             race = cur.execute("SELECT name_used FROM races WHERE year=? AND round=?",
                                (yr, cause["round"])).fetchone()
-            pen = cause["penalised"]
-            who = name_of("drivers", f1db_drivers[pen["driver_id"]])
+            which = f"the {yr} {race[0]} (round {cause['round']})"
+            if "declared" in cause:
+                how = (f"scoring {which} in the second of the two finishing orders "
+                       f"filed on it, and not in F1DB's,")
+            else:
+                pen = cause["penalised"]
+                who = name_of("drivers", f1db_drivers[pen["driver_id"]])
+                how = (f"reclassifying {which} without {who}'s "
+                       f"{_points_text(cause['penalty'])}-second time penalty")
             text = (f"formula1.com's table after round {after} and F1DB's after the "
-                    f"same round differ here, and the cause is one race: reclassifying "
-                    f"the {yr} {race[0]} (round {cause['round']}) without {who}'s "
-                    f"{_points_text(cause['penalty'])}-second time penalty reproduces "
-                    f"formula1.com's table for every driver and constructor it lists. The "
+                    f"same round differ here, and the cause is one race: {how} "
+                    f"reproduces formula1.com's table for "
+                    f"{listed(tables_at[(yr, after)])}. The "
                     f"disagreement is filed on that race, '{yr} round "
                     f"{cause['round']}'; this row is its effect on the season total. "
                     f"The official figure is 'verified' and is not overwritten; "
@@ -3684,39 +3818,79 @@ def _file_points_disagreements(cur, conflicts, f1db_drivers):
                           _points_text(f1db), f"{_table_words(yr, kind, after)}. {text}",
                           "open")
 
+    # One row per race, however many snapshots it is the cause of: the two
+    # tables can stand after different rounds, and the race is one fact.
+    by_race = {}
     for (yr, after), cause in sorted(causes.items()):
-        pen = cause["penalised"]
-        moved = sorted(cause["moved"], key=lambda m: int(m[0]["position"]))
-        lo, hi = min(m[1] for m in moved), max(m[1] for m in moved)
-        f1db_order = [name_of("drivers", f1db_drivers[r["driver_id"]]) for r, _ in moved]
-        official_order = [name_of("drivers", f1db_drivers[r["driver_id"]])
-                          for r, _ in sorted(moved, key=lambda m: m[1])]
-        who = name_of("drivers", f1db_drivers[pen["driver_id"]])
-        others = [n for n in f1db_order if n != who]
-        slot = next(s for r, s in moved if r is pen)
-        way = "down" if slot < int(pen["position"]) else "up"
-        n_points = sum(1 for c in conflicts if (c[0], c[3]) == (yr, after))
-        _file_discrepancy(
-            cur, "reclassification", "race_entries",
-        _race_row_key(cur, yr, cause["round"]),
-            "finish_position", f"{yr} round {cause['round']}",
-            ", ".join(f1db_order), ", ".join(official_order),
-            # The places, which the field used to name and a column cannot.
-            f"Finishing order, {_ordinal(lo)} to {_ordinal(hi)}. "
-            f"F1DB classifies {who} {_ordinal(int(pen['position']))} on "
-            f"{pen['time']}, which includes a "
-            f"{_points_text(cause['penalty'])}-second time penalty. Without it the "
-            f"time is {_race_clock(cause['unpenalised'])}, "
-            f"{_ordinal(slot)}, and "
-            f"{', '.join(others[:-1]) + ' and ' + others[-1] if len(others) > 1 else others[0]} "
-            f"each move {way} a place among the finishers timed on that lap. "
-            f"Reclassifying this race that way, and nothing else, reproduces "
-            f"formula1.com's championship table after round {after} for every "
-            f"driver and constructor it lists, so the {n_points} points "
-            f"disagreements filed against that table are this one. The race "
-            f"entries hold F1DB's order. Neither source says whether the penalty "
-            f"stood - the FIA decision document for the event would - so this "
-            f"stays open until it is read.", "open")
+        by_race.setdefault((yr, cause["round"]), []).append((after, cause))
+    for (yr, rnd), found in sorted(by_race.items()):
+        afters = [after for after, _ in found]
+        cause = found[0][1]
+        n_points = sum(1 for c in conflicts if c[0] == yr and c[3] in afters)
+        tables = set().union(*(tables_at[(yr, after)] for after in afters))
+        proof = ("reproduces formula1.com's championship "
+                 + (f"table after round {afters[0]} for {listed(tables)}, so the "
+                    f"{n_points} points disagreements filed against that table"
+                    if len(afters) == 1 else
+                    f"tables after rounds {' and '.join(map(str, afters))} for "
+                    f"{listed(tables, 'they list')}, so the {n_points} points "
+                    f"disagreements filed against those tables")
+                 + " are this one. The race entries hold F1DB's order.")
+        if "declared" in cause:
+            held, other, text = _declared_race_words(cause, name_of, proof)
+        else:
+            held, other, text = _penalty_race_words(cause, name_of, proof, f1db_drivers)
+        _file_discrepancy(cur, "reclassification", "race_entries",
+                          _race_row_key(cur, yr, rnd), "finish_position",
+                          f"{yr} round {rnd}", ", ".join(held), ", ".join(other),
+                          text, "open")
+
+
+def _penalty_race_words(cause, name_of, proof, f1db_drivers):
+    """The race row for a cause `_one_penalty_explains` found: F1DB's order,
+    the other one, and the assessment."""
+    pen = cause["penalised"]
+    moved = sorted(cause["moved"], key=lambda m: int(m[0]["position"]))
+    lo, hi = min(m[1] for m in moved), max(m[1] for m in moved)
+    f1db_order = [name_of("drivers", f1db_drivers[r["driver_id"]]) for r, _ in moved]
+    official_order = [name_of("drivers", f1db_drivers[r["driver_id"]])
+                      for r, _ in sorted(moved, key=lambda m: m[1])]
+    who = name_of("drivers", f1db_drivers[pen["driver_id"]])
+    others = [n for n in f1db_order if n != who]
+    slot = next(s for r, s in moved if r is pen)
+    way = "down" if slot < int(pen["position"]) else "up"
+    # The places, which the field used to name and a column cannot.
+    return f1db_order, official_order, (
+        f"Finishing order, {_ordinal(lo)} to {_ordinal(hi)}. "
+        f"F1DB classifies {who} {_ordinal(int(pen['position']))} on "
+        f"{pen['time']}, which includes a "
+        f"{_points_text(cause['penalty'])}-second time penalty. Without it the "
+        f"time is {_race_clock(cause['unpenalised'])}, "
+        f"{_ordinal(slot)}, and "
+        f"{', '.join(others[:-1]) + ' and ' + others[-1] if len(others) > 1 else others[0]} "
+        f"each move {way} a place among the finishers timed on that lap. "
+        f"Reclassifying this race that way, and nothing else, {proof} "
+        f"Neither source says whether the penalty "
+        f"stood - the FIA decision document for the event would - so this "
+        f"stays open until it is read.")
+
+
+def _declared_race_words(cause, name_of, proof):
+    """The same for a cause data/current.py declares (AF-39)."""
+    declared = cause["declared"]
+    held, other = ([name_of("drivers", d) for d in declared[side]]
+                   for side in ("f1db", "classified"))
+    last = cause["first"] + max(len(held), len(other)) - 1
+    places = (_ordinal(cause["first"]) if last == cause["first"]
+              else f"{_ordinal(cause['first'])} to {_ordinal(last)}")
+    alone = "".join(
+        f" Only {whose} order classifies {n}."
+        for whose, names, rest in (("F1DB's", held, other), ("the other", other, held))
+        for n in names if n not in rest)
+    return held, other, (
+        f"Finishing order, {places}. {declared['why'].strip()}{alone} Scoring this "
+        f"race in the second order, and nothing else, {proof} "
+        f"Source: {declared['source'].strip()}")
 
 
 def _stage_26_pit_stops(b):
