@@ -38,12 +38,25 @@ CAUGHT = {
     "Nine consecutive championship races.": "Nine consecutive championship races",
     "Twenty-three podiums.": "Twenty-three podiums",
     "Won on his twenty-first start.": "twenty-first start",
+    # "by" with other words before the count is not a margin (AF-71), and a
+    # margin does not hide the total stated after it.
+    "Followed by a run of ten wins.": "ten wins",
+    "Followed by two wins.": "two wins",
+    "Champion by two points with ten wins.": "ten wins",
 }
 
 LEFT_ALONE = [
     "Six Monaco wins including five straight.",
     "Twice champion; six Le Mans wins.",
     "Won the title by two points.",
+    # A margin however it is worded, and read whole (AF-71).
+    "Won the title by a margin of two points.",
+    "Won the title by the narrow margin of two points.",
+    "Won the title by just two points.",
+    "Lost the title by fewer than three points.",
+    "Won the title by twenty-three points.",
+    "Won the title by one hundred points.",
+    "Lost the title by 4.5 points.",
     "Champion in 1961 with a title clinched at Monza.",
     "Four of his wins came in the wet.",
     "His Formula One wins were all for Ferrari.",
