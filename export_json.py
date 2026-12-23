@@ -217,6 +217,9 @@ def main(argv=None):
         # field-grain half of provenance, where the rows' own source_id is
         # the row-grain half.
         "claims": dump(con, "claims", "tbl, row_key, field, source_id"),
+        # Which rows each check compared, and whether with a second source
+        # (PM-15). `constrains` is SQL to run against f1.db.
+        "checks": dump(con, "checks", "id"),
         "fia_regulation_issues_2026": {
             k.split("::", 1)[1]: v for k, v in meta.items() if k.startswith("fia_issue::")},
     }

@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->57<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,507<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,552<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -1200,7 +1200,10 @@ project from general knowledge is capped at `medium` because nothing outside
 the project constrains it. The build stores that resolution as `source_id` on
 every sourced row, so a row's licence is a join to `source_registry`, and
 `claims` records, wherever one is named, which source gave the value in a
-column that can come from somewhere other than the rest of its row. See `docs/DERIVED-CONFIDENCE.md`, and `./f1
+column that can come from somewhere other than the rest of its row. `checks`
+records which rows a second source agreed with, and on which column: for each
+check that compared two publishers, the two, and the SQL that returns the rows
+they agreed on. See `docs/DERIVED-CONFIDENCE.md`, and `./f1
 licences` for what each source permits.
 
 ### On admitting Wikipedia

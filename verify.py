@@ -200,8 +200,25 @@ def section(title):
     return wrap
 
 
-def check(name, ok, detail=""):
+# Declared check -> (the name it ran under, whether it held, the primary keys
+# of the rows it compared and found in agreement). See check()'s `covers` and
+# the last section.
+COVERED = {}
+# True when --only or --redistribution-only left sections out of this run.
+PARTIAL = False
+
+
+def check(name, ok, detail="", covers=None):
+    """Print one check and record its result.
+
+    `covers` is {id: keys} for a check declared in data/checks.py (PM-15): the
+    primary key of every row this run compared and found in agreement, taken
+    from the comparison itself and not from the SQL the declaration states.
+    checks_say_what_they_cover() holds the two to each other.
+    """
     global passes
+    for id_, keys in (covers or {}).items():
+        COVERED[id_] = (name, bool(ok), set(keys))
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
     RESULTS.append((_section_now, "PASS" if ok else "FAIL", name, detail))
     if ok:
@@ -563,18 +580,33 @@ def standings():
     # One read of the view, not one per season: a year filter is not pushed
     # into its window and CTEs, so each per-year query evaluated all of it.
     top_two = {}
-    for r in con.execute("""SELECT year, driver_id, points FROM v_standings_final
+    for r in con.execute("""SELECT id, year, driver_id, points, source
+             FROM v_standings_final
             WHERE table_type='drivers' AND position IS NOT NULL
             ORDER BY year, position"""):
         top = top_two.setdefault(r["year"], [])
         if len(top) < 2:
             top.append(r)
     mismatch, compared = [], 0
+    # Which seasons, and which rows of the final tables, a second publisher
+    # agreed on (PM-15). `seasons` cites formula1.com, so a table that is
+    # formula1.com's own compares it with itself and counts for nothing.
+    agreed = {k: set() for k in ("champion", "points", "runner_up", "rows", "first")}
     for sr in season_rows:
         top = top_two.get(sr["year"], [])
         if len(top) < 2:
             continue
         compared += 1
+        if not _is_formula1_source(top[0]["source"]):
+            if top[0]["driver_id"] == sr["drivers_champion"]:
+                agreed["champion"].add(sr["year"])
+                agreed["rows"].add(top[0]["id"])
+            if abs((top[0]["points"] or -1) - sr["champion_points"]) <= 0.001:
+                agreed["points"].add(sr["year"])
+                agreed["first"].add(top[0]["id"])
+            if top[1]["driver_id"] == sr["runner_up"]:
+                agreed["runner_up"].add(sr["year"])
+                agreed["rows"].add(top[1]["id"])
         if (top[0]["driver_id"] != sr["drivers_champion"]
                 or abs((top[0]["points"] or -1) - sr["champion_points"]) > 0.001):
             mismatch.append(f"{sr['year']} champion: seasons says "
@@ -587,7 +619,12 @@ def standings():
                             f"{top[1]['driver_id']}")
     check("every season's champion and runner-up match the final standings",
           not mismatch, f"{compared} seasons compared"
-          if not mismatch else "; ".join(mismatch[:3]))
+          if not mismatch else "; ".join(mismatch[:3]),
+          covers={"seasons.drivers_champion.vs_f1db_standings": agreed["champion"],
+                  "seasons.champion_points.vs_f1db_standings": agreed["points"],
+                  "seasons.runner_up.vs_f1db_standings": agreed["runner_up"],
+                  "standings.position.vs_seasons": agreed["rows"],
+                  "standings.points.vs_seasons": agreed["first"]})
 
     # A final row stands after the season's last round (DA-01); `as_of`
     # said 'final' beside it until it was retired after v2.24 (DA-31).
@@ -751,19 +788,22 @@ def standings():
     # the sources agree at any one round; where the official snapshot and
     # F1DB's table after the same round differ, that is a disagreement the
     # build must have filed, or a new one has arrived.
-    unfiled = []
+    unfiled, snap_agreed, f1db_agreed = [], set(), set()
     pts_text = lambda v: str(int(v)) if float(v).is_integer() else str(v)  # noqa: E731
-    for yr_, kind_, eid_, snap_, rnd_ in con.execute("""
+    for yr_, kind_, eid_, snap_, rnd_, sid_ in con.execute("""
         SELECT s.year, s.table_type, COALESCE(s.driver_id, s.constructor_id),
-               s.points, s.after_round
+               s.points, s.after_round, s.id
           FROM standings s
          WHERE s.basis = 'running' AND s.source LIKE '%formula1.com%'"""):
-        f1db_ = con.execute("""SELECT points FROM standings
+        f1db_ = con.execute("""SELECT points, id FROM standings
             WHERE year=? AND table_type=? AND COALESCE(driver_id, constructor_id)=?
               AND after_round=?
               AND basis = 'running' AND source LIKE '%f1db%'""",
             (yr_, kind_, eid_, rnd_)).fetchone()
-        if f1db_ and f1db_[0] is not None and abs(f1db_[0] - snap_) > 0.001:
+        if f1db_ and f1db_[0] is not None and abs(f1db_[0] - snap_) <= 0.001:
+            snap_agreed.add(sid_)
+            f1db_agreed.add(f1db_[1])
+        elif f1db_ and f1db_[0] is not None:
             subj_ = con.execute(
                 "SELECT full_name FROM drivers WHERE id=?" if kind_ == "drivers"
                 else "SELECT name FROM constructors WHERE id=?", (eid_,)).fetchone()
@@ -781,7 +821,9 @@ def standings():
             if not filed:
                 unfiled.append(f"{yr_} {kind_} {eid_} {snap_} v {f1db_[0]}")
     check("every points disagreement between the official snapshot and F1DB is filed",
-          not unfiled, "; ".join(unfiled[:3]))
+          not unfiled, "; ".join(unfiled[:3]),
+          covers={"standings.points.official_snapshot_vs_f1db": snap_agreed,
+                  "standings.points.f1db_vs_official_snapshot": f1db_agreed})
     # Its counterpart (AF-34). Drivers' disagreements that net to zero are a
     # reclassification, not a scoring difference: points moved between
     # drivers in some race. Such a set must cite one race, and that race must
@@ -1142,14 +1184,16 @@ def win_tallies_stored_figures_vs_figures_derived_from_r():
     check("every driver win total equals the number of races they won", not bad,
           "; ".join(bad))
 
-    bad = []
+    bad, counted = [], set()
     for r in con.execute("""SELECT id, name, wins FROM constructors WHERE wins IS NOT NULL"""):
         d = con.execute("""SELECT COUNT(DISTINCT race_id) FROM race_entries
             WHERE constructor_id=? AND finish_position=1""", (r["id"],)).fetchone()[0]
         if r["wins"] != d:
             bad.append(f"{r['name']}: stored {r['wins']}, derived {d}")
+        else:
+            counted.add(r["id"])
     check("every constructor win total equals the number of races it won", not bad,
-          "; ".join(bad))
+          "; ".join(bad), covers={"constructors.wins.sum": counted})
 
     # A constructor still racing has no typed total to hold to the records -
     # build.py derives it, and refuses a typed one, because a typed one went
@@ -1173,7 +1217,12 @@ def win_tallies_stored_figures_vs_figures_derived_from_r():
                  for _lo, _hi, t in spans}
     racing = con.execute("""SELECT id, name, wins FROM constructors
         WHERE last_entry IS NULL OR active = 1 ORDER BY id""").fetchall()
-    bad = []
+    # A total that counts a win F1DB alone has given is F1DB's against F1DB's
+    # own, and is not counted as covered (PM-15).
+    f1db_word = {c for (c,) in con.execute("""SELECT DISTINCT constructor_id
+        FROM race_entries WHERE finish_position = 1 AND source = ?""",
+        (harvest.F1DB_SOURCE,))}
+    bad, agreed = [], set()
     for r in racing:
         if r["id"] in by_season:
             bad.append(f"{r['name']}: F1DB's total for it is split by season")
@@ -1182,9 +1231,12 @@ def win_tallies_stored_figures_vs_figures_derived_from_r():
         elif r["wins"] != sum(onto[r["id"]]):
             bad.append(f"{r['name']}: F1DB {release} publishes {sum(onto[r['id']])}, "
                        f"got {r['wins']}")
+        elif r["id"] not in f1db_word:
+            agreed.add(r["id"])
     check("every constructor still racing holds the win total F1DB publishes",
           bool(racing) and not bad,
-          "; ".join(bad) if racing else "no constructor is still racing")
+          "; ".join(bad) if racing else "no constructor is still racing",
+          covers={"constructors.wins.vs_f1db_total": agreed})
 
     # A race entry's constructor must have been entering races that season. This
     # check did not exist until the constructor register was extended, and its
@@ -1203,7 +1255,12 @@ def win_tallies_stored_figures_vs_figures_derived_from_r():
         GROUP BY r.year, c.id ORDER BY r.year""").fetchall()
     check("no entry is credited to a constructor that was not racing that season",
           not era,
-          "; ".join(f"{r[0]}: {r[1]} ({r[2]}-{r[3]}) x{r[4]}" for r in era[:5]))
+          "; ".join(f"{r[0]}: {r[1]} ({r[2]}-{r[3]}) x{r[4]}" for r in era[:5]),
+          covers={"race_entries.constructor_id.in_its_seasons": {
+              r[0] for r in con.execute("""SELECT e.id, r.year, c.first_entry, c.last_entry
+                  FROM race_entries e JOIN races r ON r.id = e.race_id
+                  JOIN constructors c ON c.id = e.constructor_id""")
+              if r[2] is not None and r[2] <= r[1] and (r[3] is None or r[1] <= r[3])}})
 
     # And the championship table names the same entrant the results do. The
     # two are loaded from different F1DB files through the same mapping, and
@@ -1349,8 +1406,21 @@ def pole_position_and_fastest_lap():
         JOIN race_entries e ON e.race_id = r.id AND e.pole = 1
         WHERE e.grid IS NOT NULL AND e.grid != 1
         ORDER BY r.year, r.round""")]
+    # The rows a second source agreed on (PM-15): a pole the season record
+    # credits, read from its harvest file and not from the flag on the row,
+    # against F1DB's grid and F1DB's qualifying sheet. The season being run is
+    # left out, as the declarations say: some of its poles are F1DB's grid 1.
+    lookup = {(y, rn, d): (e, g, q, qp) for y, rn, d, e, g, q, qp in con.execute(
+        """SELECT r.year, r.round, e.driver_id, e.id, e.grid, q.id, q.position
+             FROM race_entries e JOIN races r ON r.id = e.race_id
+             LEFT JOIN qualifying q ON q.race_id = e.race_id AND q.driver_id = e.driver_id
+            WHERE e.pole = 1 AND r.year < ?""", (CURRENT_YEAR,))}
+    recorded = {(h["year"], h["round"]) for h in harvest_module().load_poles() if h["pole"]}
+    from_record = [v for (y, rn, _d), v in lookup.items() if (y, rn) in recorded]
     check("the credited pole-sitter started elsewhere only in the one known race",
-          apart == [(2022, 21)], "; ".join(f"{y} r{r}" for y, r in apart[:5]))
+          apart == [(2022, 21)], "; ".join(f"{y} r{r}" for y, r in apart[:5]),
+          covers={"race_entries.grid.vs_pole_record": {
+              e for e, g, _q, _p in from_record if g == 1}})
     # `apart` skips a NULL grid, which is what lets those two through - so a
     # pole-sitter with no grid at all, in a race where someone else holds
     # grid 1, would slip both checks. Pinned to the same two races.
@@ -1404,7 +1474,65 @@ def pole_position_and_fastest_lap():
             != (SELECT q.driver_id FROM qualifying q
                  WHERE q.race_id = r.id AND q.position = 1))""").fetchone()[0]
     check("pole and the fastest qualifier part company only where they should",
-          split == 14, f"{split} races (14 known: penalties and sprint-set grids)")
+          split == 14, f"{split} races (14 known: penalties and sprint-set grids)",
+          covers={"race_entries.pole.vs_f1db_qualifying": {
+                      e for e, _g, _q, p in from_record if p == 1},
+                  "qualifying.position.vs_pole_record": {
+                      q for _e, _g, q, p in from_record if p == 1}})
+
+    # build.py refuses a race whose winner F1DB gives differently, and files a
+    # fastest lap F1DB gives differently, and until PM-15 nothing here read
+    # either back: the two comparisons the race records rest on were the
+    # build's word. Both again, from the harvest files. A winner or a fastest
+    # lap F1DB alone has given is not compared with F1DB, so it is not counted
+    # as covered.
+    HV = harvest_module()
+    ours_by_f1db = dict(con.execute(
+        "SELECT f1db_id, id FROM drivers WHERE f1db_id IS NOT NULL").fetchall())
+    theirs = {}
+    for h in HV.load_race_results():
+        if h["position"] == "1":
+            theirs.setdefault((int(h["year"]), int(h["round"])), set()).add(
+                ours_by_f1db.get(h["driver_id"], h["driver_id"]))
+    held, article, official = {}, set(), set()
+    for y, rn, d, eid_, src in con.execute("""SELECT r.year, r.round, e.driver_id, e.id,
+            e.source FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE e.finish_position = 1"""):
+        held.setdefault((y, rn), set()).add(d)
+        if src != HV.F1DB_SOURCE and d in theirs.get((y, rn), ()):
+            (official if _is_formula1_source(src) else article).add(eid_)
+    # A race F1DB has not classified yet is not compared, as in build.py.
+    bad = [f"{y} r{rn}: {sorted(ds)}, F1DB {sorted(theirs[(y, rn)])}"
+           for (y, rn), ds in sorted(held.items())
+           if (y, rn) in theirs and ds != theirs[(y, rn)]]
+    check("every race winner is the one F1DB names, wherever F1DB has classified the race",
+          bool(article) and not bad, "; ".join(bad[:5]),
+          covers={"race_entries.finish_position.season_article_winner_vs_f1db": article,
+                  "race_entries.finish_position.official_winner_vs_f1db": official})
+    theirs = {}
+    for h in HV.load_fastest_laps():
+        theirs.setdefault((int(h["year"]), int(h["round"])), set()).add(
+            ours_by_f1db.get(h["driver_id"], h["driver_id"]))
+    recorded = {(h["year"], h["round"]) for h in HV.load_poles() if h["fastest_lap"]}
+    filed = {k for (k,) in con.execute("""SELECT row_key FROM discrepancies
+        WHERE kind = 'f1db-fastest-lap' AND tbl = 'race_entries' AND field = 'fastest_lap'""")}
+    bad, agreed = [], set()
+    for y, rn, rid, d, eid_ in con.execute("""SELECT r.year, r.round, r.id, e.driver_id, e.id
+            FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE e.fastest_lap = 1 ORDER BY r.year, r.round"""):
+        if (y, rn) not in recorded:
+            continue
+        if d in theirs.get((y, rn), ()):
+            # Two races are filed because F1DB has the lap shared with a
+            # driver the season record leaves out. Its naming ours as well is
+            # not agreement while that is open.
+            if y < CURRENT_YEAR and str(rid) not in filed:
+                agreed.add(eid_)
+        elif str(rid) not in filed:
+            bad.append(f"{y} r{rn}: {d}, F1DB {sorted(theirs.get((y, rn), ()))}")
+    check("every fastest lap the season record credits is F1DB's, or the "
+          "disagreement is filed", bool(agreed) and not bad, "; ".join(bad[:5]),
+          covers={"race_entries.fastest_lap.vs_f1db": agreed})
 
     multi = con.execute("""SELECT race_id, COUNT(*) n FROM race_entries
         WHERE finish_position = 1 GROUP BY race_id HAVING n > 1""").fetchall()
@@ -1598,8 +1726,21 @@ def structure():
       AND s.champion_wins != (SELECT COUNT(*) FROM race_entries e JOIN races r
           ON r.id = e.race_id WHERE r.year = s.year AND e.finish_position = 1
           AND e.driver_id = s.drivers_champion)""").fetchone()[0]
+    # From 2025 the winners are formula1.com's rows, and so is the season's own
+    # figure, so those seasons agree with themselves (PM-15).
+    tally = {}
+    for y, champion, stored, src in con.execute("""SELECT s.year, s.drivers_champion,
+            s.champion_wins, e.source FROM seasons s
+            JOIN races r ON r.year = s.year
+            JOIN race_entries e ON e.race_id = r.id AND e.finish_position = 1
+                               AND e.driver_id = s.drivers_champion
+            WHERE s.champion_wins IS NOT NULL"""):
+        tally.setdefault((y, stored), []).append(
+            src != harvest_module().F1DB_SOURCE and not _is_formula1_source(src))
     check("champion_wins matches the race records in every season", bad == 0,
-          f"{bad} seasons")
+          f"{bad} seasons",
+          covers={"seasons.champion_wins.vs_race_winners": {
+              y for (y, stored), ours in tally.items() if all(ours) and len(ours) == stored}})
 
 
 @section('EMPTY COLUMNS ARE DECLARED')
@@ -1763,14 +1904,61 @@ def external_figures_vs_the_race_records():
                SUM(CASE WHEN pole = 1 THEN 1 ELSE 0 END) AS p,
                SUM(fastest_lap) AS f
         FROM race_entries GROUP BY driver_id""")}
-    bad = []
+    bad, summed = [], {"wins": set(), "poles": set(), "fastest_laps": set()}
     for r in con.execute("SELECT id, full_name, wins, poles, fastest_laps FROM drivers"):
         w, p, f = derived.get(r["id"], (0, 0, 0))
+        for field, n in (("wins", w), ("poles", p), ("fastest_laps", f)):
+            if r[field] == n:
+                summed[field].add(r["id"])
         if (r["wins"], r["poles"], r["fastest_laps"]) != (w, p, f):
             bad.append(f"{r['full_name']} ({r['wins']},{r['poles']},{r['fastest_laps']}"
                        f" vs {w},{p},{f})")
     check("every driver's wins, poles and fastest laps equal the race records",
-          not bad, "; ".join(bad[:6]))
+          not bad, "; ".join(bad[:6]),
+          covers={f"drivers.{field}.sum": ids for field, ids in summed.items()})
+
+    # The same counts against each total a source gives (PM-15). The first
+    # check of this section reads a status the build wrote; this makes the
+    # comparison, and where the two differ asks for the row that says so. A
+    # total agrees with F1DB for something only where nothing it counts is
+    # F1DB's own word, so a win on an F1DB row, or a pole or fastest lap of
+    # the season being run, which build.py may have credited from F1DB, keeps
+    # the driver out of what is counted as covered.
+    leaned = {"wins": set(), "poles": set(), "fastest_laps": set()}
+    f1db_url = harvest_module().F1DB_SOURCE
+    for d, y, won, pole, fl, src in con.execute("""SELECT e.driver_id, r.year,
+            e.finish_position = 1, e.pole, e.fastest_lap, e.source
+            FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE e.finish_position = 1 OR e.pole = 1 OR e.fastest_lap = 1"""):
+        if won and src == f1db_url:
+            leaned["wins"].add(d)
+        if y == season_in_progress():
+            if pole:
+                leaned["poles"].add(d)
+            if fl:
+                leaned["fastest_laps"].add(d)
+    explained = {(k, f): (s, v) for k, f, s, v in con.execute("""SELECT row_key, field,
+        stored_value, derived_value FROM discrepancies
+        WHERE kind = 'external-figure' AND tbl = 'drivers'""")}
+    bad, by_f1db, by_official = [], {}, {}
+    for d, field, given, src in con.execute("""SELECT row_key, field, value_given, source
+            FROM claims WHERE tbl = 'drivers' AND field IN
+            ('wins_external', 'poles_external', 'fastest_laps_external')"""):
+        field = field.removesuffix("_external")
+        counted = derived.get(d, (0, 0, 0))[("wins", "poles", "fastest_laps").index(field)]
+        if int(given) != counted:
+            if explained.get((d, field)) != (given, str(counted)):
+                bad.append(f"{d} {field}: {given} given, {counted} counted")
+        elif src == f1db_url:
+            by_f1db.setdefault(field, set())
+            if d not in leaned[field]:
+                by_f1db[field].add(d)
+        elif _is_formula1_source(src):
+            by_official.setdefault(field, set()).add(d)
+    check("every career total a source gives equals the race records' count, or the "
+          "difference is filed", not bad, "; ".join(bad[:6]),
+          covers={**{f"drivers.{f}.vs_f1db_total": ids for f, ids in by_f1db.items()},
+                  **{f"drivers.{f}.vs_official_total": ids for f, ids in by_official.items()}})
 
     # The figures stored as a source gave them, never recounted (DA-42):
     # every one that differs from the race records' count is a 'stored-total'
@@ -3656,7 +3844,7 @@ def finishing_order_and_podiums():
     # This is the check that caught fabricated rows during the v2.7 harvest, and
     # it is the reason the podium data can be trusted at all.
     if n_pod:
-        rows = con.execute("""SELECT full_name, podiums, podiums_external, status
+        rows = con.execute("""SELECT id, full_name, podiums, podiums_external, status
             FROM drivers WHERE podiums_external IS NOT NULL
             ORDER BY podiums_external DESC""").fetchall()
         over, under = [], []
@@ -3669,7 +3857,9 @@ def finishing_order_and_podiums():
         # A retired driver's total cannot move; an active driver's can only grow
         # past a figure captured earlier in the season.
         check("no driver has fewer podiums than the official figure", not under,
-              "; ".join(under))
+              "; ".join(under),
+              covers={"drivers.podiums.vs_official_total": {
+                  r["id"] for r in rows if r["podiums"] == r["podiums_external"]}})
         check("no retired driver has more podiums than the official figure",
               not over, "; ".join(over))
         exact = sum(1 for r in rows if r["podiums"] == r["podiums_external"])
@@ -3746,7 +3936,7 @@ def cars():
     # constructor and could not reach a car at all. The season entry lists supply
     # that constructor now, and a fully linked car's pole count must match its
     # published figure exactly, on the same terms as its wins.
-    over, neq, npeq, checked = [], [], [], 0
+    over, neq, npeq, checked, matched = [], [], [], 0, set()
     for cid, (ew, ep) in _CR.EXPECTED.items():
         row = con.execute("""SELECT wins, poles, from_year, to_year FROM cars
                              WHERE id=?""", (cid,)).fetchone()
@@ -3761,6 +3951,8 @@ def cars():
                 over.append(f"{cid}: derived {w} wins, published {ew}")
             elif complete and w != ew:
                 neq.append(f"{cid}: all seasons linked but {w} wins, published {ew}")
+            elif complete:
+                matched.add(cid)
         if ep is not None:
             if p > ep:
                 over.append(f"{cid}: derived {p} poles, published {ep}")
@@ -3770,7 +3962,7 @@ def cars():
     check("no car has more wins or poles than its published total", not over,
           "; ".join(over))
     check("fully linked cars match their published win total exactly", not neq,
-          "; ".join(neq))
+          "; ".join(neq), covers={"cars.wins.vs_published_total": matched})
     check("fully linked cars match their published pole total exactly", not npeq,
           "; ".join(npeq))
     pmatch = sum(1 for cid, (_w, ep) in _CR.EXPECTED.items() if ep is not None
@@ -3876,9 +4068,14 @@ def the_driver_register():
         ORDER BY e.year, d.id""")
                      if not (_r[3] == 1
                              and str(_r[2] - 1) in (_r[4] or "").split(","))]
+    _own = dict(con.execute("SELECT id, permanent_number FROM drivers").fetchall())
     check("every entry number is the driver's permanent number, or the "
           "reigning champion's 1",
-          not _num_vs_entry, "; ".join(_num_vs_entry[:4]))
+          not _num_vs_entry, "; ".join(_num_vs_entry[:4]),
+          covers={"season_entries.car_number.vs_f1db_number": {
+              i for i, d, n in con.execute(
+                  "SELECT id, driver_id, car_number FROM season_entries")
+              if n is not None and n == _own.get(d)}})
 
     # Where F1DB's register and its own entries disagree on the number, the
     # declaration in data/drivers.py withholds it and files the two readings
@@ -4407,12 +4604,16 @@ def the_chassis_register():
     # an id in either list with no register row would be shown as the slug.
     _ch_ids = {r[0] for r in con.execute("SELECT id FROM chassis")}
     _en_ids = {r[0] for r in con.execute("SELECT id FROM engines")}
-    _unreg = set()
-    for _chs, _ens in con.execute("SELECT chassis_ids, engine_ids FROM season_entrants"):
+    _unreg, _reg = set(), set()
+    for _sid, _chs, _ens in con.execute(
+            "SELECT id, chassis_ids, engine_ids FROM season_entrants"):
+        if _chs and set(_chs.split("+")) <= _ch_ids:
+            _reg.add(_sid)
         _unreg |= {f"chassis {c}" for c in (_chs or "").split("+") if _chs and c not in _ch_ids}
         _unreg |= {f"engine {e}" for e in (_ens or "").split("+") if _ens and e not in _en_ids}
     check("every chassis and engine a season entrant lists is in its register",
-          not _unreg, "; ".join(sorted(_unreg)[:5]))
+          not _unreg, "; ".join(sorted(_unreg)[:5]),
+          covers={"season_entrants.chassis_ids.registered": _reg})
 
     # Every chassis id in CAR_CHASSIS must exist, belong to the car's constructor,
     # be claimed by only one car, not have raced before the car existed, and
@@ -4564,8 +4765,15 @@ def the_chassis_register():
     # figure published on the car's own article and read by a different route.
     over = con.execute("""SELECT full_name, wins, published_wins FROM chassis
         WHERE published_wins IS NOT NULL AND wins > published_wins""").fetchall()
+    # Agreement is the two counts being equal, on a chassis some entry is
+    # linked to: none won and none linked is a count of nothing (PM-15).
+    won = dict(con.execute("""SELECT chassis_id, SUM(finish_position IS 1) FROM race_entries
+        WHERE chassis_id IS NOT NULL GROUP BY chassis_id""").fetchall())
     check("no chassis has more derived wins than its article publishes", not over,
-          "; ".join(f"{r[0]} {r[1]}>{r[2]}" for r in over))
+          "; ".join(f"{r[0]} {r[1]}>{r[2]}" for r in over),
+          covers={"chassis.published_wins.vs_race_records": {
+              i for i, p in con.execute("SELECT id, published_wins FROM chassis")
+              if p is not None and won.get(i) == p}})
     cmp_ = con.execute("""SELECT COUNT(*) FROM chassis
         WHERE published_wins IS NOT NULL AND wins > 0""").fetchone()[0]
     exact = con.execute("""SELECT COUNT(*) FROM chassis
@@ -5286,10 +5494,15 @@ def timing_and_radio():
         JOIN race_entries e ON e.race_id = l.race_id AND e.fastest_lap = 1
         WHERE l.is_fastest_lap = 1 AND l.lap_seconds IS NOT NULL
           AND l.driver_id IS NOT NULL""").fetchone()[0]
+    flagged = {tuple(r) for r in con.execute("""SELECT race_id, driver_id FROM laps
+        WHERE is_fastest_lap = 1 AND lap_seconds IS NOT NULL""")}
     check("the fastest lap derived from lap times matches the one already stored",
           not fl_bad,
           "; ".join(f"{r[0]} {r[1]}: laps say {r[2]}, stored {r[3]}"
-                    for r in fl_bad[:5]))
+                    for r in fl_bad[:5]),
+          covers={"race_entries.fastest_lap.vs_lap_times": {
+              i for i, rid, d in con.execute("""SELECT id, race_id, driver_id
+                  FROM race_entries WHERE fastest_lap = 1""") if (rid, d) in flagged}})
     if fl_n:
         print(f"  [info] {fl_n} races have both a stored fastest-lap setter and "
               f"per-lap times; the two agree on all of them")
@@ -5339,7 +5552,12 @@ def circuits_and_venues():
     bad = con.execute("""SELECT COUNT(*) FROM circuits c WHERE c.gp_count !=
         (SELECT COUNT(*) FROM races r WHERE r.circuit_id = c.id
                                       AND r.status = 'completed')""").fetchone()[0]
-    check("circuits.gp_count equals the races held there", bad == 0, f"{bad} wrong")
+    held_at = Counter(c for (c,) in con.execute(
+        "SELECT circuit_id FROM races WHERE status = 'completed'"))
+    check("circuits.gp_count equals the races held there", bad == 0, f"{bad} wrong",
+          covers={"circuits.gp_count.sum": {
+              i for i, n_gp in con.execute("SELECT id, gp_count FROM circuits")
+              if n_gp == held_at[i]}})
 
     held, sched = con.execute("""SELECT SUM(gp_count),
         (SELECT COUNT(*) FROM races WHERE status != 'completed') FROM circuits""").fetchone()
@@ -5441,7 +5659,8 @@ def circuits_and_venues():
     # so a layout with no outline fails rather than an older race's standing
     # in. A failure after a refresh may mean F1DB has a newer layout than the
     # page was read for: read the page again before deciding which is wrong.
-    bad = []
+    bad, measured = [], {}
+    cites = dict(con.execute("SELECT id, source_id FROM circuits").fetchall())
     for cid in sorted(set(C.CIRCUIT_SOURCES) - on_article):
         row = con.execute("""SELECT c.length_km, o.length_km FROM circuits c
             JOIN (SELECT f1db_layout_id FROM races WHERE circuit_id = ?
@@ -5452,8 +5671,12 @@ def circuits_and_venues():
             bad.append(f"{cid}: {row[0] if row else '?'} km against F1DB's "
                        f"{row[1] if row and row[1] is not None else 'nothing'} "
                        f"- read the page again, or record the disagreement")
+        else:
+            measured.setdefault(cites[cid], set()).add(cid)
     check("every length read from a formula1.com race page is F1DB's within 5 metres",
-          not bad, "; ".join(bad[:4]))
+          not bad, "; ".join(bad[:4]),
+          covers={"circuits.length_km.weekend_page_vs_f1db": measured.get(5, ()),
+                  "circuits.length_km.official_page_vs_f1db": measured.get(3, ())})
 
     # Where a circuit has layout rows at all, they must form a complete,
     # non-overlapping timeline of the configurations used for championship races.
@@ -6522,7 +6745,10 @@ def the_full_classification():
         for _ch in _chs.split("+"):
             _with.setdefault(_ch, set()).update(
                 _eng.get(e) for e in _engs.split("+") if _eng.get(e))
-    _asp = []
+    _asp, _asp_agreed = [], set()
+    for _id, _a in con.execute("SELECT id, aspiration FROM chassis"):
+        if _a in _with.get(_id, ()):
+            _asp_agreed.add(_id)
     for _name, _a, _chs in con.execute("""
             SELECT full_name, aspiration, id FROM chassis WHERE aspiration IS NOT NULL
             UNION ALL
@@ -6534,7 +6760,8 @@ def the_full_classification():
         if _f1db and _a not in _f1db:
             _asp.append(f"{_name}: {_a}, F1DB {'/'.join(sorted(_f1db))}")
     check("every chassis's and car's aspiration agrees with an engine F1DB entered it with",
-          not _asp, "; ".join(_asp[:5]) + (f" (+{len(_asp) - 5})" if len(_asp) > 5 else ""))
+          not _asp, "; ".join(_asp[:5]) + (f" (+{len(_asp) - 5})" if len(_asp) > 5 else ""),
+          covers={"chassis.aspiration.vs_f1db_engines": _asp_agreed})
 
     # constructors.last_entry: NULL means still competing, so no inactive
     # constructor with a race entry may carry it, and no active one may not.
@@ -8710,6 +8937,111 @@ def prose_figures():
     check("every figure computed is stated in some prose", not spare, ", ".join(spare))
 
 
+@section('THE CHECKS SAY WHICH ROWS THEY COVER')
+def checks_say_what_they_cover():
+    """`checks` (PM-15) against the checks. A row there says that a second
+    source agreed with these rows of this column, which is what a confidence
+    tier will be derived from (PM-16), so nothing in it is taken on trust: the
+    declaration is data/checks.py's, the rows are the ones the check compared
+    on this run, and the two sources are two publishers.
+
+    Last of the sections, because it reads what the others did. Under --only
+    it holds the checks that ran and says how many did not.
+    """
+    from data import checks as K
+    rows = {r["id"]: r for r in con.execute("SELECT * FROM checks")}
+    columns = ("id", "name", "tbl", "field", "kind", "value_source",
+               "against_source", "constrains", "note")
+    declared = {c[0]: c for c in K.CHECKS}
+    off = sorted(set(rows) ^ set(declared)) + sorted(
+        i for i in set(rows) & set(declared)
+        if tuple(rows[i][c] for c in columns) != declared[i])
+    check("the checks table is data/checks.py, row for row",
+          not off and len(declared) == len(K.CHECKS), ", ".join(off[:5]))
+
+    unrun = sorted(set(declared) - set(COVERED))
+    stray = sorted(set(COVERED) - set(declared))
+    check("every check that reports the rows it covered is declared", not stray,
+          ", ".join(stray))
+    if PARTIAL:
+        print(f"  [info] {len(unrun)} of {len(declared)} declared checks did not run "
+              f"in this selection, and are not held to their rows")
+    else:
+        check("every declared check ran", not unrun, ", ".join(unrun))
+    ran = [i for i in declared if i in COVERED and i in rows]
+    misnamed = [f"{i}: ran as {COVERED[i][0]!r}" for i in ran
+                if COVERED[i][0] != rows[i]["name"]]
+    check("every declared check ran under the name it is declared by", not misnamed,
+          "; ".join(misnamed[:3]))
+
+    # The rows. `constrains` is SQL over the finished database; COVERED is
+    # what the check's own comparison found agreeing, collected in Python
+    # beside it. Neither is read from the other. laps is filled by the local
+    # loaders after build.py has counted, so that copy warns.
+    differ, uncounted, unkeyed, empty, covered = [], [], [], [], {}
+    for i, r in rows.items():
+        pk = [c["name"] for c in con.execute(f'PRAGMA table_info("{r["tbl"]}")') if c["pk"]]
+        cols = {c["name"] for c in con.execute(f'PRAGMA table_info("{r["tbl"]}")')}
+        if len(pk) != 1 or r["field"] not in cols:
+            unkeyed.append(f"{i}: {r['tbl']}.{r['field']}")
+            continue
+        keys = [k for (k,) in con.execute(r["constrains"])]
+        held = {k for (k,) in con.execute(
+            f'SELECT "{pk[0]}" FROM "{r["tbl"]}" WHERE "{r["field"]}" IS NOT NULL')}
+        covered[i] = (pk[0], set(keys))
+        if len(keys) != len(set(keys)) or not set(keys) <= held:
+            unkeyed.append(f"{i}: {len(keys) - len(set(keys))} repeated, "
+                           f"{len(set(keys) - held)} naming no value")
+        if len(keys) != r["rows_covered"]:
+            uncounted.append(f"{i}: holds {r['rows_covered']}, returns {len(keys)}")
+        if i in ran and set(keys) != COVERED[i][2]:
+            differ.append(f"{i}: declares {len(set(keys) - COVERED[i][2])} the check did "
+                          f"not compare, leaves out {len(COVERED[i][2] - set(keys))} it did")
+        if bool(keys) == (i in K.COVERS_NOTHING):
+            empty.append(f"{i}: {len(keys)} rows")
+    verdict = warn if LOCAL_TIMING else check
+    check("every declared check covers rows of its table that hold a value, once each",
+          not unkeyed, "; ".join(unkeyed[:3]))
+    check("every declared check compared exactly the rows it says it covers", not differ,
+          "; ".join(differ[:3]))
+    verdict("checks.rows_covered is the number of rows its SQL returns", not uncounted,
+            "; ".join(uncounted[:3]))
+    verdict("a declared check covers no row only where data/checks.py says why",
+            not empty and set(K.COVERS_NOTHING) <= set(rows), "; ".join(empty[:3]))
+
+    # Two publishers. Registry entries are finer than that - five are
+    # formula1.com's and three Wikipedia's - so the comparison is of hosts:
+    # one Wikipedia article agreeing with another is one source twice.
+    hosts = {i: {h.strip() for h in (d or "").split(",") if h.strip()} for i, d in
+             con.execute("SELECT id, domains FROM source_registry")}
+    same = [i for i, r in rows.items() if r["kind"] == "cross" and (
+        not hosts.get(r["value_source"]) or not hosts.get(r["against_source"])
+        or hosts[r["value_source"]] & hosts[r["against_source"]])]
+    check("every cross check compares two publishers, neither of them this project",
+          not same, ", ".join(same[:5]))
+    # And the stored side is the source it is said to be, wherever the row's
+    # own citation can say so.
+    other, idle = [], set(K.NOT_THE_ROWS_SOURCE)
+    for i, r in rows.items():
+        if r["kind"] != "cross" or i not in covered:
+            continue
+        if (r["tbl"], r["field"]) in K.NOT_THE_ROWS_SOURCE:
+            idle.discard((r["tbl"], r["field"]))
+            continue
+        pk, keys = covered[i]
+        cited = dict(con.execute(f'SELECT "{pk}", source_id FROM "{r["tbl"]}"').fetchall())
+        n = sum(1 for k in keys if cited.get(k) != r["value_source"])
+        if n:
+            other.append(f"{i}: {n} rows cite another source")
+    check("every row a cross check covers cites the source its value is said to stand on",
+          not other and not idle,
+          "; ".join(other[:3] + [f"{t}.{f} needs no exception" for t, f in sorted(idle)]))
+    for t in sorted({r["tbl"] for r in rows.values() if r["kind"] == "cross"}):
+        every = set().union(*(covered[i][1] for i, r in rows.items() if r["tbl"] == t
+                              and r["kind"] == "cross" and i in covered))
+        total = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+        print(f"        {t}: a second source agreed on {len(every):,} of {total:,} rows")
+
 
 CHECKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks.txt")
 CHECKS_SOURCE = "https://github.com/Alex-Farley/formula-1-data/blob/main/verify.py"
@@ -8796,7 +9128,7 @@ def served_checks(write):
 
 
 def main(argv):
-    global con, GEO, DB, _section_now
+    global con, GEO, DB, _section_now, PARTIAL
     # --db PATH checks a database other than the one beside this file. CI uses
     # it to check the COMMITTED f1.db before build.py overwrites it, which is
     # the only moment a database carrying non-redistributable rows can be
@@ -8851,6 +9183,8 @@ def main(argv):
         if not wanted:
             print(f"Nothing matches {' '.join(terms)}. Try --list.", file=sys.stderr)
             return 2
+
+    PARTIAL = wanted is not None
 
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
