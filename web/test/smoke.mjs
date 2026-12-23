@@ -12255,7 +12255,15 @@ try {
       }`,
     )
 
-    truthy((await fetch(`${BASE}/robots.txt`).then((r) => r.text())).includes('Sitemap:'), 'robots.txt points at it')
+    const robots = await fetch(`${BASE}/robots.txt`).then((r) => r.text())
+    truthy(robots.includes('Sitemap:'), 'robots.txt points at it')
+    // A query string is a state of a page, not a page: crawlers are kept off
+    // them (Search Console counted 2,710 such "alternative pages" on
+    // 2026-12-22), and so no address the sitemap offers may carry one, or the
+    // rule would hide a page the sitemap asks to be indexed.
+    truthy(/^Disallow: \/\*\?$/m.test(robots), 'robots.txt keeps crawlers off query strings')
+    const queried = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((loc) => loc.includes('?'))
+    is(queried.length, 0, `and no sitemap address carries one${queried.length ? ` — ${queried.slice(0, 3).join(', ')}` : ''}`)
 
     /*
      * PD-02, rung one. The static table and the app's table on the same route
