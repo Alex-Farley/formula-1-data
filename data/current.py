@@ -680,7 +680,8 @@ SOURCE_REGISTRY = [
      "re-measures against the points they were fitted to - what "
      "constrains grands_prix, constructor_lineage and personnel is "
      "referential and temporal only: ids resolve, years run forwards, and "
-     "a lineage period holds its constructor's race entries. Those prove the "
+     "a lineage period's years are those its constructor's race entries "
+     "span, two declared periods aside. Those prove the "
      "shape and say nothing about the claim - that Toleman and Alpine are one "
      "team. So nothing here may "
      "sit above 'medium', which is what that tier means: correct in "
@@ -838,7 +839,8 @@ TABLE_PROVENANCE = [
     ("tyre_suppliers", 18, 0, None),
     ("constructor_lineage", 18, 0,
      "The chains are an editorial reading. Nothing official says Toleman and "
-     "Alpine are one team."),
+     "Alpine are one team. One is read from F1DB's constructor chronology: "
+     "Politoys to Walter Wolf Racing, 1972-79."),
     ("grands_prix", 18, 0,
      "Only partly authored: editions, first_held, last_held and circuits_used "
      "are DERIVED from `races` in build.py. The name, country, aliases and "

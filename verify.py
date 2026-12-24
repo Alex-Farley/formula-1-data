@@ -3597,6 +3597,42 @@ def lineage_periods():
     check("every lineage period holds a race entry of its constructor", not bad,
           "; ".join(f"{r['chain_id']} {r['entity_name']} {r['from_year']}-"
                     f"{r['to_year'] or ''} as {r['constructor_id']}" for r in bad))
+    # "At least one" lets a period be drawn too wide: Renault's at Enstone
+    # moved back to 1995 still held its entries of 2002-11 (DA-34). So its
+    # years are its constructor's first and last season inside it, bar the
+    # declared periods that begin in another maker's car. An open period's end
+    # is not a year: its constructor is still racing.
+    from data import teams as _TM
+    wide = dict(_TM.LINEAGE_WIDER_THAN_ENTRIES)
+    bad = []
+    for r in con.execute("""
+        SELECT l.chain_id, l.sequence, l.entity_name, l.from_year, l.to_year, c.active,
+               MIN(r.year) AS first, MAX(r.year) AS last
+          FROM constructor_lineage l
+          JOIN constructors c ON c.id = l.constructor_id
+          JOIN race_entries e ON e.constructor_id = l.constructor_id
+          JOIN races r ON r.id = e.race_id
+           AND r.year >= l.from_year AND r.year <= COALESCE(l.to_year, r.year)
+         GROUP BY l.id ORDER BY l.chain_id, l.sequence""").fetchall():
+        what = f"{r['chain_id']} {r['entity_name']} {r['from_year']}-{r['to_year'] or ''}"
+        if r["first"] != r["from_year"]:
+            first, entrant, _why = wide.pop((r["chain_id"], r["sequence"]), (None, None, None))
+            if first != r["first"]:
+                bad.append(f"{what}: first entry {r['first']}, declared {first}")
+            else:
+                raced = {y for (y,) in con.execute(
+                    "SELECT year FROM season_entrants WHERE entrant_name = ?", (entrant,))}
+                absent = sorted(set(range(r["from_year"], first)) - raced)
+                if absent:
+                    bad.append(f"{what}: {entrant} not an entrant in {absent}")
+        if r["to_year"] is None and not r["active"]:
+            bad.append(f"{what}: open, but its constructor stopped in {r['last']}")
+        elif r["to_year"] is not None and r["last"] != r["to_year"]:
+            bad.append(f"{what}: last entry {r['last']}")
+    bad += [f"{chain} {seq}: declared wider than its entries, and is not"
+            for chain, seq in sorted(wide)]
+    check("every lineage period's years are its constructor's first and last race entry "
+          "in it, or declared", not bad, "; ".join(bad))
     # lineage_chain, re-derived: the chain of the latest period naming the
     # row, and NULL only where none does.
     bad = con.execute("""

@@ -7605,9 +7605,11 @@ try {
   })
 
   // DA-32: a lineage step is "this page" by the register id it is recorded
-  // under, and the page draws every chain with a step under that id.
+  // under, and the page draws every chain with a step under that id, bar a
+  // chain of one that is the constructor's own - Williams's, since DA-34 gave
+  // Frank Williams's first team to the Wolf chain.
   await section('/constructors/lineage', async () => {
-    for (const id of ['renault', 'williams', 'sauber', 'mercedes']) {
+    for (const id of ['renault', 'williams', 'wolf', 'sauber', 'mercedes']) {
       await go(`/constructors/${id}`, db.prepare('SELECT name FROM constructors WHERE id = ?').get(id).name)
       const steps = db.prepare('SELECT chain_id, entity_name FROM constructor_lineage WHERE constructor_id = ?').all(id)
       const chains = new Set(steps.map((r) => r.chain_id))
@@ -7618,7 +7620,7 @@ try {
         lines.map((l) => [...l.querySelectorAll('article')].map((a) => ({ pill: !!a.querySelector('.pill'), name: a.querySelector('h3').firstChild.textContent.trim() }))),
       )
       is(shown.length, drawn.length, `/constructors/${id} draws a timeline for each chain it has a step in`)
-      is(shown.flat().filter((s) => s.pill).length, steps.length, `/constructors/${id} marks every step recorded under its id, whatever name it raced under`)
+      is(shown.flat().filter((s) => s.pill).length, steps.filter((s) => drawn.includes(s.chain_id)).length, `/constructors/${id} marks every step it draws that is recorded under its id, whatever name it raced under`)
     }
   })
 

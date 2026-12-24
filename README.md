@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,664<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,667<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -231,7 +231,9 @@ period holds its constructor and its season. Renault's 1977–85 works team,
 Mercedes in 1954–55, Honda in 1964–68 and Aston Martin in 1959–60 are chains
 of their own, so Renault's wins of 1979–83 are not counted as Enstone's.
 `verify.py` holds every entry under a chained constructor to exactly one
-period. `constructors.lineage_chain` is only the chain a name last belonged
+period, and a period's years to the seasons its entries span, two declared
+periods aside.
+`constructors.lineage_chain` is only the chain a name last belonged
 to — Renault's is Enstone — and is not the join. Where it is NULL, no chain has
 been worked out for that constructor; it does not say the team never changed
 its name (`known_gaps`, `constructor-lineage-not-researched`).
