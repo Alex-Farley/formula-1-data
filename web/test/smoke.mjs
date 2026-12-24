@@ -9839,6 +9839,9 @@ try {
       [pick("holder_table = 'drivers' AND holder_id IS NOT NULL"), 'a driver'],
       [pick('holder_id IS NULL'), 'a shared record'],
       [pick("holder_table = 'races' AND holder_id IS NOT NULL"), 'a race'],
+      // Its derivation opens on drivers.born, near enough the front to have
+      // reached the description when that quoted it (CR-53).
+      [pick("key = 'oldest-winner'"), 'a driver, for an age'],
     ]
     for (const [rec, what] of cases) {
       if (!rec) {

@@ -60,14 +60,16 @@ export const DERIVATION = 'How it is derived'
  * it is the main prose, so the page says whose terms it is in.
  */
 export const DERIVATION_NOTE =
-  'Written in the database\u2019s own terms, as the build works it out. A name such as race_entries is one of its tables, and drivers.wins is a column of one.'
+  'Written in the database\u2019s own terms, as the build works it out. Names such as race_entries, finish_position and drivers.wins are its tables and columns.'
 
 /**
  * A record page's description for a search result: the record, whose it is
- * and when it was last true, and none of the schema's words (CR-53).
+ * and when it was last true, and none of the schema's words (CR-53). Three
+ * sentences, so that where the whole is too long the cut (prerender.js's
+ * summarise) takes the last first, then the date.
  */
 export const recordDescription = (record) =>
-  `${record.record}: ${record.holder}, ${record.value}. As of ${longDate(record.as_of) ?? record.as_of}, with how the figure is derived.`
+  `${record.record}: ${record.holder}, ${record.value}. As of ${longDate(record.as_of) ?? record.as_of}. The page says how it is derived.`
 
 /**
  * Where a record's holder has a page: the path without its leading slash,
