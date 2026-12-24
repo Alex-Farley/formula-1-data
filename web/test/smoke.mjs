@@ -7620,7 +7620,11 @@ try {
         lines.map((l) => [...l.querySelectorAll('article')].map((a) => ({ pill: !!a.querySelector('.pill'), name: a.querySelector('h3').firstChild.textContent.trim() }))),
       )
       is(shown.length, drawn.length, `/constructors/${id} draws a timeline for each chain it has a step in`)
-      is(shown.flat().filter((s) => s.pill).length, steps.filter((s) => drawn.includes(s.chain_id)).length, `/constructors/${id} marks every step it draws that is recorded under its id, whatever name it raced under`)
+      is(
+        shown.flat().filter((s) => s.pill).map((s) => s.name).sort().join(', '),
+        steps.filter((s) => drawn.includes(s.chain_id)).map((s) => s.entity_name).sort().join(', '),
+        `/constructors/${id} marks the steps it draws that are recorded under its id, and no others, whatever name they raced under`,
+      )
     }
   })
 

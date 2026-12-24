@@ -218,8 +218,8 @@ CONSTRUCTORS = [
 # Alfa Romeo 2019-23 and Kick Sauber raced as `sauber`, and Team Lotus 2011
 # is `caterham`, not the `lotus` of 1958-94. verify.py holds every race entry
 # under a constructor named here to exactly one of its periods, and every
-# period's years to the first and last season of those entries, bar the
-# periods LINEAGE_WIDER_THAN_ENTRIES declares.
+# period's years to the first and last season of those entries, or, for a
+# period LINEAGE_ENTRANTS declares, of those and its entrants' seasons.
 # ---------------------------------------------------------------------
 LINEAGE = [
     ("enstone", "The Enstone team", 1, "Toleman", "toleman", 1981, 1985, "Founded by a Essex-based haulage group; Senna's first F1 seat."),
@@ -294,7 +294,7 @@ LINEAGE = [
     # F1DB's chronology for these five (its constructor files, CC BY 4.0), which
     # is one list from Politoys to Wolf and does not name Williams.
     ("wolf-chain", "The Walter Wolf team", 1, "Politoys", "politoys", 1972, 1972,
-     "The first car built by Frank Williams's original team, which had entered customer cars since 1969; one Grand Prix."),
+     "Frank Williams's original team had entered other makers' cars since 1969; this was the first car of its own, and it ran in one Grand Prix."),
     ("wolf-chain", "The Walter Wolf team", 2, "Iso-Marlboro", "iso-marlboro", 1973, 1974,
      "Named for two backers, a car maker and a cigarette brand."),
     ("wolf-chain", "The Walter Wolf team", 3, "Frank Williams Racing Cars", "frank-williams-racing-cars", 1975, 1975,
@@ -302,21 +302,23 @@ LINEAGE = [
     ("wolf-chain", "The Walter Wolf team", 4, "Wolf-Williams", "wolf-williams", 1976, 1976,
      "Walter Wolf took a majority share; Frank Williams stayed on as manager."),
     ("wolf-chain", "The Walter Wolf team", 5, "Walter Wolf Racing", "wolf", 1977, 1979,
-     "Frank Williams had left to found the Grove team; three wins, all in 1977."),
+     "Frank Williams had left to found today's Williams team; three wins, all in 1977."),
 ]
 
-# The periods that begin before their constructor's first race entry, each
-# because the team first raced another maker's car, and a race entry is
-# recorded under the maker of the car. (chain_id, sequence): (the season of
-# the first entry, the entrant's name in the seasons before it, why).
-# verify.py fails on a period not declared here, on a declaration that no
-# longer describes one, and on an entrant season_entrants does not hold in
-# every one of those earlier seasons.
-LINEAGE_WIDER_THAN_ENTRIES = {
-    ("grove", 1): (1978, "Williams Grand Prix Engineering",
+# The periods whose team also raced other makers' cars in years its own
+# constructor id does not cover: a race entry is recorded under the maker of
+# the car. (chain_id, sequence): (the names it entered under, why). For
+# these, verify.py reads the seasons season_entrants holds for those names
+# with the constructor's own. It fails on a period that needs this and is not
+# here, on one here that does not need it, and on a name nobody entered under.
+LINEAGE_ENTRANTS = {
+    ("grove", 1): (("Williams Grand Prix Engineering",),
                    "Ran a March 761 in 1977; its own first car, the FW06, came in 1978."),
-    ("hesketh-chain", 1): (1974, "Hesketh Racing",
+    ("hesketh-chain", 1): (("Hesketh Racing",),
                            "Ran a March 731 in 1973; its own first car, the 308, came in 1974."),
+    ("walker-chain", 1): (("R.R.C. Walker Racing Team", "Rob Walker/Jack Durlacher Racing Team",
+                           "Brooke Bond Oxo Racing/Rob Walker"),
+                          "A private entrant: no race entry is recorded under a car of its own."),
 }
 
 # ---------------------------------------------------------------------

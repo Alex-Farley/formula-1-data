@@ -403,7 +403,7 @@ TIMELINE SANITY
 LINEAGE: A RACE ENTRY IN EXACTLY ONE PERIOD
   PASS  every race entry under a chained constructor lies in exactly one of its lineage periods
   PASS  every lineage period holds a race entry of its constructor
-  PASS  every lineage period's years are its constructor's first and last race entry in it, or declared
+  PASS  every lineage period's years are the first and last its team raced in it
   PASS  constructors.lineage_chain is the chain of its latest lineage period
   PASS  constructors with no lineage chain are declared an open known gap, for as long as there are any
 

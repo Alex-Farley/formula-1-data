@@ -231,8 +231,7 @@ period holds its constructor and its season. Renault's 1977–85 works team,
 Mercedes in 1954–55, Honda in 1964–68 and Aston Martin in 1959–60 are chains
 of their own, so Renault's wins of 1979–83 are not counted as Enstone's.
 `verify.py` holds every entry under a chained constructor to exactly one
-period, and a period's years to the seasons its entries span, two declared
-periods aside.
+period, and a period's years to the seasons its team raced in.
 `constructors.lineage_chain` is only the chain a name last belonged
 to — Renault's is Enstone — and is not the join. Where it is NULL, no chain has
 been worked out for that constructor; it does not say the team never changed
