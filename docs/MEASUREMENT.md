@@ -88,10 +88,10 @@ declined on the first of those measurements (#581): the page request has
 already been made by then, so it would remove nothing.
 
 The tag and the account are one decision, and `web/test/conventions.mjs` holds
-them together: it calls `measurement()` and asserts against **the tag that will actually be
-written**, so dropping `"spa": false` fails, and it fails too if the account
-stops naming what that buys or goes back to either of the two wordings it has
-already outgrown.
+them together: it calls `measurement()` and asserts against **the tag that
+will actually be written**, so dropping `"spa": false` fails, and it fails too
+if the account stops naming what that buys or goes back to either of the two
+wordings it has already outgrown.
 
 ## Setting it up
 
