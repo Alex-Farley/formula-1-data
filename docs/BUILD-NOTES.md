@@ -7,12 +7,15 @@ was deliberately not done. Newest first.
 
 `VERSION` had stayed at 2.23 for 141 commits after the v2.23 tag, while
 `f1.db` grew by 336 KB. So "v2.23" named two things: the release asset, and
-whatever lapledger.org was serving. Every page tells the reader that the
-version and build date fix which figures they saw, and they had stopped doing
-so. `BUILT` had slipped too: the 2027 calendar edited three files under
-`data/` without moving it. The release commit moves both constants, and
-rebuilding on it changed three `meta` rows and nothing else. What had moved in
-the database since v2.23 is below.
+whatever lapledger.org was serving. Every page then told the reader that the
+version and build date fixed which figures they saw, and they did not. `BUILT`
+had slipped too: the 2027 calendar edited three files under `data/` without
+moving it. The release commit moved both constants, and rebuilding on it
+changed three `meta` rows and nothing else. That did not make the sentence
+true for long: five days later the site and the v2.24 release asset carried
+the same version and build date and differed, so a citation now names the
+file's digest instead (SD-24). What had moved in the database since v2.23 is
+below.
 
 ### Every layout gets an outline
 
