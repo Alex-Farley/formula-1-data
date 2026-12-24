@@ -14,7 +14,7 @@ moving it. The release commit moved both constants, and rebuilding on it
 changed three `meta` rows and nothing else. That did not make the sentence
 true for long: five days later the site and the v2.24 release asset carried
 the same version and build date and differed, so a citation now names the
-file's digest instead (SD-24). What had moved in the database since v2.23 is
+file's digest as well (SD-24). What had moved in the database since v2.23 is
 below.
 
 ### Every layout gets an outline
