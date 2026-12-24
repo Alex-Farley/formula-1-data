@@ -47,6 +47,7 @@ import {
   GEOMETRY,
   GRANDS_PRIX,
   LAYOUTS,
+  LAYOUT_COVERAGE,
   OUTLINES,
   PHOTOGRAPH,
   RACES,
@@ -133,6 +134,7 @@ export default function Circuit() {
     disagreements: [CIRCUIT_DISAGREEMENTS, [id]],
     photograph: [PHOTOGRAPH, [id]],
     coverage: [TRACE_COVERAGE],
+    layoutCoverage: [LAYOUT_COVERAGE],
     races: [RACES, [id]],
     winners: [WINNERS, [id]],
     teams: [TEAMS, [id]],
@@ -170,6 +172,7 @@ function CircuitBody({ circuit, data }) {
   // worker returns null when the file did not arrive.
   const overlay = currentProgress().manifest?.geometry ?? null
   const coverage = firstRow(data, 'coverage')
+  const layoutCoverage = firstRow(data, 'layoutCoverage')
   const layouts = rows(data, 'layouts')
   const outlines = rows(data, 'outlines')
   const { lead, rest } = leadOutline(outlines)
@@ -362,7 +365,7 @@ function CircuitBody({ circuit, data }) {
           what they are (lib/outline.js, layoutTimeline).
 
           PD-60 put the winners first and the history behind a disclosure,
-          closed, but only at the 13 circuits with a timeline; the other 67
+          closed, but only at a circuit with a timeline; every other one
           opened on a grid of cards. VD-83 (SD-41): one order on all 80 -
           winners, then this section, the rows or the other drawings behind
           the same disclosure. The lead drawing is the opening slot's since
@@ -410,10 +413,11 @@ function CircuitBody({ circuit, data }) {
       {/* PD-60: after the races, whose lengths it qualifies. */}
       {layouts.length === 0 && circuit.races > 1 && (
         <Note>
-          <strong>No layout timeline for this circuit.</strong> Only thirteen of the eighty have
-          one, so an early race here is reported at the length the circuit is today. The outlines
-          above are the shapes F1DB distinguishes; nothing here dates a change or says why — see
-          the <Link to="/data/quality">known gaps</Link>.
+          <strong>No layout timeline for this circuit.</strong> Only{' '}
+          {layoutCoverage.dated} of the {layoutCoverage.circuits} have one, so an early race here is
+          reported at the length the circuit is today. The outlines above are the shapes F1DB
+          distinguishes; nothing here dates a change or says why — see the{' '}
+          <Link to="/data/quality">known gaps</Link>.
         </Note>
       )}
 

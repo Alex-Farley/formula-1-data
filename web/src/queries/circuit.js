@@ -66,6 +66,12 @@ export const TRACE_COVERAGE = `
          (SELECT COUNT(*) FROM circuits) AS circuits
 `
 
+/** How many circuits have a layout timeline, for the line one without shows (CD-67): counted, as TRACE_COVERAGE is. */
+export const LAYOUT_COVERAGE = `
+  SELECT (SELECT COUNT(DISTINCT circuit_id) FROM circuit_layouts) AS dated,
+         (SELECT COUNT(*) FROM circuits) AS circuits
+`
+
 export const LAYOUTS = `
   SELECT * FROM circuit_layouts WHERE circuit_id = ? ORDER BY from_year
 `

@@ -5932,8 +5932,15 @@ try {
           const h2 = [...document.querySelectorAll('#root main section > h2')].find((h) => h.textContent.trim().startsWith('Classification'))
           const head = () => [...h2.parentElement.querySelectorAll('thead th')].find((th) => th.textContent.includes('Grid move'))
           for (let tries = 0; tries < 3 && head()?.getAttribute('aria-sort') !== direction; tries++) {
+            // Wait for the click to change the sort before reading it: on a
+            // loaded machine React can commit after any fixed number of
+            // frames, and a second click then steps past the direction (CR-143).
+            const was = head()?.getAttribute('aria-sort')
             head()?.querySelector('button')?.click()
-            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+            const deadline = performance.now() + 5000
+            while (head()?.getAttribute('aria-sort') === was && performance.now() < deadline) {
+              await new Promise((done) => requestAnimationFrame(done))
+            }
           }
           if (head()?.getAttribute('aria-sort') !== direction) return null
           const at = [...head().parentElement.children].indexOf(head())
@@ -8511,6 +8518,30 @@ try {
         'the ODbL credit travels with the figures on the register',
       )
     }
+  })
+
+  // CD-67: both notes about the layout timelines count them. They were typed,
+  // and still said thirteen after ten more were added.
+  await section('/circuits /circuits/<circuit>  (how many have a layout timeline: CD-67)', async () => {
+    const venues = count('SELECT COUNT(*) FROM circuits')
+    const dated = count('SELECT COUNT(*) FROM circuits WHERE id IN (SELECT circuit_id FROM circuit_layouts)')
+    const said = `Only ${dated} of the ${venues} have a layout timeline`
+    await go('/circuits', 'Circuits')
+    truthy((await page.textContent('#root main')).includes(said), `the register says "${said}"`)
+    const noJs = await browser.newContext({ javaScriptEnabled: false })
+    const plain = await noJs.newPage()
+    await plain.goto(`${BASE}/circuits`, { waitUntil: 'load' })
+    truthy((await plain.textContent('#prerendered main')).includes(said), 'and so does the static page')
+    await noJs.close()
+    const bare = db
+      .prepare(
+        `SELECT id, name FROM v_circuits WHERE races > 1 AND id NOT IN (SELECT circuit_id FROM circuit_layouts)
+          ORDER BY races DESC, id LIMIT 1`,
+      )
+      .get()
+    await go(`/circuits/${bare.id}`, bare.name)
+    const note = (await page.textContent('#root main')).replace(/\s+/g, ' ')
+    truthy(note.includes(`No layout timeline for this circuit. Only ${dated} of the ${venues} have one,`), `/circuits/${bare.id}: and a circuit without one counts them the same`)
   })
 
   /*
@@ -11977,6 +12008,48 @@ try {
       'a bare `/` does not open search: Ctrl or Cmd+K is the only key that does',
     )
 
+  })
+
+  // CR-145: an index that fails to load must not leave the palette empty for
+  // the session. The first index query is swapped for one SQLite refuses, on
+  // a tab of its own because the shared one has the index already; the
+  // palette then has nothing to find, and the next opening asks again.
+  await section('Search  (an index that failed to load: CR-145)', async () => {
+    const context = await browser.newContext({ locale: 'en-GB' })
+    const tab = await context.newPage()
+    await tab.goto(`${BASE}/drivers/rindt`, { waitUntil: 'load' })
+    await tab.waitForSelector('#root main h1', { timeout: 60000 })
+    await tab.evaluate(() => {
+      window.__indexQueries = 0
+      const post = Worker.prototype.postMessage
+      Worker.prototype.postMessage = function (message, ...rest) {
+        if (!message?.payload?.sql?.includes("SELECT 'Driver' AS kind")) return post.call(this, message, ...rest)
+        window.__indexQueries += 1
+        const sql = window.__indexQueries === 1 ? 'SELECT * FROM no_such_table' : message.payload.sql
+        return post.call(this, { ...message, payload: { ...message.payload, sql } }, ...rest)
+      }
+    })
+    const driver = '#palette-results li a[href="/drivers/rindt"]'
+    await openPalette(tab)
+    await tab.fill('.palette input', 'rindt')
+    await tab.waitForFunction(() => document.querySelector('.palette-status')?.textContent.includes('No match'), null, { timeout: 10000 })
+    is(
+      `${await tab.evaluate(() => window.__indexQueries)} ${await tab.locator(driver).count()}`,
+      '1 0',
+      'the first index query failed, and the palette finds no driver',
+    )
+    await tab.keyboard.press('Escape')
+    await openPalette(tab)
+    await tab.fill('.palette input', 'rindt')
+    truthy(
+      await tab
+        .waitForSelector(driver, { timeout: 10000 })
+        .then(() => true)
+        .catch(() => false),
+      'opened again, the palette loads its index and finds him',
+    )
+    is(await tab.evaluate(() => window.__indexQueries), 2, 'by asking a second time')
+    await context.close()
   })
 
   // IA-20: the searches that used to return nothing. A model number typed

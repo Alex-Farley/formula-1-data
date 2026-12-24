@@ -128,7 +128,7 @@ CARS = [
      "Replace the tube frame with a stressed aluminium skin: half the weight, three times the stiffness",
      "The first fully stressed monocoque chassis in Formula One, and an extremely low, narrow body around a reclined driving position",
      "Chapman is said to have sketched it on a napkin. The spaceframe it replaced was a lattice of tubes that had to be triangulated around the driver; the monocoque made the driver's compartment itself the structure. Frontal area came down to 8 square feet. Every serious Formula One car since has been a monocoque of one material or another, and the 25 is the reason.",
-     "14 wins and 14 poles. Clark's 1963 and 1965 titles, with Lotus taking the constructors' championship both years.",
+     "14 wins. Clark's 1963 and 1965 titles, with Lotus taking the constructors' championship both years.",
      2, 2, 1, "high", "high", WIKI + "Lotus_25"),
 
     ("lotus-49", "lotus", "49", "Lotus 49", 1967, 1970, "lotus-25",
