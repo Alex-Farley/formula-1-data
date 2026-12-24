@@ -38,9 +38,10 @@ const key = (name) => String(name ?? '').replace(/\s+/g, ' ').trim()
  *     this state, `let arrival` and `let drawn`, out of the built site. Built
  *     again from that commit (45440cc2) with its own lockfile, the bundle
  *     keeps both assignments, and that commit's CI passed the smoke
- *     assertions on the rows. Take out DataTable's call to staticRows(), the one reader, and the
- *     reported bundle is what comes out: the writes went because nothing read
- *     them. If one is missing from a bundle, look first for its reader.
+ *     assertions on the rows. Take out DataTable's call to staticRows(), the
+ *     one reader, and the reported bundle is what comes out: the writes went
+ *     because nothing read them. If one is missing from a bundle, look first
+ *     for its reader.
  */
 const ARRIVAL = Symbol('the route the static page was written for')
 const drawn = new Map()
