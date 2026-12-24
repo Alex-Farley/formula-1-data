@@ -1532,6 +1532,19 @@ try {
     await stalled.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
     await stalled.click('#prerendered a[href="/circuits/monza"]')
     await stalled.waitForFunction(() => location.pathname === '/circuits/monza', null, { timeout: 15000 })
+    // The promise has to be made before its withdrawal below means anything:
+    // a strip that never named the page would pass that check too (CR-40).
+    truthy(
+      await stalled
+        .waitForFunction(
+          () => / — opening .*Monza.* when it is ready/.test(document.querySelector('.boot-strip .boot-phase')?.textContent ?? ''),
+          null,
+          { timeout: 3000 },
+        )
+        .then(() => true)
+        .catch(() => false),
+      'a click held during the download is answered in the strip, which names the page it will open',
+    )
     await stalled.waitForFunction(
       () => document.querySelector('.boot-strip .boot-phase')?.textContent.includes('could not be opened'),
       null,
