@@ -3133,7 +3133,9 @@ describe('an outline holds its size before the stylesheet arrives (AX-25, AX-29)
   // F1DB has drawn some of a season's layouts and not the rest, so whether
   // any page carries one depends on the week the database was built.
   const prerender = read(join(web, 'scripts', 'prerender.js'))
-  const drawing = /<(\w+) class(?:Name)?=(?:"|\{`)outline[ "`$][^>]*>/g
+  // The class wherever it stands in the tag or its list, in any quotes; not
+  // `outline-none` or `outline-strip`, which are other classes.
+  const drawing = /<(\w+)\b[^<>]*?\bclass(?:Name)?=\{?(["'`])(?:(?!\2)[^<>])*?(?<![\w-])outline(?![\w-])[^>]*>/g
 
   it('every one the static page writes is an SVG with a width and a height', () => {
     const tags = [...prerender.matchAll(drawing)]
@@ -3144,10 +3146,12 @@ describe('an outline holds its size before the stylesheet arrives (AX-25, AX-29)
   })
 
   it('and the app draws the same element', () => {
-    const off = sourceFiles(join(web, 'src'), /\.jsx$/).flatMap((file) => {
+    const tags = sourceFiles(join(web, 'src'), /\.jsx$/).flatMap((file) => {
       const source = read(file)
-      return [...source.matchAll(drawing)].filter(([, name]) => name !== 'svg').map((m) => `${rel(file)}:${source.slice(0, m.index).split('\n').length} ${m[0]}`)
+      return [...source.matchAll(drawing)].map((m) => ({ name: m[1], at: `${rel(file)}:${source.slice(0, m.index).split('\n').length} ${m[0]}` }))
     })
+    assert.ok(tags.length >= 2, 'the drawn outline and the empty one are not where this test reads them')
+    const off = tags.filter(({ name }) => name !== 'svg').map(({ at }) => at)
     assert.deepEqual(off, [], `an outline that is not an SVG:\n  ${off.join('\n  ')}`)
   })
 })
