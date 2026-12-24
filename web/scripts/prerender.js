@@ -806,6 +806,9 @@ import {
   tiersOf,
   RECORDS_STANDFIRST,
   DERIVATION_ID,
+  DERIVATION_NOTE,
+  recordDescription,
+  recordSources,
   LONGEST_RUNS,
   recordLead,
   recordRacesNote,
@@ -5646,9 +5649,10 @@ page({
     page({
       path: recordPath(record),
       title: NAMES.record(record.record).title,
-      description: summarise(`${record.record}: ${record.holder}, ${record.value}. ${record.detail}`),
+      description: summarise(recordDescription(record)),
       trail: TRAIL.record(record.key, record.record),
       onward: ONWARD.record({ record, holder }),
+      sources: all(recordSources(record.key), record.key),
       body: `
         <h1>${esc(NAMES.record(record.record).headline)}</h1>
         <div class="record-lead">${
@@ -5657,6 +5661,7 @@ page({
         ${strips}${stripNote}
         ${longest}
         ${heading(DERIVATION, null, DERIVATION_ID)}
+        <p class="note">${esc(DERIVATION_NOTE)}</p>
         ${datedProse(record.detail)}
         <h2>${esc(LABELS.provenance)}</h2>
         ${fields([

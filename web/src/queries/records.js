@@ -54,6 +54,24 @@ export const KEY_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const DERIVATION = 'How it is derived'
 
 /**
+ * The line over the derivation on a record's own page (CR-53). `detail` is
+ * the build's note of the rule it applied, written against the schema; on
+ * /records it is folded under a card or a footnote column, and on this page
+ * it is the main prose, so the page says whose terms it is in.
+ */
+export const DERIVATION_NOTE =
+  'Written in the database\u2019s own terms, as the build works it out. Names such as race_entries, finish_position and drivers.wins are its tables and columns.'
+
+/**
+ * A record page's description for a search result: the record, whose it is
+ * and when it was last true, and none of the schema's words (CR-53). Three
+ * sentences, so that where the whole is too long the cut (prerender.js's
+ * summarise) takes the last first, then the date.
+ */
+export const recordDescription = (record) =>
+  `${record.record}: ${record.holder}, ${record.value}. As of ${longDate(record.as_of) ?? record.as_of}. The page says how it is derived.`
+
+/**
  * Where a record's holder has a page: the path without its leading slash,
  * or null for a holder the page cannot resolve - a shared record names two
  * or more holders and carries no holder_id, and stays text (PD-26). The
@@ -651,6 +669,40 @@ export const streakRaces = (key) =>
 
 /** How many runs 'The longest runs' draws, before a tie at the last is kept whole. */
 export const RUNS_SHOWN = 5
+
+/**
+ * The registry entries behind the rows a record's page prints, for the
+ * citation's second sentence (CD-63; site.js's behindThisPage says what it
+ * reads). `records` has no `source_id`, so its whole-table entry in
+ * `table_provenance` stands for the row. A record STREAKS names also prints
+ * race records of its own: the races of its runs and the entries that make
+ * them, for every run *The longest runs* draws - the first RUNS_SHOWN and on
+ * through a tie, as recordRuns() cuts them, and none where their count does
+ * not bear out the record's figure. A holder's name is a label, not a fact
+ * this page states, and the outlines carry their own credit under the strip.
+ * Args: [the record's key].
+ */
+export const recordSources = (key) => {
+  const streak = STREAKS[key]
+  return `${streak ? `${runsWith(streak.where)},
+  drawn AS (
+    SELECT o.id AS race_id, runs.holder_id
+      FROM runs
+      JOIN ordered o ON o.n BETWEEN runs.first_n AND runs.last_n
+     WHERE runs.length >= (SELECT MIN(length) FROM (SELECT length FROM runs ORDER BY length DESC LIMIT ${RUNS_SHOWN}))
+       AND (SELECT MAX(length) FROM runs) = (SELECT value_num FROM records WHERE key = ?1)
+  )` : ''}
+  SELECT s.source, s.redistributable, s.share_alike, s.attribution_required
+    FROM source_registry s
+   WHERE s.id IN (
+           SELECT p.source_id FROM table_provenance p
+            WHERE p.tbl = 'records' AND EXISTS (SELECT 1 FROM records WHERE key = ?1)${streak ? `
+     UNION SELECT r.source_id FROM races r JOIN drawn d ON d.race_id = r.id
+     UNION SELECT e.source_id FROM race_entries e JOIN drawn d ON d.race_id = e.race_id AND d.holder_id = e.driver_id
+            WHERE ${streak.where}` : ''})
+   ORDER BY s.priority, s.id
+`
+}
 export const LONGEST_RUNS = 'The longest runs'
 /** The derivation's section, which the runs' rule links to. */
 export const DERIVATION_ID = 'how-it-is-derived'

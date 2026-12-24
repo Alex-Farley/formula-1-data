@@ -184,9 +184,11 @@ import {
   DRIVER_WINS_FIGURE,
   HEADLINE,
   LEADERBOARDS,
+  DERIVATION_NOTE,
   RECORDS as RECORDS_SQL,
   leadersDrawn,
   recordFamilies,
+  recordSources,
 } from '../src/queries/records.js'
 import { LAYOUT_RACED, NO_DRAWING, NO_LAYOUT_RECORDED, NO_TIMELINE_ROW, OUTLINE_RULE, PHOTO_OUTLINE_BY, RACE_LAYOUT_NOTE, photoOutline } from '../src/lib/outline.js'
 import { lapLayout } from '../src/lib/lap.js'
@@ -9837,6 +9839,9 @@ try {
       [pick("holder_table = 'drivers' AND holder_id IS NOT NULL"), 'a driver'],
       [pick('holder_id IS NULL'), 'a shared record'],
       [pick("holder_table = 'races' AND holder_id IS NOT NULL"), 'a race'],
+      // Its derivation opens on drivers.born, near enough the front to have
+      // reached the description when that quoted it (CR-53).
+      [pick("key = 'oldest-winner'"), 'a driver, for an age'],
     ]
     for (const [rec, what] of cases) {
       if (!rec) {
@@ -9868,6 +9873,20 @@ try {
       // The static page carries the same figures in the same order.
       const html = (await (await fetch(`${BASE}/records/${rec.key}`)).text()).split('<article class="page">')[1] ?? ''
       is(staticLead(html).join(' | '), app.join(' | '), 'and the static page states the same figures, in order')
+
+      // CR-53: the derivation is schema prose, and the page says so over it,
+      // in both halves; a search result's description carries none of it.
+      const over = await page.$eval('#root main #how-it-is-derived', (el) =>
+        el.closest('section').textContent.replace(/\s+/g, ' '),
+      )
+      truthy(over.startsWith(`How it is derived${DERIVATION_NOTE}`), `the derivation opens by saying whose terms it is in (${over.slice(0, 80)})`)
+      const servedDerivation = servedText(html.slice(html.indexOf('id="how-it-is-derived"')).replace(/^[^>]*>/, ''))
+      truthy(servedDerivation.replace(/^How it is derived\s*/, '').startsWith(DERIVATION_NOTE), 'and so does the static page')
+      const described = (await (await fetch(`${BASE}/records/${rec.key}`)).text()).match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''
+      truthy(
+        described.length > 0 && !/\b[a-z]+_[a-z_]+\b|\b[a-z]+\.[a-z_]+\b/.test(described),
+        `and its description names no table or column (${described})`,
+      )
     }
 
     // VD-112: a record that is a run of races draws the run's races and the
@@ -10906,7 +10925,7 @@ try {
   await section('Citation', async () => {
     // Each page names the sources behind its rows, each with its terms, read
     // here from the registry rather than from the sentence: a race and a
-    // driver since CD-08, the other entity pages since CD-46 - Alpine draws a
+    // driver since CD-08, a record since CD-63, the rest since CD-46 - Alpine draws a
     // lineage, Monza a layout timeline, and the Lotus 72 covers four
     // variants, so each reaches a table the others do not.
     const routes = [
@@ -10918,6 +10937,10 @@ try {
       ['/circuits/monza', 'Autodromo Nazionale Monza', CIRCUIT_SOURCES, ['monza']],
       ['/cars/lotus-72', 'Lotus 72', CAR_SOURCES, ['lotus-72']],
       ['/grands-prix/british', 'British Grand Prix', GRAND_PRIX_SOURCES, ['british']],
+      // CD-63: a record that prints its own row alone, and one that prints
+      // the races of its runs too.
+      ['/records/most-wins', 'Most Grand Prix wins', recordSources('most-wins'), ['most-wins']],
+      ['/records/most-consecutive-wins', 'Most consecutive wins', recordSources('most-consecutive-wins'), ['most-consecutive-wins']],
     ]
     const registry = db.prepare('SELECT source FROM source_registry').all().map((s) => s.source)
     for (const [route, heading, sources, args] of routes) {
@@ -10962,6 +10985,29 @@ try {
       await go('/seasons/1988', '1988')
       const cite = await page.waitForSelector('#root .cite', { timeout: 20000 }).then((n) => n.textContent())
       truthy(cite.includes(`${source} (`), `the citation on /seasons/1988 names ${source}, the dropped-scores rule's source`)
+    }
+    // CD-63: the runs a record's page draws are race records, so the source
+    // of every race in its strip, and of the winner's entry in it, is named -
+    // read here from the races the page links and not from recordSources().
+    {
+      await go('/records/most-consecutive-wins', 'Most consecutive wins')
+      const cite = await page.waitForSelector('#root .cite', { timeout: 20000 }).then((n) => n.textContent())
+      const strip = await page.$$eval('#root main ol.record-races a', (nodes) => nodes.map((a) => a.getAttribute('href')))
+      truthy(strip.length > 0, `the strip links the run's races (${strip.length})`)
+      const behind = new Set(
+        strip.flatMap((href) => {
+          const [, year, round] = href.match(/^\/races\/(\d+)\/(\d+)$/)
+          return db
+            .prepare(`SELECT s.source FROM races r
+                        JOIN race_entries e ON e.race_id = r.id AND e.finish_position = 1
+                        JOIN source_registry s ON s.id IN (r.source_id, e.source_id)
+                       WHERE r.year = ? AND r.round = ?`)
+            .all(Number(year), Number(round))
+            .map((s) => s.source)
+        }),
+      )
+      const missed = [...behind].filter((name) => !cite.includes(`${name} (`))
+      truthy(behind.size > 0 && missed.length === 0, `and the citation names every source behind them (${[...behind].join(', ')}${missed.length ? `; not ${missed.join(', ')}` : ''})`)
     }
     // A current driver's page prints the whole calendar, entered or not, so
     // every one of those races' sources is behind it (review of CD-08: on

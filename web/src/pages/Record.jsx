@@ -10,11 +10,13 @@ import { ONWARD, TRAIL } from '../lib/wayfinding.js'
 import {
   DERIVATION,
   DERIVATION_ID,
+  DERIVATION_NOTE,
   LONGEST_RUNS,
   RECORD,
   holderPath,
   recordLead,
   recordRacesNote,
+  recordSources,
   streakRaces,
   streakRuns,
   stripRound,
@@ -44,6 +46,7 @@ export default function Record() {
   const runs = streakRuns(key)
   const state = useQueries({
     record: [RECORD, [key]],
+    sources: [recordSources(key), [key]],
     runs: runs ? [runs] : null,
     races: runs ? [streakRaces(key)] : null,
   })
@@ -62,7 +65,7 @@ export default function Record() {
             </Page>
           )
         }
-        return <RecordBody record={record} lead={recordLead(record, data.runs?.rows, data.races?.rows)} />
+        return <RecordBody record={record} lead={recordLead(record, data.runs?.rows, data.races?.rows)} sources={data.sources.rows} />
       }}
     </Result>
   )
@@ -82,10 +85,10 @@ function Parts({ parts }) {
   )
 }
 
-function RecordBody({ record, lead }) {
+function RecordBody({ record, lead, sources }) {
   const holder = holderPath(record)
   return (
-    <Page title={NAMES.record(record.record).headline} trail={TRAIL.record(record.key, record.record)}>
+    <Page title={NAMES.record(record.record).headline} trail={TRAIL.record(record.key, record.record)} sources={sources}>
       <Section>
         {/* queries/records.js's recordLead(), which the static page draws too. */}
         <div className="record-lead">
@@ -140,6 +143,7 @@ function RecordBody({ record, lead }) {
       )}
 
       <Section title={DERIVATION} id={DERIVATION_ID}>
+        <p className="note">{DERIVATION_NOTE}</p>
         <p className="measure">
           <Dated>{record.detail}</Dated>
         </p>
