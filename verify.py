@@ -1834,7 +1834,7 @@ def structure():
         WHERE c.lineage_chain IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM constructor_lineage l WHERE l.chain_id = c.lineage_chain)"""
     ).fetchone()[0]
-    check("every constructor resolves to a lineage chain", bad == 0, f"{bad} dangling")
+    check("every lineage chain a constructor names exists", bad == 0, f"{bad} dangling")
     bad = con.execute("""SELECT COUNT(*) FROM seasons s WHERE s.champion_wins IS NOT NULL
       AND s.champion_wins != (SELECT COUNT(*) FROM race_entries e JOIN races r
           ON r.id = e.race_id WHERE r.year = s.year AND e.finish_position = 1

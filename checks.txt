@@ -187,7 +187,7 @@ POLE POSITION AND FASTEST LAP
 
 STRUCTURE
   PASS  (year, round) is unique across races
-  PASS  every constructor resolves to a lineage chain
+  PASS  every lineage chain a constructor names exists
   PASS  champion_wins matches the race records in every season
 
 EMPTY COLUMNS ARE DECLARED
@@ -1015,7 +1015,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 84,721
   PASS  fig:prose_gap_reader = 8,729
-  PASS  fig:prose_gap_description = 21,443
+  PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
   PASS  fig:prose_gap_area = 1,308
   PASS  fig:prose_kb = 149 KB

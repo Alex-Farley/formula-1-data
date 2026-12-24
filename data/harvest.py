@@ -1166,9 +1166,9 @@ KNOWN_GAPS = [
      "(data/results.py) and from F1DB's register (F1DB_CONSTRUCTORS) are "
      "given none, so one of those is in a chain only where a LINEAGE period "
      "names it, as Midland, Spyker and Frank Williams Racing Cars are. When "
-     "this was filed, on 2026-12-24, two with no chain had a note saying "
-     "whose they were: Leyton House, the renamed March team, and Footwork, "
-     "the same operation as Arrows (#1600).",
+     "this was filed, on 2026-12-24, two with no chain had a note naming "
+     "another constructor they had been: Leyton House, the renamed March "
+     "team, and Footwork, the same operation as Arrows (#1600).",
      "Closes when every constructor is in a chain a source supports. F1DB "
      "publishes a chronology for some constructors, which tools/f1db_fetch.py "
      "does not read; it is the first place to look. A constructor F1DB gives "
