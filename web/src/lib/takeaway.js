@@ -24,10 +24,13 @@
  *      so the file carries every column the table was given.
  *
  *   3. A COLUMN THAT IS DRAWN RATHER THAN WRITTEN IS LEFT OUT. The result rail
- *      on a classification is a column whose own formatter returns the empty
- *      string — it is a block of colour, and its meaning is already in the
- *      *Result* column beside it. A column that prints nothing on every row is
- *      not data, and an all-blank column in a file is noise.
+ *      on a classification is a block of colour whose meaning is already in
+ *      words in the *Pos* column beside it, and `ariaHidden` is how a column
+ *      says so. That flag is the whole test. A column that is merely blank on
+ *      every row stays: the calendar of a season with no round run heads
+ *      Constructor, Pole and Fastest lap over empty cells, and a file without
+ *      them would have a different shape from the table it was taken from, and
+ *      from the same season's file once a round is run (IX-42).
  *
  * AN EM DASH TRAVELS AS AN EM DASH. A NULL here means "not established", never
  * zero and never an empty string (lib/format.js), and an empty CSV field is
@@ -71,10 +74,10 @@ export function fieldText(column, row) {
 
 /**
  * The columns a file carries, in the table's order: everything the table was
- * given, less any column that prints nothing at all.
+ * given, less a column that is drawn rather than written. What the rows hold
+ * does not decide it, so a column blank on every row keeps its header.
  */
-export const writtenColumns = (columns, rows) =>
-  columns.filter((column) => rows.some((row) => fieldText(column, row) !== ''))
+export const writtenColumns = (columns) => columns.filter((column) => !column.ariaHidden)
 
 /**
  * RFC 4180: quote a field holding a comma, a quote or a line break, and double
