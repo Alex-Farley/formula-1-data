@@ -28,7 +28,7 @@ the current position from the rows themselves.
 | Race winners <!-- fig:wp_first_season -->1950<!-- /fig -->–<!-- fig:wp_last_season -->2024<!-- /fig --> | Wikipedia season articles | <!-- fig:wp_races -->1,125<!-- /fig --> races |
 | Race winners <!-- fig:results_first_season -->2025<!-- /fig -->–<!-- fig:results_last_season -->2026<!-- /fig --> | formula1.com's results archive, and [F1DB](https://github.com/f1db/f1db) for a round run since those pages were last read | <!-- fig:results_winners_f1 -->36<!-- /fig --> and <!-- fig:results_winners_f1db -->11<!-- /fig --> races |
 | Pole position and fastest lap <!-- fig:wp_poles_first -->1950<!-- /fig -->–<!-- fig:wp_poles_last -->2026<!-- /fig --> | Wikipedia season articles | <!-- fig:wp_pole_races -->1,161<!-- /fig --> / <!-- fig:wp_fl_races -->1,160<!-- /fig --> races |
-| Race venues <!-- fig:wp_venues_first -->1950<!-- /fig -->–<!-- fig:wp_venues_last -->2026<!-- /fig --> | <!-- credit:races -->Wikipedia season articles<!-- /credit --> | <!-- fig:wp_venue_races -->1,161<!-- /fig --> races |
+| Race venues <!-- fig:wp_venues_first -->1950<!-- /fig -->–<!-- fig:wp_venues_last -->2026<!-- /fig --> | <!-- credit:races -->Wikipedia season articles<!-- /credit -->; for a season whose calendar is held here, formula1.com's calendar, which the article is checked against | <!-- fig:wp_venue_races -->1,161<!-- /fig --> races |
 | Car specifications and design histories | <!-- credit:cars -->Wikipedia per-car articles<!-- /credit --> | <!-- fig:cars -->29<!-- /fig --> curated cars |
 | Chassis specifications | Wikipedia per-car articles, `{{Racing car}}` infobox | see `harvest/car_specs.txt` |
 | **Full race classification <!-- fig:races_classified_span -->1950–2026<!-- /fig -->** | <!-- credit:race_entries -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:race_entries -->27,702<!-- /fig --> entries, <!-- fig:races_classified -->1,172<!-- /fig --> races |
@@ -319,7 +319,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->185,573<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->185,663<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to

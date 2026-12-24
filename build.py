@@ -2732,6 +2732,48 @@ def _stage_23_complete_the_rounds_with_a_result(b):
         print(f"  calendar: {pole_filled} pole(s) credited from grid 1 where "
               f"the harvest is silent")
 
+    _claim_what_a_race_rows_page_does_not_hold(cur)
+
+
+def _claim_what_a_race_rows_page_does_not_hold(cur):
+    """a claim for each circuit, weekend and sprint its race row's `source` does not give
+
+    CR-38. The row cites one page, and a completed round typed from
+    formula1.com's results page takes its circuit and its weekend from the
+    calendar, or its circuit from the season article where no calendar is
+    held. A completed round's sprint flag is F1DB's whatever the row cites:
+    stage 22 sets it from the sprint classification. CLAIM_EXCEPTIONS in
+    data/current.py declares the four columns. The value claimed is the one
+    the source gave, not a copy of the row's, so verify.py comparing the two
+    compares something.
+    """
+    venues = {(h["year"], h["round"]): h for h in HV.load_venues()}
+    calendar = {(yr, c[0]): (c, src) for yr, (rows, src) in N.CALENDARS.items()
+                for c in rows}
+    sprints = {(int(r["year"]), int(r["round"])) for r in HV.load_sprint_results()}
+    claimed = 0
+    for yr, rnd, status, source in cur.execute(
+            "SELECT year, round, status, source FROM races ORDER BY id").fetchall():
+        if (yr, rnd) in calendar:
+            c, elsewhere = calendar[(yr, rnd)]
+            date_from, date_to = _calendar_weekend(c[5])
+            given = [("circuit_id", c[4]), ("date_from", date_from), ("date_to", date_to)]
+        elif (yr, rnd) in venues:
+            elsewhere = venues[(yr, rnd)]["source"]
+            given = [("circuit_id", venues[(yr, rnd)]["circuit_id"])]
+        else:
+            raise SystemExit(f"race claims: neither a calendar nor the venue "
+                             f"harvest gives {yr} round {rnd} its circuit")
+        claims = [(f, v, elsewhere) for f, v in given if elsewhere != source]
+        if status == "completed" and (yr, rnd) in sprints:
+            claims.append(("sprint", "1", HV.F1DB_SOURCE))
+        cur.executemany("""INSERT INTO claims (tbl, row_key, field, value_given,
+            source) VALUES ('races', ?, ?, ?, ?)""",
+            [(f"{yr}|{rnd}", f, v, src) for f, v, src in claims])
+        claimed += len(claims)
+    print(f"  races: {claimed} values claimed from a source other than the "
+          f"one the race row cites")
+
 
 def _stage_24_qualifying(b):
     """qualifying, checked against the pole already established"""
@@ -6048,11 +6090,11 @@ def _stage_45_source_ids_and_declared_claims(b):
           f"resolved to a registry entry")
     undeclared = [f"{t}.{f}" for t, f in cur.execute(
         "SELECT DISTINCT tbl, field FROM claims ORDER BY 1, 2")
-        if (t, f) not in N.CLAIM_FIELDS]
+        if (t, f) not in N.CLAIM_FIELDS and (t, f) not in N.CLAIM_EXCEPTIONS]
     if undeclared:
         raise SystemExit(
-            "claims holds " + ", ".join(undeclared) + ", which CLAIM_FIELDS in "
-            "data/current.py does not declare. Name the column it backs.")
+            "claims holds " + ", ".join(undeclared) + ", which neither CLAIM_FIELDS "
+            "nor CLAIM_EXCEPTIONS in data/current.py declares. Name the column it backs.")
     print("  claims: " + ", ".join(
         f"{t} {n}" for t, n in cur.execute(
             "SELECT tbl, COUNT(*) FROM claims GROUP BY tbl ORDER BY tbl")))

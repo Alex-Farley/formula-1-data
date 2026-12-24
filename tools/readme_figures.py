@@ -1020,7 +1020,8 @@ class Figures:
                    ("circuits", "article_section"): "section",
                    ("drivers", "fastest_laps_external"): "driver",
                    ("drivers", "poles_external"): "driver",
-                   ("race_entries", "note"): "race note"}
+                   ("race_entries", "note"): "race note",
+                   ("races", "circuit_id"): "race circuit"}
 
     def _wp_claims(self):
         if hasattr(self, "_wpc"):
@@ -1046,6 +1047,7 @@ class Figures:
     def wp_claim_circuit_sections(self): return n(self._wp_claims().get("section", 0))
     def wp_claim_driver_totals(self):   return n(self._wp_claims().get("driver", 0))
     def wp_claim_race_notes(self):      return n(self._wp_claims().get("race note", 0))
+    def wp_claim_race_circuits(self):   return n(self._wp_claims().get("race circuit", 0))
 
     def wp_claim_cars(self):
         return n(self.one(f"""SELECT COUNT(DISTINCT row_key) FROM claims WHERE tbl = 'chassis'

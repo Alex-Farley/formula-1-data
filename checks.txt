@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,168 checks: 1,162 passed, 6 warned, 0 failed.
+1,175 checks: 1,169 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -661,8 +661,9 @@ TIER DEFINITIONS NAME THEIR SOURCES
   PASS  every source a tier's definition names is cited at that tier
 
 CLAIMS
-  PASS  every claim is of a kind CLAIM_FIELDS declares
-  PASS  every kind CLAIM_FIELDS declares holds a claim
+  PASS  no column is declared backed both in full and by exception
+  PASS  every claim is of a kind CLAIM_FIELDS or CLAIM_EXCEPTIONS declares
+  PASS  every kind CLAIM_FIELDS or CLAIM_EXCEPTIONS declares holds a claim
   PASS  car_seasons.other_chassis is exactly its claims
   PASS  chassis.published_poles is exactly its claims
   PASS  chassis.published_races is exactly its claims
@@ -674,9 +675,14 @@ CLAIMS
   PASS  drivers.poles_external is exactly its claims
   PASS  drivers.wins_external is exactly its claims
   PASS  race_entries.note is exactly its claims
+  PASS  every races.circuit_id claim is the row's value, from a source the row does not cite
+  PASS  every races.date_from claim is the row's value, from a source the row does not cite
+  PASS  every races.date_to claim is the row's value, from a source the row does not cite
+  PASS  every races.sprint claim is the row's value, from a source the row does not cite
   PASS  every declared column's table has a key a claim can name
   PASS  every declared kind names a column of its table
   PASS  every claim's row_key names exactly one row
+  PASS  every circuit, weekend and sprint a race row's own source does not give is a claim citing the one that does, and no other is
   PASS  every driver claim is a figure its data module names a source for, citing that source, or F1DB's published career total, equal to it
   PASS  every typed career figure no named source gives is removed (known gap 17)
   PASS  every typed figure F1DB replaced, and every one a second source kept, is a disagreement on the record
@@ -782,7 +788,7 @@ THE FACTS ARTEFACT
   PASS  every claimed value on a rebuilt row has a claim citing a source carried
   PASS  the facts artefact carries no prose the prose pass measures that is not granted
   PASS  no other text column the facts artefact carries runs past 20 words
-  PASS  the facts artefact holds NULL every value a claim cites a share-alike source for
+  PASS  the facts artefact holds NULL, or F1DB's own value, wherever a claim cites a share-alike source
   PASS  every claim the facts artefact carries is about a column it carries
   PASS  every discrepancies row the facts artefact carries is about a column it carries
   PASS  the facts artefact carries no discrepancy's compared values
@@ -887,7 +893,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 58
   PASS  fig:views = 43
-  PASS  fig:rows = 185,573
+  PASS  fig:rows = 185,663
   PASS  fig:stages = 57
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -995,13 +1001,13 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 24
   PASS  fig:known_gaps_open = 17
-  PASS  fig:sourced_rows = 179,200
-  PASS  fig:yes_rows = 178,466
+  PASS  fig:sourced_rows = 179,290
+  PASS  fig:yes_rows = 178,520
   PASS  fig:yes_share = 99.6%
-  PASS  fig:facts_only_rows = 734
+  PASS  fig:facts_only_rows = 770
   PASS  fig:facts_only_share = 0.4%
   PASS  fig:no_rows = 0
-  PASS  fig:facts_only_formula1 = 621
+  PASS  fig:facts_only_formula1 = 657
   PASS  fig:facts_only_fia = 113
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
@@ -1015,11 +1021,11 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 342
   PASS  fig:prose_authored_kb = 29 KB
-  PASS  fig:wp_rows = 6,003
+  PASS  fig:wp_rows = 6,027
   PASS  fig:wp_races = 1,125
   PASS  fig:wp_race_entries = 1,128
   PASS  fig:wp_race_rows = 2,253
-  PASS  fig:wp_claims = 2,466
+  PASS  fig:wp_claims = 2,490
   PASS  fig:wp_drivers = 64
   PASS  fig:wp_circuits = 47
   PASS  fig:wp_drivers_seasons = 15
@@ -1055,6 +1061,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:wp_claim_circuit_sections = 3
   PASS  fig:wp_claim_driver_totals = 6
   PASS  fig:wp_claim_race_notes = 13
+  PASS  fig:wp_claim_race_circuits = 24
   PASS  fig:wp_claim_cars = 794
   PASS  fig:wp_claim_car_articles = 657
   PASS  fig:wp_notes_original = 55
@@ -1080,8 +1087,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:name_f1db_accents = 4
   PASS  fig:name_f1db_other = 4
   PASS  fig:name_in_official = 444
-  PASS  fig:edition_rows = 173,197
-  PASS  fig:f1db_rows = 171,295
+  PASS  fig:edition_rows = 173,263
+  PASS  fig:f1db_rows = 171,325
   PASS  fig:meteo_rows = 1,168
   PASS  fig:fo_drivers = 118
   PASS  fig:fo_circuits = 33
@@ -1095,7 +1102,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_qualifying_formats = 19
   PASS  fig:fo_tie_breaks = 3
   PASS  fig:fo_sessions = 115
-  PASS  fig:fo_claims = 20
+  PASS  fig:fo_claims = 56
   PASS  fig:fo_season_entries = 23
   PASS  fig:copernicus_year = 2026
 

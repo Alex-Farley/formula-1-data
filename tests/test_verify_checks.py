@@ -60,6 +60,9 @@ def entry(position):
 LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on the "
                 "record")
 
+RACE_CLAIMS = ("every circuit, weekend and sprint a race row's own source does not "
+               "give is a claim citing the one that does, and no other is")
+
 MUTATIONS = [
     # What a rollover that forgot data/current.py looks like. build.py reads
     # that constant for drivers.status and constructors.active on the
@@ -175,6 +178,44 @@ MUTATIONS = [
      "the record",
      "UPDATE circuit_layouts SET turns = 19 "
      "WHERE circuit_id = 'spa' AND layout_key = 'old'"),
+    # CR-38. A race value its row's page does not give, and nothing saying so;
+    # one said to be the wrong source's; and one the row no longer holds.
+    ("a_circuit_its_row_cannot_source_with_no_claim", "claims", RACE_CLAIMS,
+     "DELETE FROM claims WHERE tbl = 'races' AND field = 'circuit_id' "
+     "AND row_key = '2025|1'"),
+    ("a_sprint_with_no_claim", "claims", RACE_CLAIMS,
+     "DELETE FROM claims WHERE tbl = 'races' AND field = 'sprint' "
+     "AND row_key = '2024|5'"),
+    ("a_race_claim_nothing_calls_for", "claims", RACE_CLAIMS,
+     "INSERT INTO claims (tbl, row_key, field, value_given, source, source_id) "
+     "SELECT 'races', '2019|1', 'circuit_id', circuit_id, "
+     "'https://github.com/f1db/f1db', 10 FROM races WHERE year = 2019 AND round = 1"),
+    ("a_weekend_no_calendar_gives", "claims", RACE_CLAIMS,
+     "UPDATE races SET date_from = '2019-03-15', date_to = '2019-03-17' "
+     "WHERE year = 2019 AND round = 1"),
+    ("a_race_claim_citing_the_rows_own_page", "claims",
+     "every races.circuit_id claim is the row's value, from a source the row "
+     "does not cite",
+     "UPDATE claims SET source = (SELECT source FROM races WHERE year = 2025 "
+     "AND round = 1) WHERE tbl = 'races' AND field = 'circuit_id' "
+     "AND row_key = '2025|1'"),
+    ("a_race_claim_the_row_does_not_hold", "claims",
+     "every races.circuit_id claim is the row's value, from a source the row "
+     "does not cite",
+     "UPDATE races SET circuit_id = 'monza' WHERE year = 2025 AND round = 1"),
+    ("a_race_claim_citing_another_seasons_page", "provenance_resolves",
+     "every formula1.com season page is cited by its own season's rows",
+     "UPDATE claims SET source = 'https://www.formula1.com/en/racing/2026' "
+     "WHERE tbl = 'races' AND field = 'circuit_id' AND row_key = '2025|1'"),
+    # The rebuild writes a race's circuit from F1DB whatever its row cites,
+    # and the sprint flag only on a row citing Wikipedia, so on a 2025 round
+    # the artefact would carry the article's flag as stored.
+    ("a_wikipedia_value_the_facts_artefact_does_not_replace", "facts_artefact",
+     "the facts artefact holds NULL, or F1DB's own value, wherever a claim "
+     "cites a share-alike source",
+     "UPDATE claims SET source_id = 8, source = "
+     "'https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship' "
+     "WHERE tbl = 'races' AND field = 'sprint' AND row_key = '2025|2'"),
 ]
 
 

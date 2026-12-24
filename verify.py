@@ -6506,6 +6506,13 @@ def provenance_resolves():
             rows = con.execute(f"""SELECT r.year, x.source, COUNT(*) n
                 FROM "{t}" x LEFT JOIN races r ON r.id = x.race_id
                 WHERE x.source LIKE '%formula1.com/en/%' GROUP BY 1, 2""")
+        elif t == "claims":
+            # A claim about a race is keyed 'year|round' (CR-38). One about
+            # anything else has no season, so a season page fails it.
+            rows = con.execute("""SELECT r.year, x.source, COUNT(*) n
+                FROM claims x LEFT JOIN races r ON x.tbl = 'races'
+                 AND x.row_key = r.year || '|' || r.round
+                WHERE x.source LIKE '%formula1.com/en/%' GROUP BY 1, 2""")
         else:
             rows = con.execute(f"""SELECT NULL, source, COUNT(*) n FROM "{t}"
                 WHERE source LIKE '%formula1.com/en/%' GROUP BY 1, 2""")
@@ -6606,7 +6613,9 @@ def tier_sources():
 # make it worth trusting: every kind of claim is declared, every column it
 # backs is exactly its claims in both directions, and the source each claim
 # cites is held to the data module that says where the value came from, not
-# only to the build that copied it.
+# only to the build that copied it. The columns CLAIM_EXCEPTIONS declares are
+# backed only where the row's own source does not give the value, and there
+# the set of claims is what is held, whole, to the data modules (CR-38).
 # ---------------------------------------------------------------------------
 def claim_key_columns(table):
     """The columns a claim's row_key joins, in key order, or None.
@@ -6657,17 +6666,21 @@ def claims():
 
     held = {(r[0], r[1]): r[2] for r in con.execute(
         "SELECT tbl, field, COUNT(*) FROM claims GROUP BY tbl, field")}
-    undeclared = sorted(f"{t}.{f}" for t, f in held if (t, f) not in _N.CLAIM_FIELDS)
-    check("every claim is of a kind CLAIM_FIELDS declares", not undeclared,
-          ", ".join(undeclared))
-    empty = sorted(f"{t}.{f}" for t, f in _N.CLAIM_FIELDS if (t, f) not in held)
-    check("every kind CLAIM_FIELDS declares holds a claim", not empty,
-          ", ".join(empty))
+    declared = {**_N.CLAIM_FIELDS, **_N.CLAIM_EXCEPTIONS}
+    both = sorted(f"{t}.{f}" for t, f in set(_N.CLAIM_FIELDS) & set(_N.CLAIM_EXCEPTIONS))
+    check("no column is declared backed both in full and by exception", not both,
+          ", ".join(both))
+    undeclared = sorted(f"{t}.{f}" for t, f in held if (t, f) not in declared)
+    check("every claim is of a kind CLAIM_FIELDS or CLAIM_EXCEPTIONS declares",
+          not undeclared, ", ".join(undeclared))
+    empty = sorted(f"{t}.{f}" for t, f in declared if (t, f) not in held)
+    check("every kind CLAIM_FIELDS or CLAIM_EXCEPTIONS declares holds a claim",
+          not empty, ", ".join(empty))
 
     # A claim names a column of a row. One that names no column, no row, or
     # two rows is worse than none.
     unkeyed, nocolumn, dangling = [], [], []
-    for t, f in sorted(_N.CLAIM_FIELDS):
+    for t, f in sorted(declared):
         exists = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                              "AND name=?", (t,)).fetchone()
         key = claim_key_columns(t) if exists else None
@@ -6696,6 +6709,17 @@ def claims():
         differ = con.execute(f"""SELECT COUNT(*) FROM claims c JOIN "{t}" x
             ON {expr} = c.row_key WHERE c.tbl = ? AND c.field = ?
             AND c.value_given IS NOT CAST(x."{f}" AS TEXT)""", (t, f)).fetchone()[0]
+        if (t, f) in _N.CLAIM_EXCEPTIONS:
+            # A value with no claim is the row's source's, so a claim citing
+            # that same source is no exception. Which values must have one
+            # is held below, from the data modules.
+            same = con.execute(f"""SELECT COUNT(*) FROM claims c JOIN "{t}" x
+                ON {expr} = c.row_key WHERE c.tbl = ? AND c.field = ?
+                AND c.source IS x.source""", (t, f)).fetchone()[0]
+            check(f"every {t}.{f} claim is the row's value, from a source the "
+                  f"row does not cite", not (two or differ or same),
+                  f"{two} rows with two, {differ} disagreeing, {same} citing the row's own")
+            continue
         without = [r[0] for r in con.execute(f"""SELECT {expr} FROM "{t}" x
             WHERE x."{f}" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM claims c
                 WHERE c.tbl = ? AND c.field = ? AND c.row_key = {expr})""", (t, f))]
@@ -6708,6 +6732,41 @@ def claims():
           ", ".join(nocolumn))
     check("every claim's row_key names exactly one row", not dangling,
           "; ".join(dangling))
+
+    # CR-38. Which race values the row's own source does not give, worked
+    # out from the modules rather than from the build: the calendar's circuit
+    # and weekend on a round of a season a calendar is held for, the venue
+    # harvest's circuit on any other, and the sprint of a completed round
+    # F1DB classifies one for. A claim missing from these, or beyond them, or
+    # citing another source, fails - so a value with no claim is one the
+    # row's own source gives.
+    venue_page = {(h["year"], h["round"]): h["source"] for h in harvest.load_venues()}
+    sprints = {(int(r["year"]), int(r["round"])) for r in harvest.load_sprint_results()}
+    want, unplaced, undated = set(), [], []
+    for r in con.execute("SELECT year, round, status, source, date_from, date_to FROM races"):
+        yr, rnd = r["year"], r["round"]
+        rows, page = _N.CALENDARS.get(yr, ((), None))
+        if any(c[0] == rnd for c in rows):
+            fields = ("circuit_id", "date_from", "date_to")
+        else:
+            fields, page = ("circuit_id",), venue_page.get((yr, rnd))
+            if r["date_from"] is not None or r["date_to"] is not None:
+                undated.append(f"{yr}|{rnd}")
+        if page is None:
+            unplaced.append(f"{yr}|{rnd}")
+        elif page != r["source"]:
+            want |= {(f"{yr}|{rnd}", f, page) for f in fields}
+        if r["status"] == "completed" and (yr, rnd) in sprints:
+            want.add((f"{yr}|{rnd}", "sprint", harvest.F1DB_SOURCE))
+    have = {tuple(r) for r in con.execute(
+        "SELECT row_key, field, source FROM claims WHERE tbl = 'races'")}
+    off = ([f"{k} {f}: no claim citing {s}" for k, f, s in sorted(want - have)]
+           + [f"{k} {f}: a claim citing {s}" for k, f, s in sorted(have - want)]
+           + [f"{k}: no source gives its circuit" for k in unplaced]
+           + [f"{k}: a weekend, and no calendar held here gives one" for k in undated])
+    check("every circuit, weekend and sprint a race row's own source does not "
+          "give is a claim citing the one that does, and no other is",
+          bool(want) and not off, "; ".join(off[:3]))
 
     # The driver claims are the named figures, each citing the source its
     # module names, and the rest - the typed figures - cite F1DB's published
@@ -7884,10 +7943,17 @@ def facts_artefact():
 
     # A Wikipedia value on a row that does not cite Wikipedia: the claims say
     # where, column by column.
-    claimed = [f"{t}.{c} {k}" for t, k, c in fa.claimed_cells(con)
-               if c in decl.get(t, {}).get("columns", ())
-               and rebuilt.get(t, {}).get(k, {}).get(c, "stored") is not None]
-    check("the facts artefact holds NULL every value a claim cites a share-alike source for",
+    # A column rebuild() writes from F1DB holds F1DB's value there instead,
+    # as a race's circuit does (CR-38); left as stored, it fails like any.
+    held = {t: {str(k): r for k, r in rows.items()} for t, rows in rebuilt.items()}
+    claimed = []
+    for t, k, c in fa.claimed_cells(con):
+        value = held.get(t, {}).get(k, {}).get(c, "stored")
+        if c in decl.get(t, {}).get("columns", ()) and value is not None \
+                and (value == "stored" or not fa.from_f1db(t, c)):
+            claimed.append(f"{t}.{c} {k}")
+    check("the facts artefact holds NULL, or F1DB's own value, wherever a claim "
+          "cites a share-alike source",
           not claimed, ", ".join(sorted(claimed)[:6]))
     if decl.get("claims", {}).get("rows") == "by source":
         about = con.execute(
