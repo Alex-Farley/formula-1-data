@@ -14,12 +14,12 @@ import { oneOf, useUrlState } from '../lib/urlstate.js'
 import {
   CIRCUITS,
   CIRCUIT_COLUMNS,
-  CIRCUITS_FOOTER,
   NO_SHAPES,
   REGISTER_OUTLINES,
   SHAPES,
   TRACED,
   CIRCUITS_LEDE,
+  circuitsFooter,
 } from '../queries/circuits.js'
 
 import { ONWARD, TRAIL } from '../lib/wayfinding.js'
@@ -337,7 +337,7 @@ function Register({ rows, traces, shapes }) {
           // says it about its own cards - and now naming which of five
           // filters did it, with the way back (IX-28).
           empty={<NoMatch noun="circuit" term={term} among={among} onClear={clear} />}
-          footer={CIRCUITS_FOOTER}
+          footer={circuitsFooter(rows)}
         />
       </Section>
     </>

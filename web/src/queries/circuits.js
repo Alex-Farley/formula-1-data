@@ -113,8 +113,14 @@ export const CIRCUIT_COLUMNS = [
   { key: 'traced', label: 'Traced', align: 'num', text: traced },
 ]
 
-export const CIRCUITS_FOOTER =
-  "Length and turns describe the layout in use now. Only 13 of the 80 have a layout timeline, so a 1976 lap of a circuit rebuilt since is reported at today's length."
+/**
+ * The line under the register, in both renderers. How many circuits have a
+ * layout timeline is counted from the register's own Layouts column: typed
+ * here, it still said 13 after ten more were added (CD-67). `register` is
+ * every circuit, not the rows a filter has left.
+ */
+export const circuitsFooter = (register) =>
+  `Length and turns describe the layout in use now. Only ${register.filter((row) => row.layouts > 0).length} of the ${register.length} have a layout timeline, so a 1976 lap of a circuit rebuilt since is reported at today's length.`
 
 /**
  * The page's lede, under its h1 in both renderers (VD-79): the app's words,

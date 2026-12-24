@@ -386,12 +386,12 @@ import { CONSTRUCTORS, CONSTRUCTOR_COLUMNS, CONSTRUCTORS_FOOTER, CONSTRUCTORS_LE
 import {
   CIRCUITS,
   CIRCUIT_COLUMNS,
-  CIRCUITS_FOOTER,
   NO_SHAPES,
   REGISTER_OUTLINES,
   SHAPES,
   TRACED,
   CIRCUITS_LEDE,
+  circuitsFooter,
 } from '../src/queries/circuits.js'
 import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, GALLERY, GALLERY_COLUMNS, CARS_LEDE } from '../src/queries/cars.js'
 import {
@@ -4887,7 +4887,7 @@ page({
       ${fromColumns(CIRCUIT_COLUMNS, register, {
         name: (name, row) => link(`circuits/${row.id}`, name),
         traced: (value) => (value ? `<span aria-hidden="true">●</span><span class="sr-only">${esc(TRACED)}</span>` : '—'),
-      }, { unfolded: UNFOLDED.register, footer: CIRCUITS_FOOTER })}`,
+      }, { unfolded: UNFOLDED.register, footer: circuitsFooter(register) })}`,
   })
 
   for (const c of circuits) {
