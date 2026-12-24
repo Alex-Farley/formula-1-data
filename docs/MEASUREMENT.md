@@ -73,9 +73,10 @@ and the fragment before it sends anything.
 | `location` in the hidden report (`eventType` 3), after a `replaceState` to a second `?q=` | `https://lapledger.org/data/sql` | the same |
 
 To run it again when the beacon changes: before the page's own scripts run,
-wrap `XMLHttpRequest.prototype.send` and `navigator.sendBeacon` to keep what
-is sent to `cloudflareinsights.com/cdn-cgi/rum` (the second is a `Blob`); open
-an address with a `?q=`; then `replaceState` to another and fire
+wrap `XMLHttpRequest.prototype.open` and `send` (only `open` is given the
+address) and `navigator.sendBeacon`, to keep what is sent to
+`cloudflareinsights.com/cdn-cgi/rum` (the last sends a `Blob`); open an
+address with a `?q=`; then `replaceState` to another and fire
 `visibilitychange` with `document.visibilityState` reading `hidden`. The first
 run did it in a same-origin iframe, the second in a headless Chromium that
 kept the reports back, so that it was not counted as an arrival. The

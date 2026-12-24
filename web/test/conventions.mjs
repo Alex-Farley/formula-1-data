@@ -2115,7 +2115,7 @@ describe('what the pages send, and to whom (PD-0)', () => {
    * of this test — which looked for the word "nothing" in two directories —
    * was not the whole sweep either. What the review of #580 established is
    * why: this site puts reader input in the address, and the request for a
-   * page carries its address. `Sql.jsx` writes the typed statement to `?q=`,
+   * page carries its query. `Sql.jsx` writes the typed statement to `?q=`,
    * and `urlstate.js` writes a register's search, filters and sort there too
    * (IA-08). So an arrival at one of those addresses — a reload, a bookmark,
    * a restored session, a shared link — sends what the reader typed to the

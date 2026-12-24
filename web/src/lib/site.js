@@ -283,7 +283,7 @@ export const ENTRIES_NOTE =
  *     AND IT WAS NOT ABSOLUTE WHERE IT COULD HAVE BEEN. A search, a sort or a
  *     SQL statement is kept in the address - urlstate.js writes a register's
  *     state there (IA-08) and Sql.jsx writes `?q=` - and the request for the
- *     page carries the whole address, so an arrival at one of those sends the
+ *     page carries the address, query and all, so an arrival there sends the
  *     reader's own text to the server the page comes from, which is
  *     Cloudflare's. That is what "hands it over with the page" says. It is
  *     not the beacon that does it: measured, it drops the query string and
