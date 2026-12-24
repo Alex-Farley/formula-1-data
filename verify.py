@@ -3608,6 +3608,16 @@ def lineage_periods():
     bad = [r for r in bad if r["lineage_chain"] != r["derived"]]
     check("constructors.lineage_chain is the chain of its latest lineage period", not bad,
           "; ".join(f"{r['id']}: {r['lineage_chain']} not {r['derived']}" for r in bad))
+    # A NULL chain means "not researched" (schema.sql), which only the gap
+    # row tells a reader of the data. So the row is open while any
+    # constructor has no chain, and not once every one has (DA-33).
+    unchained = con.execute(
+        "SELECT COUNT(*) FROM constructors WHERE lineage_chain IS NULL").fetchone()[0]
+    declared = con.execute("""SELECT COUNT(*) FROM known_gaps
+        WHERE key = 'constructor-lineage-not-researched' AND state = 'open'""").fetchone()[0]
+    check("constructors with no lineage chain are declared an open known gap, "
+          "for as long as there are any", declared == (1 if unchained else 0),
+          f"{unchained} with no chain, {declared} open gap row(s)")
 
 
 @section('POINTS SYSTEMS: THE FIGURES AGAINST THE PROSE')
