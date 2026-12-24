@@ -365,7 +365,7 @@ function CircuitBody({ circuit, data }) {
           what they are (lib/outline.js, layoutTimeline).
 
           PD-60 put the winners first and the history behind a disclosure,
-          closed, but only at the 13 circuits with a timeline; the other 67
+          closed, but only at a circuit with a timeline; every other one
           opened on a grid of cards. VD-83 (SD-41): one order on all 80 -
           winners, then this section, the rows or the other drawings behind
           the same disclosure. The lead drawing is the opening slot's since

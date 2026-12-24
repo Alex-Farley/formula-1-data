@@ -8520,12 +8520,6 @@ try {
     }
   })
 
-  /*
-   * AF-133: where winners start, on Austin's page and Monza's, in both
-   * halves - the figures in the words the functions give them, one chip per
-   * race, Monza's first slot as its count, and the grid shown from 768 px
-   * with the strip below it.
-   */
   // CD-67: both notes about the layout timelines count them. They were typed,
   // and still said thirteen after ten more were added.
   await section('/circuits /circuits/<circuit>  (how many have a layout timeline: CD-67)', async () => {
@@ -8550,6 +8544,12 @@ try {
     truthy(note.includes(`No layout timeline for this circuit. Only ${dated} of the ${venues} have one,`), `/circuits/${bare.id}: and a circuit without one counts them the same`)
   })
 
+  /*
+   * AF-133: where winners start, on Austin's page and Monza's, in both
+   * halves - the figures in the words the functions give them, one chip per
+   * race, Monza's first slot as its count, and the grid shown from 768 px
+   * with the strip below it.
+   */
   await section('/circuits/cota /circuits/monza  (where winners start: AF-133)', async () => {
     const read = (root) => {
       const main = document.querySelector(root)
