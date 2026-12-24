@@ -62,6 +62,17 @@ export default function Outline({ path, circuit, layoutId, decorative = false, l
 }
 
 /**
+ * The place of a drawing F1DB has not made: the outline's own box, empty, so
+ * a round or a circuit with none keeps its card's shape. An SVG and not a
+ * span, because the static page's copy (NO_OUTLINE in scripts/prerender.js)
+ * has to hold its size before app.css arrives, as the drawn ones beside it
+ * do, and a span has none (AX-29).
+ */
+export function NoOutline() {
+  return <svg className="outline" viewBox={OUTLINE_VIEWBOX} aria-hidden="true" />
+}
+
+/**
  * An outline with its caption and its credit. `caption` is the figure's own
  * line — the layout id, F1DB's figures, the years it ran; the credit under it
  * is the licence's obligation and travels with every card. `rule` prints the
@@ -104,7 +115,7 @@ export function OutlineStrip({ year, calendar }) {
         {calendar.map((round, i) => (
           <li key={round.round} data-state={states[i]}>
             <Link to={`/races/${year}/${round.round}`}>
-              {round.outline ? <Outline path={round.outline} decorative /> : <span className="outline outline-none" aria-hidden="true" />}
+              {round.outline ? <Outline path={round.outline} decorative /> : <NoOutline />}
               <WinnerMark round={round} year={year} />
               <b>R{round.round}</b>
               <span>{roundShortName(round.name_used)}</span>
@@ -135,7 +146,7 @@ export function WonAt({ name, circuits }) {
       <ol className="won-at" aria-label={wonAtLabel(name)}>
         {circuits.map((here) => (
           <li key={here.key}>
-            {here.outline ? <Outline path={here.outline} decorative /> : <span className="outline outline-none" aria-hidden="true" />}
+            {here.outline ? <Outline path={here.outline} decorative /> : <NoOutline />}
             <b>{here.circuit_id ? <Link to={`/circuits/${here.circuit_id}`}>{here.circuit}</Link> : here.circuit}</b>
             <small>{winsAt(here.wins.length)}</small>
             <p className="won-at-races">

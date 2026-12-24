@@ -3128,6 +3128,34 @@ describe('a confidence tier nobody recorded prints an em dash, as the static hal
   })
 })
 
+describe('an outline holds its size before the stylesheet arrives (AX-25, AX-29)', () => {
+  // Read as text rather than off a page: the empty box is drawn only while
+  // F1DB has drawn some of a season's layouts and not the rest, so whether
+  // any page carries one depends on the week the database was built.
+  const prerender = read(join(web, 'scripts', 'prerender.js'))
+  // The class wherever it stands in the tag or its list, in any quotes; not
+  // `outline-none` or `outline-strip`, which are other classes.
+  const drawing = /<(\w+)\b[^<>]*?\bclass(?:Name)?=\{?(["'`])(?:(?!\2)[^<>])*?(?<![\w-])outline(?![\w-])[^>]*>/g
+
+  it('every one the static page writes is an SVG with a width and a height', () => {
+    const tags = [...prerender.matchAll(drawing)]
+    assert.ok(tags.length >= 2, 'the drawn outline and the empty one are not where this test reads them')
+    const off = tags.filter(([tag, name]) => name !== 'svg' || !/ width="[^"]+" height="[^"]+"/.test(tag)).map((m) => `prerender.js:${prerender.slice(0, m.index).split('\n').length} ${m[0]}`)
+    assert.deepEqual(off, [], `an outline with no size of its own:\n  ${off.join('\n  ')}`)
+    assert.match(prerender, /^const NO_OUTLINE = `<svg class="outline" width="\$\{OUTLINE_PX\}" height="\$\{OUTLINE_PX\}"/m, 'the empty box is not the size of the drawn one')
+  })
+
+  it('and the app draws the same element', () => {
+    const tags = sourceFiles(join(web, 'src'), /\.jsx$/).flatMap((file) => {
+      const source = read(file)
+      return [...source.matchAll(drawing)].map((m) => ({ name: m[1], at: `${rel(file)}:${source.slice(0, m.index).split('\n').length} ${m[0]}` }))
+    })
+    assert.ok(tags.length >= 2, 'the drawn outline and the empty one are not where this test reads them')
+    const off = tags.filter(({ name }) => name !== 'svg').map(({ at }) => at)
+    assert.deepEqual(off, [], `an outline that is not an SVG:\n  ${off.join('\n  ')}`)
+  })
+})
+
 describe('the static lead chart switches to its phone drawing where the two widths meet (VD-102)', () => {
   // prerender.js runs when imported, so its widths are read as text, as
   // app.css's container queries are. The switch point is the square root of
