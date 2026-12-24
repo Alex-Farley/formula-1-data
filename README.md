@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,663<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->58<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->185,664<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -232,7 +232,9 @@ Mercedes in 1954–55, Honda in 1964–68 and Aston Martin in 1959–60 are chai
 of their own, so Renault's wins of 1979–83 are not counted as Enstone's.
 `verify.py` holds every entry under a chained constructor to exactly one
 period. `constructors.lineage_chain` is only the chain a name last belonged
-to — Renault's is Enstone — and is not the join.
+to — Renault's is Enstone — and is not the join. Where it is NULL, no chain has
+been worked out for that constructor; it does not say the team never changed
+its name (`known_gaps`, `constructor-lineage-not-researched`).
 
 **Circuits** — <!-- fig:circuits -->80<!-- /fig --> circuits, from Bremgarten
 and Pescara to the Madring. Every race is linked to one
@@ -1368,8 +1370,8 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   never recorded in a form anyone can retrieve. See *Timing, telemetry and
   radio* above.
 
-The `known_gaps` table holds <!-- fig:known_gaps -->24<!-- /fig --> entries,
-of which <!-- fig:known_gaps_open -->17<!-- /fig --> are open gaps — the figure
+The `known_gaps` table holds <!-- fig:known_gaps -->25<!-- /fig --> entries,
+of which <!-- fig:known_gaps_open -->18<!-- /fig --> are open gaps — the figure
 the site's homepage and `/data` state, counted from the same `v_open_gaps`
 view. The rest are either closed, and kept so the closure is on record, or
 positions: a deliberate absence rather than a gap, such as the race timing

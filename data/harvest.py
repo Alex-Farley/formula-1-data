@@ -1149,6 +1149,30 @@ KNOWN_GAPS = [
      "Closes when a page a circuit's row may cite gives these values and "
      "they are read against it. Never by citing the page for a value it "
      "does not hold."),
+    (25, "constructor-lineage-not-researched", "constructors.lineage_chain",
+     "which constructors were one racing operation under another name",
+     "open",
+     "{{fig:constructors_unchained}} of the {{fig:constructors}} constructors "
+     "are in no lineage chain, because none has been worked out for them. "
+     "That does not say the team raced under one name throughout: where this "
+     "database says so, the team has a chain of its own with one step in it. "
+     "A constructor with no chain may have raced under another name before or "
+     "after, and the blank does not say whether it did.",
+     "DA-33 (#652), scoped 2026-10-15: declare what the NULL means rather than "
+     "generate a chain of one for every constructor, which would claim that "
+     "each never changed identity, a fact nobody has sourced. The chains are "
+     "written in data/teams.py: LINEAGE, and the chain ids CONSTRUCTORS "
+     "carries. The constructors admitted from NEW_CONSTRUCTORS "
+     "(data/results.py) and from F1DB's register (F1DB_CONSTRUCTORS) are "
+     "given none, so one of those is in a chain only where a LINEAGE period "
+     "names it, as Midland, Spyker and Frank Williams Racing Cars are. When "
+     "this was filed, on 2026-12-24, two with no chain had a note naming "
+     "another constructor they had been: Leyton House, the renamed March "
+     "team, and Footwork, the same operation as Arrows (#1600).",
+     "Closes when every constructor is in a chain a source supports. F1DB "
+     "publishes a chronology for some constructors, which tools/f1db_fetch.py "
+     "does not read; it is the first place to look. A constructor F1DB gives "
+     "no chronology is not thereby shown to have had one identity."),
 ]
 
 # known_gaps.races_affected, measured rather than typed (DA-16, #210).

@@ -108,6 +108,10 @@ FIGURES = {
     "races_before_2018": """SELECT COUNT(*) FROM races
         WHERE year < 2018 AND status = 'completed'""",
     "sessions": "SELECT COUNT(*) FROM sessions",
+    # known_gaps #25: the constructors no lineage period names, of all.
+    "constructors": "SELECT COUNT(*) FROM constructors",
+    "constructors_unchained": """SELECT COUNT(*) FROM constructors
+        WHERE lineage_chain IS NULL""",
     # The circuits with a configuration timeline, and those without one whose
     # races F1DB places on more than one of its layouts: known_gaps #7's
     # done and to do.

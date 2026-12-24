@@ -496,6 +496,12 @@ CREATE TABLE constructors (
     -- constructor_lineage period whose constructor_id is this row, NULL when
     -- no period names it. build.py derives it where data/teams.py leaves it
     -- out and refuses a typed one that disagrees; verify.py re-derives it.
+    --
+    -- NULL = NOT RESEARCHED: no chain has been worked out for this
+    -- constructor. It does NOT say the team raced under one identity. That
+    -- is a claim, and one made here has a chain with a single period. The
+    -- NULLs are known_gaps 'constructor-lineage-not-researched'.
+    --
     -- It is NOT a join from a race entry to a chain. A name in this sport is
     -- reused by unrelated operations, so `renault` carries 'enstone' for
     -- 1977-85 as well, when Enstone was Toleman and Renault was somewhere

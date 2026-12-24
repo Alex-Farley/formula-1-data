@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,175 checks: 1,169 passed, 6 warned, 0 failed.
+1,180 checks: 1,174 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -187,7 +187,7 @@ POLE POSITION AND FASTEST LAP
 
 STRUCTURE
   PASS  (year, round) is unique across races
-  PASS  every constructor resolves to a lineage chain
+  PASS  every lineage chain a constructor names exists
   PASS  champion_wins matches the race records in every season
 
 EMPTY COLUMNS ARE DECLARED
@@ -404,6 +404,7 @@ LINEAGE: A RACE ENTRY IN EXACTLY ONE PERIOD
   PASS  every race entry under a chained constructor lies in exactly one of its lineage periods
   PASS  every lineage period holds a race entry of its constructor
   PASS  constructors.lineage_chain is the chain of its latest lineage period
+  PASS  constructors with no lineage chain are declared an open known gap, for as long as there are any
 
 POINTS SYSTEMS: THE FIGURES AGAINST THE PROSE
   PASS  scale is the scoring rule figure by figure, as long as its 'top n'
@@ -893,7 +894,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 58
   PASS  fig:views = 43
-  PASS  fig:rows = 185,663
+  PASS  fig:rows = 185,664
   PASS  fig:stages = 57
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -999,8 +1000,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies = 199
   PASS  fig:discrepancies_open = 107
   PASS  fig:discrepancies_explained = 30
-  PASS  fig:known_gaps = 24
-  PASS  fig:known_gaps_open = 17
+  PASS  fig:known_gaps = 25
+  PASS  fig:known_gaps_open = 18
   PASS  fig:sourced_rows = 179,290
   PASS  fig:yes_rows = 178,520
   PASS  fig:yes_share = 99.6%
@@ -1013,11 +1014,11 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 84,721
-  PASS  fig:prose_gap_reader = 8,371
-  PASS  fig:prose_gap_description = 20,726
-  PASS  fig:prose_gap_resolution = 6,881
-  PASS  fig:prose_gap_area = 1,245
-  PASS  fig:prose_kb = 148 KB
+  PASS  fig:prose_gap_reader = 8,729
+  PASS  fig:prose_gap_description = 21,461
+  PASS  fig:prose_gap_resolution = 7,152
+  PASS  fig:prose_gap_area = 1,308
+  PASS  fig:prose_kb = 149 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 342
   PASS  fig:prose_authored_kb = 29 KB
@@ -1283,6 +1284,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  known_gaps.reader (id 24) is what the counts say
   PASS  known_gaps.description (id 24) is what the counts say
   PASS  known_gaps.resolution (id 24) is what the counts say
+  PASS  known_gaps.area (id 25) is what the counts say
+  PASS  known_gaps.reader (id 25) is what the counts say
+  PASS  known_gaps.description (id 25) is what the counts say
+  PASS  known_gaps.resolution (id 25) is what the counts say
   PASS  no figure token survived into the database
   PASS  every figure computed is stated in some prose
 
