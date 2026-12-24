@@ -1112,10 +1112,10 @@ def _stage_10_chassis_and_engines(b):
     # them. The claim is what the column already is - the career the article
     # publishes for its subject, which for a family article is the family's -
     # and not that this chassis raced that often: the register cannot tell a
-    # family article from a single-chassis one (two spellings of one title;
-    # variants with no article of their own), so it does not try. What the
-    # claim adds is the column's source: an F1DB row carrying Wikipedia's
-    # figures, which the row's own source_id cannot say.
+    # family article from a single-chassis one (variants with no article of
+    # their own), so it does not try. What the claim adds is the column's
+    # source: an F1DB row carrying Wikipedia's figures, which the row's own
+    # source_id cannot say.
     for field in ("races", "wins", "poles"):
         cur.execute(f"""INSERT INTO claims (tbl, row_key, field, value_given,
             source) SELECT 'chassis', id, 'published_{field}',

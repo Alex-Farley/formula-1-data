@@ -777,7 +777,14 @@ def search(term, limit=3):
 
 
 def resolve(title, seen=None):
-    """Fetch an article, following redirects. Returns (final_title, text)."""
+    """Fetch an article, following redirects. Returns (final_title, text).
+
+    The title is returned in page_title()'s one spelling, because main() keys
+    an article's row on it: the STR2B's redirect names "Toro_Rosso_STR2", and
+    the page was once written out twice for it (PM-58).
+    """
+    from data.harvest import page_title
+    title = page_title(title)
     seen = seen or set()
     if title in seen or len(seen) > 4:
         return None, None

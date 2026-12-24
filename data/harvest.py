@@ -2856,9 +2856,39 @@ MARKUP = re.compile(r"<\s*/?\s*[A-Za-z][A-Za-z0-9]*(\s[^<>]*)?/?\s*>|<!--"
 WIKILINK = re.compile(r"\[\[|\]\]")
 
 
+def page_title(title):
+    """A Wikipedia article's title in the one spelling the harvests use.
+
+    MediaWiki reads an underscore as a space, a run of either as one, and the
+    first letter as a capital, so "Toro_Rosso_STR2" and "Toro Rosso STR2" are
+    one page. tools/wikispec_fetch.py keys its rows on this spelling.
+    """
+    t = " ".join(title.replace("_", " ").split())
+    return t[:1].upper() + t[1:]
+
+
 def load_car_specs():
-    """The Wikipedia infobox harvest, keyed by the file's own column names."""
-    return _read_named(SPECS_FILE, "tools/wikispec_fetch.py")
+    """The Wikipedia infobox harvest, keyed by the file's own column names.
+
+    One row to an article, under the title page_title() gives it. The STR2's
+    page was once held twice, in two spellings, and its two chassis were then
+    two families to everything that groups chassis by article (PM-58).
+    """
+    rows = _read_named(SPECS_FILE, "tools/wikispec_fetch.py")
+    held = {}
+    for row in rows:
+        article = row["article"]
+        page = page_title(article)
+        if page in held:
+            raise SystemExit(
+                f"harvest/car_specs.txt: {held[page]!r} and {article!r} are "
+                f"one article; its chassis belong on one row, joined with '+'")
+        held[page] = article
+        if article != page:
+            raise SystemExit(
+                f"harvest/car_specs.txt: write {article!r} as {page!r}, "
+                f"the spelling page_title() in data/harvest.py gives it")
+    return rows
 
 
 def load_chassis_rounds():
