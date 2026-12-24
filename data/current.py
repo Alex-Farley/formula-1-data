@@ -662,7 +662,8 @@ SOURCE_REGISTRY = [
      "marked by eye on the middle of the track and the affine fitted to them, "
      "with no OpenStreetMap input.",
      "authored",
-     "Original to this repository, with no upstream to owe anything to. The "
+     "Original to this repository, with no upstream to owe anything to but "
+     "for the two things named below. The "
      "prose of eleven of its twelve tables is offered under CC BY 4.0 "
      "(meta.project_prose_columns, PM-49, PM-67). technical_innovations "
      "stays under the release's CC BY-SA 4.0, because one of its "
@@ -678,7 +679,8 @@ SOURCE_REGISTRY = [
      "version to pin.",
      "NOTHING, and that is the entire point of giving it a name. It is "
      "compared with no external source, and no check in verify.py "
-     "constrains a value, the photograph placings aside, which verify.py "
+     "constrains a value but a lineage period's years, and the photograph "
+     "placings, which verify.py "
      "re-measures against the points they were fitted to - what "
      "constrains grands_prix, constructor_lineage and personnel is "
      "referential and temporal only: ids resolve, years run forwards, and "

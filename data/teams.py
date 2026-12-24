@@ -292,7 +292,9 @@ LINEAGE = [
      "Withdrew after 1960; the Silverstone team took the Aston Martin name in 2021."),
 
     # F1DB's chronology for these five (its constructor files, CC BY 4.0), which
-    # is one list from Politoys to Wolf and does not name Williams.
+    # is one list from Politoys to Wolf and does not name Williams. It begins
+    # in 1972, so the team's seasons in other makers' cars from 1969 are in the
+    # first note and not in a period.
     ("wolf-chain", "The Walter Wolf team", 1, "Politoys", "politoys", 1972, 1972,
      "Frank Williams's original team had entered other makers' cars since 1969; this was the first car of its own, and it ran in one Grand Prix."),
     ("wolf-chain", "The Walter Wolf team", 2, "Iso-Marlboro", "iso-marlboro", 1973, 1974,
@@ -305,12 +307,12 @@ LINEAGE = [
      "Frank Williams had left to found today's Williams team; three wins, all in 1977."),
 ]
 
-# The periods whose team also raced other makers' cars in years its own
-# constructor id does not cover: a race entry is recorded under the maker of
+# The periods that also cover seasons in other makers' cars, which the
+# constructor id does not hold: a race entry is recorded under the maker of
 # the car. (chain_id, sequence): (the names it entered under, why). For
 # these, verify.py reads the seasons season_entrants holds for those names
-# with the constructor's own. It fails on a period that needs this and is not
-# here, on one here that does not need it, and on a name nobody entered under.
+# with the constructor's own. It fails on a period typed wider than its own entries
+# and not here, on one here that does not need it, and on a name nobody entered under.
 LINEAGE_ENTRANTS = {
     ("grove", 1): (("Williams Grand Prix Engineering",),
                    "Ran a March 761 in 1977; its own first car, the FW06, came in 1978."),

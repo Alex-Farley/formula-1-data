@@ -3599,10 +3599,10 @@ def lineage_periods():
                     f"{r['to_year'] or ''} as {r['constructor_id']}" for r in bad))
     # "At least one" lets a period be drawn too wide: Renault's at Enstone
     # moved back to 1995 still held its entries of 2002-11 (DA-34). So its
-    # years are its constructor's first and last season inside it. A team
-    # that raced other makers' cars has seasons its constructor id does not,
-    # and is declared with the names it entered under, whose seasons count
-    # too. An open period's end is not a year: its constructor is still racing.
+    # years are its constructor's first and last season inside it. A period
+    # that also covers seasons in other makers' cars, which its constructor id
+    # does not hold, is declared with the names its team entered under, whose
+    # seasons count too. An open period's end is not a year: its constructor is still racing.
     from data import teams as _TM
     raced, entered = {}, {}
     for cid, year in con.execute("""SELECT DISTINCT e.constructor_id, r.year
