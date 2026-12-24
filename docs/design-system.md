@@ -1431,16 +1431,17 @@ carry it.
   out for both renderers; `units.mjs` holds the grouping and the order, and
   `smoke.mjs` the cards and race links against the database in both halves.
 
-### Provenance and citation (core) — built: the name (VD-81), the citation on race, driver, constructor, circuit, car, Grand Prix and season pages (CD-08, CD-46); pending: the citation on a record's page (CD-63 #1046)
+### Provenance and citation (core) — built: the name (VD-81), the citation on race, driver, constructor, circuit, car, Grand Prix, season and record pages (CD-08, CD-46, CD-63)
 
 - **One name, *Where this comes from*,** on every page type, from
   `LABELS.provenance` in both renderers. It had three names, and "On the
   record" collided with `/records` (VD-81).
 - **The citation** carries the *Behind this page* sentence on a page about
   one thing - a race, a driver, a constructor, a circuit, a car, a Grand Prix,
-  a season, and once CD-63 lands a record: the registry entries the page's
-  rows resolve to, each with its terms, from the page's own `*_SOURCES` query
-  (CD-08, CD-46). It is a framed note under the text rule.
+  a season, a record: the registry entries the page's rows resolve to, each
+  with its terms, from the page's own `*_SOURCES` query (a record's is
+  `recordSources`, because a run of races prints more than its row; CD-08,
+  CD-46, CD-63). It is a framed note under the text rule.
 
 ### Keep going, and On this page
 
@@ -1985,7 +1986,8 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
   first five and on through a tie, as bars, the record's runs in
   `--series-mark` and the rest in `--series-ink` (`[D-61]`), every length
   printed, with one line under them stating the record's rule and linking
-  the derivation. The runs are counted in
+  the derivation. The derivation is in the database's terms, and a note over
+  it says so (`DERIVATION_NOTE`, CR-53). The runs are counted in
   the page under the record's own rule (`streakRuns`), and where that count
   does not bear out the record's figure, the page draws neither the
   sentence nor the runs, rather than two figures for one record. A run that
