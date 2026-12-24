@@ -441,14 +441,18 @@ to be argued over. `as_of` is kept for the one source that dates its figures.
 | `chassis.published_*` | yes | the article's figures, citing the article: an F1DB row carrying Wikipedia's numbers |
 | `car_seasons` | yes, as `other_chassis` | what F1DB's entry lists name beyond the car's chassis; NULL is the corroboration |
 | `race_entries.note` | new, not back-filled (DA-37) | why a classified finisher inside the paid places scored nothing, citing the race's article: the note is this project's wording, on a row whose `source` is F1DB's; keyed by the natural key `ID_STABILITY` publishes, as `discrepancies` is, since the row's id is the build's to renumber |
+| `races.circuit_id`, `date_from`, `date_to`, `sprint` | new, and only by exception (CR-38) | a race row cites one page and not every column is on it: a claim where the value is from somewhere else - the calendar page, the season article, F1DB's sprint classification - and none where the row's own source gives it |
 | `circuit_geometry` | **no** | `measured_km` is OpenStreetMap's, and `f1.db` carries no OpenStreetMap data |
 | `article_images.name_matches` | **no** | a string test of a row's own file name, not a second source |
 
 The encodings stay where they were, so nothing reading them changes.
 `verify.py` holds each back-filled column to be exactly its claims in both
 directions, and holds the driver claims to exactly the figures the data
-modules name a source for, each citing that source. `CLAIM_FIELDS` in `data/current.py`
-declares every column a claim may back, and the build refuses any other.
+modules name a source for, each citing that source. The four `races` columns
+are held the other way about: which values the row's own source does not give
+is worked out from the data modules, and the claims must be exactly those.
+`CLAIM_FIELDS` and `CLAIM_EXCEPTIONS` in `data/current.py` declare every column
+a claim may back, in full and by exception, and the build refuses any other.
 
 Two things the field grain showed straight away:
 

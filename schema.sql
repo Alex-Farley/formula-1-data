@@ -159,8 +159,10 @@ CREATE TABLE table_provenance (
 -- nothing reading them changes; verify.py holds each one to be exactly its
 -- claims, in both directions, which makes it a view of them rather than a
 -- second record - bar the driver figures no source is named for, which
--- have none and are counted. data/current.py CLAIM_FIELDS names every column
--- a claim may back, and the build refuses any other.
+-- have none and are counted, and the four `races` columns below, where only
+-- the values the row's own source does not give have one. data/current.py
+-- CLAIM_FIELDS and CLAIM_EXCEPTIONS name every column a claim may back, and
+-- the build refuses any other.
 --
 --   drivers.*_external       one claim per figure a source is named for,
 --                            citing THAT source: formula1.com's dated fetch,
@@ -188,6 +190,23 @@ CREATE TABLE table_provenance (
 --                            the championship, a penalty - citing the
 --                            race's own article (DA-37). The note is this
 --                            project's wording of what the article states.
+--   races.circuit_id, date_from, date_to, sprint
+--                            BY EXCEPTION (CR-38): a claim only where the
+--                            value is not from the source the race row
+--                            cites. A 2026 round citing formula1.com's
+--                            results page has its circuit and weekend from
+--                            the calendar page; a 2025 one has its circuit
+--                            from the season article; a completed round's
+--                            sprint = 1 is F1DB's. So a value's source is
+--                            its claim's where it has one, else the row's:
+--
+--   SELECT r.year, r.round, r.circuit_id,
+--          COALESCE(c.source, r.source) AS circuit_source
+--     FROM races r LEFT JOIN claims c ON c.tbl = 'races'
+--      AND c.field = 'circuit_id' AND c.row_key = r.year || '|' || r.round;
+--
+--                            bar sprint = 0 on a completed round, which is
+--                            F1DB holding no sprint for it.
 --
 -- Two of the five encodings docs/DERIVED-CONFIDENCE.md names are NOT here,
 -- on purpose. circuit_geometry's measured_km is OpenStreetMap's, and f1.db
@@ -1324,6 +1343,11 @@ CREATE TABLE races (
     on_f1db_calendar INTEGER CHECK (on_f1db_calendar IN (0, 1)),
     note            TEXT,
     confidence      TEXT NOT NULL DEFAULT 'reference' REFERENCES provenance(confidence),
+    -- ONE PAGE, AND NOT EVERY COLUMN IS ON IT (CR-38). `source` is where the
+    -- round and its name were read. Where circuit_id, date_from, date_to or
+    -- sprint is from somewhere else, `claims` names it, keyed 'year|round'.
+    -- date_iso is F1DB's wherever on_f1db_calendar is 1, and f1db_layout_id
+    -- is F1DB's always.
     source          TEXT,
     UNIQUE (year, round)
 );

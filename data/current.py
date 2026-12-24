@@ -804,6 +804,27 @@ CLAIM_FIELDS = {
     ("race_entries", "note"): "why a finisher inside the paid places scored nothing, as the race's article states it",
 }
 
+# CR-38. The columns `claims` backs only in part: (tbl, column) -> what a
+# claim there says. A `races` row cites one page, and for some rounds that
+# page does not hold every column of it: formula1.com's results page gives a
+# season's winners and says nothing of the circuit, the days of the weekend
+# or the sprint. Each value here that the row's own page does not give is a
+# claim citing the source it was read from, and a value with none is the
+# row's own source's - bar a 0 in `sprint` on a completed round, which is
+# F1DB holding no sprint for it.
+#
+# Kept apart from CLAIM_FIELDS because that says more: there every value has
+# a claim. verify.py works out from the data modules which values here must
+# have one, and holds the table to exactly those. column_origin reads
+# CLAIM_FIELDS alone, since a claim on some of a column's values does not
+# say where the rest are from.
+CLAIM_EXCEPTIONS = {
+    ("races", "circuit_id"): "the circuit, from the season's announced calendar, or from its Wikipedia season article where no calendar is held here",
+    ("races", "date_from"): "the first day of the weekend, from the season's announced calendar",
+    ("races", "date_to"): "likewise, the last day",
+    ("races", "sprint"): "1 on a completed round, from the sprint classification F1DB holds for it",
+}
+
 # Provenance for the tables that carry `confidence` and no `source` column.
 # (tbl, source_id, unconstrained, note)
 TABLE_PROVENANCE = [

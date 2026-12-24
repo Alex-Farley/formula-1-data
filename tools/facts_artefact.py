@@ -402,10 +402,19 @@ def _fks(con, table):
 def claimed_cells(con):
     """{(table, row key, column)} of every value a claim cites a source the
     artefact cannot carry for: a Wikipedia figure on a row that cites
-    someone else. The artefact holds those cells NULL."""
+    someone else. The artefact holds those cells NULL, or F1DB's value where
+    rebuild() writes the column (from_f1db). A race's key is its id, as text:
+    a claim names it 'year|round', and rebuild() keys its rows by id."""
     carried = carried_sources(con)
-    return {(t, k, f) for t, k, f, sid in con.execute(
+    race = {f"{y}|{r}": str(i) for i, y, r in con.execute("SELECT id, year, round FROM races")}
+    return {(t, race.get(k, k) if t == "races" else k, f) for t, k, f, sid in con.execute(
         "SELECT tbl, row_key, field, source_id FROM claims") if sid not in carried}
+
+
+def from_f1db(table, column):
+    """Whether rebuild() writes the column from F1DB, so a cell a claim cites
+    Wikipedia for is F1DB's in the artefact rather than NULL (CR-38)."""
+    return RESOURCED.get(table, {}).get("columns", {}).get(column) in ("f1db", "rule")
 
 
 def declare(con):
@@ -493,7 +502,7 @@ def declare(con):
             name = f"{t}.{c}"
             if name in UNGRANTED:
                 drop[c] = UNGRANTED[name]
-            elif (t, c) in claimed:
+            elif (t, c) in claimed and not from_f1db(t, c):
                 held = con.execute(
                     f'SELECT COUNT(*) FROM "{t}" WHERE "{c}" IS NOT NULL').fetchone()[0]
                 why = "a value as a source the artefact cannot carry publishes it (claims)"
@@ -787,7 +796,7 @@ def rebuild(con):
     nulled = {(t, c) for t, d in declare(con).items() for c in d["nulled"]}
     for t, k, c in claimed_cells(con):
         if (t, c) in nulled:
-            out.setdefault(t, {}).setdefault(k, {})[c] = None
+            out.setdefault(t, {}).setdefault(int(k) if t == "races" else k, {})[c] = None
 
     race_key = {}
     for rid, y, r, sid in con.execute("SELECT id, year, round, source_id FROM races"):
@@ -800,7 +809,7 @@ def rebuild(con):
             # (CALENDARS), which verify.py holds.
             layout = src.layout.get((y, r))
             if layout:
-                out["races"][rid] = {"circuit_id": layout_circuit.get(layout)}
+                out["races"].setdefault(rid, {})["circuit_id"] = layout_circuit.get(layout)
             continue
         g = src.gp.get((y, r))
         gp_id = name = None
