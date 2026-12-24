@@ -1532,6 +1532,19 @@ try {
     await stalled.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
     await stalled.click('#prerendered a[href="/circuits/monza"]')
     await stalled.waitForFunction(() => location.pathname === '/circuits/monza', null, { timeout: 15000 })
+    // The promise has to be made before its withdrawal below means anything:
+    // a strip that never named the page would pass that check too (CR-40).
+    truthy(
+      await stalled
+        .waitForFunction(
+          () => / — opening .*Monza.* when it is ready/.test(document.querySelector('.boot-strip .boot-phase')?.textContent ?? ''),
+          null,
+          { timeout: 3000 },
+        )
+        .then(() => true)
+        .catch(() => false),
+      'a click held during the download is answered in the strip, which names the page it will open',
+    )
     await stalled.waitForFunction(
       () => document.querySelector('.boot-strip .boot-phase')?.textContent.includes('could not be opened'),
       null,
@@ -1548,6 +1561,24 @@ try {
     truthy(
       !(await stalled.$eval('.boot-strip .boot-phase', (node) => node.textContent)).includes('opening'),
       'and the strip stops promising a page nothing is going to open',
+    )
+
+    // The connection comes back and the reader presses the button: retryOpen()
+    // has to forget the failed open, or the press waits on it for good (CR-40).
+    await stranded.goto(`${BASE}/circuits`, { waitUntil: 'domcontentloaded' })
+    await failed()
+    await blocked.unroute('**/f1.db*')
+    await stranded.click('.boot-strip button')
+    truthy(
+      await stranded
+        .waitForFunction(
+          () => !document.getElementById('prerendered') && document.querySelector('#root main h1')?.textContent.includes('Circuits'),
+          null,
+          { timeout: 60000 },
+        )
+        .then(() => true)
+        .catch(() => false),
+      'and Try again opens the database once it can be reached, and the app takes the page over',
     )
     await blocked.close()
 

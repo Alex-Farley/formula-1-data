@@ -33,26 +33,20 @@ const key = (name) => String(name ?? '').replace(/\s+/g, ' ').trim()
  * route under ARRIVAL, and the rows each table drew under its name. A null
  * value is a name that named two tables.
  *
- * ONE `const` MAP, MUTATED. NOT A MODULE-LEVEL `let`.
- *     The first version of this was `let arrival` and `let drawn`, assigned
- *     here and read from DataTable. It worked in the dev server and in every
- *     unit case, and the minified bundle dropped both assignments: `arrival =
- *     location.pathname` came out as the expression `location.pathname;` and
- *     `drawn = counted` came out as nothing at all, so staticRows() folded to
- *     0 and `Math.max(page, 0)` folded to `page`. The whole handover fix was
- *     optimised out of the built site while the source still read correctly.
- *     A Map's contents are opaque to that analysis — the same build kept
- *     every `.set()` on the local map beside the assignments it deleted — so
- *     the state lives in one and nothing here is ever reassigned.
- *
- *     smoke.mjs is what caught it, because it drives the built bundle. The
- *     units in test/units.mjs passed throughout and would again: they read
- *     this source, which was never wrong.
+ * A MODULE-LEVEL `let` WOULD DO AS WELL (CR-40).
+ *     This comment used to say the minifier had deleted the first version of
+ *     this state, `let arrival` and `let drawn`, out of the built site. Built
+ *     again from that commit (45440cc2) with its own lockfile, the bundle
+ *     keeps both assignments, and that commit's CI passed the smoke
+ *     assertions on the rows. Take out DataTable's call to staticRows(), the
+ *     one reader, and the reported bundle is what comes out: the writes went
+ *     because nothing read them. If one is missing from a bundle, look first
+ *     for its reader.
  */
 const ARRIVAL = Symbol('the route the static page was written for')
 const drawn = new Map()
 // The tables whose fold (VD-69) the reader had opened on the static page, by
-// name. A Set mutated in place, for the reason above.
+// name.
 const opened = new Set()
 // The team-mates face-off's disclosure (VD-130), one to a page, in the same Set.
 const FACE_FOLD = Symbol('the face-off disclosure')
@@ -173,7 +167,6 @@ export function staticDisagreementsOpen() {
  * whichever comes second finds the work done. Focus already somewhere in the
  * app - the reader's own, or this heading - is left where it is.
  */
-// A Set mutated in place, for the reason `drawn` is a Map (above).
 const announced = new Set()
 
 export function arrived(heading) {
