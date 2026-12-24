@@ -15746,8 +15746,6 @@ Super Aguri SA07|2007|1|Anthony Davidson||16
 Super Aguri SA07|2007|1|Takuma Sato||12
 Toro Rosso STR2|2007|1|Scott Speed||Ret
 Toro Rosso STR2|2007|1|Vitantonio Liuzzi||14
-Toro_Rosso_STR2|2007|1|Scott Speed||Ret
-Toro_Rosso_STR2|2007|1|Vitantonio Liuzzi||14
 Toyota TF107|2007|1|Jarno Trulli||9
 Toyota TF107|2007|1|Ralf Schumacher||8
 Williams FW29|2007|1|Alexander Wurz||Ret
@@ -15772,8 +15770,6 @@ Super Aguri SA07|2007|2|Anthony Davidson||16
 Super Aguri SA07|2007|2|Takuma Sato||13
 Toro Rosso STR2|2007|2|Scott Speed||14
 Toro Rosso STR2|2007|2|Vitantonio Liuzzi||17
-Toro_Rosso_STR2|2007|2|Scott Speed||14
-Toro_Rosso_STR2|2007|2|Vitantonio Liuzzi||17
 Toyota TF107|2007|2|Jarno Trulli||7
 Toyota TF107|2007|2|Ralf Schumacher||15
 Williams FW29|2007|2|Alexander Wurz||9
@@ -15797,8 +15793,6 @@ Super Aguri SA07|2007|3|Anthony Davidson||16
 Super Aguri SA07|2007|3|Takuma Sato||Ret
 Toro Rosso STR2|2007|3|Scott Speed||Ret
 Toro Rosso STR2|2007|3|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|3|Scott Speed||Ret
-Toro_Rosso_STR2|2007|3|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|3|Jarno Trulli||7
 Toyota TF107|2007|3|Ralf Schumacher||12
 Williams FW29|2007|3|Alexander Wurz||11
@@ -15821,8 +15815,6 @@ Super Aguri SA07|2007|4|Anthony Davidson||11
 Super Aguri SA07|2007|4|Takuma Sato||8
 Toro Rosso STR2|2007|4|Scott Speed||Ret
 Toro Rosso STR2|2007|4|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|4|Scott Speed||Ret
-Toro_Rosso_STR2|2007|4|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|4|Jarno Trulli||Ret
 Toyota TF107|2007|4|Ralf Schumacher||Ret
 Williams FW29|2007|4|Alexander Wurz||Ret
@@ -15845,8 +15837,6 @@ Super Aguri SA07|2007|5|Anthony Davidson||18
 Super Aguri SA07|2007|5|Takuma Sato||17
 Toro Rosso STR2|2007|5|Scott Speed||9
 Toro Rosso STR2|2007|5|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|5|Scott Speed||9
-Toro_Rosso_STR2|2007|5|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|5|Jarno Trulli||15
 Toyota TF107|2007|5|Ralf Schumacher||16
 Williams FW29|2007|5|Alexander Wurz||7
@@ -15869,8 +15859,6 @@ Super Aguri SA07|2007|6|Anthony Davidson||11
 Super Aguri SA07|2007|6|Takuma Sato||6
 Toro Rosso STR2|2007|6|Scott Speed||Ret
 Toro Rosso STR2|2007|6|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|6|Scott Speed||Ret
-Toro_Rosso_STR2|2007|6|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|6|Jarno Trulli||Ret
 Toyota TF107|2007|6|Ralf Schumacher||8
 Williams FW29|2007|6|Alexander Wurz||3
@@ -15894,8 +15882,6 @@ Super Aguri SA07|2007|7|Anthony Davidson||11
 Super Aguri SA07|2007|7|Takuma Sato||Ret
 Toro Rosso STR2|2007|7|Scott Speed||13
 Toro Rosso STR2|2007|7|Vitantonio Liuzzi||17
-Toro_Rosso_STR2|2007|7|Scott Speed||13
-Toro_Rosso_STR2|2007|7|Vitantonio Liuzzi||17
 Toyota TF107|2007|7|Jarno Trulli||6
 Toyota TF107|2007|7|Ralf Schumacher||Ret
 Williams FW29|2007|7|Alexander Wurz||10
@@ -15919,8 +15905,6 @@ Super Aguri SA07|2007|8|Anthony Davidson||Ret
 Super Aguri SA07|2007|8|Takuma Sato||16
 Toro Rosso STR2|2007|8|Scott Speed||Ret
 Toro Rosso STR2|2007|8|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|8|Scott Speed||Ret
-Toro_Rosso_STR2|2007|8|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|8|Jarno Trulli||Ret
 Toyota TF107|2007|8|Ralf Schumacher||10
 Williams FW29|2007|8|Alexander Wurz||14
@@ -15943,8 +15927,6 @@ Super Aguri SA07|2007|9|Anthony Davidson||Ret
 Super Aguri SA07|2007|9|Takuma Sato||14
 Toro Rosso STR2|2007|9|Scott Speed||Ret
 Toro Rosso STR2|2007|9|Vitantonio Liuzzi||16
-Toro_Rosso_STR2|2007|9|Scott Speed||Ret
-Toro_Rosso_STR2|2007|9|Vitantonio Liuzzi||16
 Toyota TF107|2007|9|Jarno Trulli||Ret
 Toyota TF107|2007|9|Ralf Schumacher||Ret
 Williams FW29|2007|9|Alexander Wurz||13
@@ -15967,8 +15949,6 @@ Super Aguri SA07|2007|10|Anthony Davidson||12
 Super Aguri SA07|2007|10|Takuma Sato||Ret
 Toro Rosso STR2|2007|10|Scott Speed||Ret
 Toro Rosso STR2|2007|10|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|10|Scott Speed||Ret
-Toro_Rosso_STR2|2007|10|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|10|Jarno Trulli||13
 Toyota TF107|2007|10|Ralf Schumacher||Ret
 Williams FW29|2007|10|Alexander Wurz||4
@@ -15991,8 +15971,6 @@ Super Aguri SA07|2007|11|Anthony Davidson||Ret
 Super Aguri SA07|2007|11|Takuma Sato||15
 Toro Rosso STR2|2007|11|Sebastian Vettel||16
 Toro Rosso STR2|2007|11|Vitantonio Liuzzi||Ret
-Toro_Rosso_STR2|2007|11|Sebastian Vettel||16
-Toro_Rosso_STR2|2007|11|Vitantonio Liuzzi||Ret
 Toyota TF107|2007|11|Jarno Trulli||10
 Toyota TF107|2007|11|Ralf Schumacher||6
 Williams FW29|2007|11|Alexander Wurz||14
@@ -16015,8 +15993,6 @@ Super Aguri SA07|2007|12|Anthony Davidson||14
 Super Aguri SA07|2007|12|Takuma Sato||18
 Toro Rosso STR2|2007|12|Sebastian Vettel||19
 Toro Rosso STR2|2007|12|Vitantonio Liuzzi||15
-Toro_Rosso_STR2|2007|12|Sebastian Vettel||19
-Toro_Rosso_STR2|2007|12|Vitantonio Liuzzi||15
 Toyota TF107|2007|12|Jarno Trulli||16
 Toyota TF107|2007|12|Ralf Schumacher||12
 Williams FW29|2007|12|Alexander Wurz||11
@@ -16039,8 +16015,6 @@ Super Aguri SA07|2007|13|Anthony Davidson||14
 Super Aguri SA07|2007|13|Takuma Sato||16
 Toro Rosso STR2|2007|13|Sebastian Vettel||18
 Toro Rosso STR2|2007|13|Vitantonio Liuzzi||17
-Toro_Rosso_STR2|2007|13|Sebastian Vettel||18
-Toro_Rosso_STR2|2007|13|Vitantonio Liuzzi||17
 Toyota TF107|2007|13|Jarno Trulli||11
 Toyota TF107|2007|13|Ralf Schumacher||15
 Williams FW29|2007|13|Alexander Wurz||13
@@ -16063,8 +16037,6 @@ Super Aguri SA07|2007|14|Anthony Davidson||16
 Super Aguri SA07|2007|14|Takuma Sato||15
 Toro Rosso STR2|2007|14|Sebastian Vettel||Ret
 Toro Rosso STR2|2007|14|Vitantonio Liuzzi||12
-Toro_Rosso_STR2|2007|14|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2007|14|Vitantonio Liuzzi||12
 Toyota TF107|2007|14|Jarno Trulli||11
 Toyota TF107|2007|14|Ralf Schumacher||10
 Williams FW29|2007|14|Alexander Wurz||Ret
@@ -16087,8 +16059,6 @@ Super Aguri SA07|2007|15|Anthony Davidson||Ret
 Super Aguri SA07|2007|15|Takuma Sato||15
 Toro Rosso STR2|2007|15|Sebastian Vettel||Ret
 Toro Rosso STR2|2007|15|Vitantonio Liuzzi||9
-Toro_Rosso_STR2|2007|15|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2007|15|Vitantonio Liuzzi||9
 Toyota TF107|2007|15|Jarno Trulli||13
 Toyota TF107|2007|15|Ralf Schumacher||Ret
 Williams FW29|2007|15|Alexander Wurz||Ret
@@ -16111,8 +16081,6 @@ Super Aguri SA07|2007|16|Anthony Davidson||Ret
 Super Aguri SA07|2007|16|Takuma Sato||14
 Toro Rosso STR2|2007|16|Sebastian Vettel||4
 Toro Rosso STR2|2007|16|Vitantonio Liuzzi||6
-Toro_Rosso_STR2|2007|16|Sebastian Vettel||4
-Toro_Rosso_STR2|2007|16|Vitantonio Liuzzi||6
 Toyota TF107|2007|16|Jarno Trulli||13
 Toyota TF107|2007|16|Ralf Schumacher||Ret
 Williams FW29|2007|16|Alexander Wurz||12
@@ -16136,8 +16104,6 @@ Super Aguri SA07|2007|17|Anthony Davidson||14
 Super Aguri SA07|2007|17|Takuma Sato||12
 Toro Rosso STR2|2007|17|Sebastian Vettel||Ret
 Toro Rosso STR2|2007|17|Vitantonio Liuzzi||13
-Toro_Rosso_STR2|2007|17|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2007|17|Vitantonio Liuzzi||13
 Toyota TF107|2007|17|Jarno Trulli||8
 Toyota TF107|2007|17|Ralf Schumacher||11
 Williams FW29|2007|17|Kazuki Nakajima||10
@@ -16160,8 +16126,6 @@ Super Aguri SA08|2008|1|Davidson||Ret
 Super Aguri SA08|2008|1|Sato||Ret
 Toro Rosso STR2|2008|1|Sebastian Vettel||Ret
 Toro Rosso STR2|2008|1|Sébastien Bourdais||7
-Toro_Rosso_STR2|2008|1|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2008|1|Sébastien Bourdais||7
 Toyota TF108|2008|1|Glock||Ret
 Toyota TF108|2008|1|Trulli||Ret
 Williams FW30|2008|1|Nakajima||6
@@ -16184,8 +16148,6 @@ Super Aguri SA08|2008|2|Davidson||15
 Super Aguri SA08|2008|2|Sato||16
 Toro Rosso STR2|2008|2|Sebastian Vettel||Ret
 Toro Rosso STR2|2008|2|Sébastien Bourdais||Ret
-Toro_Rosso_STR2|2008|2|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2008|2|Sébastien Bourdais||Ret
 Toyota TF108|2008|2|Glock||Ret
 Toyota TF108|2008|2|Trulli||4
 Williams FW30|2008|2|Nakajima||17
@@ -16208,8 +16170,6 @@ Super Aguri SA08|2008|3|Davidson||16
 Super Aguri SA08|2008|3|Sato||17
 Toro Rosso STR2|2008|3|Sebastian Vettel||Ret
 Toro Rosso STR2|2008|3|Sébastien Bourdais||15
-Toro_Rosso_STR2|2008|3|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2008|3|Sébastien Bourdais||15
 Toyota TF108|2008|3|Glock||9
 Toyota TF108|2008|3|Trulli||6
 Williams FW30|2008|3|Nakajima||14
@@ -16232,8 +16192,6 @@ Super Aguri SA08|2008|4|Davidson||Ret
 Super Aguri SA08|2008|4|Sato||13
 Toro Rosso STR2|2008|4|Sebastian Vettel||Ret
 Toro Rosso STR2|2008|4|Sébastien Bourdais||Ret
-Toro_Rosso_STR2|2008|4|Sebastian Vettel||Ret
-Toro_Rosso_STR2|2008|4|Sébastien Bourdais||Ret
 Toyota TF108|2008|4|Glock||11
 Toyota TF108|2008|4|Trulli||8
 Williams FW30|2008|4|Nakajima||7
@@ -16256,8 +16214,6 @@ Super Aguri SA08|2008|5|Davidson||WD
 Super Aguri SA08|2008|5|Sato||WD
 Toro Rosso STR2|2008|5|Sebastian Vettel||17
 Toro Rosso STR2|2008|5|Sébastien Bourdais||Ret
-Toro_Rosso_STR2|2008|5|Sebastian Vettel||17
-Toro_Rosso_STR2|2008|5|Sébastien Bourdais||Ret
 Toyota TF108|2008|5|Glock||13
 Toyota TF108|2008|5|Trulli||10
 Williams FW30|2008|5|Nakajima||Ret

@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "tools"))
 
 import wikispec_fetch as WS  # noqa: E402
+from data import harvest as HV  # noqa: E402
 
 
 class TrackEnds(unittest.TestCase):
@@ -191,6 +192,48 @@ class NumberlessPower(unittest.TestCase):
     def read(self, folder, name):
         with mock.patch.object(WS, "HARVEST", folder):
             return WS.read_pipe_named(name)
+
+
+class OnePageOneRow(unittest.TestCase):
+    """An article is one row however its title is spelt (PM-58)."""
+
+    def test_the_spellings_of_one_page(self):
+        for t in ("Toro_Rosso_STR2", " Toro  Rosso_ STR2", "toro Rosso STR2"):
+            self.assertEqual(HV.page_title(t), "Toro Rosso STR2", t)
+        self.assertEqual(HV.page_title("Alfa Romeo 158/159 Alfetta"),
+                         "Alfa Romeo 158/159 Alfetta")
+
+    def test_a_redirect_is_returned_in_the_one_spelling(self):
+        pages = {"Toro Rosso STR2B": "#REDIRECT [[Toro_Rosso_STR2]]",
+                 "Toro Rosso STR2": "the page"}
+        with mock.patch.object(WS, "fetch", pages.get):
+            self.assertEqual(WS.resolve("Toro Rosso STR2B"),
+                             ("Toro Rosso STR2", "the page"))
+            self.assertEqual(WS.resolve("Toro_Rosso_STR2"),
+                             ("Toro Rosso STR2", "the page"))
+
+    def load(self, *articles):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "car_specs.txt")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("# article|chassis_ids\n")
+                for n, a in enumerate(articles):
+                    f.write(f"{a}|chassis-{n}\n")
+            with mock.patch.object(HV, "SPECS_FILE", path):
+                return HV.load_car_specs()
+
+    def test_the_build_refuses_one_page_on_two_rows(self):
+        for pair in (("Toro Rosso STR2", "Toro_Rosso_STR2"),
+                     ("Toro Rosso STR2", "Toro Rosso STR2")):
+            with self.assertRaisesRegex(SystemExit, "are one article"):
+                self.load(*pair)
+
+    def test_the_build_refuses_a_second_spelling_on_its_own(self):
+        with self.assertRaisesRegex(SystemExit, "as 'Toro Rosso STR2'"):
+            self.load("Toro_Rosso_STR2")
+
+    def test_two_pages_are_two_rows(self):
+        self.assertEqual(len(self.load("Toro Rosso STR2", "Toro Rosso STR3")), 2)
 
 
 class CategoryGate(unittest.TestCase):
