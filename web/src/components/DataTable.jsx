@@ -58,7 +58,8 @@ import TakeAway from './TakeAway.jsx'
  * `ariaHidden` takes a column out of the accessibility tree, header and every
  * cell, and leaves its header empty: a column that only repeats in colour
  * what the column beside it says in words, which is the classification's
- * result rail (AX-12). scripts/prerender.js reads the same flag.
+ * result rail (AX-12). scripts/prerender.js reads the same flag, and
+ * lib/takeaway.js leaves such a column out of the file (IX-42).
  *
  * `group` is a label the column shares with its neighbours - *Qualifying*,
  * *Races* - and a table with any draws a row of heads above its column

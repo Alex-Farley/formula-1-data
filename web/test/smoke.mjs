@@ -3337,6 +3337,17 @@ try {
         return [...calendar.querySelectorAll('td')].filter((td) => td.textContent.trim() === '—').length
       })
       is(dashed, 0, 'and no round of it dashes a result it cannot have yet')
+
+      // The file has the table's shape: Constructor, Pole and Fastest lap are
+      // blank on every row here and keep their headers in it (IX-42).
+      const calendar = page.locator('#root main .table-wrap', {
+        has: page.locator('th', { hasText: /^Fastest lap/ }),
+      })
+      const headers = (await calendar.locator('thead th').allTextContents()).map((h) => h.replace(/[▲▼]/g, '').trim())
+      await calendar.locator('.table-foot button.take.copy').click()
+      await calendar.locator('.take-said', { hasText: 'Copied' }).waitFor({ timeout: 10000 })
+      const copied = (await page.evaluate(() => navigator.clipboard.readText())).split('\n')
+      is(copied[0], headers.join('\t'), 'and its file heads every column the table does, blank ones included')
     }
 
   })

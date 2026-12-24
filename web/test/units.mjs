@@ -170,7 +170,7 @@ import { GRANDS_PRIX_COLUMNS } from '../src/queries/grandsprix.js'
 import { circuitYears, editionCar, grandPrixLede, venuesCount } from '../src/queries/grandprix.js'
 import { heldAs } from '../src/queries/circuit.js'
 import { CHASSIS_COLUMNS, chassisName } from '../src/queries/cars.js'
-import { driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
+import { SPRINT_COLUMNS, driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
 import { classificationFooter, firstHomeNote, raceBehind, raceTime } from '../src/queries/race.js'
 import { RACE_COLUMNS, raceWinnerHere, racesCount } from '../src/queries/circuit.js'
 import { STINT_HEADS, lapRange, pitPairs, pitWave, stintLaps, stintLayout, stintRows, stintTableRows, stintTitle, stintsShown, stopTitle, unbarredOf } from '../src/charts/stints.js'
@@ -3939,18 +3939,20 @@ describe('a table as a file (IX-26)', () => {
   })
 
   it('leaves out a column that is drawn rather than written — the result rail', () => {
-    const rail = { key: 'rail', label: 'Result', text: () => '' }
+    // The real columns, so a rail that lost its flag fails here.
+    assert.ok(SPRINT_COLUMNS.some((c) => c.key === 'rail'))
     assert.deepEqual(
-      writtenColumns([...columns, rail], rows).map((c) => c.key),
-      ['full_name', 'entries', 'first_season'],
+      writtenColumns(SPRINT_COLUMNS).map((c) => c.key),
+      SPRINT_COLUMNS.map((c) => c.key).filter((key) => key !== 'rail'),
     )
-    // A column of nothing but em dashes is NOT that: "not established" on
-    // every row is a fact about the database, and it travels.
-    const unknown = { key: 'gap', label: 'Gap' }
-    assert.deepEqual(
-      writtenColumns([unknown], [{ gap: null }, { gap: null }]).map((c) => c.key),
-      ['gap'],
-    )
+  })
+
+  it('keeps a column blank on every row: a calendar with no round run (IX-42)', () => {
+    const round = { round: 1, name_used: 'Australian Grand Prix', circuit: 'Albert Park', date_iso: '2027-03-07', status: 'scheduled' }
+    const [header, row] = toTsv(writtenColumns(CALENDAR_COLUMNS), [round]).split('\n').map((line) => line.split('\t'))
+    assert.deepEqual(header, CALENDAR_COLUMNS.map(headerOf))
+    // Blank and not an em dash: the race has not happened, so nothing is missing.
+    assert.deepEqual(row.slice(-4), ['not yet run', '', '', ''])
   })
 
   it('tab-separates the clipboard, header first, with no trailing row', () => {

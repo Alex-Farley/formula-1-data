@@ -48,14 +48,11 @@ export default function TakeAway({ columns, rows, shown, name, fileLabel }) {
     timer.current = setTimeout(() => setSaid(null), SAID_FOR)
   }
 
-  // Recomputed per click rather than memoised: it is the cheap half of the
-  // work, and holding it would hold a copy of every row of every table on the
-  // page for as long as the page is open.
-  const written = () => writtenColumns(columns, rows)
+  const written = writtenColumns(columns)
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(toTsv(written(), rows))
+      await navigator.clipboard.writeText(toTsv(written, rows))
       say(`Copied ${count(rows.length)} rows.`)
     } catch {
       say('This browser would not give the page the clipboard. The CSV download still works.')
@@ -65,7 +62,7 @@ export default function TakeAway({ columns, rows, shown, name, fileLabel }) {
   const download = () => {
     const file = fileName(fileLabel ?? name, currentProgress().manifest?.version, 'csv')
     const url = URL.createObjectURL(
-      new Blob([toCsv(written(), rows)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([toCsv(written, rows)], { type: 'text/csv;charset=utf-8' }),
     )
     const link = document.createElement('a')
     link.href = url
