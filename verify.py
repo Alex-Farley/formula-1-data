@@ -3597,6 +3597,52 @@ def lineage_periods():
     check("every lineage period holds a race entry of its constructor", not bad,
           "; ".join(f"{r['chain_id']} {r['entity_name']} {r['from_year']}-"
                     f"{r['to_year'] or ''} as {r['constructor_id']}" for r in bad))
+    # "At least one" lets a period be drawn too wide: Renault's at Enstone
+    # moved back to 1995 still held its entries of 2002-11 (DA-34). So its
+    # years are its constructor's first and last season inside it. A period
+    # that also covers seasons in other makers' cars, which its constructor id
+    # does not hold, is declared with the names its team entered under, whose
+    # seasons count too. An open period's end is not a year: its constructor is still racing.
+    from data import teams as _TM
+    raced, entered = {}, {}
+    for cid, year in con.execute("""SELECT DISTINCT e.constructor_id, r.year
+            FROM race_entries e JOIN races r ON r.id = e.race_id"""):
+        raced.setdefault(cid, set()).add(year)
+    for name, year in con.execute("SELECT DISTINCT entrant_name, year FROM season_entrants"):
+        entered.setdefault(name, set()).add(year)
+    undescribed = dict(_TM.LINEAGE_ENTRANTS)
+    bad = []
+    for r in con.execute("""
+        SELECT l.chain_id, l.sequence, l.entity_name, l.constructor_id,
+               l.from_year, l.to_year, c.active
+          FROM constructor_lineage l JOIN constructors c ON c.id = l.constructor_id
+         ORDER BY l.chain_id, l.sequence""").fetchall():
+        what = f"{r['chain_id']} {r['entity_name']} {r['from_year']}-{r['to_year'] or ''}"
+        if r["from_year"] is None:
+            bad.append(f"{what}: no first year")
+            continue
+        own = {y for y in raced.get(r["constructor_id"], ())
+               if r["from_year"] <= y <= (r["to_year"] or y)}
+        names, _why = undescribed.pop((r["chain_id"], r["sequence"]), ((), None))
+        nobody = [n for n in names if n not in entered]
+        if nobody:
+            bad.append(f"{what}: no season entered as {', '.join(nobody)}")
+        years = own.union(*(entered.get(n, ()) for n in names))
+        if not years:
+            bad.append(f"{what}: no race entry, and no entrant declared")
+            continue
+        if names and own and (min(own), max(own)) == (min(years), max(years)):
+            bad.append(f"{what}: entrants declared, and its own entries span the same years")
+        if min(years) != r["from_year"]:
+            bad.append(f"{what}: first raced in {min(years)}")
+        if r["to_year"] is None and not r["active"]:
+            bad.append(f"{what}: open, but its constructor stopped in {max(years)}")
+        elif r["to_year"] is not None and max(years) != r["to_year"]:
+            bad.append(f"{what}: last raced in {max(years)}")
+    bad += [f"{chain} {seq}: entrants declared for no period"
+            for chain, seq in sorted(undescribed)]
+    check("every lineage period's years are the first and last its team raced in it",
+          not bad, "; ".join(bad))
     # lineage_chain, re-derived: the chain of the latest period naming the
     # row, and NULL only where none does.
     bad = con.execute("""

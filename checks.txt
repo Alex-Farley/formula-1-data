@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,180 checks: 1,174 passed, 6 warned, 0 failed.
+1,181 checks: 1,175 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -403,6 +403,7 @@ TIMELINE SANITY
 LINEAGE: A RACE ENTRY IN EXACTLY ONE PERIOD
   PASS  every race entry under a chained constructor lies in exactly one of its lineage periods
   PASS  every lineage period holds a race entry of its constructor
+  PASS  every lineage period's years are the first and last its team raced in it
   PASS  constructors.lineage_chain is the chain of its latest lineage period
   PASS  constructors with no lineage chain are declared an open known gap, for as long as there are any
 
@@ -894,7 +895,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 58
   PASS  fig:views = 43
-  PASS  fig:rows = 185,664
+  PASS  fig:rows = 185,667
   PASS  fig:stages = 57
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1018,9 +1019,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
   PASS  fig:prose_gap_area = 1,308
-  PASS  fig:prose_kb = 149 KB
+  PASS  fig:prose_kb = 150 KB
   PASS  fig:authored_tables = 12
-  PASS  fig:authored_rows = 342
+  PASS  fig:authored_rows = 345
   PASS  fig:prose_authored_kb = 29 KB
   PASS  fig:wp_rows = 6,027
   PASS  fig:wp_races = 1,125

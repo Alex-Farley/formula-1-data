@@ -530,6 +530,12 @@ CREATE TABLE constructors (
 -- constructor any period names, so it neither drops nor doubles a row; and
 -- every period to at least one entry of its constructor (where it has any),
 -- so a constructor_id that points at the wrong team of the same name fails.
+-- from_year and to_year are the first and last season of those entries, and
+-- a NULL to_year is a team still racing. Three periods also cover seasons in
+-- other makers' cars, whose entries are under those makers: Williams in 1977,
+-- Hesketh in 1973, and all of Rob Walker's. They are declared, and their
+-- seasons as an entrant (season_entrants) count too (LINEAGE_ENTRANTS in
+-- data/teams.py).
 CREATE TABLE constructor_lineage (
     id              INTEGER PRIMARY KEY,
     chain_id        TEXT NOT NULL,

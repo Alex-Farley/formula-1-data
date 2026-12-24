@@ -958,50 +958,53 @@ constructor_lineage	23	note	original	auto	original	2	0.00	Racing Point F1 Team	1
 constructor_lineage	24	note	original	auto	original	2	0.00	Aston Martin in Formula One	1374534468			bb82841a92ec
 constructor_lineage	25	note	original	auto	original	2	0.00	Peter Sauber	1328527860			9239aeda1849
 constructor_lineage	26	note	original	auto	original	2	0.00	BMW Sauber F1.07	1370962369			63d5eea7dc04
-constructor_lineage	27	note	original	auto	original	2	0.00	History of Formula One	1371272002			2da326117c1d
+constructor_lineage	27	note	original	auto	original	4	0.13	Sauber Motorsport	1392521154			71c2f3ab2f46
 constructor_lineage	28	note	original	auto	original	3	0.00	Alfa Romeo in Formula One	1370967280			430a0434b151
 constructor_lineage	29	note	original	auto	original	2	0.00	Kick Sauber C44	1370971492			0cf2fe2a3804
 constructor_lineage	30	note	original	read	paraphrased	5	0.33	2026 Formula One World Championship	1376997788	with its own power unit	fact: the shared words state a result, a date or a record in the ordinary words for it	7795b541e966
-constructor_lineage	31	note	original	auto	original	1	0.00	Frank Williams (Formula One)	1366318645			5fd39532127e
-constructor_lineage	32	note	original	auto	original	3	0.00	Frank Williams (Formula One)	1366318645			48a8e604ebcd
-constructor_lineage	33	note	original	auto	original	2	0.00	Virgin Racing	1370966311			ae33cf7ad394
-constructor_lineage	34	note	original	auto	original	2	0.00	Marussia F1	1370969822			375bba352272
-constructor_lineage	35	note	original	auto	original	3	0.00	Manor MRT05	1370970354			393d03173141
-constructor_lineage	36	note	original	auto	original	3	0.00	Team Lotus	1366907720			12a2454b7d81
-constructor_lineage	37	note	original	auto	original	3	0.00	Renault in Formula One	1370965342			dfda268798b5
-constructor_lineage	38	note	original	auto	original	2	0.00	History of Formula One	1371272002			5b6f53408787
-constructor_lineage	39	note	original	auto	original	1	0.00	Équipe Ligier	1374705438			2ce1e2e34729
-constructor_lineage	40	note	original	auto	original	2	0.00	Prost Grand Prix	1371284662			41986ba34e66
-constructor_lineage	41	note	original	auto	original	3	0.00	Renault in Formula One	1370965342			4789f5fc9a71
-constructor_lineage	42	note	original	auto	original	3	0.00	Mercedes-Benz in Formula One	1371857985			150c98610f07
-constructor_lineage	43	note	original	auto	original	2	0.00	Honda in Formula One	1372207125			ea6f8a18dc0f
-constructor_lineage	44	note	original	auto	original	4	0.10	Aston Martin in Formula One	1374534468			f0fa529609a0
-constructor_lineage	45	note	original	auto	original	2	0.00	Ferrari F2004	1374020633			b759faf21a5c
-constructor_lineage	46	note	original	auto	original	2	0.00	McLaren	1376828762			b759faf21a5c
-constructor_lineage	47	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
-constructor_lineage	48	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
-constructor_lineage	49	note	original	auto	original	2	0.00	Renault in Formula One	1370965342			b759faf21a5c
-constructor_lineage	50	note	original	auto	original	2	0.00	Brabham	1373369974			b759faf21a5c
-constructor_lineage	51	note	original	auto	original	2	0.00	Cooper Car Company	1376175752			b759faf21a5c
+constructor_lineage	31	note	original	auto	original	3	0.00	Frank Williams (Formula One)	1366318645			48a8e604ebcd
+constructor_lineage	32	note	original	auto	original	2	0.00	Virgin Racing	1370966311			ae33cf7ad394
+constructor_lineage	33	note	original	auto	original	2	0.00	Marussia F1	1370969822			375bba352272
+constructor_lineage	34	note	original	auto	original	3	0.00	Manor MRT05	1370970354			393d03173141
+constructor_lineage	35	note	original	auto	original	3	0.00	Team Lotus	1366907720			12a2454b7d81
+constructor_lineage	36	note	original	auto	original	3	0.00	Renault in Formula One	1370965342			dfda268798b5
+constructor_lineage	37	note	original	auto	original	2	0.00	History of Formula One	1371272002			5b6f53408787
+constructor_lineage	38	note	original	auto	original	1	0.00	Équipe Ligier	1374705438			2ce1e2e34729
+constructor_lineage	39	note	original	auto	original	2	0.00	Prost Grand Prix	1371284662			41986ba34e66
+constructor_lineage	40	note	original	auto	original	3	0.00	Renault in Formula One	1370965342			4789f5fc9a71
+constructor_lineage	41	note	original	auto	original	3	0.00	Mercedes-Benz in Formula One	1371857985			150c98610f07
+constructor_lineage	42	note	original	auto	original	2	0.00	Honda in Formula One	1372207125			ea6f8a18dc0f
+constructor_lineage	43	note	original	auto	original	4	0.10	Aston Martin in Formula One	1374534468			f0fa529609a0
+constructor_lineage	44	note	original	auto	original	4	0.04	History of Formula One	1386217835			a56bb795a5e5
+constructor_lineage	45	note	original	auto	original	2	0.00	Iso Lele	1389354671			21a019af46e5
+constructor_lineage	46	note	original	auto	original	3	0.00	George Russell (racing driver)	1393103803			23e8f4f784b2
+constructor_lineage	47	note	original	auto	original	2	0.00	Frank Williams (Formula One)	1390005025			30e1ce6a899e
+constructor_lineage	48	note	original	auto	original	3	0.00	Frank Williams Racing Cars	1370963636			202436f489cb
+constructor_lineage	49	note	original	auto	original	2	0.00	Ferrari F2004	1374020633			b759faf21a5c
+constructor_lineage	50	note	original	auto	original	2	0.00	McLaren	1376828762			b759faf21a5c
+constructor_lineage	51	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
 constructor_lineage	52	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
-constructor_lineage	53	note	original	auto	original	2	0.00	List of Formula One constructors	1377015989			b759faf21a5c
-constructor_lineage	54	note	original	auto	original	2	0.00	Vanwall	1370966286			b759faf21a5c
-constructor_lineage	55	note	original	auto	original	2	0.00	Alfa Romeo in Formula One	1370967280			b759faf21a5c
-constructor_lineage	56	note	original	auto	original	2	0.00	List of Formula One constructors	1377015989			b759faf21a5c
+constructor_lineage	53	note	original	auto	original	2	0.00	Renault in Formula One	1370965342			b759faf21a5c
+constructor_lineage	54	note	original	auto	original	2	0.00	Brabham	1373369974			b759faf21a5c
+constructor_lineage	55	note	original	auto	original	2	0.00	Cooper Car Company	1376175752			b759faf21a5c
+constructor_lineage	56	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
 constructor_lineage	57	note	original	auto	original	2	0.00	List of Formula One constructors	1377015989			b759faf21a5c
-constructor_lineage	58	note	original	auto	original	2	0.00	Frank Williams Racing Cars	1370963636			b759faf21a5c
-constructor_lineage	59	note	original	auto	original	2	0.00	Hesketh Racing	1318591154			b759faf21a5c
-constructor_lineage	60	note	original	auto	original	2	0.00	Shadow Racing Cars	1372853526			b759faf21a5c
-constructor_lineage	61	note	original	auto	original	2	0.00	Team Penske	1375817715			b759faf21a5c
-constructor_lineage	62	note	original	auto	original	2	0.00	Toyota Gazoo Racing	1372626343			b759faf21a5c
-constructor_lineage	63	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
-constructor_lineage	64	note	original	auto	original	2	0.00	Super Aguri F1	1370965629			b759faf21a5c
-constructor_lineage	65	note	original	auto	original	2	0.00	HRT Formula 1 Team	1370963693			b759faf21a5c
-constructor_lineage	66	note	original	auto	original	2	0.00	Formula One drivers from the United Kingdom	1377012009			b759faf21a5c
-constructor_lineage	67	note	original	auto	original	2	0.00	Mercedes-Benz in Formula One	1371857985			b759faf21a5c
-constructor_lineage	68	note	original	auto	original	2	0.00	2027 Formula One World Championship	1376830849			b759faf21a5c
-constructor_lineage	69	note	original	auto	original	2	0.00	Lancia	1376600708			b759faf21a5c
-constructor_lineage	70	note	original	auto	original	2	0.00	Rob Walker Racing Team	1370965374			b759faf21a5c
+constructor_lineage	58	note	original	auto	original	2	0.00	Vanwall	1370966286			b759faf21a5c
+constructor_lineage	59	note	original	auto	original	2	0.00	Alfa Romeo in Formula One	1370967280			b759faf21a5c
+constructor_lineage	60	note	original	auto	original	2	0.00	List of Formula One constructors	1377015989			b759faf21a5c
+constructor_lineage	61	note	original	auto	original	2	0.00	List of Formula One constructors	1377015989			b759faf21a5c
+constructor_lineage	62	note	original	auto	original	2	0.00	Hesketh Racing	1318591154			b759faf21a5c
+constructor_lineage	63	note	original	auto	original	2	0.00	Shadow Racing Cars	1372853526			b759faf21a5c
+constructor_lineage	64	note	original	auto	original	2	0.00	Team Penske	1375817715			b759faf21a5c
+constructor_lineage	65	note	original	auto	original	2	0.00	Toyota Gazoo Racing	1372626343			b759faf21a5c
+constructor_lineage	66	note	original	auto	original	2	0.00	Formula One	1375827499			b759faf21a5c
+constructor_lineage	67	note	original	auto	original	2	0.00	Super Aguri F1	1370965629			b759faf21a5c
+constructor_lineage	68	note	original	auto	original	2	0.00	HRT Formula 1 Team	1370963693			b759faf21a5c
+constructor_lineage	69	note	original	auto	original	2	0.00	Formula One drivers from the United Kingdom	1377012009			b759faf21a5c
+constructor_lineage	70	note	original	auto	original	2	0.00	Mercedes-Benz in Formula One	1371857985			b759faf21a5c
+constructor_lineage	71	note	original	auto	original	2	0.00	2027 Formula One World Championship	1376830849			b759faf21a5c
+constructor_lineage	72	note	original	auto	original	2	0.00	Lancia	1376600708			b759faf21a5c
+constructor_lineage	73	note	original	auto	original	2	0.00	Rob Walker Racing Team	1370965374			b759faf21a5c
 engine_manufacturers	alfa-eng	notes	original	auto	original	4	0.12	Alfa Romeo in Formula One	1370967280			e1f3572cd61d
 engine_manufacturers	audi-eng	notes	original	auto	original	4	0.06	Audi in Formula One	1376859714			751a06c4e310
 engine_manufacturers	bmw-eng	notes	original	auto	original	4	0.04	BMW in Formula One	1341928308			9d983c83ffc6

@@ -805,7 +805,7 @@ def _stage_08_constructors_from_f1db(b):
         known_cons.add(f1db_id)
 
     # The lineage periods, here rather than with the register in stage 04:
-    # a period names its constructors row, and three of those rows - Midland,
+    # a period names its constructors row, and some of those rows - Midland,
     # Spyker, Frank Williams Racing Cars - are the F1DB admissions above.
     for i, (chain, cname, seq, ent, cid, fy, ty, note) in enumerate(T.LINEAGE, 1):
         cur.execute("""INSERT INTO constructor_lineage
@@ -835,7 +835,7 @@ def _stage_08_constructors_from_f1db(b):
     # to: the chain of the latest lineage period naming the row. It is derived
     # here, now that every constructor exists - the F1DB admissions above
     # carry no chain, though Midland, Spyker and Frank Williams Racing Cars
-    # are each a period of one. A chain typed in data/teams.py that disagrees is a
+    # are each a step in one. A chain typed in data/teams.py that disagrees is a
     # mistake in one place or the other, and the build says which.
     latest = {}
     for cid, chain in cur.execute("""SELECT constructor_id, chain_id

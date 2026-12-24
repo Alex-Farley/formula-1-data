@@ -154,7 +154,7 @@ CONSTRUCTORS = [
     ("sauber", "Sauber", "Sauber F1 Team", "Switzerland", "Hinwil, Switzerland", 1993, 2025,
      1, 0, 0, None, "hinwil", 0,
      "Peter Sauber's independent team. Its single win came as BMW Sauber with Kubica in Canada 2008. Ran as Alfa Romeo 2019-23 and Kick Sauber 2024-25 before becoming Audi.", "high"),
-    ("bmw-sauber", "BMW Sauber", "BMW Sauber F1 Team", "Germany/Switzerland", "Hinwil, Switzerland", 2006, 2010,
+    ("bmw-sauber", "BMW Sauber", "BMW Sauber F1 Team", "Germany/Switzerland", "Hinwil, Switzerland", 2006, 2009,
      1, 0, 0, None, "hinwil", 0,
      "BMW's works entry, second in the 2007 constructors' championship. Withdrew after 2009.", "high"),
     ("lotus-f1", "Lotus F1 Team", "Lotus F1 Team", "United Kingdom", "Enstone, United Kingdom", 2012, 2015,
@@ -218,7 +218,8 @@ CONSTRUCTORS = [
 # Alfa Romeo 2019-23 and Kick Sauber raced as `sauber`, and Team Lotus 2011
 # is `caterham`, not the `lotus` of 1958-94. verify.py holds every race entry
 # under a constructor named here to exactly one of its periods, and every
-# period to at least one of its constructor's entries.
+# period's years to the first and last season of those entries, or, for a
+# period LINEAGE_ENTRANTS declares, of those and its entrants' seasons.
 # ---------------------------------------------------------------------
 LINEAGE = [
     ("enstone", "The Enstone team", 1, "Toleman", "toleman", 1981, 1985, "Founded by a Essex-based haulage group; Senna's first F1 seat."),
@@ -251,14 +252,15 @@ LINEAGE = [
     ("silverstone", "The Silverstone (Jordan) team", 6, "Aston Martin", "aston-martin", 2021, None, "New factory and wind tunnel at Silverstone; Newey arrived for 2026."),
 
     ("hinwil", "The Hinwil team", 1, "Sauber", "sauber", 1993, 2005, "Peter Sauber's independent constructor."),
-    ("hinwil", "The Hinwil team", 2, "BMW Sauber", "bmw-sauber", 2006, 2010, "Works BMW; won in Canada 2008."),
-    ("hinwil", "The Hinwil team", 3, "Sauber", "sauber", 2010, 2018, "Independent again after BMW's exit."),
+    ("hinwil", "The Hinwil team", 2, "BMW Sauber", "bmw-sauber", 2006, 2009, "Works BMW; won in Canada 2008."),
+    ("hinwil", "The Hinwil team", 3, "Sauber", "sauber", 2010, 2018, "Independent again after BMW's exit, though its 2010 entry was still in the name BMW Sauber F1 Team."),
     ("hinwil", "The Hinwil team", 4, "Alfa Romeo", "sauber", 2019, 2023, "Alfa naming rights over a Ferrari-powered Sauber."),
     ("hinwil", "The Hinwil team", 5, "Kick Sauber", "sauber", 2024, 2025, "Interim identity during the Audi transition."),
     ("hinwil", "The Hinwil team", 6, "Audi", "audi", 2026, None, "Full works Audi entry with its own power unit."),
 
-    ("grove", "The Williams team", 1, "Frank Williams Racing Cars", "frank-williams-racing-cars", 1969, 1976, "Frank Williams's first venture; entered customer cars."),
-    ("grove", "The Williams team", 2, "Williams Grand Prix Engineering", "williams", 1977, None, "Founded with Patrick Head; nine constructors' titles."),
+    # Frank Williams's first team is not a step here. He sold it to Walter Wolf
+    # and left to found this one anew, so its chain is the Wolf team's, below.
+    ("grove", "The Williams team", 1, "Williams Grand Prix Engineering", "williams", 1977, None, "Founded with Patrick Head; nine constructors' titles."),
 
     ("manor", "The Manor team", 1, "Virgin Racing", "virgin", 2010, 2011, "One of three new 2010 entrants."),
     ("manor", "The Manor team", 2, "Marussia", "virgin", 2012, 2015, "Bianchi scored its only points at Monaco 2014."),
@@ -288,7 +290,38 @@ LINEAGE = [
      "Withdrew after 1968; Honda bought BAR and raced it under its own name from 2006."),
     ("aston-martin-1959", "The works Aston Martin team, 1959-60", 1, "Aston Martin", "aston-martin", 1959, 1960,
      "Withdrew after 1960; the Silverstone team took the Aston Martin name in 2021."),
+
+    # F1DB's chronology for these five (its constructor files, CC BY 4.0), which
+    # is one list from Politoys to Wolf and does not name Williams. It begins
+    # in 1972, so the team's seasons in other makers' cars from 1969 are in the
+    # first note and not in a period.
+    ("wolf-chain", "The Walter Wolf team", 1, "Politoys", "politoys", 1972, 1972,
+     "Frank Williams's original team had entered other makers' cars since 1969; this was the first car of its own, and it ran in one Grand Prix."),
+    ("wolf-chain", "The Walter Wolf team", 2, "Iso-Marlboro", "iso-marlboro", 1973, 1974,
+     "Named for two backers, a car maker and a cigarette brand."),
+    ("wolf-chain", "The Walter Wolf team", 3, "Frank Williams Racing Cars", "frank-williams-racing-cars", 1975, 1975,
+     "A season under the founder's own name; Laffite was second in Germany."),
+    ("wolf-chain", "The Walter Wolf team", 4, "Wolf-Williams", "wolf-williams", 1976, 1976,
+     "Walter Wolf took a majority share; Frank Williams stayed on as manager."),
+    ("wolf-chain", "The Walter Wolf team", 5, "Walter Wolf Racing", "wolf", 1977, 1979,
+     "Frank Williams had left to found today's Williams team; three wins, all in 1977."),
 ]
+
+# The periods that also cover seasons in other makers' cars, which the
+# constructor id does not hold: a race entry is recorded under the maker of
+# the car. (chain_id, sequence): (the names it entered under, why). For
+# these, verify.py reads the seasons season_entrants holds for those names
+# with the constructor's own. It fails on a period typed wider than its own entries
+# and not here, on one here that does not need it, and on a name nobody entered under.
+LINEAGE_ENTRANTS = {
+    ("grove", 1): (("Williams Grand Prix Engineering",),
+                   "Ran a March 761 in 1977; its own first car, the FW06, came in 1978."),
+    ("hesketh-chain", 1): (("Hesketh Racing",),
+                           "Ran a March 731 in 1973; its own first car, the 308, came in 1974."),
+    ("walker-chain", 1): (("R.R.C. Walker Racing Team", "Rob Walker/Jack Durlacher Racing Team",
+                           "Brooke Bond Oxo Racing/Rob Walker"),
+                          "A private entrant: no race entry is recorded under a car of its own."),
+}
 
 # ---------------------------------------------------------------------
 # Engine / power-unit manufacturers

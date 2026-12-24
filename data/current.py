@@ -662,25 +662,30 @@ SOURCE_REGISTRY = [
      "marked by eye on the middle of the track and the affine fitted to them, "
      "with no OpenStreetMap input.",
      "authored",
-     "Original to this repository, with no upstream to owe anything to. The "
+     "Original to this repository, with no upstream to owe anything to but "
+     "for the two things named below. The "
      "prose of eleven of its twelve tables is offered under CC BY 4.0 "
      "(meta.project_prose_columns, PM-49, PM-67). technical_innovations "
      "stays under the release's CC BY-SA 4.0, because one of its "
-     "descriptions follows a Wikipedia article's wording. The photograph "
-     "placings are the exception to having no upstream: each transform is "
+     "descriptions follows a Wikipedia article's wording. Two "
+     "things here do have an upstream. One lineage chain, Politoys to Walter "
+     "Wolf Racing, follows F1DB's constructor chronology (CC BY 4.0). The "
+     "photograph placings are the other: each transform is "
      "fitted to OpenStreetMap's coordinates, and every placing's points but "
      "Monza's were spaced along them, so both are held under ODbL 1.0 with "
      "them (pending AF-174's reading of the points) and ship only in "
      "f1-geometry.db.",
      "Whenever somebody edits it. There is no upstream to track and no "
      "version to pin.",
-     "NOTHING, and that is the entire point of giving it a name. It has no "
-     "external source to be compared against and no check in verify.py that "
-     "constrains a value, the photograph placings aside, which verify.py "
+     "NOTHING, and that is the entire point of giving it a name. It is "
+     "compared with no external source, and no check in verify.py "
+     "constrains a value but a lineage period's years, and the photograph "
+     "placings, which verify.py "
      "re-measures against the points they were fitted to - what "
      "constrains grands_prix, constructor_lineage and personnel is "
      "referential and temporal only: ids resolve, years run forwards, and "
-     "a lineage period holds its constructor's race entries. Those prove the "
+     "a lineage period's years are the first and last its team raced in. "
+     "Those prove the "
      "shape and say nothing about the claim - that Toleman and Alpine are one "
      "team. So nothing here may "
      "sit above 'medium', which is what that tier means: correct in "
@@ -838,7 +843,8 @@ TABLE_PROVENANCE = [
     ("tyre_suppliers", 18, 0, None),
     ("constructor_lineage", 18, 0,
      "The chains are an editorial reading. Nothing official says Toleman and "
-     "Alpine are one team."),
+     "Alpine are one team. One is read from F1DB's constructor chronology: "
+     "Politoys to Walter Wolf Racing, 1972-79."),
     ("grands_prix", 18, 0,
      "Only partly authored: editions, first_held, last_held and circuits_used "
      "are DERIVED from `races` in build.py. The name, country, aliases and "
