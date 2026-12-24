@@ -3,6 +3,65 @@
 A running record of what changed in each version, what it exposed, and what
 was deliberately not done. Newest first.
 
+## v2.24 (2026-09-16) — the citation names the database it is served with
+
+`VERSION` had stayed at 2.23 for 141 commits after the v2.23 tag, while
+`f1.db` grew by 336 KB. So "v2.23" named two things: the release asset, and
+whatever lapledger.org was serving. Every page tells the reader that the
+version and build date fix which figures they saw, and they had stopped doing
+so. `BUILT` had slipped too: the 2027 calendar edited three files under
+`data/` without moving it. The release commit moves both constants, and
+rebuilding on it changed three `meta` rows and nothing else. What had moved in
+the database since v2.23 is below.
+
+### Every layout gets an outline
+
+`circuit_outlines` is new: 160 layouts at 79 circuits, each an SVG path from
+F1DB (CC BY 4.0), drawn by Jules Roy. An outline is a drawing with no scale,
+position or direction, so it is a different fact from the OpenStreetMap trace
+in `circuit_geometry`, and neither is checked against the other.
+`races.f1db_layout_id` names the layout each of the 1,172 races of 1950–2026
+runs. `circuit_layouts.f1db_layout_id` is derived, and is set on 46 of the 51
+timeline rows. The other five stay NULL rather than being given one of
+several drawings: Monza's 1974–93 row, for one, spans two F1DB layouts.
+
+### The 2027 calendar, announced and not run
+
+Twenty-four rounds and a `seasons` row, read from Formula 1's announcement of
+2026-09-16. `build.py` now iterates a `CALENDARS` map in `data/current.py`
+instead of naming a year. A season above the one being run broke checks that
+read `MAX(year)` and meant the season in progress, so `verify.py` gained
+`season_in_progress()` and `last_season()`. `v_season_grid` returns NULL, not
+0, for a season whose entries nobody has published, and `v_pole_to_win`
+counts completed races only.
+
+### The freshest standings row, not the largest
+
+`v_standings_final` kept whichever source had the higher points total, which
+is only right while both stand after the same round. In 2026 formula1.com's
+snapshot stood after round 12 and F1DB's table after round 14, and the view
+still showed Gasly on 44 and Alpine on 63 from the older one. It now ranks
+each source by the rounds its table has counted, read from `as_of`, and they
+read 41 and 62. The nine points disagreements behind this trace to one
+penalty at Monaco, filed as an open `discrepancies` row on 2026 round 6.
+Whether that penalty stood is for an FIA document to say, and the row does
+not guess.
+
+### Also
+
+- The 2027 cost cap, US$215,000,000 before Indexation, with the allowance for
+  each extra Competition. The indexed figures are not held, and `known_gaps`
+  #16 says so.
+- The 2026 Madrid Grand Prix, round 14, from F1DB v2026.14.0.
+- `tools/release_due.py`, written so that the next long gap between releases
+  says something before it reaches 141 commits.
+- On the site, a team's colours by constructor and season from 2010, the
+  outline leading on the circuit page, and the track atlas removed `[D-29]`.
+- One definition of a console error in `web/test/smoke.mjs`. The *Console*
+  section filtered Commons and transport failures and the *Shapes* loop
+  counted them, so behind a proxy that broke Commons images one passed while
+  the other failed.
+
 ## v2.23 (2026-09-12) — the records are derived, not published
 
 `records` held thirty rows typed from general knowledge. They sat at
