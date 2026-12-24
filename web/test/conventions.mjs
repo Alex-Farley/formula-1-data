@@ -2027,7 +2027,7 @@ describe('what the pages send, and to whom (PD-0)', () => {
     assert.match(
       IN_THIS_TAB,
       /kept in the address, so arriving at one of those, by reload or by a link, hands it over/,
-      'the account no longer says that a search, a filter or a statement is in the address the beacon counts',
+      'the account no longer says that a search, a filter or a statement is in the address, which the page request carries',
     )
   })
 
@@ -2114,13 +2114,15 @@ describe('what the pages send, and to whom (PD-0)', () => {
    * when the beacon went in. It was not the only claim, and the first version
    * of this test — which looked for the word "nothing" in two directories —
    * was not the whole sweep either. What the review of #580 established is
-   * why: the beacon records `document.location.href` at execution, and this
-   * site puts reader input in the address. `Sql.jsx` writes the typed
-   * statement to `?q=`, and `urlstate.js` writes a register's search, filters
-   * and sort there too (IA-08). So an arrival at one of those addresses — a
-   * reload, a bookmark, a restored session, a shared link — sends what the
-   * reader typed to Cloudflare. "Nothing you type is sent anywhere" was false
-   * on the one page it was written for.
+   * why: this site puts reader input in the address, and the request for a
+   * page carries its query. `Sql.jsx` writes the typed statement to `?q=`,
+   * and `urlstate.js` writes a register's search, filters and sort there too
+   * (IA-08). So an arrival at one of those addresses — a reload, a bookmark,
+   * a restored session, a shared link — sends what the reader typed to the
+   * server the page comes from, which is Cloudflare's. The beacon does not:
+   * it drops the query string before it sends (PM-52, measured in
+   * docs/MEASUREMENT.md). "Nothing you type is sent anywhere" was false on
+   * the one page it was written for.
    *
    * The claims below are therefore about the moment, not the lifetime: what
    * you type is not sent *as you type it*, which is true and stays true, and

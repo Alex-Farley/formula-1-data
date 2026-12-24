@@ -51,26 +51,48 @@ the reader's IP and the referrer. A narrower claim than the truth is the same
 failure as a wider one.
 
 The review of #580 found the third version of it, and this time the claim was
-too wide. The beacon records `document.location.href` when it executes;
-`web/src/pages/Sql.jsx` writes the typed statement to `?q=`, and
+too wide. `web/src/pages/Sql.jsx` writes the typed statement to `?q=`, and
 `web/src/lib/urlstate.js` writes a register's search, filters and sort there
 too (IA-08, #525). So an arrival at one of those addresses — a reload, a
 bookmark, a restored session, the permalink the console invites a reader to
-share — sends the reader's own text to Cloudflare. `"spa": false` holds, so
-typing alone sends nothing; it is one beacon per arrival, at whatever address
-that arrival carries. Every published claim is therefore about the moment,
-with the address named beside it, on this page as well as on the site.
+share — sends the reader's own text to the server the page comes from, which
+is Cloudflare's: **the page request itself carries it**, `GET /data/sql?q=…`,
+and so does the `Referer` on the page's requests for its own files. Typing
+alone sends nothing. Every published claim is therefore about the moment, with
+the address named beside it, on this page as well as on the site.
 
-**PD-50 (#581)** is the mechanism that would let the shorter claim come back:
-strip the reader's own parameters from the address before the beacon executes,
-and hand them to the app afterwards. Until it lands, the wording above is the
-whole of the honesty.
+**It is not the beacon that carries it.** This page said it was until PM-52
+(#593), and the measurement says otherwise: the beacon drops the query string
+and the fragment before it sends anything.
 
-They are one decision, and `web/test/conventions.mjs` holds them together: it
-calls `measurement()` and asserts against **the tag that will actually be
-written**, so dropping `"spa": false` fails, and it fails too if the account
-stops naming what that buys or goes back to either of the two wordings it has
-already outgrown.
+| Measured on lapledger.org | 2026-09-23 | 2026-12-24 |
+|---|---|---|
+| Beacon version (`versions.js` in what it sends) | `2026.9.1` | `2026.10.1` |
+| Arrived at | `/data/sql?q=SELECT+8+AS+iframe_arrival` | `/data/sql?q=SELECT+8+AS+arrivalmark#fragmark` |
+| `location` in the load report (`eventType` 1) | `https://lapledger.org/data/sql` | the same |
+| `location` in the hidden report (`eventType` 3), after a `replaceState` to a second `?q=` | `https://lapledger.org/data/sql` | the same |
+
+To run it again when the beacon changes: before the page's own scripts run,
+wrap `XMLHttpRequest.prototype.open` and `send` (only `open` is given the
+address) and `navigator.sendBeacon`, to keep what is sent to
+`cloudflareinsights.com/cdn-cgi/rum` (the last sends a `Blob`); open an
+address with a `?q=`; then `replaceState` to another and fire
+`visibilitychange` with `document.visibilityState` reading `hidden`. The first
+run did it in a same-origin iframe, the second in a headless Chromium that
+kept the reports back, so that it was not counted as an arrival. The
+`Referer` another host receives, the beacon's included, is at most an origin:
+that is `strict-origin-when-cross-origin`, the browser's default in September
+and since AF-76 a header `web/scripts/headers.js` sets.
+
+Stripping the reader's parameters in the page, before the beacon runs, was
+declined on the first of those measurements (#581): the page request has
+already been made by then, so it would remove nothing.
+
+The tag and the account are one decision, and `web/test/conventions.mjs` holds
+them together: it calls `measurement()` and asserts against **the tag that
+will actually be written**, so dropping `"spa": false` fails, and it fails too
+if the account stops naming what that buys or goes back to either of the two
+wordings it has already outgrown.
 
 ## Setting it up
 

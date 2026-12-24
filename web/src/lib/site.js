@@ -282,17 +282,20 @@ export const ENTRIES_NOTE =
  *
  *     AND IT WAS NOT ABSOLUTE WHERE IT COULD HAVE BEEN. A search, a sort or a
  *     SQL statement is kept in the address - urlstate.js writes a register's
- *     state there (IA-08) and Sql.jsx writes `?q=` - and the beacon reads
- *     `document.location.href` when it executes, so an arrival at one of those
- *     addresses sends the reader's own text to Cloudflare. Not as it is typed:
- *     `"spa": false` means one beacon per document load and none on a route
- *     change, so "the address you arrive on, counted once" is exact and "each
- *     page you open" was wider than the truth. The claim and the tag are one
- *     decision, and if `"spa": false` is ever dropped this sentence is wrong
- *     before the next deploy finishes.
+ *     state there (IA-08) and Sql.jsx writes `?q=` - and the request for the
+ *     page carries the address, query and all, so an arrival there sends the
+ *     reader's own text to the server the page comes from, which is
+ *     Cloudflare's. That is what "hands it over with the page" says. It is
+ *     not the beacon that does it: measured, it drops the query string and
+ *     the fragment before it sends anything (PM-52, #593;
+ *     docs/MEASUREMENT.md has the measurement and how to run it again).
  *
- *     PD-50 (#581) is the mechanism that would let the shorter claim back:
- *     strip the reader's own parameters before the beacon executes.
+ *     What the beacon does decide is the count: `"spa": false` means one
+ *     beacon per document load and none on a route change, so "the address
+ *     you arrive on, counted once" is exact and "each page you open" was
+ *     wider than the truth. The claim and the tag are one decision, and if
+ *     `"spa": false` is ever dropped this sentence is wrong before the next
+ *     deploy finishes.
  *
  * AMENDED 2026-11-04, because home now shows a race weekend's forecast
  *     (AF-143), which the reader's browser asks Open-Meteo for: a fourth
