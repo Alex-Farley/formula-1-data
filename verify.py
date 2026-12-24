@@ -6742,14 +6742,16 @@ def claims():
     # row's own source gives.
     venue_page = {(h["year"], h["round"]): h["source"] for h in harvest.load_venues()}
     sprints = {(int(r["year"]), int(r["round"])) for r in harvest.load_sprint_results()}
-    want, unplaced = set(), []
-    for r in con.execute("SELECT year, round, status, source FROM races"):
+    want, unplaced, undated = set(), [], []
+    for r in con.execute("SELECT year, round, status, source, date_from, date_to FROM races"):
         yr, rnd = r["year"], r["round"]
         rows, page = _N.CALENDARS.get(yr, ((), None))
         if any(c[0] == rnd for c in rows):
             fields = ("circuit_id", "date_from", "date_to")
         else:
             fields, page = ("circuit_id",), venue_page.get((yr, rnd))
+            if r["date_from"] is not None or r["date_to"] is not None:
+                undated.append(f"{yr}|{rnd}")
         if page is None:
             unplaced.append(f"{yr}|{rnd}")
         elif page != r["source"]:
@@ -6760,7 +6762,8 @@ def claims():
         "SELECT row_key, field, source FROM claims WHERE tbl = 'races'")}
     off = ([f"{k} {f}: no claim citing {s}" for k, f, s in sorted(want - have)]
            + [f"{k} {f}: a claim citing {s}" for k, f, s in sorted(have - want)]
-           + [f"{k}: no source gives its circuit" for k in unplaced])
+           + [f"{k}: no source gives its circuit" for k in unplaced]
+           + [f"{k}: a weekend, and no calendar held here gives one" for k in undated])
     check("every circuit, weekend and sprint a race row's own source does not "
           "give is a claim citing the one that does, and no other is",
           bool(want) and not off, "; ".join(off[:3]))

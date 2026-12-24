@@ -190,6 +190,9 @@ MUTATIONS = [
      "INSERT INTO claims (tbl, row_key, field, value_given, source, source_id) "
      "SELECT 'races', '2019|1', 'circuit_id', circuit_id, "
      "'https://github.com/f1db/f1db', 10 FROM races WHERE year = 2019 AND round = 1"),
+    ("a_weekend_no_calendar_gives", "claims", RACE_CLAIMS,
+     "UPDATE races SET date_from = '2019-03-15', date_to = '2019-03-17' "
+     "WHERE year = 2019 AND round = 1"),
     ("a_race_claim_citing_the_rows_own_page", "claims",
      "every races.circuit_id claim is the row's value, from a source the row "
      "does not cite",

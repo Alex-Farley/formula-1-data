@@ -588,8 +588,9 @@ records", kept so that comparing the two proves a linkage; the database's own
 figures are `chassis.races` and `chassis.wins`, derived from `race_entries`,
 and they stay whatever is decided. The circuit articles are links out, and the
 driver totals sit beside the counts `race_entries` gives. Leaving the claims
-out of the artefact — with the columns they mirror left NULL — orphans
-nothing and costs the comparison and the links. Carrying them is consistent
+out of the artefact — with the columns they mirror left NULL, or in
+`races.circuit_id` holding F1DB's circuit — orphans nothing and costs the
+comparison and the links. Carrying them is consistent
 with the ruling on the race rows.
 
 ### The note sources: citations backing this project's notes
@@ -668,6 +669,8 @@ already accepted it.
    stored on the reading that no database right reaches them.
 2. **The claims.** Carry the <!-- fig:wp_claims -->2,490<!-- /fig --> as bare facts, or leave them out with the
    seven columns they mirror. Nothing in the artefact depends on them either way.
+   (Put before the race notes and the race circuits were claims; the count is
+   today's and takes both in.)
 3. **The note sources.** Carry the <!-- fig:wp_note_sources -->55<!-- /fig --> wherever the notes they back are
    carried, or leave them out.
 
