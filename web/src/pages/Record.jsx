@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { Confidence, Fields, Onward, Page, Section } from '../components/Page.jsx'
-import Outline from '../components/Outline.jsx'
+import Outline, { NoOutline } from '../components/Outline.jsx'
 import { Result } from '../components/States.jsx'
 import { DateText, Dated } from '../components/Dates.jsx'
 import SearchKey from '../components/SearchKey.jsx'
@@ -104,7 +104,7 @@ function RecordBody({ record, lead }) {
             {run.races.map((race) => (
               <li key={`${race.year}-${race.round}`}>
                 <Link to={`/races/${race.year}/${race.round}`}>
-                  {race.outline ? <Outline path={race.outline} decorative /> : <span className="outline outline-none" aria-hidden="true" />}
+                  {race.outline ? <Outline path={race.outline} decorative /> : <NoOutline />}
                   <b>{stripRound(race, lead.runs.spansSeasons[i])}</b>
                   <span>{roundShortName(race.name_used)}</span>
                 </Link>

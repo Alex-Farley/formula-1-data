@@ -3770,11 +3770,6 @@ figure.photo figcaption a {
   border-radius: var(--radius-sm);
 }
 
-.outline-strip .outline-none {
-  display: block;
-  aspect-ratio: 1;
-}
-
 .outline-strip b {
   display: block;
   margin-top: var(--space-3);
@@ -3836,11 +3831,6 @@ figure.photo figcaption a {
 .won-at .outline {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
-}
-
-.won-at .outline-none {
-  display: block;
-  aspect-ratio: 1;
 }
 
 .won-at b {

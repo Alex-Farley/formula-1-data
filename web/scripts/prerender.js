@@ -2112,6 +2112,11 @@ const outlineSvg = (path, label, inner = '') =>
       }><path d="${esc(path)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${inner}</svg>`
     : ''
 
+// components/Outline.jsx's NoOutline: the empty box of a drawing F1DB has not
+// made. Sized like the drawn ones, so that before app.css arrives it holds
+// the same square in the row they do (AX-29).
+const NO_OUTLINE = `<svg class="outline" width="${OUTLINE_PX}" height="${OUTLINE_PX}" viewBox="${OUTLINE_VIEWBOX}" aria-hidden="true"></svg>`
+
 // components/Outline.jsx's WeekendLap (AF-156): lib/lap.js's layout at the
 // build's day, the next session's start in UTC, and its countdown's line
 // written empty for the app to fill in place. The strip's width and height
@@ -2399,7 +2404,7 @@ const outlineStrip = (year, calendar) => {
     .map(
       (round, i) =>
         `<li data-state="${states[i]}"><a href="${esc(href(`races/${year}/${round.round}`))}">${
-          round.outline ? outlineSvg(round.outline, null) : '<span class="outline outline-none" aria-hidden="true"></span>'
+          round.outline ? outlineSvg(round.outline, null) : NO_OUTLINE
         }${winnerMark(round, year)}<b>R${round.round}</b><span>${esc(roundShortName(round.name_used))}</span><small>${esc(STATE_WORDS[states[i]])}</small></a></li>`,
     )
     .join('')}</ol><p class="faint outline-strip-note">${esc(OUTLINE_RULE)} ${esc(OUTLINE_BY)}.</p></div>`
@@ -2412,7 +2417,7 @@ const wonAtList = (name, circuits) =>
     ? `<ol class="won-at" aria-label="${esc(wonAtLabel(name))}">${circuits
         .map(
           (here) =>
-            `<li>${here.outline ? outlineSvg(here.outline, null) : '<span class="outline outline-none" aria-hidden="true"></span>'}<b>${
+            `<li>${here.outline ? outlineSvg(here.outline, null) : NO_OUTLINE}<b>${
               here.circuit_id ? link(`circuits/${here.circuit_id}`, here.circuit) : esc(here.circuit)
             }</b><small>${esc(winsAt(here.wins.length))}</small><p class="won-at-races">${here.wins
               .map(
@@ -5617,7 +5622,7 @@ page({
             .map(
               (race) =>
                 `<li><a href="${esc(href(`races/${race.year}/${race.round}`))}">${
-                  race.outline ? outlineSvg(race.outline, null) : '<span class="outline outline-none" aria-hidden="true"></span>'
+                  race.outline ? outlineSvg(race.outline, null) : NO_OUTLINE
                 }<b>${esc(stripRound(race, lead.runs.spansSeasons[i]))}</b><span>${esc(roundShortName(race.name_used))}</span></a></li>`,
             )
             .join('')}</ol>`,
