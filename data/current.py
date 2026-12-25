@@ -355,6 +355,18 @@ RACE_RESULTS = [
     (2026, 12, "Dutch Grand Prix", "norris", "mclaren"),
 ]
 
+# What each value of source_registry.authority means (DA-41). The table's key
+# is the vocabulary: an entry below giving any other value fails the build.
+# verify.py holds what these say of the rows: that only an official source is
+# behind a 'verified' one, that an authored table stays at 'medium' or below,
+# and that nothing cites a forbidden entry.
+SOURCE_AUTHORITIES = [
+    ("official", "The FIA, Formula 1, a team or a circuit, publishing its own record. The only kind of source a row at the confidence 'verified' may rest on."),
+    ("reference", "Published, but not by the sport's own bodies as their record: a compiled one such as F1DB or Wikipedia, or a data service such as Open-Meteo. Not official, whatever its standing. This says nothing of whether its data may be reused, or a row here may cite it: source_registry.redistributable does."),
+    ("authored", "Written for this project from general knowledge rather than taken from a source; where a part of it does follow one, the registry entry's licence names it. It is not a lesser reference source, and no row of a table that rests on it sits above the confidence 'medium'."),
+    ("forbidden", "Never accepted as the source of a fact, though it may be used to find an official one. No row cites it."),
+]
+
 # priority, source, url, use, authority, licence, cadence, checkability
 #
 # The last three are the assessment, and they are the point of this table.

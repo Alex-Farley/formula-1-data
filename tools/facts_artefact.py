@@ -196,7 +196,7 @@ RESOURCED = {
 }
 
 # F1DB's circuit type and direction in this register's vocabulary
-# (schema.sql's CHECKs on circuits). A value F1DB adds stops the rebuild.
+# (circuit_types, and schema.sql's CHECK on direction). A value F1DB adds stops the rebuild.
 CIRCUIT_TYPES = {"RACE": "permanent", "ROAD": "road", "STREET": "street"}
 DIRECTIONS = {"CLOCKWISE": "clockwise", "ANTI_CLOCKWISE": "anti-clockwise"}
 
@@ -212,9 +212,10 @@ DRIVER_DIFFERENCES = {
 }
 
 # The tables in which the database describes itself: its sources, how a
-# source is recognised, the provenance of whole tables, and what a confidence
-# means. They are carried, less the prose UNGRANTED names, because a row's
-# source_id means nothing without them. `meta` is not carried: it states
+# source is recognised, the provenance of whole tables, and what a confidence,
+# an authority and a circuit type mean. They are carried, less the prose
+# UNGRANTED names, because a row's source_id means nothing without them, and
+# circuit_types because circuits.circuit_type references it. `meta` is not carried: it states
 # f1.db's version, licence and coverage, and tools/facts_export.py writes the
 # artefact's own.
 #
@@ -236,7 +237,7 @@ DRIVER_DIFFERENCES = {
 # the ones the artefact leaves out included.
 APPARATUS = {
     "source_registry": "all", "source_patterns": "all", "table_provenance": "all",
-    "provenance": "all",
+    "provenance": "all", "source_authorities": "all", "circuit_types": "all",
     "meta": "none", "column_origin": "none", "checks": "none",
     "data_dictionary": "none",
 }
@@ -294,6 +295,9 @@ UNGRANTED = {
     "source_patterns.note": "a note on how a source is recognised, this project's prose",
     "table_provenance.note": "a note on a table's provenance, this project's prose",
     "provenance.definition": "what each confidence tier means, this project's prose",
+    "source_authorities.definition": "what each authority means, this project's prose",
+    "circuit_types.definition": "what each circuit type means in f1.db, whose circuits the "
+                                "artefact rebuilds from F1DB; this project's prose",
     "drivers.provenance": "build.py's account of how a driver entered the register",
     "drivers.external_source": "names where the external totals came from, two of "
                                "which are Wikipedia's and left out",
@@ -597,8 +601,10 @@ def origins(con, decl=None):
       APPARATUS     a table in which the database describes itself: project
       citation      a row's citation - `source`, a column keyed to the
                     registry, and the column a SPANS span is cited by: project
-      APPARATUS     any other column keyed to such a table, which is a
-                    confidence tier: project
+      APPARATUS     a column keyed to the ladder, which is a confidence
+                    tier: project. Not one keyed to circuit_types: the
+                    vocabulary is this project's, and which value a circuit
+                    has is a fact about it
       SPANS         a column a per-row source column governs: span, via it
       UNGRANTED     this project's writing outside the prose pass: project
       CLAIM_FIELDS  a column the claims cite a source for, value by value:
@@ -642,7 +648,7 @@ def origins(con, decl=None):
             elif (c == governs or keyed.get(c) == "source_registry"
                   or (c == "source" and "source_id" in cols)):
                 row = ("project", None, "citation")
-            elif keyed.get(c) in APPARATUS:
+            elif keyed.get(c) == "provenance":
                 row = ("project", None, "APPARATUS")
             elif c in span:
                 row = ("span", governs, "SPANS")

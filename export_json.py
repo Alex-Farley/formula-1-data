@@ -153,6 +153,9 @@ def main(argv=None):
         "regulation_limits": dump(con, "regulation_limits", "field, from_year"),
         "car_seasons": dump(con, "car_seasons", "car_id, year"),
         "circuits": dump(con, "circuits", "country, name"),
+        # What each circuit_type means (DA-41), as source_authorities below
+        # says it of the registry's authority.
+        "circuit_types": dump(con, "circuit_types", "circuit_type"),
         "circuit_layouts": dump(con, "circuit_layouts", "circuit_id, from_year"),
         "circuit_outlines": dump(con, "circuit_outlines", "circuit_id, f1db_layout_id"),
         # References and credits, never images. Exporting them is the whole
@@ -205,6 +208,7 @@ def main(argv=None):
         "grands_prix_register": dump(con, "grands_prix", "first_held"),
         "season_entries": dump(con, "season_entries", "year, id"),
         "source_registry": dump(con, "source_registry", "priority"),
+        "source_authorities": dump(con, "source_authorities", "authority"),
         # How a row's free-text `source` resolves to one of those entries, and
         # where a table with no `source` column gets its provenance from.
         # Without these the registry names sources nothing can be traced to.

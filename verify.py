@@ -6726,6 +6726,61 @@ def tier_sources():
             f"{names.get(sid, sid)}={n:,}" for sid, n in c.most_common()))
 
 
+@section('A DEFINED VALUE IS USED AS ITS DEFINITION SAYS')
+def vocabulary_definitions():
+    # DA-41. The foreign keys hold the spelling of an authority and of a
+    # circuit type. These hold the definitions to the rows, where one says
+    # something of them. provenance_resolves holds the other two authorities'
+    # (nothing cites a forbidden source, nothing authored is above 'medium').
+    from data.circuits import CIRCUIT_TYPES_NAME as named
+    over, read = [], 0
+    for (t,) in con.execute("""SELECT name FROM sqlite_master WHERE type='table'
+                               AND name <> 'provenance' ORDER BY name"""):
+        cols = {c[1] for c in con.execute(f'PRAGMA table_info("{t}")')}
+        if "confidence" not in cols:
+            continue
+        sid = ("x.source_id" if "source_id" in cols else
+               f"(SELECT source_id FROM table_provenance WHERE tbl = '{t}')")
+        for auth, n in con.execute(f"""SELECT s.authority, COUNT(*) FROM "{t}" x
+                LEFT JOIN source_registry s ON s.id = {sid}
+                WHERE x.confidence = 'verified' GROUP BY 1"""):
+            read += n
+            if auth != "official":
+                over.append(f"{t}: {n} on {auth or 'no registry entry'}")
+    check("every 'verified' row rests on an official source", read > 0 and not over,
+          "; ".join(over[:4]) or f"{read} rows")
+
+    defs = dict(con.execute("SELECT circuit_type, definition FROM circuit_types").fetchall())
+    kind = dict(con.execute("SELECT id, circuit_type FROM circuits").fetchall())
+    off = [f"{t}: {words}" for t, circuits in named.items()
+           for cid, words in circuits.items()
+           if words not in defs.get(t, "") or kind.get(cid) != t]
+    check("every circuit a type's definition names is of that type", not off, "; ".join(off))
+    bare = sorted(set(defs) - set(kind.values()))
+    check("'road' is the one circuit type no circuit has, as its definition says",
+          bare == ["road"], ", ".join(bare) or "every type is used")
+
+    # What the definitions say of F1DB's classes: its road and street
+    # circuits, reached through the layout each circuit's races ran.
+    fa = _tool("facts_artefact")
+    owner = {o["layout_id"]: o["circuit_id"] for o in fa._f1db("circuit_outlines.txt")}
+    theirs = {e["circuit_id"]: e["type"] for e in fa._f1db("f1db_circuits.txt")}
+    f1db = {"ROAD": set(), "STREET": set()}
+    for cid, layout in con.execute("SELECT DISTINCT circuit_id, f1db_layout_id FROM races "
+                                   "WHERE f1db_layout_id IS NOT NULL"):
+        f1db.get(theirs.get(owner.get(layout)), set()).add(cid)
+    off = [f"{cid}: road there, {kind.get(cid)} here" for cid in sorted(f1db["ROAD"])
+           if kind.get(cid) not in ("permanent", "hybrid")]
+    off += [f"{cid}: street there, {kind.get(cid)} here" for cid in sorted(f1db["STREET"])
+            if kind.get(cid) not in ("street", "hybrid") and cid != "monsanto"]
+    off += [f"{cid} is not a {cls} circuit there" for cls, cids in (
+                ("ROAD", ("reims", "pescara", "zeltweg", "sebring")), ("STREET", ("monsanto",)))
+            for cid in cids if cid not in f1db[cls]]
+    check("F1DB's road and street circuits are of the types the definitions give them",
+          not off, "; ".join(off[:6])
+          or f"{len(f1db['ROAD'])} road, {len(f1db['STREET'])} street")
+
+
 # ---------------------------------------------------------------------------
 # CLAIMS
 #
@@ -7115,9 +7170,9 @@ def the_full_classification():
     check("every completed race has a qualifying classification", noqual == 0,
           f"{noqual} completed races without one")
 
-    # The controlled vocabularies are CHECK constraints in schema.sql since
-    # v2.22, so a drifted value is refused at insert; this only confirms the
-    # one that drifted is gone, because it had a filter miss a circuit.
+    # direction is a CHECK constraint in schema.sql since v2.22, so a drifted
+    # value is refused at insert; this only confirms the one that drifted is
+    # gone, because it had a filter miss a circuit.
     check("every circuit's direction is one of the two spellings",
           con.execute("""SELECT COUNT(*) FROM circuits WHERE direction IS NOT NULL
               AND direction NOT IN ('clockwise', 'anti-clockwise')""").fetchone()[0] == 0)
@@ -8336,7 +8391,7 @@ def column_origin():
         for c in cs:
             name = f"{t}.{c}"
             if (t in fa.APPARATUS or fks.get(c) == "source_registry"
-                    or fks.get(c) in fa.APPARATUS
+                    or fks.get(c) == "provenance"
                     or (c == "source" and "source_id" in cs)
                     or name in fa.UNGRANTED or (t, c) in _N.CLAIM_FIELDS
                     or c in fa.measured(t) or c in own or name in fa.granted()
