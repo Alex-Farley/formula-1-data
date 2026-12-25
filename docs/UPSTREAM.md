@@ -70,7 +70,10 @@ name the same release - `verify.py` fails when they do not. The driver totals
 are the named source the career figures typed into `data/drivers.py` are
 checked against (PM-57, #624), and the figure a driver still racing is held
 to (CR-69, #785): a total from an older release goes stale with that driver's
-next result. The constructor totals are the figure a constructor still racing
+next result. The same file carries F1DB's best grid position and race laps per
+driver, which `verify.py` holds the race records to (PD-45, #520): the laps to
+the lap, and the grid to F1DB's figure or a difference declared in
+`BEST_GRID_DIFFERENCES`, `data/harvest.py`. The constructor totals are the figure a constructor still racing
 is held to (CR-117, #1279): its win total is derived from the race records,
 because McLaren's typed one stopped the refresh at its next win.
 
