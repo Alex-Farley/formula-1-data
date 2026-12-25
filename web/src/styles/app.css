@@ -4004,6 +4004,8 @@ textarea.sql {
   cursor: pointer;
   padding: var(--space-1) 0;
   display: flex;
+  /* A long name and its pill are wider than the panel on a phone. */
+  flex-wrap: wrap;
   gap: var(--space-4);
   align-items: baseline;
 }
@@ -4013,6 +4015,13 @@ textarea.sql {
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
   font-size: var(--size-3);
+}
+
+/* What one row of the table is, above the columns that make one up. */
+.schema-list .grain {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  color: var(--ink-soft);
 }
 
 .schema-list .cols {

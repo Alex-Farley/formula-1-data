@@ -293,6 +293,10 @@ def notice(con, written):
               f"BUNDLE. They are f1.db in another format, and they are "
               f"published under the same terms."),
         "",
+        _wrap("data_dictionary.parquet says what one row of each table is and "
+              "which columns tell its rows apart, and gives the schema's own "
+              "note on each column that has one."),
+        "",
         _wrap(f"views.sql holds f1.db's {len(views(con))} views - "
               f"v_race_classification, v_standings_final and the rest - as "
               f"CREATE VIEW statements in SQLite's SQL, to run over these "

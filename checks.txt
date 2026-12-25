@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,181 checks: 1,175 passed, 6 warned, 0 failed.
+1,188 checks: 1,182 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -812,6 +812,15 @@ WHERE EACH COLUMN HAS ITS VALUES FROM
   PASS  every derived origin is a figure RECOUNTED names
   PASS  every span origin names a column of its own table
 
+WHAT A ROW IS, AND WHAT THE SCHEMA SAYS OF EACH COLUMN
+  PASS  data_dictionary is schema.sql's comments, derived again
+  PASS  data_dictionary has a row for every table, view and column, and no other
+  PASS  every comment line in schema.sql outside a view's SQL is in data_dictionary
+  PASS  no two rows of a table share its grain's key
+  PASS  an empty table's grain is keyed as the schema declares it unique
+  PASS  a grain is keyed on the natural key ID_STABILITY publishes, where it does
+  PASS  no column data_dictionary calls not nullable holds NULL
+
 ILLUSTRATION AND GEOMETRY
   PASS  every linked image is on Wikimedia Commons, not a local upload
   PASS  every image names someone to attribute it to
@@ -893,10 +902,10 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 58
+  PASS  fig:tables = 59
   PASS  fig:views = 43
-  PASS  fig:rows = 185,667
-  PASS  fig:stages = 57
+  PASS  fig:rows = 186,947
+  PASS  fig:stages = 58
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
   PASS  fig:seasons = 78

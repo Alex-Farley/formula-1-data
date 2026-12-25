@@ -24,6 +24,16 @@ export const SHAPE = `SELECT
          + (SELECT COUNT(*) FROM race_control_messages)          AS timing_rows`
 
 /**
+ * Every table about the sport and what one row of it is, from the database's
+ * own dictionary (DA-21). The tables in which the database describes itself
+ * are left out: column_origin marks every column of one 'APPARATUS'.
+ */
+export const DICTIONARY_TABLES = `SELECT tbl, grain FROM data_dictionary
+      WHERE kind = 'table' AND position = 0
+        AND tbl IN (SELECT tbl FROM column_origin WHERE rule <> 'APPARATUS')
+      ORDER BY tbl`
+
+/**
  * What the file is: its version and build date, read from its own `meta`
  * table as the footer's are, so the page can never describe a version other
  * than the one it is running on - and how much it holds.

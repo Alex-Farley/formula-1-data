@@ -473,7 +473,8 @@ export const TWO_FILES =
   'share-alike licence. Take both, or you have no geometry and no way to get it.'
 
 export const SELF_DESCRIBING =
-  'Everything you need to read it is inside it: SELECT sql FROM sqlite_master for the ' +
+  'Everything you need to read it is inside it: SELECT * FROM data_dictionary for what a row ' +
+  'of each table is and what the schema says of each column, SELECT sql FROM sqlite_master for the ' +
   'commented schema, SELECT * FROM meta for the version, the build date and what is held, ' +
   'and SELECT * FROM source_registry for the licence of every row.'
 

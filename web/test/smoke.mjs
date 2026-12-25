@@ -2462,6 +2462,27 @@ try {
       'the app names both files and says the file documents itself',
     )
 
+    // DA-21. The panel says what a row of the table is, and shows above the
+    // DDL the description data_dictionary has for it. qualifying has both and `laps`,
+    // empty by design, has them beside its pill.
+    await page.waitForSelector('#root main .schema-list details')
+    for (const table of ['qualifying', 'laps']) {
+      const [grain, key, words] = one(
+        `SELECT grain || '|' || grain_key || '|' || substr(description, 1, instr(description, char(10)) - 1)
+           FROM data_dictionary WHERE tbl = '${table}' AND position = 0`,
+      ).split('|')
+      const entry = page.locator('#root main .schema-list details').filter({
+        has: page.locator('summary code', { hasText: new RegExp(`^${table}$`) }),
+      })
+      await entry.locator('summary').click()
+      const said = (await entry.locator('.grain').textContent()).toLowerCase()
+      truthy(said === `${grain}. key: ${key}.`.toLowerCase(), `/data/sql: ${table} says what one row of it is — "${said}"`)
+      const ddl = await entry.locator('.ddl pre').textContent()
+      truthy(
+        ddl.startsWith(`-- ${words}\n`) && ddl.includes(`\nCREATE TABLE ${table} (`),
+        `/data/sql: and ${table}'s DDL has the schema's comment above it`,
+      )
+    }
   })
 
   await section('/seasons/2025  (the champion is P1, not an em dash)', async () => {
@@ -12411,6 +12432,27 @@ try {
     truthy(
       JSON.parse(await deep.$eval('script[type="application/ld+json"]', (n) => n.textContent))['@type'] === 'Person',
       'and describes itself to a search engine as a Person',
+    )
+
+    // DA-21. The dataset's markup names each table that holds a row about the
+    // sport: none that ships empty, and none that describes the database.
+    const about = await browser.newPage()
+    await about.goto(`${BASE}/data`, { waitUntil: 'domcontentloaded' })
+    const measures = JSON.parse(
+      await about.$eval('script[type="application/ld+json"]', (n) => n.textContent),
+    ).variableMeasured
+    await about.close()
+    is(
+      measures.length,
+      count("SELECT COUNT(*) FROM data_dictionary WHERE kind = 'table' AND position = 0") -
+        ['laps', 'stints', 'race_timing', 'race_control_messages', 'circuit_geometry'].length -
+        ['meta', 'provenance', 'source_registry', 'source_patterns', 'table_provenance', 'column_origin', 'checks', 'data_dictionary'].length,
+      '/data: the dataset markup names every table that holds rows about the sport',
+    )
+    is(
+      measures.find((m) => m.name === 'qualifying')?.description,
+      one("SELECT grain FROM data_dictionary WHERE tbl = 'qualifying' AND position = 0"),
+      '/data: and says what one row of each is',
     )
 
     /*

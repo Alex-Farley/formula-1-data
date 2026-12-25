@@ -8304,6 +8304,111 @@ def column_origin():
     print("  [info] column origins: " + ", ".join(f"{n} {k}" for k, n in sorted(held.items())))
 
 
+# ---------------------------------------------------------------------------
+# WHAT A ROW IS, AND WHAT THE SCHEMA SAYS OF EACH COLUMN
+#
+# DA-21. data_dictionary is schema.sql's comments attached to the tables and
+# columns SQLite holds (tools/data_dictionary.py). Deriving it again only
+# shows it is not stale, so the rest is held from outside the derivation: the
+# objects and columns are read from PRAGMA, schema.sql's comment lines are
+# counted here by a scan of its own, and each table's grain is held to the
+# table's rows.
+# ---------------------------------------------------------------------------
+@section("WHAT A ROW IS, AND WHAT THE SCHEMA SAYS OF EACH COLUMN")
+def data_dictionary():
+    from data import current as _N
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "schema.sql"), encoding="utf-8") as f:
+        schema = f.read()
+    stored = [tuple(r) for r in con.execute(
+        """SELECT tbl, position, col, kind, grain, grain_key, type, nullable, description
+             FROM data_dictionary""")]
+    derived = [tuple(r) for r in _tool("data_dictionary").rows(con, schema)]
+    extra = sorted(set(stored) - set(derived), key=repr)
+    missing = sorted(set(derived) - set(stored), key=repr)
+    check("data_dictionary is schema.sql's comments, derived again",
+          bool(stored) and not extra and not missing,
+          "; ".join([f"stored {r[0]}.{r[2]}" for r in extra[:3]]
+                    + [f"derived {r[0]}.{r[2]}" for r in missing[:3]]))
+
+    # One row for each table and view and each of their columns, at its place.
+    held = {("f1.db", 0, None, "database")}
+    objects = con.execute("SELECT name, type FROM sqlite_master WHERE type IN "
+                          "('table', 'view') AND name NOT LIKE 'sqlite_%'").fetchall()
+    for name, kind in objects:
+        held.add((name, 0, None, kind))
+        held.update((name, at, c[1], kind) for at, c in enumerate(
+            con.execute(f'PRAGMA table_info("{name}")'), 1))
+    named = {r[:4] for r in stored}
+    check("data_dictionary has a row for every table, view and column, and no other",
+          bool(objects) and named == held,
+          ", ".join(f"{t}.{c or 'itself'}" for t, _, c, _ in
+                    sorted(named ^ held, key=repr)[:6]))
+
+    # Every line of comment in schema.sql is in some row, bar the headings and
+    # what is written inside a view's SQL, which sqlite_master carries. A
+    # comment starts at the first `--`: no string in the schema holds one.
+    said = {line.strip() for r in stored for line in (r[8] or "").split("\n")}
+    grains = " ".join(f"Grain: {r[4]}. Key: {r[5]}." for r in stored if r[4])
+    lines, lost, view, grain = 0, [], False, False
+    for n, line in enumerate(schema.split("\n"), 1):
+        view = view or line.startswith("CREATE VIEW")
+        code, dashes, comment = line.partition("--")
+        comment = comment.strip()
+        grain = line.startswith("--") and (grain or comment.startswith("Grain: "))
+        if dashes and not view and comment and not re.match("[-=]{5}", comment):
+            lines += 1
+            # One value of a CHECK's list is stored with the value before it.
+            value = re.match(r"\s*('[^']*')", code)
+            if (comment not in said and not (grain and comment in grains)
+                    and not (value and f"{value.group(1)}: {comment}" in said)):
+                lost.append(f"line {n}: {comment[:50]}")
+        if view and code.rstrip().endswith(";"):
+            view = False
+    check("every comment line in schema.sql outside a view's SQL is in data_dictionary",
+          lines > 1000 and not lost, "; ".join(lost[:4]) or f"{lines} lines")
+
+    # The grain, against the rows. GROUP BY counts NULLs as one value, so a
+    # key that holds one is compared the way the dictionary says to join it.
+    # An empty table's rows prove nothing, so its key is one the schema
+    # declares.
+    repeated, unruled, unpublished = [], [], []
+    stated = [(r[0], r[5].split(", ")) for r in stored if r[4]]
+    for t, key in stated:
+        cols = ", ".join(f'"{c}"' for c in key)
+        total, distinct = con.execute(
+            f'SELECT (SELECT COUNT(*) FROM "{t}"), '
+            f'(SELECT COUNT(*) FROM (SELECT 1 FROM "{t}" GROUP BY {cols}))').fetchone()
+        if total != distinct:
+            repeated.append(f"{t} ({cols}): {total - distinct} repeated")
+        if not total:
+            unique = [[c[2] for c in con.execute(f'PRAGMA index_info("{i[1]}")')]
+                      for i in con.execute(f'PRAGMA index_list("{t}")') if i[2]]
+            unique.append([c[1] for c in con.execute(f'PRAGMA table_info("{t}")') if c[5]])
+            if sorted(key) not in [sorted(u) for u in unique if None not in u]:
+                unruled.append(f"{t} ({cols})")
+        published = _N.ID_STABILITY.get(t, (None, None))[1]
+        if published and sorted(published) != sorted(key):
+            unpublished.append(f"{t}: {', '.join(published)}")
+    # A local copy's timing tables may hold a NULL in a key their UNIQUE lets
+    # repeat, so there this warns.
+    verdict = warn if LOCAL_TIMING else check
+    verdict("no two rows of a table share its grain's key", bool(stated) and not repeated,
+            "; ".join(repeated[:4]) or f"{len(stated)} tables")
+    check("an empty table's grain is keyed as the schema declares it unique", not unruled,
+          "; ".join(unruled))
+    check("a grain is keyed on the natural key ID_STABILITY publishes, where it does",
+          not unpublished, "; ".join(unpublished[:4]))
+
+    # SQLite lets a primary key that is not an INTEGER hold NULL, so what
+    # `nullable` = 0 says of one is held to the rows.
+    nulls = [f"{t}.{c}" for t, _, c, _, _, _, _, nullable, _ in stored
+             if nullable == 0 and con.execute(
+                 f'SELECT 1 FROM "{t}" WHERE "{c}" IS NULL LIMIT 1').fetchone()]
+    check("no column data_dictionary calls not nullable holds NULL", not nulls,
+          ", ".join(nulls[:6]))
+
+
 @section('ILLUSTRATION AND GEOMETRY')
 def illustration_and_geometry():
     # Two tables that hold pointers to things this repository does not contain:

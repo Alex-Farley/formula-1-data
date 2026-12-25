@@ -6193,6 +6193,23 @@ def _stage_48_checks_and_column_origins(b):
           f"{sum(1 for r in rows if r[2] is None)} not established")
 
 
+def _stage_48b_data_dictionary(b):
+    """write down what a row of each table is, and what the schema says of each column"""
+    con = b.con
+
+    # DA-21. After 45, which gives `source_id` to the tables that carry
+    # `source`: the columns are read from the database, and only the words
+    # from schema.sql. verify.py derives it again and compares.
+    with open(os.path.join(HERE, "schema.sql"), encoding="utf-8") as f:
+        rows = _tool("data_dictionary").rows(con, f.read())
+    con.executemany("INSERT INTO data_dictionary (tbl, position, col, kind, grain, "
+                    "grain_key, type, nullable, description) VALUES (?,?,?,?,?,?,?,?,?)",
+                    rows)
+    held = [r for r in rows if r[3] == "table" and r[1]]
+    print(f"  data dictionary: {len(rows)} rows, {sum(1 for r in held if r[8])} of "
+          f"{len(held)} table columns described")
+
+
 def _stage_99_finish(b):
     """commit, split the geometry out of f1.db, and reclaim the free pages"""
     con = b.con
@@ -6629,6 +6646,7 @@ STAGES = [
     _stage_46_released_ids,
     _stage_47_authored_ceiling,
     _stage_48_checks_and_column_origins,
+    _stage_48b_data_dictionary,
     _stage_99_finish,
 ]
 

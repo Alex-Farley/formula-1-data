@@ -25,19 +25,29 @@ const WHY = { pathname: '/data', hash: `#${NOT_HELD_ANCHOR}` }
 // (SELF_DESCRIBING, in the paragraph below the note); the panel beside it
 // printed only `pragma_table_info`, so the warning was one query away from
 // the reader who most needed it.
+//
+// `data_dictionary` has the half SQLite drops: what one row of the table is,
+// and the comments schema.sql has above its CREATE, and above its indexes,
+// which the stored DDL is without (DA-21).
 const SCHEMA = `
-  SELECT m.type, m.name, m.sql,
+  SELECT m.type, m.name, m.sql, d.grain, d.grain_key, d.description,
          (SELECT group_concat(p.name, ', ') FROM pragma_table_info(m.name) p) AS columns
     FROM sqlite_master m
+    LEFT JOIN data_dictionary d ON d.tbl = m.name AND d.position = 0
    WHERE m.type IN ('table', 'view') AND m.name NOT LIKE 'sqlite_%'
    ORDER BY m.type DESC, m.name
 `
 
 const START = EXAMPLES[0][1]
 
+/** The DDL under the description data_dictionary holds, written as SQL comments. */
+const commented = ({ description, sql }) =>
+  description ? `${description.replace(/^/gm, '-- ').replace(/ $/gm, '')}\n${sql}` : sql
+
 /**
- * One table or view in the schema panel: its columns, then the DDL the
- * database itself holds.
+ * One table or view in the schema panel: what a row of it is, its columns,
+ * then the DDL the database itself holds, under the comment data_dictionary
+ * holds for it.
  *
  * The DDL is scrolled sideways rather than wrapped. These comments are written
  * against the column they annotate — `after_round`'s and `basis`'s are the ones
@@ -76,10 +86,16 @@ function SchemaEntry({ entry }) {
         {empty && <span className="pill">empty by design</span>}
         <span className="rows">{entry.type}</span>
       </summary>
+      {entry.grain && (
+        <p className="grain">
+          {entry.grain.charAt(0).toUpperCase() + entry.grain.slice(1)}. Key:{' '}
+          <code>{entry.grain_key}</code>.
+        </p>
+      )}
       <p className="cols">{entry.columns}</p>
       {entry.sql && (
         <div className="ddl" ref={box} tabIndex={clipped ? 0 : undefined}>
-          <pre>{entry.sql}</pre>
+          <pre>{commented(entry)}</pre>
         </div>
       )}
       {empty && (
