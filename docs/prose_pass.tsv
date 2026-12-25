@@ -11,7 +11,7 @@ drivers	alexander-dunne	notes	original	auto	original	3	0.00	Alex Dunne	137680649
 drivers	alexandre-premat	notes	original	read	paraphrased	7	0.23	Alexandre Prémat	1374408745	car at the 2006 chinese grand prix	fact: the shared words state a result, a date or a record in the ordinary words for it	0d1e486d2eb0
 drivers	alfonso-celis-jr	notes	original	read	paraphrased	5	0.14	Alfonso Celis Jr.	1364865233	development and free practice driver	fact: the shared words state a result, a date or a record in the ordinary words for it	56190963abb1
 drivers	alonso	notes	original	auto	original	4	0.03	Fernando Alonso	1377011126			3e5de35dd4c3
-drivers	amon	notes	paraphrased	read	paraphrased	7	0.36	Chris Amon	1366473012	never to win a championship grand prix	follows: the field follows the article's way of putting something that could be put other ways	f39fed164c93
+drivers	amon	notes	original	auto	original	4	0.06	Chris Amon	1387639198			7de859eeb6e4
 drivers	andretti	notes	original	auto	original	4	0.04	Michael Andretti	1373557364			098afa569192
 drivers	antonelli	notes	original	read	paraphrased	6	0.13	Kimi Antonelli	1389096495	at the mexico city grand prix	name: the shared words are a name or a title	871f3a5073c8
 drivers	antonio-fuoco	notes	original	read	paraphrased	7	0.25	Antonio Fuoco	1377124262	the 2024 24 hours of le mans	name: the shared words are a name or a title	77d7b76a9fee
@@ -216,7 +216,7 @@ drivers	ward	notes	original	read	paraphrased	5	0.10	Formula One	1375827499	the f
 drivers	warwick	notes	original	auto	original	2	0.00	Derek Warwick	1376483141			9569029781db
 drivers	watson	notes	original	read	paraphrased	5	0.12	John Watson (racing driver)	1373265624	from 22nd on the grid	fact: the shared words state a result, a date or a record in the ordinary words for it	694cc2e63e72
 drivers	webber	notes	original	auto	original	4	0.10	Mark Webber (racing driver)	1375099511			851c5d3a0493
-drivers	wolff-s	notes	paraphrased	read	paraphrased	6	0.37	Susie Wolff	1365650105	first woman to take part in	follows: the field follows the article's way of putting something that could be put other ways	c681063be089
+drivers	wolff-s	notes	original	auto	original	4	0.03	Susie Wolff	1390977040			79e971ffeb12
 drivers	wurz	notes	original	auto	original	2	0.00	Alexander Wurz	1362494650			d4eb560b5a20
 drivers	zak-osullivan	notes	original	read	paraphrased	7	0.33	Zak O'Sullivan	1376512443	a member of the williams driver academy	name: the shared words are a name or a title	7b8a31c26d09
 drivers	zhou	notes	original	auto	original	3	0.00	Zhou Guanyu	1359822613			6f72f1f71aa9
@@ -251,7 +251,7 @@ circuits	imola	characteristics	original	auto	original	2	0.00	Formula One	1375827
 circuits	indianapolis	characteristics	original	auto	original	4	0.05	Indianapolis Motor Speedway	1376869578			d5ab1e4f2fd0
 circuits	interlagos	characteristics	original	auto	original	3	0.00	2012 Formula One World Championship	1376317031			14adc4465a50
 circuits	istanbul	characteristics	original	auto	original	3	0.00	Istanbul Park	1375092125			9ac0bfb4b2bc
-circuits	jacarepagua	characteristics	close	read	close	9	0.32	Autódromo Internacional Nelson Piquet	1363345750	a long pit straight and a longer back straight	lifted: a clause of the article's description, reproduced	0f8a8e86676a
+circuits	jacarepagua	characteristics	original	auto	original	2	0.00	Jacarepaguá	1377795497			16587441508f
 circuits	jarama	characteristics	original	auto	original	2	0.00	Circuito del Jarama	1376233091			cd6faf0b0ea2
 circuits	jeddah	characteristics	original	auto	original	3	0.00	Jeddah Corniche Circuit	1375284171			97551664fa9a
 circuits	jerez	characteristics	original	auto	original	3	0.00	Formula One	1375827499			e84d1c7bc1c5
@@ -389,7 +389,7 @@ constructors	audi	notes	original	auto	original	4	0.03	Audi in Formula One	137685
 constructors	bar	notes	original	auto	original	3	0.00	2026 Formula One World Championship	1376997788			1c7f7abf75e7
 constructors	benetton	notes	original	auto	original	3	0.00	Benetton Formula	1370962585			938f9cada215
 constructors	bmw-sauber	notes	original	auto	original	3	0.00	Formula One	1375827499			f3cbd99ae57d
-constructors	brabham	notes	paraphrased	read	paraphrased	7	0.21	Brabham	1373369974	founded by jack brabham and ron tauranac	follows: the field follows the article's way of putting something that could be put other ways	7923fd0f3066
+constructors	brabham	notes	original	auto	original	4	0.02	Brabham	1390049783			4e2361563305
 constructors	brawn	notes	original	auto	original	4	0.05	History of Formula One	1371272002			86a651c2401a
 constructors	brm	notes	original	auto	original	3	0.00	Formula One	1375827499			62efad08f791
 constructors	cadillac	notes	original	auto	original	3	0.00	Cadillac in Formula One	1376533252			d32b66add3c7
@@ -534,9 +534,9 @@ cars	ferrari-f2004	concept	original	auto	original	4	0.05	Formula One	1375827499	
 cars	lotus-25	concept	original	auto	original	2	0.00	Lotus 25	1328048148			3d7d2f76d92a
 cars	lotus-49	concept	original	auto	original	4	0.12	Formula One	1375827499			75f4a414a914
 cars	lotus-72	concept	original	auto	original	3	0.00	Formula One	1375827499			b54cf8022fb0
-cars	lotus-78	concept	paraphrased	read	paraphrased	5	0.12	Lotus 78	1370969224	the underside of the sidepods	follows: the field follows the article's way of putting something that could be put other ways	d81e4f5d45e1
+cars	lotus-78	concept	original	auto	original	2	0.00	Lotus 78	1390473393			fb578b397c71
 cars	lotus-79	concept	original	auto	original	3	0.00	Lotus 79	1370969228			425531c9b2d2
-cars	lotus-88	concept	paraphrased	read	paraphrased	6	0.14	Lotus 88	1370967634	chassis one inside the other the	follows: the field follows the article's way of putting something that could be put other ways	291888559d93
+cars	lotus-88	concept	original	auto	original	3	0.00	History of Formula One	1386217835			6a7a214d13c5
 cars	maserati-250f	concept	original	auto	original	4	0.05	Maserati 250F	1365136455			1c009f206509
 cars	mclaren-m23	concept	original	auto	original	3	0.00	History of Formula One	1371272002			37848a91b7f5
 cars	mclaren-mp4-1	concept	original	auto	original	4	0.07	McLaren MP4/1	1370967685			030f7d9f74e0
@@ -557,8 +557,8 @@ cars	brabham-bt46	innovations	original	auto	original	3	0.00	Brabham BT46	1370967
 cars	brawn-bgp001	innovations	original	auto	original	3	0.00	Brawn GP	1370962739			ac6b17863203
 cars	cooper-t51	innovations	original	auto	original	2	0.00	Cooper T51	1359974251			5eb9350ca8a0
 cars	ferrari-312b	innovations	original	auto	original	3	0.00	History of Formula One	1371272002			dd238031f0e8
-cars	ferrari-312t	innovations	paraphrased	read	paraphrased	5	0.15	Ferrari 312T	1370967471	gearbox the t in the	follows: the field follows the article's way of putting something that could be put other ways	52b15944baeb
-cars	lotus-25	innovations	paraphrased	read	paraphrased	6	0.18	Lotus 25	1328048148	the first fully stressed monocoque chassis	follows: the field follows the article's way of putting something that could be put other ways	67f7a7ece605
+cars	ferrari-312t	innovations	original	auto	original	2	0.00	Ferrari 312T	1387246796			9d4704323eed
+cars	lotus-25	innovations	original	auto	original	2	0.00	Lotus 25	1387246609			7de08d06516f
 cars	lotus-49	innovations	original	auto	original	4	0.05	Lotus 72	1370969025			6a6325aa7e22
 cars	lotus-72	innovations	original	auto	original	4	0.04	Lotus 72	1370969025			b73dd027b7e8
 cars	lotus-78	innovations	original	auto	original	4	0.08	Lotus 78	1370969224			1152381c5ca8
@@ -743,7 +743,7 @@ regulation_changes	29	detail	original	auto	original	3	0.00	Formula One regulatio
 regulation_changes	30	detail	original	auto	original	2	0.00	1998 Formula One World Championship	1372421349			eb14d2bb0aa1
 regulation_changes	31	detail	original	auto	original	3	0.00	History of Formula One regulations	1376593940			3f03fcd0318e
 regulation_changes	32	detail	original	read	close	8	0.33	2003 Formula One World Championship	1371597264	10 8 6 5 4 3 2 1	figures: the shared words are figures: a points scale, a capacity, a power output	32f7ee6c7ec4
-regulation_changes	33	detail	paraphrased	read	paraphrased	6	0.27	2003 Formula One World Championship	1371597264	with a race result were prohibited	follows: the field follows the article's way of putting something that could be put other ways	8743d773a2bc
+regulation_changes	33	detail	original	auto	original	3	0.00	2003 Formula One World Championship	1393174629			b66fd5d8410d
 regulation_changes	34	detail	original	read	paraphrased	5	0.18	2005 Formula One World Championship	1371249561	engines had to last two	fact: the shared words state a result, a date or a record in the ordinary words for it	699b0f120afa
 regulation_changes	35	detail	original	auto	original	2	0.00	2006 Formula One World Championship	1370957708			9cbe45699e33
 regulation_changes	36	detail	original	auto	original	3	0.00	2007 Formula One World Championship	1368924967			dc5b7d2dc42f
@@ -1036,7 +1036,7 @@ technical_innovations	6	description	original	auto	original	2	0.00	Honda V6 hybri
 technical_innovations	7	description	original	auto	original	2	0.00	Open-wheel car	1374660981			13c6e33838d2
 technical_innovations	8	description	original	auto	original	3	0.00	Formula One car	1371980960			01b110910920
 technical_innovations	9	description	original	auto	original	3	0.00	Formula One engines	1377015801			be5d3e526cec
-technical_innovations	10	description	paraphrased	read	paraphrased	5	0.18	Brabham BT46	1370967755	air from beneath the car	follows: the field follows the article's way of putting something that could be put other ways	dd892d103f9b
+technical_innovations	10	description	original	auto	original	3	0.00	Brabham BT46	1387246706			c4a6c9874486
 technical_innovations	11	description	original	auto	original	2	0.00	List of carbon fiber monocoque cars	1361405065			c545648a9c13
 technical_innovations	12	description	original	auto	original	3	0.00	Semi-automatic transmission	1374605506			979c9e0e0ca2
 technical_innovations	13	description	original	auto	original	2	0.00	Active suspension	1373858004			d4044c85ae34

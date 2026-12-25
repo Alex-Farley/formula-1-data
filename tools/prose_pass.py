@@ -200,7 +200,8 @@ TABLES = {
 # The reading of every field the screen flags. reason -> (label, why, fields);
 # a field is "table.column key". Nothing goes here without its reason, and
 # --check fails on a flagged field that is not here or a field here that the
-# screen no longer flags.
+# screen no longer flags. "follows" and "lifted" are empty because the fields
+# they held were rewritten (#692); they stay as the reasons the next one takes.
 READ = {
     "name": ("original", "the shared words are a name or a title", [
         "drivers.notes antonelli",
@@ -287,13 +288,8 @@ READ = {
     ]),
     "follows": ("paraphrased", "the field follows the article's way of putting something "
                                "that could be put other ways", [
-        "drivers.notes amon", "drivers.notes wolff-s",
-        "constructors.notes brabham", "cars.concept lotus-78",
-        "cars.concept lotus-88", "cars.innovations ferrari-312t", "cars.innovations lotus-25",
-        "regulation_changes.detail 33", "technical_innovations.description 10",
     ]),
     "lifted": ("close", "a clause of the article's description, reproduced", [
-        "circuits.characteristics jacarepagua",
     ]),
 }
 

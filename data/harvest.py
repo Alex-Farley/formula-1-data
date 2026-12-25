@@ -412,7 +412,7 @@ def split_names(s):
 # ---------------------------------------------------------------------
 POLE_ONLY_DRIVERS = [
     ("amon", "Chris Amon", "New Zealand", "NZL",
-     "Widely held to be the finest driver never to win a championship Grand Prix."),
+     "A regular answer to the question of who was the best driver without a win in a World Championship race."),
     ("jarier", "Jean-Pierre Jarier", "France", "FRA",
      "Led races for Shadow and Lotus without ever converting one into a win."),
     ("fabi", "Teo Fabi", "Italy", "ITA", "Took pole at Indianapolis and in Formula One."),

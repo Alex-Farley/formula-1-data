@@ -300,7 +300,7 @@ OTHER_DRIVERS = [
     ("de-villota", "Maria de Villota", "Spain", "ESP", "1980-01-13", "2013-10-11", None, None, 0, 0, 0, "deceased",
      "Marussia test driver; sustained fatal-course injuries in a straight-line test accident in 2012.", "medium"),
     ("wolff-s", "Susie Wolff", "United Kingdom", "GBR", "1982-12-06", None, None, None, 0, 0, 0, "retired",
-     "Williams development driver; first woman to take part in an F1 race weekend in 22 years (2014). Managing Director of F1 Academy.", "medium"),
+     "Williams development driver. When she ran in practice at Silverstone in 2014, no woman had driven in a Formula One session at a Grand Prix since Giovanna Amati in 1992. From 2023 she has run F1 Academy as its managing director.", "medium"),
     ("lombardi", "Lella Lombardi", "Italy", "ITA", "1941-03-26", "1992-03-03", 1974, 1976, 0, 0, 0, "deceased",
      "The only woman to score in a World Championship Grand Prix — half a point for sixth at the shortened 1975 Spanish GP.", "high"),
 ]

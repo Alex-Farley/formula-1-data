@@ -235,19 +235,20 @@ Brabham constructor note, four car fields (Lotus 78 and 88 concepts, Ferrari
 312T and Lotus 25 innovations), the 2003 team-orders rule in
 `regulation_changes`, and the fan-car entry in `technical_innovations`.
 On 2026-10-01 `CR-60` (#693) rewrote Baghetti's note, which overstated his
-record, and the pass now reads the new wording as original, so nine are
-paraphrased. Rewriting the other nine is its own item, `PM-62` (#692). It would take out
-the Wikipedia wording the pass found, but it would not change the licence on
-its own.
+record, and the pass read the new wording as original. On 2026-12-25 #692
+rewrote the other ten, the close one included, and the pass reads each of them
+as original, so no field it measures is now labelled paraphrased or close to
+source. That took out the Wikipedia wording the pass had found. It did not
+change the licence.
 
 Of the twelve tables `source_registry` entry 18 records as written for this
-project (381 fields), one field is paraphrased and none is close. That is
+project (381 fields), one field was paraphrased and none was close. That is
 the evidence `PM-49` (#573) waited for, and the maintainer ruled on it table
 by table on 2026-09-30: a table takes the CC BY 4.0 grant only if every prose
 field in it reads original. Ten of the twelve took it then.
 `technical_innovations` did not, its fan-car description being the one
-paraphrased field, and stays CC BY-SA until that is rewritten (`PM-62`,
-#692). Nor, at first, did the glossary, whose definitions all read original
+paraphrased field. #692 has since rewritten it, and the table stays CC BY-SA
+until the maintainer rules on granting it (`PM-103`, #1606). Nor, at first, did the glossary, whose definitions all read original
 but which the ruling expected to stay CC BY-SA. `PM-67` (#835) read it by
 hand against whichever of formula1.com's glossary, the FIA's regulations and
 Wikipedia holds each term, found nine definitions that followed one of them without copying a clause,
@@ -270,7 +271,7 @@ relabelled in the change that rewrites it.
 |---|---|
 | May the data ship? | Yes, and it does |
 | What the pass changed | The statement can name the fields the share-alike reaches, not the permission |
-| What it found | One field close to source, ten paraphrased (nine since `CR-60` reworded one) |
+| What it found | One field close to source, ten paraphrased; all eleven since rewritten (`CR-60`, #692) |
 
 ---
 
