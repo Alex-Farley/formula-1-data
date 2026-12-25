@@ -1887,7 +1887,10 @@ citation, is already one system and is kept.
   answer covers (provisional, AF-132), then the clinch strips where the next
   round can settle the drivers' title (provisional, AF-138) · standings, each table at the full
   width with its leader in the row and a bar beside each total (provisional,
-  VD-110) · calendar · Who entered · photographs.
+  VD-110) · calendar, and under its table, while a round is still to run,
+  the season as a calendar to subscribe to (provisional, SD-28: one
+  paragraph of free prose with two links, `CalendarNote`, which `/changes`
+  carries too) · Who entered · photographs.
   **Pending:** the title-race chart annotated, the pattern's first use
   (VD-121 #1345). The stray OpenStreetMap sentence in *The next round*,
   once VD-116's to move into its outline card, goes with OpenStreetMap
@@ -2180,7 +2183,8 @@ control (VD-82).
     was 0.57 on every race and driver page, and is under 0.01;
   - opening a disclosure never moves a sibling's control.
 - **The service touchpoints** are part of the system:
-  - the `/changes` page;
+  - the `/changes` page, and the feed and calendar it offers (`/feed.xml`,
+    `/f1.ics`);
   - the late-results notice (SD-37);
   - `/build-status.txt`, written by the Parquet step and by `prerender.js`
     (`[D-10]`).

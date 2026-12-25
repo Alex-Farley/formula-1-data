@@ -301,7 +301,10 @@ import {
 } from '../src/lib/outline.js'
 import { THUMB_WIDTH, attribution, canShow, fileLinkName, fileTitle, thumbUrl } from '../src/lib/commons.js'
 import { GRACE_DAYS, LATE_NOTE, lateDays, lateLine, lateNotice, lateRaces, raceDay, readerDay } from '../src/lib/refresh.js'
-import { UNRESULTED } from '../src/queries/changes.js'
+import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
+import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS } from '../src/queries/sessions.js'
+import { seasonCalendar, subscribeUrl } from '../src/lib/calendar.js'
+import { currentBuild, entryId, feedEntries, feedTimeline, raceEntry } from '../src/lib/changes.js'
 import {
   LEADERS_DRAWN,
   asOfOf,
@@ -7894,5 +7897,131 @@ describe('a constructor’s wins chart, its titles, peak and drought marked (VD-
       assert.ok(dry.cy <= (band.y + baseline) / 2 + 1e-9, `${where(dry)} is lifted halfway up the plot or higher`)
       assert.ok(dry.leader && dry.leader.y1 > dry.cy && Math.abs(dry.leader.y1 - (baseline - MARKER.gap)) < 1e-9, `${where(dry)} has its hairline from the baseline`)
     }
+  })
+})
+
+describe('the season as a calendar to subscribe to, /f1.ics (SD-28), on rows written out', () => {
+  const places = { circuit: 'Autódromo, José; Carlos Pace', locality: 'São Paulo', country: 'Brazil' }
+  const sessions = [
+    { year: 2030, round: 20, gp_id: 'brazilian', name_used: 'Sao Paulo Grand Prix', kind: 'fp1', name: 'Practice 1', start_utc: '2030-11-08T23:30Z', ...places },
+    { year: 2030, round: 20, gp_id: 'brazilian', name_used: 'Sao Paulo Grand Prix', kind: 'race', name: 'Race', start_utc: '2030-11-10T17:00Z', ...places },
+  ]
+  const weekends = [
+    { year: 2030, round: 21, gp_id: 'las-vegas', name_used: 'Las Vegas Grand Prix', first_day: '2030-11-29', last_day: '2030-11-30', note: 'Subject to a licence,\rand a lone CR.', circuit: null, locality: null, country: null },
+  ]
+  const file = seasonCalendar({
+    sessions,
+    weekends,
+    built: '2030-10-01',
+    raceUrl: (row) => `https://lapledger.org/races/${row.year}/${row.round}`,
+    fileUrl: 'https://lapledger.org/f1.ics',
+    sourcesUrl: 'https://lapledger.org/data/sources',
+  })
+  const unfolded = file.replace(/\r\n /g, '')
+  const events = unfolded.split('BEGIN:VEVENT').slice(1)
+
+  it('ends every line in CRLF, and folds each at 75 octets without breaking a character', () => {
+    assert.ok(file.endsWith('END:VCALENDAR\r\n'))
+    assert.equal(file.replace(/\r\n/g, '').match(/[\r\n]/), null, 'a bare CR or LF')
+    const lines = file.split('\r\n')
+    for (const line of lines) assert.ok(Buffer.byteLength(line) <= 75, `${Buffer.byteLength(line)} octets: ${line}`)
+    assert.ok(lines.some((line) => line.startsWith(' ')), 'nothing here was long enough to fold, so the fold was not tested')
+    assert.ok(!file.includes('\uFFFD'))
+  })
+
+  it('escapes the separators a TEXT value may not carry bare', () => {
+    assert.ok(unfolded.includes('LOCATION:Autódromo\\, José\\; Carlos Pace\\, São Paulo\\, Brazil\r\n'), unfolded)
+  })
+
+  it('gives a session its UTC start and no end, since no source gives a length', () => {
+    assert.equal(events.length, 3)
+    assert.ok(events[0].includes('DTSTART:20301108T233000Z\r\n'))
+    assert.ok(events[0].includes('SUMMARY:Sao Paulo Grand Prix: Practice 1\r\n'))
+    for (const session of events.slice(0, 2)) assert.ok(!/DTEND|DURATION/.test(session), session)
+  })
+
+  it('gives a round with no timetable its days, the end exclusive and over the month, and no place it does not hold', () => {
+    assert.ok(events[2].includes('DTSTART;VALUE=DATE:20301129\r\n'))
+    assert.ok(events[2].includes('DTEND;VALUE=DATE:20301201\r\n'))
+    assert.ok(!events[2].includes('LOCATION'))
+    assert.ok(events[2].includes('DESCRIPTION:Subject to a licence\\,\\nand a lone CR.\\n'), events[2])
+    assert.ok(events[0].includes('DESCRIPTION:A start time only'), `a round with no note opens on the event's own words: ${events[0]}`)
+  })
+
+  it('names an event by its season and Grand Prix, so a renumbered round is the same event', () => {
+    const renumbered = seasonCalendar({
+      sessions: sessions.map((row) => ({ ...row, round: 19 })), weekends, built: '2030-10-01',
+      raceUrl: () => 'x', fileUrl: 'x', sourcesUrl: 'x',
+    })
+    const uids = (s) => [...s.matchAll(/^UID:(.*)\r$/gm)].map((m) => m[1])
+    assert.deepEqual(uids(file), ['2030-brazilian-fp1@lapledger.org', '2030-brazilian-race@lapledger.org', '2030-las-vegas-weekend@lapledger.org'])
+    assert.deepEqual(uids(renumbered), uids(file))
+  })
+
+  it('refuses a start time it cannot read, rather than writing one', () => {
+    assert.throws(() => seasonCalendar({ sessions: [{ ...sessions[0], start_utc: 'TBC' }], weekends: [], built: '2030-10-01', raceUrl: () => 'x', fileUrl: 'x', sourcesUrl: 'x' }), /TBC/)
+  })
+
+  it('subscribes at the same address, by the scheme a calendar app answers to', () => {
+    assert.equal(subscribeUrl('https://lapledger.org/f1.ics'), 'webcal://lapledger.org/f1.ics')
+    assert.equal(subscribeUrl('http://localhost:4179/f1.ics'), 'webcal://localhost:4179/f1.ics')
+  })
+})
+
+describe('which rounds the calendar and the feed carry (SD-28), on a database written out', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec(`
+    CREATE TABLE meta (key, value);
+    CREATE TABLE circuits (id, name, locality, country);
+    CREATE TABLE races (id, year, round, gp_id, name_used, circuit_id, date_iso, date_from, date_to, on_f1db_calendar, note);
+    CREATE TABLE sessions (race_id, kind, name, start_utc);
+    CREATE TABLE drivers (id, full_name);
+    CREATE TABLE constructors (id, name);
+    CREATE TABLE race_entries (race_id, driver_id, constructor_id, finish_position, pole, fastest_lap);
+    INSERT INTO meta VALUES ('current_season', '2030');
+    INSERT INTO circuits VALUES ('c', 'Circuit', 'Town', 'Country');
+    INSERT INTO drivers VALUES ('a', 'A. Driver'), ('b', 'B. Driver');
+    INSERT INTO constructors VALUES ('t', 'Team');
+    INSERT INTO races VALUES
+      (1, 2029, 1, 'last-year', 'Last Year', 'c', '2029-05-01', '2029-04-29', '2029-05-01', 1, NULL),
+      (2, 2030, 1, 'run',       'Run',       'c', '2030-05-01', '2030-04-29', '2030-05-01', 1, NULL),
+      (3, 2030, 2, 'cancelled', 'Cancelled', 'c', '2030-05-08', '2030-05-06', '2030-05-08', 0, NULL),
+      (4, 2030, 3, 'cancelled-untimed', 'Cancelled', 'c', '2030-05-15', NULL, NULL, 0, NULL),
+      (5, 2030, 4, 'graded',    'Graded',    'c', '2030-05-22', NULL, NULL, 1, NULL),
+      (7, 2030, 5, 'off-list-run', 'Off List', 'c', '2030-04-10', NULL, NULL, 0, NULL),
+      (6, 2031, 1, 'announced', 'Announced', NULL, '2031-05-01', NULL, NULL, NULL, NULL);
+    INSERT INTO sessions VALUES
+      (1, 'race', 'Race', '2029-05-01T13:00Z'), (2, 'race', 'Race', '2030-05-01T13:00Z'),
+      (3, 'race', 'Race', '2030-05-08T13:00Z');
+    INSERT INTO race_entries VALUES
+      (1, 'a', 't', 1, 1, 1),
+      (2, 'a', 't', 1, 0, 0), (2, 'b', 't', 1, 0, 0),
+      (5, 'a', 't', NULL, 1, 0), (7, 'b', 't', 1, 0, 0);
+  `)
+  const ids = (sql) => db.prepare(sql).all().map((row) => row.gp_id)
+
+  it('carries the season being run and the announced one, and no round cancelled before it was run, but one F1DB dropped after it was', () => {
+    assert.deepEqual(ids(CALENDAR_SESSIONS), ['run'])
+    assert.deepEqual(ids(CALENDAR_WEEKENDS), ['off-list-run', 'graded', 'announced'])
+    const [, , announced] = db.prepare(CALENDAR_WEEKENDS).all()
+    assert.deepEqual([announced.first_day, announced.last_day, announced.circuit], ['2031-05-01', '2031-05-01', null])
+  })
+
+  it('gives the feed the races of the latest season with a winner, and none before its result', () => {
+    const results = db.prepare(RACE_RESULTS).all()
+    assert.deepEqual(results.map((row) => row.gp_id), ['run', 'off-list-run'])
+    const entry = raceEntry(results[0])
+    assert.equal(entry.id, 'tag:lapledger.org,2026:race/2030/run')
+    assert.equal(entry.path, 'races/2030/1')
+    assert.match(entry.title, /^2030 Run: won by [AB]\. Driver \/ [AB]\. Driver$/)
+    assert.match(entry.summary, /\(Team\)\. Pole: not established\. Fastest lap: not established\.$/)
+  })
+
+  it('puts builds and races in one order, newest first, the build ahead of a race of its day', () => {
+    const now = currentBuild({ version: '9.9', built: '2030-05-22', figures: {} })
+    const races = [{ id: 'same-day', published: '2030-05-22' }, { id: 'before', published: '2030-05-01' }]
+    const timeline = feedTimeline(feedEntries(now), races)
+    assert.deepEqual(timeline.slice(0, 3).map((e) => e.id ?? entryId(e)), [entryId(now), 'same-day', 'before'])
+    assert.deepEqual(timeline.map((e) => e.published), timeline.map((e) => e.published).sort().reverse())
   })
 })

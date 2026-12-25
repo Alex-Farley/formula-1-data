@@ -11,7 +11,8 @@
  *     entry needs were computed every day and then dropped.
  *
  * WHAT AN ENTRY IS
- *     A published state of the database, identified by the PAIR
+ *     A race with its result (below), or a published state of the database,
+ *     the latter identified by the PAIR
  *     (`meta.version`, `meta.built`). Both halves are needed because the two
  *     ways this database changes move different halves:
  *
@@ -40,12 +41,22 @@
  *     each time the data moves, which is what the feed is for; the permanent
  *     account of a given day's rows is the git history and the release assets.
  *
+ * A RACE HAS AN ENTRY OF ITS OWN (SD-28)
+ *     A build's entry says how many rows there are, which is what a
+ *     maintainer wants to know. What a reader waits for is the result, so
+ *     each race of the latest season with one is an entry too: its winner,
+ *     pole and fastest lap, linking to its page. Its id is the race's, so no
+ *     later build replaces it. They are in the feed alone: /changes lists
+ *     what was published, and the season page is already the list of races.
+ *
  * WHY NOT READ THE TAGS AT BUILD TIME
  *     Because the prerender runs on Cloudflare, whose checkout depth this
  *     project does not control, and a build step whose execution you cannot
  *     establish is worth less than no build step [D-09]. The tags are read
  *     once, by a person, and committed here as ordinary source.
  */
+
+import { raceDay } from './refresh.js'
 
 /**
  * Every tagged release, newest first.
@@ -124,9 +135,9 @@ export const RELEASES = [
 export const FEED_FILE = 'feed.xml'
 
 /**
- * An entry's permanent id.
+ * A build's permanent id.
  *
- * A tag: URI rather than the page's URL, because every entry links to the same
+ * A tag: URI rather than the page's URL, because every build links to the same
  * page — /changes — and a feed reader that keyed on the link would treat the
  * whole history as one item it had already seen. The date part is the
  * authority date, fixed at this project's first release year, so the id of a
@@ -134,6 +145,30 @@ export const FEED_FILE = 'feed.xml'
  * entry.
  */
 export const entryId = ({ version, built }) => `tag:lapledger.org,2026:db/${version}/${built}`
+
+/**
+ * A race's permanent id: its season and its Grand Prix, never its round
+ * number, which F1DB moves when it drops a round before it. Under `race/`, so
+ * it cannot meet a build's.
+ */
+export const raceEntryId = ({ year, gp_id }) => `tag:lapledger.org,2026:race/${year}/${gp_id}`
+
+/**
+ * A race as a feed entry, from a row of queries/changes.js's RACE_RESULTS.
+ *
+ * Dated by the race's own day, as F1DB dates it. The day the result reached
+ * this database would be the better date and is not held: the build that
+ * first carried it has been replaced by the ones since.
+ */
+export const raceEntry = (race) => ({
+  id: raceEntryId(race),
+  published: race.date_iso,
+  title: `${race.year} ${race.name_used}: won by ${race.winner}`,
+  path: `races/${race.year}/${race.round}`,
+  summary:
+    `Run on ${raceDay(race)}. Winner: ${race.winner}${race.winning_team ? ` (${race.winning_team})` : ''}. `
+    + `Pole: ${race.pole ?? 'not established'}. Fastest lap: ${race.fastest ?? 'not established'}.`,
+})
 
 /**
  * The entry for the database as it stands, from its own meta and its own rows.
@@ -153,7 +188,7 @@ export const currentBuild = ({ version, built, figures }) => ({
 })
 
 /**
- * The feed's entries: the current build, then every release before it.
+ * The feed's build entries: the current build, then every release before it.
  *
  * A release whose pair matches the current build is dropped rather than shown
  * twice — that is the normal state between a tag and the next refresh, when
@@ -165,12 +200,19 @@ export const feedEntries = (now) => [
   ...RELEASES.filter((r) => !(r.version === now.version && r.built === now.built)),
 ]
 
+/**
+ * Builds and races as one feed, newest first. The sort is stable, so on a day
+ * that has both the build keeps its place ahead of the race.
+ */
+export const feedTimeline = (builds, races) =>
+  [...builds, ...races].sort((a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0))
+
 // ---------------------------------------------------------------- the words
 
 export const CHANGES_TITLE = 'What changed'
 
 export const CHANGES_DESCRIPTION =
-  'What this database holds today, when it last moved, and every released version before it — with an Atom feed, so you do not have to keep checking.'
+  'What this database holds today, when it last moved, and every released version before it — with an Atom feed and a calendar of the season’s sessions, so you do not have to keep checking.'
 
 export const CHANGES_LEDE =
   'This database is rebuilt from its sources every morning, and published again when something has actually changed. This page is what it holds now and what moved before it.'
@@ -196,7 +238,7 @@ export const FEED_HEADING = 'Subscribe'
  * data moves has to be the schedule's claim or it is just a hope.
  */
 export const FEED_NOTE =
-  'The harvest is refreshed daily at 06:00 UTC, and every three hours across a race weekend, and rebuilt only if F1DB has published something new, so an entry appears when the data has genuinely moved and not otherwise.'
+  'The harvest is refreshed daily at 06:00 UTC, and every three hours across a race weekend, and rebuilt only if F1DB has published something new, so an entry appears when the data has genuinely moved and not otherwise. Each race of the latest season has an entry of its own once its result is here, with the winner, pole and fastest lap.'
 
 export const FEED_LINK_TEXT = 'Atom feed'
 
@@ -217,7 +259,7 @@ export const feedRights = (sourcesUrl) =>
   `full attribution at ${sourcesUrl}. Unaffiliated with Formula One, the FIA or any team.`
 
 export const FEED_SUBTITLE =
-  'Every published state of the Lap Ledger Formula One database: what it holds, and when it last moved.'
+  'Every published state of the Lap Ledger Formula One database: what it holds, and when it last moved. And the result of each race of the latest season, once it is here.'
 
 /** The columns of the release table, shared by the app and the prerenderer. */
 export const RELEASE_COLUMNS = [

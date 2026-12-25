@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Note, Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable from '../components/DataTable.jsx'
+import CalendarNote from '../components/CalendarNote.jsx'
 import { UNFOLDED } from '../lib/table.js'
 import { DateText, Dated } from '../components/Dates.jsx'
 import { rows, useQueries } from '../data/useQuery.js'
@@ -131,9 +132,10 @@ export default function Changes() {
       </Section>
 
       <Section title={FEED_HEADING}>
-        <p>
+        <p className="measure">
           {FEED_NOTE} <a href={`${import.meta.env.BASE_URL}${FEED_FILE}`}>{FEED_LINK_TEXT}</a>.
         </p>
+        <CalendarNote />
       </Section>
 
       <Section title={HISTORY_HEADING}>
