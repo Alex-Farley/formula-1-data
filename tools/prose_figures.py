@@ -124,7 +124,7 @@ FIGURES = {
 }
 
 
-# schema.sql constrains source_registry.authority to these. It sits at index 4
+# source_authorities' values, which source_registry.authority may hold. It sits at index 4
 # of every SOURCE_REGISTRY tuple, which is what makes it the cheapest proof
 # that the prose indices below still point where they say.
 AUTHORITY = ("official", "reference", "authored", "forbidden")

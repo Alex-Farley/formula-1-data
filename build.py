@@ -277,6 +277,7 @@ def _stage_01_meta_and_source_registry(b):
     # published?" without anyone reading a paragraph. An entry with no class
     # is a source nobody has judged, and that is a build failure rather than
     # a default, because the safe default is the one you never notice.
+    cur.executemany("INSERT INTO source_authorities VALUES (?,?)", N.SOURCE_AUTHORITIES)
     registry = []
     for entry in N.SOURCE_REGISTRY:
         priority = entry[0]
@@ -668,6 +669,7 @@ def _stage_06_circuits_and_layouts(b):
     cur = b.cur
 
     # ------------------------------------------------------ circuits
+    cur.executemany("INSERT INTO circuit_types VALUES (?,?)", C.CIRCUIT_TYPES)
     # Each row cites the page its values were read against (CR-111,
     # data/circuits.py); a circuit with none is refused rather than given a
     # citation nobody read.

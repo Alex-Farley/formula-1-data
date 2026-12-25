@@ -6726,6 +6726,56 @@ def tier_sources():
             f"{names.get(sid, sid)}={n:,}" for sid, n in c.most_common()))
 
 
+@section('A DEFINED VALUE IS USED AS ITS DEFINITION SAYS')
+def vocabulary_definitions():
+    # DA-41. The foreign keys hold the spelling of an authority and of a
+    # circuit type. These hold the definitions to the rows, where one says
+    # something of them. provenance_resolves holds the other two authorities'
+    # (nothing cites a forbidden source, nothing authored is above 'medium').
+    from data.circuits import CIRCUIT_TYPES_NAME as named
+    over, read = [], 0
+    for (t,) in con.execute("""SELECT name FROM sqlite_master WHERE type='table'
+                               AND name <> 'provenance' ORDER BY name"""):
+        cols = {c[1] for c in con.execute(f'PRAGMA table_info("{t}")')}
+        if "confidence" not in cols:
+            continue
+        sid = ("x.source_id" if "source_id" in cols else
+               f"(SELECT source_id FROM table_provenance WHERE tbl = '{t}')")
+        for auth, n in con.execute(f"""SELECT s.authority, COUNT(*) FROM "{t}" x
+                LEFT JOIN source_registry s ON s.id = {sid}
+                WHERE x.confidence = 'verified' GROUP BY 1"""):
+            read += n
+            if auth != "official":
+                over.append(f"{t}: {n} on {auth or 'no registry entry'}")
+    check("every 'verified' row rests on an official source", read > 0 and not over,
+          "; ".join(over[:4]) or f"{read} rows")
+
+    defs = dict(con.execute("SELECT circuit_type, definition FROM circuit_types").fetchall())
+    kind = dict(con.execute("SELECT id, circuit_type FROM circuits").fetchall())
+    off = [f"{t}: {words}" for t, circuits in named.items()
+           for cid, words in circuits.items()
+           if words not in defs.get(t, "") or kind.get(cid) != t]
+    check("every circuit a type's definition names is of that type", not off, "; ".join(off))
+    bare = sorted(set(defs) - set(kind.values()))
+    check("'road' is the one circuit type no circuit has, as its definition says",
+          bare == ["road"], ", ".join(bare) or "every type is used")
+
+    # What the definitions say of F1DB's classes: its road circuits, reached
+    # through the layout each circuit's races ran.
+    fa = _tool("facts_artefact")
+    owner = {o["layout_id"]: o["circuit_id"] for o in fa._f1db("circuit_outlines.txt")}
+    theirs = {e["circuit_id"]: e["type"] for e in fa._f1db("f1db_circuits.txt")}
+    road = {cid for cid, layout in con.execute(
+                """SELECT DISTINCT circuit_id, f1db_layout_id FROM races
+                   WHERE f1db_layout_id IS NOT NULL""")
+            if theirs.get(owner.get(layout)) == "ROAD"}
+    off = sorted(cid for cid in road if kind.get(cid) not in ("permanent", "hybrid"))
+    off += sorted(f"{cid} is not a road circuit there" for cid in ("reims", "pescara")
+                  if cid not in road)
+    check("F1DB's road circuits are of the types the definitions give them", not off,
+          ", ".join(off[:6]) or f"{len(road)} circuits")
+
+
 # ---------------------------------------------------------------------------
 # CLAIMS
 #
@@ -8336,7 +8386,7 @@ def column_origin():
         for c in cs:
             name = f"{t}.{c}"
             if (t in fa.APPARATUS or fks.get(c) == "source_registry"
-                    or fks.get(c) in fa.APPARATUS
+                    or fks.get(c) == "provenance"
                     or (c == "source" and "source_id" in cs)
                     or name in fa.UNGRANTED or (t, c) in _N.CLAIM_FIELDS
                     or c in fa.measured(t) or c in own or name in fa.granted()

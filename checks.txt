@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,192 checks: 1,186 passed, 6 warned, 0 failed.
+1,196 checks: 1,190 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -666,6 +666,12 @@ TIER DEFINITIONS NAME THEIR SOURCES
   PASS  every source a tier's rows cite is named in its definition
   PASS  every source a tier's definition names is cited at that tier
 
+A DEFINED VALUE IS USED AS ITS DEFINITION SAYS
+  PASS  every 'verified' row rests on an official source
+  PASS  every circuit a type's definition names is of that type
+  PASS  'road' is the one circuit type no circuit has, as its definition says
+  PASS  F1DB's road circuits are of the types the definitions give them
+
 CLAIMS
   PASS  no column is declared backed both in full and by exception
   PASS  every claim is of a kind CLAIM_FIELDS or CLAIM_EXCEPTIONS declares
@@ -906,9 +912,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 59
+  PASS  fig:tables = 61
   PASS  fig:views = 43
-  PASS  fig:rows = 186,949
+  PASS  fig:rows = 186,968
   PASS  fig:stages = 58
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table

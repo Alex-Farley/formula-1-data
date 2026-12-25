@@ -53,6 +53,16 @@ CREATE TABLE provenance (
     may_publish     INTEGER NOT NULL   -- 1 = safe to state as fact
 );
 
+-- What each value of source_registry.authority means (DA-41), the way
+-- `provenance` says it of a confidence tier: with the values rather than in
+-- a comment, so the meaning is in every copy of the database.
+--
+-- Grain: one row per kind of standing a source can have. Key: authority.
+CREATE TABLE source_authorities (
+    authority       TEXT PRIMARY KEY,
+    definition      TEXT NOT NULL
+);
+
 -- Grain: one row per source this project has judged, the forbidden ones
 -- included. Key: id.
 CREATE TABLE source_registry (
@@ -61,16 +71,14 @@ CREATE TABLE source_registry (
     source          TEXT NOT NULL,
     url             TEXT,
     use             TEXT,
-    -- official | reference | authored | forbidden
+    -- What standing the source has; source_authorities defines each value.
     --
     -- 'authored' was added in v2.16 and names what ATTRIBUTION.md already
     -- said in prose: some of this database was written for the project from
     -- general knowledge rather than taken from anywhere. That is a real
-    -- provenance and it deserves a word. It is NOT a lesser kind of
-    -- reference source - it has no external source at all - and nothing
-    -- carrying it may sit above 'medium'. See docs/DERIVED-CONFIDENCE.md.
+    -- provenance and it deserves a word. See docs/DERIVED-CONFIDENCE.md.
     authority       TEXT NOT NULL DEFAULT 'official'
-                    CHECK (authority IN ('official', 'reference', 'authored', 'forbidden')),
+                    REFERENCES source_authorities(authority),
     -- A source is judged on these three, not on how much data it has. The
     -- largest dataset in the sport is worth nothing here if its values
     -- cannot be checked against something held independently.
@@ -828,6 +836,15 @@ CREATE UNIQUE INDEX ux_standings_identity ON standings(
     COALESCE(engine_id, ''), COALESCE(source, ''), COALESCE(position_text, ''));
 
 -- ------------------------------------------------- circuits and events
+-- What each value of circuits.circuit_type means as this register uses it
+-- (DA-41).
+--
+-- Grain: one row per type of circuit. Key: circuit_type.
+CREATE TABLE circuit_types (
+    circuit_type    TEXT PRIMARY KEY,
+    definition      TEXT NOT NULL
+);
+
 -- Grain: one row per circuit. Key: id.
 CREATE TABLE circuits (
     id              TEXT PRIMARY KEY,
@@ -835,7 +852,8 @@ CREATE TABLE circuits (
     official_name   TEXT,
     locality        TEXT,
     country         TEXT,
-    circuit_type    TEXT CHECK (circuit_type IN ('permanent', 'street', 'hybrid', 'oval', 'road')),
+    -- The kind of course it is; circuit_types defines each value.
+    circuit_type    TEXT REFERENCES circuit_types(circuit_type),
     first_gp        INTEGER,
     last_gp         INTEGER,
     gp_count        INTEGER,
