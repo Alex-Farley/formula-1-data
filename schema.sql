@@ -733,7 +733,9 @@ CREATE TABLE season_entries (
 -- The championship tables, drivers' and constructors', as each source gives
 -- them: after a round (`basis` 'running') and at a season's end ('final').
 -- So a season has many tables here, and two sources can describe one of
--- them; v_standings_final is one table a season, one row per entity.
+-- them. v_standings_final is the one table of each kind a season ends on, or
+-- stands at: one source's rows for each entrant, which is two or more where
+-- that source enters it more than once, as Cooper by engine in 1960.
 --
 -- Grain: one row per driver, or per constructor and engine, in one
 -- source's championship table after one round. Key: year, table_type,

@@ -373,7 +373,7 @@ FROM v_car_races WHERE car_id = 'lotus-79' AND won = 1;
 -- Design lineages: what descended from what
 SELECT * FROM v_car_lineage WHERE root = 'lotus-25';
 
--- The final championship table, one row per entity
+-- The final championship tables: Cooper has a row for each engine
 SELECT * FROM v_standings_final WHERE year = 1960;
 
 -- A race's classification, with qualifying, the sprint and the points beside it
@@ -1081,7 +1081,7 @@ database. Position, grid, laps, retirement cause and points. Alongside it sit
 **<!-- fig:qualifying -->27,214<!-- /fig --> qualifying rows** and
 **<!-- fig:standings -->34,915<!-- /fig --> championship standings rows**: the
 table after every round of every season, and the end-of-season classification
-for each, which `v_standings_final` returns one row per entity.
+for each, which `v_standings_final` returns once, whichever sources hold it.
 
 ### It was a licence, not a harvest
 
