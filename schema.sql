@@ -366,9 +366,10 @@ CREATE TABLE column_origin (
 -- A description is the comment as schema.sql words it, line breaks kept, so
 -- "above" and "below" in one mean schema.sql. It is on the column it was
 -- written beside or before: a comment covering several is on the first of
--- them. One written above an index is on the index's table, and one written
--- inside a view's SQL is not here but in that SQL, in sqlite_master. NULL is
--- a table or column schema.sql says nothing of.
+-- them. One written above an index or a table's constraint is on the table,
+-- after a line that says which. One written inside a view's SQL is not here
+-- but in that SQL, in sqlite_master. NULL is a table or column schema.sql
+-- says nothing of.
 --
 -- Grain: one row for the database, one per table and view, and one per
 -- column of each. Key: tbl, position.
@@ -711,7 +712,7 @@ CREATE TABLE seasons (
 -- builders), as in season_entrants.
 --
 -- Grain: one row per driver per entrant, constructor and engine maker in
--- a season. Key: year, driver_id, season_entrant_id.
+-- a season. Key: year, driver_id, constructor_id, season_entrant_id.
 CREATE TABLE season_entries (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -729,6 +730,11 @@ CREATE TABLE season_entries (
     source          TEXT
 );
 
+-- The championship tables, drivers' and constructors', as each source gives
+-- them: after a round (`basis` 'running') and at a season's end ('final').
+-- So a season has many tables here, and two sources can describe one of
+-- them; v_standings_final is one table a season, one row per entity.
+--
 -- Grain: one row per driver, or per constructor and engine, in one
 -- source's championship table after one round. Key: year, table_type,
 -- after_round, basis, driver_id, constructor_id, engine_id, source,
@@ -929,10 +935,11 @@ CREATE TABLE circuit_outlines (
 -- The centreline of a circuit as OpenStreetMap maps it, checked against the
 -- length this database already held.
 --
--- ODbL 1.0, which is share-alike AND carries a database right. That is a
--- different obligation from anything else here and it is confined to this
--- one table on purpose - see ATTRIBUTION.md. Nothing else in the database
--- derives from OpenStreetMap.
+-- EMPTY IN f1.db, which holds no OpenStreetMap data. ODbL 1.0 is share-alike
+-- AND carries a database right, a different obligation from anything else
+-- here, so the rows ship beside f1.db as a database of their own,
+-- f1-geometry.db, under ODbL - see ATTRIBUTION.md. This table is where
+-- tools/geometry_overlay.py puts them in a local copy.
 --
 -- The trace can only ever be the CURRENT layout: OSM maps what is on the
 -- ground. Historic configurations - Spa's 14.1 km road course, Monza's
@@ -1043,9 +1050,9 @@ CREATE TABLE cars (
     outcome         TEXT,                      -- what it actually achieved
 
     -- derived at build time from race_entries, never stored by hand
-    -- races with a RECORDED entry, not races entered: race_entries holds
-    -- only winners, pole-sitters and fastest-lap setters, so this is always
-    -- a lower bound on the car's true race count.
+    -- races with an entry LINKED to the car (race_entries.car_id), not races
+    -- entered: an entry whose car is not established is linked to none, so
+    -- the car may have raced in more.
     races           INTEGER DEFAULT 0,
     wins            INTEGER DEFAULT 0,
     poles           INTEGER DEFAULT 0,
@@ -1083,8 +1090,8 @@ CREATE TABLE cars (
 -- Grain: one row per chassis F1DB lists. Key: id.
 CREATE TABLE chassis (
     id              TEXT PRIMARY KEY,          -- f1db id: ferrari-312t2
-    constructor_id  TEXT REFERENCES constructors(id),  -- NULL where this
-                                               -- database has no constructor
+    -- NULL where this database has no constructor
+    constructor_id  TEXT REFERENCES constructors(id),
     f1db_constructor_id TEXT NOT NULL,         -- always present
     name            TEXT NOT NULL,             -- "312T2"
     full_name       TEXT NOT NULL,             -- "Ferrari 312T2"
@@ -1137,20 +1144,6 @@ CREATE TABLE chassis (
     source          TEXT NOT NULL
 );
 
--- The record of which CAR_SEASONS claims the entry lists corroborate.
---
--- data/cars.py asserts, per (car, season), that every race the constructor
--- won, took pole for or set fastest lap in that year was in this car. That is
--- an authored claim, and this table is where it stops being trusted and
--- starts being checked: `corroborated` is 1 only where the season's entry
--- lists name no chassis outside the ones the car covers.
---
--- Where it is 0, `other_chassis` says what else the constructor ran, and the
--- blanket link is NOT made - an entry that season gets a car only if the
--- entry lists resolved its chassis outright. The claim was safe for wins by
--- luck rather than by construction, and the moment poles could be attributed
--- it showed: McLaren ran the M23 and M26 through 1976-77, and the blanket
--- gave the M23 sixteen poles against a published career fourteen.
 -- The photograph of each car article, and the attribution needed to show it.
 --
 -- NO IMAGE IS STORED. This is a reference and its credit: which file an
@@ -1255,6 +1248,21 @@ CREATE TABLE article_images (
     UNIQUE (race_id, file_name)
 );
 
+-- The record of which CAR_SEASONS claims the entry lists corroborate.
+--
+-- data/cars.py asserts, per (car, season), that every race the constructor
+-- won, took pole for or set fastest lap in that year was in this car. That is
+-- an authored claim, and this table is where it stops being trusted and
+-- starts being checked: `corroborated` is 1 only where the season's entry
+-- lists name no chassis outside the ones the car covers.
+--
+-- Where it is 0, `other_chassis` says what else the constructor ran, and the
+-- blanket link is NOT made - an entry that season gets a car only if the
+-- entry lists resolved its chassis outright. The claim was safe for wins by
+-- luck rather than by construction, and the moment poles could be attributed
+-- it showed: McLaren ran the M23 and M26 through 1976-77, and the blanket
+-- gave the M23 sixteen poles against a published career fourteen.
+--
 -- Grain: one row per car per season it raced. Key: car_id, year.
 CREATE TABLE car_seasons (
     car_id          TEXT NOT NULL REFERENCES cars(id),
@@ -1265,7 +1273,7 @@ CREATE TABLE car_seasons (
 );
 
 -- Who entered what, per season: the mapping that lets a race be tied to a
--- chassis at all. One row per (season, entrant, constructor).
+-- chassis at all.
 --
 -- The `+`-separated lists are the point of this table rather than an
 -- awkwardness in it. F1DB records which chassis a constructor ran in a
@@ -1602,9 +1610,7 @@ CREATE TABLE race_entries (
     shared_drive    INTEGER NOT NULL DEFAULT 0,
     fastest_lap     INTEGER NOT NULL DEFAULT 0,   -- credited as `pole` is, see above
     fastest_lap_shared INTEGER,                -- how many drivers shared it
-    -- Reserved for the full finishing order. Declared now so that adding it
-    -- is pure INSERT and no consumer of this schema has to change.
-    classified      INTEGER,                   -- 1 = classified finisher
+    classified      INTEGER,                   -- 1 = classified finisher, 0 = not
     status          TEXT,                      -- Finished | +1 Lap | Engine | Accident ...
     laps_completed  INTEGER,
     -- The race's finishing time and gap, as F1DB publishes them (AF-157):
@@ -2126,6 +2132,7 @@ UNION ALL SELECT 'seasons', CAST(year AS TEXT), CAST(year AS TEXT), confidence F
 -- published ("1:24.303") and as seconds for arithmetic, because the published
 -- form is the citable one and the numeric form is the useful one. Both are
 -- written from the same harvested string so they cannot disagree.
+-- Empty in the distributed database, as laps is and for the same reason.
 --
 -- Grain: one row per race. Key: race_id.
 CREATE TABLE race_timing (
@@ -2146,12 +2153,14 @@ CREATE TABLE race_timing (
     source          TEXT
 );
 
--- Per-lap data. Empty in the distributed database: F1 does not publish lap
--- times before 2018 in any retrievable form, and the 2018- data comes from
--- the live timing API through FastF1, which needs network access this build
--- environment does not have. tools/fastf1_load.py populates these four
--- tables; the schema is here so that a database built with them and one
--- built without are the same shape.
+-- Per-lap data. Empty in the distributed database, as stints, race_timing
+-- and race_control_messages are, and as a decision rather than a gap: the
+-- timing is Formula One Management's, and the sources that carry it are
+-- licensed for local use rather than redistribution
+-- (docs/TIMING-ARCHITECTURE.md). tools/fastf1_load.py and
+-- tools/ergast_load.py fill it in a local copy, which is not one to pass
+-- on; the schema is here so that such a copy and the distributed database
+-- are the same shape.
 --
 -- Grain: one row per driver per lap of a race, per source. Key: race_id,
 -- source, driver_key, lap_number.
@@ -2188,6 +2197,9 @@ CREATE TABLE laps (
     UNIQUE (race_id, source, driver_key, lap_number)
 );
 
+-- Runs on one set of tyres. Empty in the distributed database, as laps is
+-- and for the same reason.
+--
 -- Grain: one row per driver per stint of a race. Key: race_id,
 -- driver_code, stint.
 CREATE TABLE stints (
@@ -2233,7 +2245,8 @@ CREATE TABLE pit_stops (
 
 -- ------------------------------------------------------ radio and control
 -- Race control messages are published as text and are fully structured:
--- flags, safety cars, investigations, penalties, deleted lap times.
+-- flags, safety cars, investigations, penalties, deleted lap times. Empty in
+-- the distributed database, as laps is and for the same reason.
 --
 -- Grain: one row per message. Key: race_id, session, utc_time, message.
 CREATE TABLE race_control_messages (
@@ -2256,8 +2269,8 @@ CREATE TABLE race_control_messages (
 -- filled only where one has been made: tools/fastf1_load.py can transcribe
 -- with a local Whisper model if one is installed, and otherwise records the
 -- clip and its URL with transcript NULL. `notable` marks the curated set of
--- historically significant exchanges, which are transcribed from broadcast
--- and are the only rows that exist for seasons before 2018.
+-- historically significant exchanges, each quoted from the Wikipedia race
+-- article its row cites. They are the only rows in the distributed database.
 --
 -- Grain: one row per radio exchange. Key: id.
 CREATE TABLE team_radio (
@@ -2845,7 +2858,7 @@ JOIN drivers d      ON d.id = e.driver_id
 GROUP BY r.circuit_id, e.driver_id
 ORDER BY r.circuit_id, wins DESC, driver;
 
--- The same for constructors.
+-- Which constructor has won most often at each circuit.
 CREATE VIEW v_circuit_constructors AS
 SELECT r.circuit_id, c.name AS circuit, e.constructor_id,
        t.name AS constructor, COUNT(DISTINCT r.id) AS wins,
@@ -2857,7 +2870,6 @@ JOIN constructors t  ON t.id = e.constructor_id
 GROUP BY r.circuit_id, e.constructor_id
 ORDER BY r.circuit_id, wins DESC, constructor;
 
--- Countries ranked by how much championship racing they have held.
 -- Circuits with a traced centreline, and how far the trace sits from the
 -- length that admitted it. Sorted worst-first: the interesting row is always
 -- the one closest to the tolerance, not the one that matched exactly.
@@ -2908,6 +2920,7 @@ FROM article_images i
 WHERE i.name_matches = 0 AND i.route = 'article'
 ORDER BY chassis DESC, i.article;
 
+-- Countries ranked by how much championship racing they have held.
 CREATE VIEW v_circuits_by_country AS
 SELECT c.country, COUNT(DISTINCT c.id) AS circuits, COUNT(r.id) AS races,
        MIN(r.year) AS first_gp, MAX(r.year) AS last_gp,
@@ -2966,7 +2979,8 @@ SELECT c.id, c.full_name AS car, t.name AS constructor, c.from_year, c.to_year,
 FROM cars c JOIN constructors t ON t.id = c.constructor_id
 ORDER BY c.wins DESC, c.from_year;
 
--- Every race a car is known to have won, taken pole for or set fastest lap in.
+-- Every race entry linked to a car, and whether it won, took pole or set the
+-- fastest lap.
 CREATE VIEW v_car_races AS
 SELECT c.id AS car_id, c.full_name AS car, r.year, r.round,
        r.name_used AS gp_name, ci.name AS circuit, d.full_name AS driver,

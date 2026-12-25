@@ -27,8 +27,8 @@ const WHY = { pathname: '/data', hash: `#${NOT_HELD_ANCHOR}` }
 // the reader who most needed it.
 //
 // `data_dictionary` has the half SQLite drops: what one row of the table is,
-// and the comment written above its CREATE in schema.sql, which the stored
-// DDL begins after (DA-21).
+// and the comments schema.sql has above its CREATE, and above its indexes,
+// which the stored DDL is without (DA-21).
 const SCHEMA = `
   SELECT m.type, m.name, m.sql, d.grain, d.grain_key, d.description,
          (SELECT group_concat(p.name, ', ') FROM pragma_table_info(m.name) p) AS columns

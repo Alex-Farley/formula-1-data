@@ -15,19 +15,25 @@ WHY THIS EXISTS
 
 HOW A COMMENT FINDS ITS ROW
     Above a CREATE TABLE or CREATE VIEW    that table or view
-    Above a CREATE INDEX                   the table indexed
+    Above a CREATE INDEX                   the table indexed, after a line
+                                           naming the index
     Above the first statement of the file  the database
     Beside a column                        that column, with the lines under
                                            it that start at the same place
     On lines of its own among the columns  the next column
-    Before a table constraint, or last     the table
+    Before a table constraint              the table, after a line quoting it,
+                                           or naming its kind where it is long
+    Last, with no column after it          the table
     Inside a view's SQL                    not here: sqlite_master and the
                                            Parquet bundle's views.sql have it
 
     A line such as `-- ------- people` is a heading and is nobody's. A comment
     with a heading or a blank line between it and the next statement does not
     say which statement it is about, so the build refuses it rather than
-    giving it to whatever comes next.
+    giving it to whatever comes next; and a line among the columns that lines
+    up neither with them nor with the comment above it is refused the same
+    way. Two comments stacked above one statement cannot be told from one, so
+    that is for whoever writes them to see.
 
 THE GRAIN
     The last paragraph above every CREATE TABLE is
@@ -139,28 +145,36 @@ def read(schema):
                 f"schema.sql:{broken}: a comment is cut off from {owner} by a blank line "
                 f"or a heading, so data_dictionary cannot say what it is about. Move it "
                 f"to the statement it describes.")
-        say((owner, None), _join(above))
+        text = _join(above)
+        if text and made and made.group(1) == "INDEX":
+            text = f"The index {made.group(2)}:\n{text}"
+        say((owner, None), text)
         above, first = [], False
         if made and made.group(1) == "TABLE":
-            for column, text in _columns(body):
+            for column, text in _columns(body, start + 1):
                 say((owner, column), text)
     if _join(above):
         raise SystemExit("schema.sql: it ends in a comment above no statement")
     return said
 
 
-def _columns(body):
-    """[(column or None, comment)] from one CREATE TABLE's lines."""
+def _columns(body, at):
+    """[(column or None, comment)] from one CREATE TABLE's lines, the first
+    of them line `at` of the file."""
     out, waiting, column, beside = [], [], None, None
     depth = _depth(split_comment(body[0])[0])
     ended = True                # the last definition had its comma
-    for line in body[1:]:
+    for n, line in enumerate(body[1:], at + 1):
         code, comment = split_comment(line)
         if not code.strip():
             if comment is None:
                 continue
             if beside is not None and len(code) == beside:
                 out[-1][1].append(_text(comment))       # runs on from the line above
+            elif ended and len(code) != 4:
+                raise SystemExit(f"schema.sql:{n}: a comment that lines up with neither "
+                                 f"the columns nor the comment above it, so it is not "
+                                 f"clear which column it is about")
             elif ended:
                 waiting.append(_text(comment))
                 beside = None
@@ -174,6 +188,10 @@ def _columns(body):
         if word.startswith(")") and depth == 1:
             column = None
         if waiting:
+            rule = CONSTRAINT.match(word)
+            if rule:
+                whole = word.rstrip(",") if _depth(code) == 0 else f"A {rule.group(1)}"
+                waiting = [f"{whole}:", *waiting]
             out.append((column, waiting))
             waiting = []
         beside = None

@@ -93,8 +93,10 @@ class WhereACommentGoes(unittest.TestCase):
         self.assertEqual(self.rows["f1.db", None][:4], ("f1.db", 0, None, "database"))
 
     def test_a_table_has_the_comment_above_it_its_constraints_and_its_indexes(self):
-        self.assertEqual(self.says("cars"), "A car.\n\nNot a season.\n\nof the table\n\n"
-                                            "the last word\n\nWhy the index is there.")
+        self.assertEqual(self.says("cars"), "A car.\n\nNot a season.\n\n"
+                                            "PRIMARY KEY (maker, name):\nof the table\n\n"
+                                            "the last word\n\n"
+                                            "The index idx_cars:\nWhy the index is there.")
 
     def test_the_grain_is_read_out_of_that_comment(self):
         self.assertEqual(self.rows["cars", None][4:6], ("one row per car", "maker, name"))
@@ -148,6 +150,14 @@ class WhatTheBuildRefuses(unittest.TestCase):
         self.refused("-- About something else.\n\n" + table, "cut off from cars")
         self.refused("-- About something else.\n-- ------- cars\n" + table,
                      "cut off from cars")
+
+    def test_a_comment_that_lines_up_with_nothing(self):
+        # As chassis.constructor_id's did, whose second line was read as the
+        # next column's: its first has no more of it on the line below.
+        self.refused("-- Grain: one row per car. Key: id.\nCREATE TABLE cars (\n"
+                     "    id INTEGER,   -- NULL where this\n"
+                     "                       -- database has none\n"
+                     "    name TEXT\n);\n", "lines up with neither")
 
     def test_a_head_that_stops_describing_the_shared_columns(self):
         with self.assertRaisesRegex(SystemExit, "no longer says"):

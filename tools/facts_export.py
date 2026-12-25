@@ -533,6 +533,11 @@ def check(src, path):
             if stray:
                 bad.append(f"{t}: rows cite sources the artefact may not carry: {stray}")
     bad += self_description(con)
+    # The declaration giving a reason a table is out and carrying it as well.
+    # `meta` is the file's own, under f1.db's name for it.
+    left_out = sorted(tables & set(fa.APPARATUS_OUT) - {"meta"})
+    if left_out:
+        bad.append(f"tables that describe f1.db are in the file: {', '.join(left_out)}")
     fom = sorted(tables & set(fa.FOM_TABLES))
     if fom:
         bad.append(f"FOM's timing tables are in the file: {', '.join(fom)}")

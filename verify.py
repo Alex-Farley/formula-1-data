@@ -8361,8 +8361,7 @@ def data_dictionary():
             # One value of a CHECK's list is stored with the value before it.
             value = re.match(r"\s*('[^']*')", code)
             if (comment not in said and not (grain and comment in grains)
-                    and not (value and f"{value.group(1)}: {comment}" in said)
-                    and not any(s.endswith("  " + comment) for s in said)):
+                    and not (value and f"{value.group(1)}: {comment}" in said)):
                 lost.append(f"line {n}: {comment[:50]}")
         if view and code.rstrip().endswith(";"):
             view = False

@@ -4004,6 +4004,8 @@ textarea.sql {
   cursor: pointer;
   padding: var(--space-1) 0;
   display: flex;
+  /* A long name and its pill are wider than the panel on a phone. */
+  flex-wrap: wrap;
   gap: var(--space-4);
   align-items: baseline;
 }
