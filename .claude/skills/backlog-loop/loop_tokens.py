@@ -28,7 +28,8 @@ WHAT IT READS
 WHAT IT COUNTS
     Each API response once. A transcript writes a response as one line per
     content block, each repeating the whole response's usage, so adding up
-    lines would count one response several times.
+    lines would count one response several times. The call that compacts a
+    long context is not in its transcript, so it is not counted.
 
     context   input + cache writes + cache reads: what the turn carried
     raw       context + output
@@ -60,10 +61,10 @@ def config_dir(env=None):
     return env.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 
 
-def primary_checkout():
+def primary_checkout(here=None):
     """The checkout the loop's sessions start in, whichever worktree this runs from."""
     out = subprocess.run(["git", "worktree", "list", "--porcelain"],
-                         cwd=os.path.dirname(os.path.abspath(__file__)),
+                         cwd=here or os.path.dirname(os.path.abspath(__file__)),
                          capture_output=True, text=True, check=True).stdout
     return out.splitlines()[0].partition(" ")[2]
 

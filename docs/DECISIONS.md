@@ -639,9 +639,14 @@ they started read and wrote:
 
 *Raw* is every token, cache reads included; *weighted* prices each kind
 against the model's input, so a cache read counts a tenth. The September run
-was counted by hand and its transcripts are gone, so #349 is its record; it
-weighted every cache write at 1.25, where December's one-hour writes are
-weighted at 2, their price. December is
+was counted by hand and its transcripts are gone, so #349 is its record,
+which says roughly half of that driver's share was an unrelated request in
+the same session. It weighted every cache write at 1.25, where December's
+one-hour writes are weighted at 2, their price; only the drivers made any, and
+at 1.25 their share would be 4 %. *Weighted* does not allow for one model
+costing less than another: every driver and fork in December ran on Opus, and
+about 3.9 M of the reviewers' 16.9 M was Sonnet, so by price the reviewers'
+share is somewhat lower than shown. December is
 `.claude/skills/backlog-loop/loop_tokens.py --since 2026-12-01 --until
 2026-12-24`: 67 forks, 49 of which returned `MERGED`, 416 M raw and 96 M
 weighted in all, with connectors, models and item sizes as they came. All 59

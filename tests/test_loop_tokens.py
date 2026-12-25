@@ -12,6 +12,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 
@@ -119,6 +120,18 @@ class Sessions(unittest.TestCase):
 
 
 class Where(unittest.TestCase):
+    def test_a_worktree_answers_with_the_primary_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, tree = os.path.join(os.path.realpath(tmp), "main"), os.path.join(tmp, "tree")
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            for args in (["init", "-q", main],
+                         ["-C", main, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                          "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"],
+                         ["-C", main, "worktree", "add", "-q", "-b", "side", tree]):
+                subprocess.run(["git", *args], check=True, capture_output=True, env=env)
+            self.assertEqual(lt.primary_checkout(tree), main)
+            self.assertEqual(lt.primary_checkout(main), main)
+
     def test_the_folder_is_named_for_the_checkout(self):
         self.assertEqual(lt.folder("/srv/some_one/formula-1.data"), "-srv-some-one-formula-1-data")
 
