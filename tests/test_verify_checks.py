@@ -155,6 +155,10 @@ MUTATIONS = [
      "every declared grid F1DB's sheets give differently is filed, as stored",
      "UPDATE discrepancies SET stored_value = '12' WHERE kind = 'session-sheet' "
      "AND field = 'grid' AND row_key LIKE '%|toni-branca'"),
+    ("a_session_sheet_row_about_another_field", "practice_and_sprint_qualifying",
+     "every race result F1DB's sheets contradict is filed, as stored",
+     "UPDATE discrepancies SET field = 'status' WHERE kind = 'session-sheet' "
+     "AND field = 'grid' AND row_key LIKE '%|toni-branca'"),
     ("a_description_the_schema_does_not_give", "data_dictionary",
      "data_dictionary is schema.sql's comments, derived again",
      "UPDATE data_dictionary SET description = 'x' || description "

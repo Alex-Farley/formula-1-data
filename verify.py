@@ -5507,7 +5507,7 @@ def practice_and_sprint_qualifying():
           FROM discrepancies x
           LEFT JOIN race_entries e ON CAST(e.race_id AS TEXT) || '|' || e.driver_id = x.row_key
           LEFT JOIN races r ON r.id = e.race_id
-         WHERE x.kind = 'session-sheet' AND x.field = 'position_text'""").fetchall():
+         WHERE x.kind = 'session-sheet' AND x.field != 'grid'""").fetchall():
         if d is None:
             sheet_bad.append(f"{key}: names no race entry")
             continue
@@ -5522,7 +5522,8 @@ def practice_and_sprint_qualifying():
                   for y, r, d in PREQUAL_ORDER_EXCEPTIONS if (y, r, d) not in sheet_rows]
     check("every race result F1DB's sheets contradict is filed, as stored",
           not sheet_bad, "; ".join(sheet_bad[:4]))
-    # The same kind about a grid (PD-45): each declared one is filed, the
+    # The same kind about a grid (PD-45), which the check above leaves to this
+    # one; a row on any other field is still its to refuse. Each declared one is filed, the
     # stored value the entry's grid and the other its qualifying place, both
     # read here from the rows rather than from the declaration.
     grid_rows = {(y, r, d): (sv, dv, str(g), str(q)) for y, r, d, sv, dv, g, q in
