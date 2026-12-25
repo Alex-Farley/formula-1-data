@@ -17,17 +17,18 @@ LAYOUTS.
 # the circuits from F1DB, is what uses it; that f1.db and the artefact differ
 # there was accepted on CR-130 (#1437).
 CIRCUIT_TYPES = [
-    ("permanent", "A fixed circuit rather than one laid out for the meeting. This register also gives it to older courses over public roads, such as Reims and Pescara, which F1DB classes as road circuits."),
+    ("permanent", "A fixed circuit rather than one laid out for the meeting. This register also gives it to older courses over public roads, such as Reims and Pescara, to the airfield courses at Zeltweg and Sebring, and to Monsanto, in parkland above Lisbon. F1DB classes those as road circuits, and Monsanto as a street circuit."),
     ("street", "A course on a city's streets, or one laid out for the race on ground not kept for racing, such as the hotel car park at Caesars Palace."),
     ("hybrid", "Between the two: part of the lap is permanent track and part is street or park road, as at Madrid's IFEMA circuit and at Yeongam, or the course is laid out through a park, as at Albert Park and Sochi."),
     ("oval", "An oval speedway. Indianapolis has it for the 2.5-mile oval the championship used from 1950 to 1960, although the United States Grands Prix of 2000 to 2007 ran on its infield road course."),
-    ("road", "A course over public roads, as F1DB classes one. No circuit in this register has it: those F1DB puts here are called permanent, or hybrid."),
+    ("road", "F1DB's class, which its data names and does not define. It takes in courses over public roads, such as Reims, and also the airfield at Zeltweg. No circuit in this register has it: those F1DB puts here are called permanent, or hybrid."),
 ]
 
 # The circuits those definitions name: type -> {circuit id: the words}.
 # verify.py holds each name to its definition and each circuit to its type.
 CIRCUIT_TYPES_NAME = {
-    "permanent": {"reims": "Reims", "pescara": "Pescara"},
+    "permanent": {"reims": "Reims", "pescara": "Pescara", "zeltweg": "Zeltweg",
+                  "sebring": "Sebring", "monsanto": "Monsanto"},
     "street":    {"caesars-palace": "Caesars Palace"},
     "hybrid":    {"madring": "Madrid's IFEMA circuit", "yeongam": "Yeongam",
                   "albert-park": "Albert Park", "sochi": "Sochi"},

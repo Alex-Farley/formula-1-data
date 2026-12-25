@@ -670,7 +670,7 @@ A DEFINED VALUE IS USED AS ITS DEFINITION SAYS
   PASS  every 'verified' row rests on an official source
   PASS  every circuit a type's definition names is of that type
   PASS  'road' is the one circuit type no circuit has, as its definition says
-  PASS  F1DB's road circuits are of the types the definitions give them
+  PASS  F1DB's road and street circuits are of the types the definitions give them
 
 CLAIMS
   PASS  no column is declared backed both in full and by exception

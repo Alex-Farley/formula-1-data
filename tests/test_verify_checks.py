@@ -198,8 +198,11 @@ MUTATIONS = [
      "'road' is the one circuit type no circuit has, as its definition says",
      "UPDATE circuits SET circuit_type = 'road' WHERE id = 'rouen'"),
     ("a_road_circuit_of_f1dbs_called_a_street", "vocabulary_definitions",
-     "F1DB's road circuits are of the types the definitions give them",
+     "F1DB's road and street circuits are of the types the definitions give them",
      "UPDATE circuits SET circuit_type = 'street' WHERE id = 'rouen'"),
+    ("a_street_circuit_of_f1dbs_called_permanent", "vocabulary_definitions",
+     "F1DB's road and street circuits are of the types the definitions give them",
+     "UPDATE circuits SET circuit_type = 'permanent' WHERE id = 'porto'"),
     ("an_origin_for_a_fact_whose_vocabulary_is_ours", "column_origin",
      "no column the declarations do not name has an origin",
      "UPDATE column_origin SET origin = 'project', rule = 'APPARATUS' "

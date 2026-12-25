@@ -362,8 +362,8 @@ RACE_RESULTS = [
 # and that nothing cites a forbidden entry.
 SOURCE_AUTHORITIES = [
     ("official", "The FIA, Formula 1, a team or a circuit, publishing its own record. The only kind of source a row at the confidence 'verified' may rest on."),
-    ("reference", "Published, but not by the sport's own bodies as their record: a compiled one such as F1DB or Wikipedia, or a data service such as Open-Meteo. A row may rest on it, and is not official for doing so. Whether its data may be reused is source_registry.redistributable, not this."),
-    ("authored", "Written for this project from general knowledge, with no external source. It is not a lesser reference source, because there is no page to check it against, so no row of a table that rests on it sits above the confidence 'medium'."),
+    ("reference", "Published, but not by the sport's own bodies as their record: a compiled one such as F1DB or Wikipedia, or a data service such as Open-Meteo. Not official, whatever its standing. This says nothing of whether its data may be reused, or a row here may cite it: source_registry.redistributable does."),
+    ("authored", "Written for this project from general knowledge rather than taken from a source; where a part of it does follow one, the registry entry's licence names it. It is not a lesser reference source, and no row of a table that rests on it sits above the confidence 'medium'."),
     ("forbidden", "Never accepted as the source of a fact, though it may be used to find an official one. No row cites it."),
 ]
 

@@ -213,8 +213,9 @@ DRIVER_DIFFERENCES = {
 
 # The tables in which the database describes itself: its sources, how a
 # source is recognised, the provenance of whole tables, and what a confidence,
-# an authority and a circuit type mean. They are carried, less the prose UNGRANTED names, because a row's
-# source_id means nothing without them. `meta` is not carried: it states
+# an authority and a circuit type mean. They are carried, less the prose
+# UNGRANTED names, because a row's source_id means nothing without them, and
+# circuit_types because circuits.circuit_type references it. `meta` is not carried: it states
 # f1.db's version, licence and coverage, and tools/facts_export.py writes the
 # artefact's own.
 #

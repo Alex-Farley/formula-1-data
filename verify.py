@@ -6760,20 +6760,25 @@ def vocabulary_definitions():
     check("'road' is the one circuit type no circuit has, as its definition says",
           bare == ["road"], ", ".join(bare) or "every type is used")
 
-    # What the definitions say of F1DB's classes: its road circuits, reached
-    # through the layout each circuit's races ran.
+    # What the definitions say of F1DB's classes: its road and street
+    # circuits, reached through the layout each circuit's races ran.
     fa = _tool("facts_artefact")
     owner = {o["layout_id"]: o["circuit_id"] for o in fa._f1db("circuit_outlines.txt")}
     theirs = {e["circuit_id"]: e["type"] for e in fa._f1db("f1db_circuits.txt")}
-    road = {cid for cid, layout in con.execute(
-                """SELECT DISTINCT circuit_id, f1db_layout_id FROM races
-                   WHERE f1db_layout_id IS NOT NULL""")
-            if theirs.get(owner.get(layout)) == "ROAD"}
-    off = sorted(cid for cid in road if kind.get(cid) not in ("permanent", "hybrid"))
-    off += sorted(f"{cid} is not a road circuit there" for cid in ("reims", "pescara")
-                  if cid not in road)
-    check("F1DB's road circuits are of the types the definitions give them", not off,
-          ", ".join(off[:6]) or f"{len(road)} circuits")
+    f1db = {"ROAD": set(), "STREET": set()}
+    for cid, layout in con.execute("SELECT DISTINCT circuit_id, f1db_layout_id FROM races "
+                                   "WHERE f1db_layout_id IS NOT NULL"):
+        f1db.get(theirs.get(owner.get(layout)), set()).add(cid)
+    off = [f"{cid}: road there, {kind.get(cid)} here" for cid in sorted(f1db["ROAD"])
+           if kind.get(cid) not in ("permanent", "hybrid")]
+    off += [f"{cid}: street there, {kind.get(cid)} here" for cid in sorted(f1db["STREET"])
+            if kind.get(cid) not in ("street", "hybrid") and cid != "monsanto"]
+    off += [f"{cid} is not a {cls} circuit there" for cls, cids in (
+                ("ROAD", ("reims", "pescara", "zeltweg", "sebring")), ("STREET", ("monsanto",)))
+            for cid in cids if cid not in f1db[cls]]
+    check("F1DB's road and street circuits are of the types the definitions give them",
+          not off, "; ".join(off[:6])
+          or f"{len(f1db['ROAD'])} road, {len(f1db['STREET'])} street")
 
 
 # ---------------------------------------------------------------------------
@@ -7165,9 +7170,9 @@ def the_full_classification():
     check("every completed race has a qualifying classification", noqual == 0,
           f"{noqual} completed races without one")
 
-    # The controlled vocabularies are CHECK constraints in schema.sql since
-    # v2.22, so a drifted value is refused at insert; this only confirms the
-    # one that drifted is gone, because it had a filter miss a circuit.
+    # direction is a CHECK constraint in schema.sql since v2.22, so a drifted
+    # value is refused at insert; this only confirms the one that drifted is
+    # gone, because it had a filter miss a circuit.
     check("every circuit's direction is one of the two spellings",
           con.execute("""SELECT COUNT(*) FROM circuits WHERE direction IS NOT NULL
               AND direction NOT IN ('clockwise', 'anti-clockwise')""").fetchone()[0] == 0)
