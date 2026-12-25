@@ -15,10 +15,11 @@ that same procedure on Sonnet - whose context is discarded when it returns - the
 stopped. What comes back here is one contract line and a stock-take of at most
 five lines.
 
-Why: the driving session, not the reviewers, was 75-85 % of the loop's
-tokens, because everything it had ever read stayed in context for the rest of
-the run (`docs/DECISIONS.md` `[D-16]`). A fork per item is what makes the
-driving context stop growing.
+Why: before the fork existed, the driving session, not the reviewers, was
+75-85 % of the loop's tokens, because everything it had ever read stayed in
+context for the rest of the run. A fork per item is what makes the driving
+context stop growing. The fork is now the largest share and the driver a few
+per cent (`docs/DECISIONS.md` `[D-16]`).
 
 The rules are in `AGENTS.md`; the per-item procedure, the pace table and
 what never slides are in `.claude/skills/backlog-item/` (`SKILL.md` and the
@@ -26,6 +27,8 @@ passages it says when to read), which is their only normative copy; the scripts 
 checks before it starts), `next.py` (reads the queue), `file.py` (writes to
 it), `loop_usage.py` (reads the plan's usage before each fork, and in the
 fork at its start and end; `--costs` prints per-item cost from those lines),
+`loop_tokens.py` (run by a person: each context's share of the tokens, from
+Claude Code's transcripts; measure with it before quoting a share),
 `precheck.sh`, `ci-wait.sh`, `merge-main.py`, `review-prompt.md`, and
 `progress.sh`, which the fork calls at each stage to append one line to
 `.claude/loop/progress.log` - the only view of the fork a person has.

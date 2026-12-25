@@ -626,6 +626,30 @@ reviewer report it had ever read stayed in context for the rest of the run.
 The reviewers ran at 46,000–67,000. A fork per item is what makes the driving
 context stop growing.
 
+**That figure is from before the fork, and the fork turned it round**
+(`PM-40`, #349). It is why the fork exists, not where the tokens go now.
+Measured twice since, as shares of what the driver, the forks and the agents
+they started read and wrote:
+
+| context | one item, 2026-09-16 (#347) | 59 sessions, 1–24 December 2026 |
+|---|---|---|
+| driver | 6 % raw, 9 % weighted | 3 % raw, 5 % weighted |
+| fork | 83 % raw, 77 % weighted | 83 % raw, 77 % weighted |
+| reviewers | 12 % raw, 14 % weighted | 14 % raw, 18 % weighted |
+
+*Raw* is every token, cache reads included; *weighted* prices each kind
+against the model's input, so a cache read counts a tenth. The September run
+was counted by hand and its transcripts are gone, so #349 is its record; it
+weighted every cache write at 1.25, where December's one-hour writes are
+weighted at 2, their price. December is
+`.claude/skills/backlog-loop/loop_tokens.py --since 2026-12-01 --until
+2026-12-24`: 67 forks, 49 of which returned `MERGED`, 416 M raw and 96 M
+weighted in all, with connectors, models and item sizes as they came. All 59
+were unattended and ran one to three forks each, so no driver there carried
+many items, and the largest context one reached was 42,000. Run the command before quoting a
+share: Claude Code deletes old transcripts, so a figure not written down here
+cannot be recovered.
+
 ### D-17 · The fork writes a progress line at every stage — 2026-09-13
 The fork's context is invisible from the driver, on purpose. From there the
 whole run is one tool call sitting for many minutes showing no token use, and
@@ -711,7 +735,10 @@ Every connected MCP server's tool schemas sit in the fixed prefix of every
 turn. The loop uses none of them.
 
 **Who pays** is the **fork**. It inherits the whole session tool set, and
-it is the longest-running context in the loop. That was first put down to
+it is the longest-running context in the loop: 83 % of the raw tokens and
+77 % of the weighted, against 14 % and 18 % for the reviewers together, over
+the December 2026 sessions `[D-16]` tabulates (`PM-40`). So the fork is where
+a saving is worth looking for first. That it inherits the tools was first put down to
 `backlog-item/SKILL.md` naming no `allowed-tools`; `[D-32]` measured the
 key inert for a forked skill, so no frontmatter narrows it. The reviewers do not: all 13 agents in
 `.claude/agents/` carry `tools: Read, Grep, Glob, Bash`, which is an
