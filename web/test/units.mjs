@@ -7945,7 +7945,7 @@ describe('the season as a calendar to subscribe to, /f1.ics (SD-28), on rows wri
     assert.ok(events[2].includes('DTEND;VALUE=DATE:20301201\r\n'))
     assert.ok(!events[2].includes('LOCATION'))
     assert.ok(events[2].includes('DESCRIPTION:Subject to a licence\\,\\nand a lone CR.\\n'), events[2])
-    assert.ok(!events[0].includes('null') && !events[0].includes('undefined'), events[0])
+    assert.ok(events[0].includes('DESCRIPTION:A start time only'), `a round with no note opens on the event's own words: ${events[0]}`)
   })
 
   it('names an event by its season and Grand Prix, so a renumbered round is the same event', () => {
