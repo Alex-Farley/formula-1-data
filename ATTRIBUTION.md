@@ -155,9 +155,9 @@ In practice that means one of:
 2. **Rewrite the prose fields in your own words** (`cars.story`,
    `cars.concept`, `cars.outcome`, `circuits.notes`, `circuits.characteristics`,
    `regulation_changes.detail`, `technical_innovations.description`, and the
-   notes elsewhere — `docs/prose_pass.tsv` labels, field by field, which
-   follow an article) — note that the harvested `chassis` specification
-   fields are short factual values copied verbatim from an infobox
+   notes elsewhere — `docs/prose_pass.tsv` labels each field against the
+   articles, and since #692 it labels none as following one) — note that the
+   harvested `chassis` specification fields are short factual values copied verbatim from an infobox
    ("Aluminium monocoque", "5-speed manual"), which is much closer to fact
    than to expression, but they were
    still taken from a CC BY-SA source
@@ -171,16 +171,18 @@ the opposite way since v2.16: *"Written for this project from general
 knowledge"*, the twelve tables the build caps at `medium` on exactly that
 basis. `PM-17` (#249), the prose pass, settled the disagreement by measuring
 the written fields against Wikipedia: of the 381 fields in those twelve
-tables, one is paraphrased and none is close to source
+tables, one was paraphrased and none was close to source
 (`docs/COMMERCIAL-READINESS.md`, *Measured: the prose pass*;
 `docs/prose_pass.tsv` line by line). Across the whole database it found one
-field close to source and ten paraphrased out of 1,208, and one of the ten
-has since been reworded as original (`CR-60`, #693). On that evidence the
+field close to source and ten paraphrased out of 1,208. All eleven have since
+been rewritten and read original (`CR-60`, #693, one; #692, the other ten).
+On the evidence of the first measurement the
 maintainer ruled table by table (`PM-49`, #573): a table takes CC BY 4.0
 only if every prose field in it reads original. Eleven of the twelve now
-do, under *What this project wrote* below. `technical_innovations` stays
-CC BY-SA because its fan-car description is paraphrased, until that field is
-rewritten (`PM-62`, #692). The glossary was the last to be granted: all 55 of
+have it, under *What this project wrote* below. `technical_innovations` stayed
+CC BY-SA because its fan-car description was paraphrased; that field has been
+rewritten (#692), and the table stays CC BY-SA until the maintainer rules on
+granting it (`PM-103`, #1606). The glossary was the last to be granted: all 55 of
 its definitions read original, but the ruling expected it to stay, so it was
 read again by hand, term by term, against whichever of formula1.com's
 glossary, the FIA's regulations and Wikipedia holds the term (the few that none

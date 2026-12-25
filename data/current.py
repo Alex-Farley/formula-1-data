@@ -666,8 +666,9 @@ SOURCE_REGISTRY = [
      "for the two things named below. The "
      "prose of eleven of its twelve tables is offered under CC BY 4.0 "
      "(meta.project_prose_columns, PM-49, PM-67). technical_innovations "
-     "stays under the release's CC BY-SA 4.0, because one of its "
-     "descriptions follows a Wikipedia article's wording. Two "
+     "stays under the release's CC BY-SA 4.0: one of its descriptions "
+     "followed a Wikipedia article's wording until it was rewritten, and the "
+     "table has not been granted since. Two "
      "things here do have an upstream. One lineage chain, Politoys to Walter "
      "Wolf Racing, follows F1DB's constructor chronology (CC BY 4.0). The "
      "photograph placings are the other: each transform is "
@@ -994,9 +995,11 @@ SOURCE_LICENCE = {
 # and is granted whole - every column the pass measures in it - or not at all.
 # Eleven tables are granted below. One is not:
 #
-#   technical_innovations  its fan-car description is labelled paraphrased,
-#                          and it stays CC BY-SA until that field is rewritten
-#                          (PM-62, #692) and the pass reads it again.
+#   technical_innovations  its fan-car description was labelled paraphrased.
+#                          It has been rewritten since and the pass reads it
+#                          as original (#692), but a grant cannot be taken
+#                          back, so the table stays CC BY-SA until the
+#                          maintainer rules on it (PM-103, #1606).
 #
 # The glossary was held back at first: all 55 definitions read original, but
 # the ruling expected it to stay CC BY-SA. PM-67 (#835) read 38 of them by

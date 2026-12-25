@@ -94,8 +94,10 @@ long, and why a granted field of the eleven tables that is rewritten fails the
 build until the prose pass has read it again.
 
 **One of entry 18's tables is not in it.** `technical_innovations` stays
-CC BY-SA because the prose pass reads one of its descriptions as following a
-Wikipedia article's wording, and it stays so until that field is rewritten.
+CC BY-SA. When the first of the others were granted, the prose pass read one of its
+descriptions as following a Wikipedia article's wording. That description has
+since been rewritten, and the pass reads it as original, but the table has not
+been granted, and it stays CC BY-SA unless it is named above.
 
 ## The facts artefact — f1-facts.db, CC BY 4.0
 
@@ -121,10 +123,10 @@ share-alike, or that this project has not granted:
   - What was taken from Wikipedia (CC BY-SA 4.0): the car specifications
     and design histories, the circuit layouts, the claims and driver note
     sources that cite an article, and the six team radio quotations.
-  - The prose fields that stay CC BY-SA 4.0, some of them following a
-    Wikipedia article: the notes and descriptions on circuits, drivers,
-    constructors, seasons, races, regulations and qualifying formats, which
-    the prose pass measures and neither grant above reaches.
+  - The prose fields that stay CC BY-SA 4.0: the notes and descriptions on
+    circuits, drivers, constructors, seasons, races, regulations and
+    qualifying formats, which the prose pass measures and neither grant
+    above reaches.
   - The register of Wikimedia Commons photographs, each of which carries
     its own licence, several of them share-alike.
   - This project's own writing that neither grant above reaches:
