@@ -12446,7 +12446,8 @@ try {
       measures.length,
       count("SELECT COUNT(*) FROM data_dictionary WHERE kind = 'table' AND position = 0") -
         ['laps', 'stints', 'race_timing', 'race_control_messages', 'circuit_geometry'].length -
-        ['meta', 'provenance', 'source_registry', 'source_patterns', 'table_provenance', 'column_origin', 'checks', 'data_dictionary'].length,
+        ['meta', 'provenance', 'source_authorities', 'source_registry', 'source_patterns', 'table_provenance',
+          'column_origin', 'checks', 'data_dictionary', 'circuit_types'].length,
       '/data: the dataset markup names every table that holds rows about the sport',
     )
     is(
