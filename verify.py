@@ -2290,6 +2290,52 @@ def external_figures_vs_the_race_records():
           "retired driver, F1DB's published total for one still racing", not bad,
           "; ".join(bad))
 
+    # Two more figures F1DB computes per driver, against the race records
+    # (PD-45, #520). Nearly every entry is F1DB's own row, so this is not a
+    # second source on a result: it is F1DB's sum against this build's, and
+    # what it catches is the build's doing - an entry dropped, merged wrongly
+    # or resolved to another driver. Every driver keyed to F1DB is held, and
+    # so is every F1DB driver the register does not hold, who must have no
+    # race lap or grid place to lose.
+    figures = harvest.load_f1db_driver_grid_laps()
+    ours = {r["f1db_id"]: r for r in con.execute("""SELECT d.id, d.f1db_id, d.status,
+            MIN(e.grid) AS grid, CAST(TOTAL(e.laps_completed) AS INTEGER) AS laps
+            FROM drivers d LEFT JOIN race_entries e ON e.driver_id = d.id
+            WHERE d.f1db_id IS NOT NULL GROUP BY d.id""")}
+    lap_bad = [f"{r['id']}: F1DB publishes no figures" for k, r in ours.items()
+               if k not in figures]
+    lap_bad += [f"{k}: {laps} laps in F1DB, no driver here"
+                for k, (_grid, laps) in figures.items() if k not in ours and laps]
+    lap_bad += [f"{r['id']}: {r['laps']} laps in the race records, F1DB publishes "
+                f"{figures[k][1]}" for k, r in ours.items()
+                if k in figures and r["laps"] != figures[k][1]]
+    check("every driver's race laps add up to the total F1DB publishes",
+          bool(ours) and not lap_bad, "; ".join(sorted(lap_bad)[:6]))
+
+    # The best grid place is a warning for a driver still racing: one whose
+    # best place on a grid sheet was in a race he then started from the pit
+    # lane differs from F1DB, correctly, and a refresh that brings that race
+    # is not to be stopped by it. For everyone else a difference is declared
+    # or it fails.
+    declared = harvest.BEST_GRID_DIFFERENCES
+    grid_bad, racing = [], []
+    grid_bad += [f"{k}: grid {grid} in F1DB, no driver here"
+                 for k, (grid, _laps) in figures.items() if k not in ours and grid]
+    differ = {r["id"]: (r["grid"], figures[k][0]) for k, r in ours.items()
+              if k in figures and r["grid"] != figures[k][0]}
+    status = {r["id"]: r["status"] for r in ours.values()}
+    for did, (here, there) in sorted(differ.items()):
+        if did in declared and declared[did][:2] == (here, there):
+            continue
+        (racing if status[did] == "active" else grid_bad).append(
+            f"{did}: {here} in the race records, F1DB publishes {there}")
+    grid_bad += [f"{did}: declared to differ, and does not"
+                 for did in sorted(set(declared) - set(differ))]
+    check("every driver's best grid position is the one F1DB publishes, or the "
+          "difference is declared", bool(ours) and not grid_bad, "; ".join(grid_bad[:6]))
+    warn("no driver still racing has a best grid position F1DB gives differently",
+         not racing, "; ".join(racing[:6]))
+
     slams = con.execute("SELECT COUNT(*) FROM v_grand_slams").fetchone()[0]
     check("grand slams (pole + win + fastest lap) found", slams > 100, f"{slams}")
 
@@ -5461,7 +5507,7 @@ def practice_and_sprint_qualifying():
           FROM discrepancies x
           LEFT JOIN race_entries e ON CAST(e.race_id AS TEXT) || '|' || e.driver_id = x.row_key
           LEFT JOIN races r ON r.id = e.race_id
-         WHERE x.kind = 'session-sheet'""").fetchall():
+         WHERE x.kind = 'session-sheet' AND x.field != 'grid'""").fetchall():
         if d is None:
             sheet_bad.append(f"{key}: names no race entry")
             continue
@@ -5476,6 +5522,25 @@ def practice_and_sprint_qualifying():
                   for y, r, d in PREQUAL_ORDER_EXCEPTIONS if (y, r, d) not in sheet_rows]
     check("every race result F1DB's sheets contradict is filed, as stored",
           not sheet_bad, "; ".join(sheet_bad[:4]))
+    # The same kind about a grid (PD-45). The check above reads every other
+    # row of the kind; these are held here. Each declared one is filed, the
+    # stored value the entry's grid and the other its qualifying place, both
+    # read from the rows rather than from the declaration.
+    grid_rows = {(y, r, d): (sv, dv, str(g), str(q)) for y, r, d, sv, dv, g, q in
+                 con.execute("""SELECT r.year, r.round, e.driver_id,
+                        x.stored_value, x.derived_value, e.grid, q.position
+          FROM discrepancies x
+          LEFT JOIN race_entries e ON CAST(e.race_id AS TEXT) || '|' || e.driver_id = x.row_key
+          LEFT JOIN races r ON r.id = e.race_id
+          LEFT JOIN qualifying q ON q.race_id = e.race_id AND q.driver_id = e.driver_id
+         WHERE x.kind = 'session-sheet' AND x.field = 'grid'""")}
+    grid_bad = [f"{y} r{r} {d}: filed {sv} against {dv}, the rows give {g} and {q}"
+                for (y, r, d), (sv, dv, g, q) in grid_rows.items()
+                if (sv, dv) != (g, q) or g == q]
+    grid_bad += [f"{y} r{r} {d}: declared and filed differ" for y, r, d in
+                 set(harvest_module().GRID_SHEET_DISAGREEMENTS) ^ set(grid_rows)]
+    check("every declared grid F1DB's sheets give differently is filed, as stored",
+          not grid_bad, "; ".join(sorted(grid_bad)[:4]))
     not_entrants = con.execute("""SELECT COUNT(*) FROM practice p
         LEFT JOIN race_entries e ON e.race_id = p.race_id AND e.driver_id = p.driver_id
         WHERE p.session = 'warm_up'

@@ -385,7 +385,8 @@ def driver_rows(data, yaml):
     for all of them. Two fields F1DB publishes are NOT here and cannot be:
     `bestStartingGridPosition` and `totalRaceLaps` are computed by F1DB's own
     Gradle build and appear only in its released artefacts, not in the source
-    tree this reads (PD-45, #520)."""
+    tree this reads. tools/f1db_totals_fetch.py takes both from there (PD-45,
+    #520)."""
     import glob
     rows = []
     for p in sorted(glob.glob(os.path.join(data, "drivers", "*.yml"))):

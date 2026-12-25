@@ -136,6 +136,29 @@ MUTATIONS = [
      "difference is filed",
      "UPDATE claims SET value_given = value_given + 1 WHERE tbl = 'drivers' "
      "AND row_key = 'senna' AND field = 'wins_external'"),
+    ("a_race_whose_laps_were_lost", "external_figures_vs_the_race_records",
+     "every driver's race laps add up to the total F1DB publishes",
+     f"UPDATE race_entries SET laps_completed = NULL WHERE id = {entry(10)}"),
+    ("an_f1db_driver_the_register_lost", "external_figures_vs_the_race_records",
+     "every driver's race laps add up to the total F1DB publishes",
+     "UPDATE drivers SET f1db_id = NULL WHERE id = 'alesi'"),
+    ("a_best_grid_f1db_does_not_give", "external_figures_vs_the_race_records",
+     "every driver's best grid position is the one F1DB publishes, or the "
+     "difference is declared",
+     "UPDATE race_entries SET grid = grid - 1 WHERE driver_id = 'toni-branca' "
+     "AND grid = 11"),
+    ("a_declared_grid_difference_that_has_gone", "external_figures_vs_the_race_records",
+     "every driver's best grid position is the one F1DB publishes, or the "
+     "difference is declared",
+     "UPDATE race_entries SET grid = 22 WHERE driver_id = 'markus-winkelhock'"),
+    ("a_filed_grid_the_entry_does_not_hold", "practice_and_sprint_qualifying",
+     "every declared grid F1DB's sheets give differently is filed, as stored",
+     "UPDATE discrepancies SET stored_value = '12' WHERE kind = 'session-sheet' "
+     "AND field = 'grid' AND row_key LIKE '%|toni-branca'"),
+    ("a_session_sheet_row_about_another_field", "practice_and_sprint_qualifying",
+     "every race result F1DB's sheets contradict is filed, as stored",
+     "UPDATE discrepancies SET field = 'status' WHERE kind = 'session-sheet' "
+     "AND field = 'grid' AND row_key LIKE '%|toni-branca'"),
     ("a_description_the_schema_does_not_give", "data_dictionary",
      "data_dictionary is schema.sql's comments, derived again",
      "UPDATE data_dictionary SET description = 'x' || description "

@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,188 checks: 1,182 passed, 6 warned, 0 failed.
+1,192 checks: 1,186 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -250,10 +250,13 @@ EXTERNAL FIGURES VS THE RACE RECORDS
   PASS  every stored figure explained as older equals the race records on the day it was read
   PASS  every corrected stored figure holds its correction, with the typed one on the record
   PASS  every race result a second source classifies otherwise is filed on its race, as stored, and every career row pointing at a race finds it
-  WARN  no open discrepancies awaiting an official check — 107 open - see the discrepancies table
+  WARN  no open discrepancies awaiting an official check — 109 open - see the discrepancies table
   PASS  every recorded disagreement the site shows can be shown beside the fact it is about
   PASS  F1DB's career totals are from the release the harvest was read from
   PASS  headline career records match the official figures: typed for a retired driver, F1DB's published total for one still racing
+  PASS  every driver's race laps add up to the total F1DB publishes
+  PASS  every driver's best grid position is the one F1DB publishes, or the difference is declared
+  PASS  no driver still racing has a best grid position F1DB gives differently
   PASS  grand slams (pole + win + fastest lap) found
 
 RECORDS ARE DERIVED, AND RECOMPUTED HERE BY ANOTHER ROUTE
@@ -561,6 +564,7 @@ PRACTICE AND SPRINT QUALIFYING (LV-03)
   PASS  every practice team was entered for that weekend
   PASS  in pre-qualifying, nobody who failed it sits above a driver who went through
   PASS  every race result F1DB's sheets contradict is filed, as stored
+  PASS  every declared grid F1DB's sheets give differently is filed, as stored
   PASS  everyone on a warm-up sheet qualified for that race
   PASS  no team ran more cars in a practice session than it entered
   PASS  no two drivers carry one number in a practice session
@@ -904,7 +908,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 59
   PASS  fig:views = 43
-  PASS  fig:rows = 186,947
+  PASS  fig:rows = 186,949
   PASS  fig:stages = 58
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1007,8 +1011,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 199
-  PASS  fig:discrepancies_open = 107
+  PASS  fig:discrepancies = 201
+  PASS  fig:discrepancies_open = 109
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 25
   PASS  fig:known_gaps_open = 18
@@ -1023,12 +1027,12 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 84,721
+  PASS  fig:prose_assessment = 86,014
   PASS  fig:prose_gap_reader = 8,729
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
   PASS  fig:prose_gap_area = 1,308
-  PASS  fig:prose_kb = 150 KB
+  PASS  fig:prose_kb = 151 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 345
   PASS  fig:prose_authored_kb = 29 KB

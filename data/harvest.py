@@ -1404,6 +1404,64 @@ SESSION_SHEET_DISAGREEMENTS = {
         "https://en.wikipedia.org/wiki/1990_Mexican_Grand_Prix"),
 }
 
+# Where F1DB's race result and its own starting-grid sheet put a driver in two
+# places on one grid, found by holding the race records' best grid to the best
+# F1DB publishes (PD-45, #520). The build stores the race result's `grid` and
+# does not read the grid sheet; the qualifying sheet, which it does hold, puts
+# both men where the grid sheet does, and F1DB records no grid penalty for
+# either. So the build holds each declaration to those two rows - the stored
+# grid and the qualifying place must be the ones named here, or it stops.
+# Twenty other entries differ between the two files and move no driver's best
+# grid; they are PM-107 (#1613).
+#   (year, round, driver_id): (the race result's grid, the sheets' place,
+#                              status, status_note, assessment)
+_SPA_1950 = (
+    "F1DB's race result starts {name} {ours} and its starting-grid sheet {theirs}, "
+    "the place its qualifying sheet gives him too, with a lap of {lap}. Its "
+    "race result has Eugène Chaboud and Toni Branca the other way round from "
+    "both sheets, and F1DB records no grid penalty for either. Wikipedia's "
+    "race article is divided the same way: {ours} in its race table, "
+    "{theirs} in its qualifying table. The race result's figure is kept as "
+    "F1DB publishes it. "
+    "Source: " + _F1DB_RACES + "1950/races/05-belgium (race-results.yml, "
+    "starting-grid-positions.yml and qualifying-results.yml); "
+    "https://en.wikipedia.org/wiki/1950_Belgian_Grand_Prix")
+_SHEETS_SWAP = "F1DB's race result and grid sheet swap two drivers"
+GRID_SHEET_DISAGREEMENTS = {
+    (1950, 5, "toni-branca"): (
+        11, 13, "open", _SHEETS_SWAP,
+        _SPA_1950.format(name="Branca", ours="11th", theirs="13th", lap="5:45")),
+    (1950, 5, "eugene-chaboud"): (
+        13, 11, "open", _SHEETS_SWAP,
+        _SPA_1950.format(name="Chaboud", ours="13th", theirs="11th", lap="5:13")),
+}
+
+# Where the best grid position in a driver's race records is not the best F1DB
+# publishes for him (PD-45, #520). F1DB counts places on its starting-grid
+# sheets; race_entries.grid is the slot the race result says the car started
+# from, so the two part where a car placed on the grid did not start from it.
+# verify.py holds each to exactly the pair named here, and refuses one that no
+# longer differs.
+#   driver_id: (the race records' best, F1DB's best, why)
+BEST_GRID_DIFFERENCES = {
+    "markus-winkelhock": (
+        None, 22, "2007 round 10, his only race: 22nd on the grid sheet, "
+        "and the race result starts him from the pit lane"),
+    "monteiro": (
+        14, 11, "2005 round 17: 11th on the grid sheet, and the race result "
+        "starts him from the pit lane"),
+    "sebastien-bourdais": (
+        8, 4, "2008 round 14: 4th on the grid sheet, and the race result "
+        "starts him from the pit lane"),
+    "eugene-chaboud": (
+        13, 10, "1950 round 6: 10th on the grid sheet, and the race result has "
+        "his own car not starting and gives him no grid place in Etancelin's, "
+        "which he shared"),
+    "toni-branca": (
+        11, 13, "1950 round 5, his best: F1DB's race result and grid sheet "
+        "differ (GRID_SHEET_DISAGREEMENTS)"),
+}
+
 # Where a second source classifies a driver's race otherwise than F1DB's race
 # result does, and the reading moves whether it is a start (DA-44, #753).
 # Found as the two open `stored-total` starts rows below: each was one race
@@ -2671,7 +2729,16 @@ def load_f1db_driver_totals():
     the rest of the F1DB files are read from; the refresh fetches both for the
     same release, and verify.py fails when they differ (CR-69)."""
     return _totals_release(F1DB_TOTALS_FILE), {
-        r[0]: tuple(int(v) for v in r[1:]) for r in _read_pipe(F1DB_TOTALS_FILE, 4)}
+        r[0]: tuple(int(v) for v in r[1:4]) for r in _read_pipe(F1DB_TOTALS_FILE, 6)}
+
+
+def load_f1db_driver_grid_laps():
+    """{driver_id: (best_grid, laps)}: F1DB's own best starting grid position
+    and race laps per driver, from the same file as the totals above. The
+    grid is None for a driver F1DB never places on one. verify.py holds the
+    race records to both (PD-45)."""
+    return {r[0]: (int(r[4]) if r[4] else None, int(r[5]))
+            for r in _read_pipe(F1DB_TOTALS_FILE, 6)}
 
 
 def load_f1db_constructor_totals():

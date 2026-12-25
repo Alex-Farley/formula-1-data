@@ -3089,6 +3089,31 @@ def _file_session_sheet_disagreements(cur):
                           why, status, note)
 
 
+def _file_grid_sheet_disagreements(cur):
+    """File every entry whose grid F1DB's race result and its own sheets give
+    differently, as data/harvest.py GRID_SHEET_DISAGREEMENTS declares (PD-45,
+    #520). The grid sheet is not harvested, so the build cannot find these;
+    it holds each declaration to the stored grid and to the qualifying sheet,
+    and stops at one the rows no longer bear out."""
+    for (yr, rnd, did), (ours, theirs, status, note, why) in sorted(
+            HV.GRID_SHEET_DISAGREEMENTS.items()):
+        row = cur.execute("""SELECT e.race_id, e.grid, q.position
+              FROM race_entries e JOIN races r ON r.id = e.race_id
+              LEFT JOIN qualifying q ON q.race_id = e.race_id
+                                    AND q.driver_id = e.driver_id
+             WHERE r.year = ? AND r.round = ? AND e.driver_id = ?""",
+            (yr, rnd, did)).fetchone()
+        if row is None or (row[1], row[2]) != (ours, theirs):
+            raise SystemExit(
+                f"GRID_SHEET_DISAGREEMENTS declares {yr} round {rnd} {did} as grid "
+                f"{ours} against {theirs} on the sheets, and the rows give "
+                f"{'no entry' if row is None else f'{row[1]} against {row[2]}'}. "
+                f"Remove the declaration, or say what changed.")
+        _file_discrepancy(cur, "session-sheet", "race_entries", f"{row[0]}|{did}",
+                          "grid", f"{yr} round {rnd}", str(ours), str(theirs),
+                          why, status, note)
+
+
 def _file_weather_disagreements(cur):
     """File every race whose reported weather and modelled day cannot both
     be true (AF-136), by data/harvest.py's rule: a wet race on a day the
@@ -5770,6 +5795,7 @@ def _stage_38_file_late_disagreements(b):
 
     _file_car_chassis_disagreements(cur)
     _file_session_sheet_disagreements(cur)
+    _file_grid_sheet_disagreements(cur)
     _file_race_classification_disagreements(cur)
     weather_disagreements = _file_weather_disagreements(cur)
     print(f"  race weather: {weather_disagreements} reported readings the "

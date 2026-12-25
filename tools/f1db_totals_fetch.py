@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Fetch F1DB's published career totals - wins, poles, fastest laps - for every
-driver it holds, and its published race wins for every constructor.
+Fetch F1DB's published career totals - wins, poles, fastest laps, best
+starting grid position and race laps - for every driver it holds, and its
+published race wins for every constructor.
 
     python3 tools/f1db_totals_fetch.py                     # the harvest's release
     python3 tools/f1db_totals_fetch.py --release v2026.14.0
@@ -18,8 +19,12 @@ are checked against (PM-57, #624): a claim is the value a source gave, and the
 reference records those figures were typed from were never named. F1DB
 publishes a total per driver, but not in the source tree tools/f1db_fetch.py
 reads: its Gradle build computes them, and they exist only in the released
-artefacts (the same limit PD-45, #520, found for two other driver fields). So
-this reads a release, not a clone.
+artefacts. So this reads a release, not a clone.
+
+The best grid position and the race laps (PD-45, #520) are the same kind of
+figure, and are what verify.py holds the race records' grids and laps to: a
+row the build dropped, merged wrongly or gave to another driver moves a
+career's laps away from the total F1DB computed from the same results.
 
 The constructor totals are what verify.py holds a constructor still racing
 to (CR-117, #1279). Its win total is derived from the race records, and a
@@ -72,7 +77,12 @@ MEMBER = "f1db-drivers.csv"
 OUT = "f1db_driver_totals.txt"
 # F1DB's column for each figure, in the order the file writes them.
 FIELDS = (("wins", "totalRaceWins"), ("poles", "totalPolePositions"),
-          ("fastest_laps", "totalFastestLaps"))
+          ("fastest_laps", "totalFastestLaps"),
+          ("best_grid", "bestStartingGridPosition"), ("laps", "totalRaceLaps"))
+# The one figure F1DB leaves blank: a driver who never had a place on a grid.
+# A blank count is refused.
+MAY_BE_BLANK = {"best_grid"}
+HEADINGS = "driver_id|" + "|".join(f for f, _c in FIELDS)
 CONS_MEMBER = "f1db-constructors.csv"
 CONS_OUT = "f1db_constructor_totals.txt"
 CONS_FIELDS = (("wins", "totalRaceWins"),)
@@ -113,7 +123,8 @@ def total_rows(zipped, member=MEMBER, fields=FIELDS):
     rows = []
     for r in reader:
         values = [r[c] for _f, c in fields]
-        if not all(v.isdigit() for v in values):
+        if not all(v.isdigit() or (v == "" and f in MAY_BE_BLANK)
+                   for (f, _c), v in zip(fields, values)):
             sys.exit(f"{member}: {r['id']} has a total that is not a count: {values}")
         # The id is upstream text, and the refresh writes it unattended: a
         # pipe or a newline in it stops the fetch rather than forging a row.
@@ -122,7 +133,7 @@ def total_rows(zipped, member=MEMBER, fields=FIELDS):
 
 
 def write(rows, version, commit, check, out=OUT,
-          fields="driver_id|wins|poles|fastest_laps", member=MEMBER):
+          fields=HEADINGS, member=MEMBER):
     """tools/f1db_fetch.py's writer, under this tool's own name in the header."""
     return write_harvest(
         out, f"{fields}   (F1DB's own career totals, "
