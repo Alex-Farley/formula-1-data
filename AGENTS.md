@@ -207,9 +207,9 @@ restated anywhere else. It names actions — start a reviewer from its brief,
 record the verdict with `verdict.sh` — and leaves how an agent performs one
 to that agent's adapter notes, which for Claude Code are `CLAUDE.md`. The
 loop is invoked on purpose rather than run by default, and every item runs in
-a context of its own, because the driving session — not the reviewers — was
-75–85 % of the loop's tokens `[D-16]`. Nothing the loop depends on may live
-in one account's memory or session `[D-42]`.
+a context of its own, because without one the driving session — not the
+reviewers — was 75–85 % of the loop's tokens `[D-16]`. Nothing the loop
+depends on may live in one account's memory or session `[D-42]`.
 
 Four things are worth having in front of you before you start, because each
 one has cost this project an item:
