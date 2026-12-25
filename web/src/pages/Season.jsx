@@ -17,6 +17,7 @@ import { rows, useQueries } from '../data/useQuery.js'
 import { currentProgress } from '../data/client.js'
 import { coverageYears, number, points } from '../lib/format.js'
 import { colourForEntry } from '../lib/liveries.js'
+import CalendarNote from '../components/CalendarNote.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
 import ValueBar from '../components/ValueBar.jsx'
 import Photographs from '../components/Photographs.jsx'
@@ -499,6 +500,8 @@ function SeasonBody({ year, season, data }) {
         columns={withRenders(CALENDAR_COLUMNS, calendarRenders(year))}
         footer={CALENDAR_FOOTER}
       />
+      {/* A round still to run is one a reader can put in their week (SD-28). */}
+      {calendar.some((row) => row.status === 'scheduled') && <CalendarNote />}
     </Section>
   )
   // What the standings rows are drawn from beside their figures: the colours,

@@ -13,6 +13,7 @@
  * each in a <time> holding the instant.
  */
 import { houseTime } from '../lib/format.js'
+import { CURRENT_SEASON_SQL } from '../lib/season.js'
 
 export const RACE_SESSIONS = `
   SELECT s.kind, s.name, s.start_utc, s.zone
@@ -26,6 +27,46 @@ export const SEASON_SESSIONS = `
     FROM sessions s JOIN races r ON r.id = s.race_id
    WHERE r.year = ?1
    ORDER BY s.start_utc
+`
+
+/**
+ * What /f1.ics carries (SD-28; lib/calendar.js writes the file): the season
+ * being run and any announced after it, each round once - by its sessions
+ * where a timetable is held, by its weekend where none is.
+ *
+ * A round F1DB's calendar no longer lists, with no result, was cancelled or
+ * moved (schema.sql, `races.on_f1db_calendar`; lib/refresh.js reads it the
+ * same way), and is left out: a reader's week is the last place to keep a
+ * race that is not being run. NULL there is a season F1DB has not reached,
+ * which is an announced one, so it stays.
+ */
+const IN_CALENDAR = `
+         r.year >= ${CURRENT_SEASON_SQL}
+     AND (r.on_f1db_calendar IS NOT 0
+          OR EXISTS (SELECT 1 FROM race_entries e WHERE e.race_id = r.id))`
+
+export const CALENDAR_SESSIONS = `
+  SELECT r.year, r.round, r.gp_id, r.name_used, s.kind, s.name, s.start_utc,
+         c.name AS circuit, c.locality, c.country
+    FROM sessions s
+    JOIN races r ON r.id = s.race_id
+    LEFT JOIN circuits c ON c.id = r.circuit_id
+   WHERE ${IN_CALENDAR}
+   ORDER BY s.start_utc, r.round
+`
+
+/** The rounds with no timetable: the weekend's days, or the race day where no weekend is stated. */
+export const CALENDAR_WEEKENDS = `
+  SELECT r.year, r.round, r.gp_id, r.name_used,
+         COALESCE(r.date_from, r.date_iso) AS first_day,
+         COALESCE(r.date_to, r.date_iso)   AS last_day,
+         c.name AS circuit, c.locality, c.country
+    FROM races r
+    LEFT JOIN circuits c ON c.id = r.circuit_id
+   WHERE ${IN_CALENDAR}
+     AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.race_id = r.id)
+     AND r.date_iso IS NOT NULL
+   ORDER BY first_day, r.round
 `
 
 /** "Fri 9 Oct 16:30" - the start on the clock of `zone`, in the house form. */

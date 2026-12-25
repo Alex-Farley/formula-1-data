@@ -38,7 +38,7 @@
  *
  * Run after `vite build`, from web/. Reads ../f1.db and dist/index.html;
  * writes dist/<route>/index.html, dist/404.html, dist/sitemap.xml,
- * dist/feed.xml and dist/robots.txt, and appends what it did about
+ * dist/feed.xml, dist/f1.ics and dist/robots.txt, and appends what it did about
  * measurement to dist/build-status.txt.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -192,9 +192,19 @@ import {
   entryId,
   feedEntries,
   feedRights,
+  feedTimeline,
+  raceEntry,
 } from '../src/lib/changes.js'
+import {
+  CALENDAR_FILE,
+  CALENDAR_FILE_TEXT,
+  CALENDAR_NOTE,
+  CALENDAR_SUBSCRIBE_TEXT,
+  seasonCalendar,
+  subscribeUrl,
+} from '../src/lib/calendar.js'
 import { CHECKED_LABEL, CHECKED_NOTE, LAST_CHECKED, lateDays, lateNotice, lateRaces, raceDay, resultsPending } from '../src/lib/refresh.js'
-import { LATEST as CHANGES_LATEST, SHAPE as CHANGES_SHAPE, UNRESULTED } from '../src/queries/changes.js'
+import { LATEST as CHANGES_LATEST, RACE_RESULTS, SHAPE as CHANGES_SHAPE, UNRESULTED } from '../src/queries/changes.js'
 import {
   ID_HEADING,
   ID_INTRO,
@@ -221,7 +231,7 @@ import {
   nationalEntry,
   winnerColour,
 } from '../src/lib/liveries.js'
-import { RACE_SESSIONS, SEASON_SESSIONS, SESSION_COLUMNS, TIMETABLE_NOTE, eventDay, raceStage } from '../src/queries/sessions.js'
+import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS, RACE_SESSIONS, SEASON_SESSIONS, SESSION_COLUMNS, TIMETABLE_NOTE, eventDay, raceStage } from '../src/queries/sessions.js'
 // The pages' own queries and column lists (PD-02). A page and this script
 // read the same module, so the static table is the app's table by
 // construction; the rest of the pages follow these.
@@ -1387,6 +1397,9 @@ const noteBox = (head, body) => `<div class="note-box"><strong>${esc(head)}</str
 // The same box with the ISO days in its body drawn as dates (CD-57), for a
 // body the app draws through <Dated>.
 const datedNoteBox = (head, body) => `<div class="note-box"><strong>${esc(head)}</strong> ${dated(body)}</div>`
+// The season's calendar to subscribe to (SD-28), as components/CalendarNote.jsx draws it.
+const calendarNote = () =>
+  `<p class="measure">${esc(CALENDAR_NOTE)} <a href="${esc(subscribeUrl(`${ORIGIN}${href(CALENDAR_FILE)}`))}">${esc(CALENDAR_SUBSCRIBE_TEXT)}</a>, or give one the address of <a href="${esc(href(CALENDAR_FILE))}">${esc(CALENDAR_FILE_TEXT)}</a>.</p>`
 
 // What DataTable puts in place of a table it has no rows for. Without it a
 // heading stands alone announcing a table that is not there — which is what
@@ -3830,7 +3843,8 @@ const seasonsTable = (rows) =>
     // happened (CD-37). roundResult in lib/format.js is the rule.
     winning_team: (name, row) =>
       row.status !== 'completed' ? '' : row.winning_team_id ? link(`constructors/${row.winning_team_id}`, name) : text(winningCar(row)),
-  }, { unfolded: UNFOLDED.subject, footer: CALENDAR_FOOTER })}`
+  }, { unfolded: UNFOLDED.subject, footer: CALENDAR_FOOTER })}
+  ${calendar.some((row) => row.status === 'scheduled') ? calendarNote() : ''}`
     // Season.jsx's standingsRenders(): the mark beside each name, the
     // champion's pill, and each total with its bar against the leader's
     // (VD-110), all from queries/season.js, on the rows it marks as the
@@ -6153,7 +6167,9 @@ page({
   // the same array, so the static page and the app agree row for row. The feed
   // drops a release that IS the current build, because the current entry
   // already carries that pair and a reader would otherwise be told twice.
-  const timeline = feedEntries(now)
+  // The races of the latest season join the builds here and only here
+  // (SD-28): lib/changes.js says why the page does not list them.
+  const timeline = feedTimeline(feedEntries(now), all(RACE_RESULTS).map(raceEntry))
   const feedUrl = `${ORIGIN}${href(FEED_FILE)}`
   const changesUrl = `${ORIGIN}${href('changes')}`
 
@@ -6196,6 +6212,7 @@ page({
       ${note(CURRENT_NOTE)}
       <h2>${esc(FEED_HEADING)}</h2>
       <p class="measure">${esc(FEED_NOTE)} <a href="${esc(href(FEED_FILE))}">${esc(FEED_LINK_TEXT)}</a>.</p>
+      ${calendarNote()}
       <h2>${esc(HISTORY_HEADING)}</h2>
       ${fromColumns(RELEASE_COLUMNS, RELEASES, {}, { unfolded: UNFOLDED.reference, footer: HISTORY_NOTE })}`,
   })
@@ -6204,7 +6221,7 @@ page({
    * The feed.
    *
    * Atom rather than RSS: an entry's `id` is required and is a plain string,
-   * which is what lets every entry point at the same page without a reader
+   * which is what lets every build point at the same page without a reader
    * treating the history as one item it has already seen. `updated` must be a
    * full RFC 3339 timestamp, and the dates here are days - the build date is a
    * day by construction, since BUILT is a constant and not a clock [D-01] - so
@@ -6216,11 +6233,11 @@ page({
   const rfc3339 = (day) => `${day}T00:00:00Z`
   const entry = (e) => `  <entry>
     <title>${esc(e.title)}</title>
-    <id>${esc(entryId(e))}</id>
+    <id>${esc(e.id ?? entryId(e))}</id>
     <updated>${esc(rfc3339(e.published))}</updated>
-    <link rel="alternate" type="text/html" href="${esc(changesUrl)}" />
+    <link rel="alternate" type="text/html" href="${esc(e.path ? `${ORIGIN}${href(e.path)}` : changesUrl)}" />
     <summary>${esc(
-      e.isCurrent
+      e.summary ? e.summary : e.isCurrent
         ? `Database v${e.version}, built ${e.built}: ${e.figures.races_run.toLocaleString()} races run of ${e.figures.races.toLocaleString()} on the calendar, ${e.figures.entries.toLocaleString()} race entries, ${e.figures.qualifying.toLocaleString()} qualifying rows, ${e.figures.open_discrepancies.toLocaleString()} open disagreements and ${e.figures.open_gaps.toLocaleString()} known gaps.`
         : `Released ${e.published}, built ${e.built}.`,
     )}</summary>
@@ -6241,6 +6258,19 @@ page({
 ${timeline.map(entry).join('\n')}
 </feed>
 `,
+  )
+
+  // The calendar (SD-28): lib/calendar.js is the format and the reasons.
+  writeFileSync(
+    join(dist, CALENDAR_FILE),
+    seasonCalendar({
+      sessions: all(CALENDAR_SESSIONS),
+      weekends: all(CALENDAR_WEEKENDS),
+      built: BUILT,
+      raceUrl: (row) => `${ORIGIN}${href(`races/${row.year}/${row.round}`)}`,
+      fileUrl: `${ORIGIN}${href(CALENDAR_FILE)}`,
+      sourcesUrl: `${ORIGIN}${href('data/sources')}`,
+    }),
   )
 }
 
@@ -6544,7 +6574,7 @@ writeFileSync(
 
 console.log(`  prerendered ${written.toLocaleString()} pages (${(bytes / 1024 / 1024).toFixed(1)} MB)`)
 console.log(
-  `  dist/sitemap.xml, dist/feed.xml, dist/robots.txt, dist/404.html, ${REDIRECTS.length} redirecting pages`,
+  `  dist/sitemap.xml, dist/feed.xml, dist/f1.ics, dist/robots.txt, dist/404.html, ${REDIRECTS.length} redirecting pages`,
 )
 console.log(`  origin ${ORIGIN}${BASE}`)
 for (const line of MEASUREMENT_STATUS) console.log(`  ${line}`)

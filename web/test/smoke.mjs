@@ -171,7 +171,7 @@ import { FORECAST_ORIGIN, FORECAST_LICENCE, forecastRequest, outlookDays, readFo
 import { LATEST as LATEST_RUN } from '../src/queries/races.js'
 import { dateSegments, houseDate } from '../src/lib/format.js'
 import { TILE_STRIP_NAME } from '../src/lib/tiles.js'
-import { UNRESULTED } from '../src/queries/changes.js'
+import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
 import { POLICY, POLICY_HEADER } from '../scripts/headers.js'
 import { EXAMPLES } from '../src/lib/questions.js'
 import {
@@ -194,7 +194,7 @@ import { LAYOUT_RACED, NO_DRAWING, NO_LAYOUT_RECORDED, NO_TIMELINE_ROW, OUTLINE_
 import { lapLayout } from '../src/lib/lap.js'
 import { TRACE_HEADING } from '../src/lib/trace.js'
 import { FOLDED_ID, POINTER_LINK, openHeading } from '../src/lib/disagreement.js'
-import { until } from '../src/queries/sessions.js'
+import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS, until } from '../src/queries/sessions.js'
 import { FOLD_LESS, FOLD_NOUN, FOLD_OVER, FOLD_TO, foldMore } from '../src/lib/table.js'
 // The three surfaces VD-33 gave the photographs to, read from the app's own
 // queries so that the static pages are checked against what the app shows.
@@ -10383,6 +10383,58 @@ try {
       'and its summary carries the figure the database gives, not a stored copy',
     )
 
+    // SD-28: an entry for each race of the latest season with a result, and
+    // the figures in it are the database's.
+    const [won] = db.prepare(RACE_RESULTS).all()
+    is(
+      (xml.match(/<id>tag:lapledger\.org,2026:race\//g) ?? []).length,
+      count(`SELECT COUNT(DISTINCT e.race_id) FROM race_entries e JOIN races r ON r.id = e.race_id
+              WHERE e.finish_position = 1 AND r.year = (
+                SELECT MAX(y.year) FROM races y JOIN race_entries w ON w.race_id = y.id WHERE w.finish_position = 1)`),
+      'the feed has an entry for every race of the latest season with a winner',
+    )
+    const raceXml = (unescaped(xml).match(/<entry>[\s\S]*?<\/entry>/g) ?? []).find((e) =>
+      e.includes(`<id>tag:lapledger.org,2026:race/${won.year}/${won.gp_id}</id>`),
+    )
+    truthy(
+      raceXml?.includes(`won by ${won.winner}</title>`) && raceXml.includes(`/races/${won.year}/${won.round}"`),
+      `the newest names its winner and links to its page (${won.year} ${won.name_used})`,
+    )
+
+    // The calendar: the file, and the way to it from here and from a season
+    // with a round still to run, in both renderers.
+    const ics = await fetch(`${BASE}/f1.ics`)
+    is(ics.status, 200, 'the calendar is served')
+    const events = (await ics.text()).replace(/\r\n /g, '').split('BEGIN:VEVENT').slice(1)
+    const uids = events.map((e) => e.match(/UID:(\S+)/)?.[1])
+    is(uids.length, new Set(uids).size, `every event in it has a uid of its own (${uids.length})`)
+    is(
+      events.filter((e) => /DTSTART:\d{8}T\d{6}Z/.test(e)).length,
+      db.prepare(CALENDAR_SESSIONS).all().length,
+      'it has an event for every session it should',
+    )
+    is(
+      events.filter((e) => /DTSTART;VALUE=DATE:\d{8}/.test(e)).length,
+      db.prepare(CALENDAR_WEEKENDS).all().length,
+      'and one for every weekend with no timetable',
+    )
+    const calendarWords = (html) =>
+      (html.match(/<p class="measure">(?:(?!<\/p>)[\s\S])*f1\.ics<\/a>\.<\/p>/) ?? [''])[0].replace(/<[^>]+>/g, '')
+    const toCome = one("SELECT MIN(year) FROM races WHERE status = 'scheduled'")
+    const offered = ['/changes', ...(toCome ? [`/seasons/${toCome}`] : [])]
+    for (const route of offered) {
+      const html = unescaped(await (await fetch(`${BASE}${route}`)).text())
+      truthy(/href="webcal:\/\/[^"/]+\/f1\.ics"/.test(html), `${route} offers it to a calendar app before the database opens`)
+      await go(route, route === '/changes' ? 'What changed' : String(toCome))
+      const appHtml = await page.$eval('#root main', (node) => node.innerHTML)
+      truthy(
+        appHtml.includes(`href="${BASE.replace(/^https?:/, 'webcal:')}/f1.ics"`) && appHtml.includes('href="/f1.ics"'),
+        `${route} offers it in the app too, and the file beside it`,
+      )
+      truthy(calendarWords(html) !== '', `${route} says what the calendar carries`)
+      is(calendarWords(appHtml), calendarWords(html), 'in the same words on both halves')
+    }
+
     // Discoverable from anywhere, not only from /changes: the head link is
     // what a browser and a feed reader look for, and it is on every page.
     for (const route of ['/', '/drivers/senna', '/changes']) {
@@ -10403,6 +10455,12 @@ try {
         readFileSync(join(here, '..', 'public', '_headers'), 'utf8'),
       ),
       'and _headers serves it as atom+xml rather than as plain XML',
+    )
+    truthy(
+      /^\/f1\.ics\n {2}Content-Type: text\/calendar; charset=utf-8$/m.test(
+        readFileSync(join(here, '..', 'public', '_headers'), 'utf8'),
+      ),
+      'and the calendar as text/calendar, in UTF-8',
     )
 
   })

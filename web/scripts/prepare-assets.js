@@ -343,6 +343,12 @@ writeFileSync(
     '/feed.xml',
     '  Content-Type: application/atom+xml; charset=utf-8',
     '',
+    // The season's calendar (SD-28), which prerender.js writes too. The
+    // charset is said because the file is UTF-8 and an app that assumes
+    // otherwise for text/* mangles any name outside ASCII.
+    '/f1.ics',
+    '  Content-Type: text/calendar; charset=utf-8',
+    '',
     '/schema.sql',
     '  Content-Type: text/plain; charset=utf-8',
     '',

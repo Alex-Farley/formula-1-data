@@ -47,6 +47,36 @@ export const UNRESULTED = `
    ORDER BY r.date_iso, r.year, r.round
 `
 
+/**
+ * The result of every race of the latest season with one, newest first: an
+ * entry each in the feed (SD-28).
+ *
+ * A race is here once it has a winner, not once it has any entry. A feed
+ * reader shows an id once, so an entry that went out before its result would
+ * be the only one its subscriber ever saw.
+ *
+ * Two names in one cell is a shared drive, as on the season's calendar.
+ */
+export const RACE_RESULTS = `
+  WITH won AS (SELECT DISTINCT race_id FROM race_entries WHERE finish_position = 1)
+  SELECT r.year, r.round, r.gp_id, r.name_used, r.date_iso, r.date_to,
+         (SELECT group_concat(d.full_name, ' / ') FROM race_entries e
+            JOIN drivers d ON d.id = e.driver_id
+           WHERE e.race_id = r.id AND e.finish_position = 1) AS winner,
+         (SELECT k.name FROM race_entries e JOIN constructors k ON k.id = e.constructor_id
+           WHERE e.race_id = r.id AND e.finish_position = 1 LIMIT 1) AS winning_team,
+         (SELECT group_concat(d.full_name, ' / ') FROM race_entries e
+            JOIN drivers d ON d.id = e.driver_id
+           WHERE e.race_id = r.id AND e.pole = 1) AS pole,
+         (SELECT group_concat(d.full_name, ' / ') FROM race_entries e
+            JOIN drivers d ON d.id = e.driver_id
+           WHERE e.race_id = r.id AND e.fastest_lap = 1) AS fastest
+    FROM races r
+   WHERE r.id IN (SELECT race_id FROM won)
+     AND r.year = (SELECT MAX(y.year) FROM races y WHERE y.id IN (SELECT race_id FROM won))
+   ORDER BY r.date_iso DESC, r.round DESC
+`
+
 /** The most recent race this database holds the classification of. */
 export const LATEST = `
   SELECT r.year, r.round, r.name_used, r.date_iso, o.path AS outline

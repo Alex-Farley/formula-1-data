@@ -26,7 +26,7 @@ nothing here is needed to query the database.
 
 | Where | What it says | For |
 |---|---|---|
-| [lapledger.org/changes](https://lapledger.org/changes) and its `feed.xml` | What moved in the data, for each published state — a release or a refresh. | Anyone using the data. |
+| [lapledger.org/changes](https://lapledger.org/changes) and its `feed.xml` | What moved in the data, for each published state — a release or a refresh. The feed also carries the result of each race of the latest season. | Anyone using the data. |
 | The GitHub release | The files of a tagged release, their licences and digests, then the pull requests merged since the last tag. | Anyone downloading them. |
 | `BUILD-NOTES.md` | What each version changed in the build, and why. | Anyone working on the build. |
 | Closed issues, and `LANDED.md` before 2026-09-13 | Each piece of work, with its pull request or the reason it was declined. | Anyone working on the project. |
