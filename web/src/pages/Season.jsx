@@ -501,7 +501,7 @@ function SeasonBody({ year, season, data }) {
         footer={CALENDAR_FOOTER}
       />
       {/* A round still to run is one a reader can put in their week (SD-28). */}
-      {calendar.some((row) => row.status === 'scheduled') && <CalendarNote />}
+      {calendar.some((row) => row.status === 'scheduled') && <CalendarNote follows />}
     </Section>
   )
   // What the standings rows are drawn from beside their figures: the colours,

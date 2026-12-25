@@ -132,7 +132,7 @@ export default function Changes() {
       </Section>
 
       <Section title={FEED_HEADING}>
-        <p>
+        <p className="measure">
           {FEED_NOTE} <a href={`${import.meta.env.BASE_URL}${FEED_FILE}`}>{FEED_LINK_TEXT}</a>.
         </p>
         <CalendarNote />

@@ -7907,7 +7907,7 @@ describe('the season as a calendar to subscribe to, /f1.ics (SD-28), on rows wri
     { year: 2030, round: 20, gp_id: 'brazilian', name_used: 'Sao Paulo Grand Prix', kind: 'race', name: 'Race', start_utc: '2030-11-10T17:00Z', ...places },
   ]
   const weekends = [
-    { year: 2030, round: 21, gp_id: 'las-vegas', name_used: 'Las Vegas Grand Prix', first_day: '2030-11-29', last_day: '2030-11-30', circuit: null, locality: null, country: null },
+    { year: 2030, round: 21, gp_id: 'las-vegas', name_used: 'Las Vegas Grand Prix', first_day: '2030-11-29', last_day: '2030-11-30', note: 'Subject to a licence,\rand a lone CR.', circuit: null, locality: null, country: null },
   ]
   const file = seasonCalendar({
     sessions,
@@ -7944,6 +7944,8 @@ describe('the season as a calendar to subscribe to, /f1.ics (SD-28), on rows wri
     assert.ok(events[2].includes('DTSTART;VALUE=DATE:20301129\r\n'))
     assert.ok(events[2].includes('DTEND;VALUE=DATE:20301201\r\n'))
     assert.ok(!events[2].includes('LOCATION'))
+    assert.ok(events[2].includes('DESCRIPTION:Subject to a licence\\,\\nand a lone CR.\\n'), events[2])
+    assert.ok(!events[0].includes('null') && !events[0].includes('undefined'), events[0])
   })
 
   it('names an event by its season and Grand Prix, so a renumbered round is the same event', () => {
@@ -7971,7 +7973,7 @@ describe('which rounds the calendar and the feed carry (SD-28), on a database wr
   db.exec(`
     CREATE TABLE meta (key, value);
     CREATE TABLE circuits (id, name, locality, country);
-    CREATE TABLE races (id, year, round, gp_id, name_used, circuit_id, date_iso, date_from, date_to, on_f1db_calendar);
+    CREATE TABLE races (id, year, round, gp_id, name_used, circuit_id, date_iso, date_from, date_to, on_f1db_calendar, note);
     CREATE TABLE sessions (race_id, kind, name, start_utc);
     CREATE TABLE drivers (id, full_name);
     CREATE TABLE constructors (id, name);
@@ -7981,32 +7983,33 @@ describe('which rounds the calendar and the feed carry (SD-28), on a database wr
     INSERT INTO drivers VALUES ('a', 'A. Driver'), ('b', 'B. Driver');
     INSERT INTO constructors VALUES ('t', 'Team');
     INSERT INTO races VALUES
-      (1, 2029, 1, 'last-year', 'Last Year', 'c', '2029-05-01', '2029-04-29', '2029-05-01', 1),
-      (2, 2030, 1, 'run',       'Run',       'c', '2030-05-01', '2030-04-29', '2030-05-01', 1),
-      (3, 2030, 2, 'cancelled', 'Cancelled', 'c', '2030-05-08', '2030-05-06', '2030-05-08', 0),
-      (4, 2030, 3, 'cancelled-untimed', 'Cancelled', 'c', '2030-05-15', NULL, NULL, 0),
-      (5, 2030, 4, 'graded',    'Graded',    'c', '2030-05-22', NULL, NULL, 1),
-      (6, 2031, 1, 'announced', 'Announced', NULL, '2031-05-01', NULL, NULL, NULL);
+      (1, 2029, 1, 'last-year', 'Last Year', 'c', '2029-05-01', '2029-04-29', '2029-05-01', 1, NULL),
+      (2, 2030, 1, 'run',       'Run',       'c', '2030-05-01', '2030-04-29', '2030-05-01', 1, NULL),
+      (3, 2030, 2, 'cancelled', 'Cancelled', 'c', '2030-05-08', '2030-05-06', '2030-05-08', 0, NULL),
+      (4, 2030, 3, 'cancelled-untimed', 'Cancelled', 'c', '2030-05-15', NULL, NULL, 0, NULL),
+      (5, 2030, 4, 'graded',    'Graded',    'c', '2030-05-22', NULL, NULL, 1, NULL),
+      (7, 2030, 5, 'off-list-run', 'Off List', 'c', '2030-04-10', NULL, NULL, 0, NULL),
+      (6, 2031, 1, 'announced', 'Announced', NULL, '2031-05-01', NULL, NULL, NULL, NULL);
     INSERT INTO sessions VALUES
       (1, 'race', 'Race', '2029-05-01T13:00Z'), (2, 'race', 'Race', '2030-05-01T13:00Z'),
       (3, 'race', 'Race', '2030-05-08T13:00Z');
     INSERT INTO race_entries VALUES
       (1, 'a', 't', 1, 1, 1),
       (2, 'a', 't', 1, 0, 0), (2, 'b', 't', 1, 0, 0),
-      (5, 'a', 't', NULL, 1, 0);
+      (5, 'a', 't', NULL, 1, 0), (7, 'b', 't', 1, 0, 0);
   `)
   const ids = (sql) => db.prepare(sql).all().map((row) => row.gp_id)
 
-  it('carries the season being run and the announced one, and no round cancelled before it was run', () => {
+  it('carries the season being run and the announced one, and no round cancelled before it was run, but one F1DB dropped after it was', () => {
     assert.deepEqual(ids(CALENDAR_SESSIONS), ['run'])
-    assert.deepEqual(ids(CALENDAR_WEEKENDS), ['graded', 'announced'])
-    const [, announced] = db.prepare(CALENDAR_WEEKENDS).all()
+    assert.deepEqual(ids(CALENDAR_WEEKENDS), ['off-list-run', 'graded', 'announced'])
+    const [, , announced] = db.prepare(CALENDAR_WEEKENDS).all()
     assert.deepEqual([announced.first_day, announced.last_day, announced.circuit], ['2031-05-01', '2031-05-01', null])
   })
 
   it('gives the feed the races of the latest season with a winner, and none before its result', () => {
     const results = db.prepare(RACE_RESULTS).all()
-    assert.deepEqual(results.map((row) => row.gp_id), ['run'])
+    assert.deepEqual(results.map((row) => row.gp_id), ['run', 'off-list-run'])
     const entry = raceEntry(results[0])
     assert.equal(entry.id, 'tag:lapledger.org,2026:race/2030/run')
     assert.equal(entry.path, 'races/2030/1')

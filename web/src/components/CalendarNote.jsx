@@ -14,11 +14,13 @@ import {
  * Two links because they do two things: the first subscribes, which needs an
  * absolute address, and the second is the file itself, for an app that asks
  * for an address to be pasted. Neither is a <Link>: no route serves them.
+ *
+ * `follows`: under a table, which it stands a step clear of (app.css).
  */
-export default function CalendarNote() {
+export default function CalendarNote({ follows = false }) {
   const file = `${import.meta.env.BASE_URL}${CALENDAR_FILE}`
   return (
-    <p className="measure">
+    <p className={follows ? 'measure follows' : 'measure'}>
       {CALENDAR_NOTE} <a href={subscribeUrl(new URL(file, window.location.origin).href)}>{CALENDAR_SUBSCRIBE_TEXT}</a>, or
       give one the address of <a href={file}>{CALENDAR_FILE_TEXT}</a>.
     </p>

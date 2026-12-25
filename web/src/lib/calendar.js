@@ -63,7 +63,7 @@ const WEEKEND_NOTE = 'The weekend by its days: its session times are not held ye
 // --------------------------------------------------------------- the format
 
 /** A TEXT value: RFC 5545 3.3.11 escapes the backslash, the two separators and a line break. */
-const text = (value) => String(value).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+const text = (value) => String(value).replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n')
 
 /**
  * One content line, folded: no line over 75 octets, each continuation opening
@@ -97,6 +97,13 @@ const day = (iso, plus = 0) =>
 
 const place = (row) => [row.circuit, row.locality, row.country].filter(Boolean).join(', ')
 
+/**
+ * What an event says of itself: `races.note` first where the round has one,
+ * since a condition on the race (a circuit still to be homologated) is lost
+ * once the event is in somebody's calendar and the page it came from is not.
+ */
+const about = (row, note) => [row.note, note].filter(Boolean).join('\n')
+
 const event = (row, { uid, when, title, note, stamp, raceUrl }) => [
   'BEGIN:VEVENT',
   `UID:${uid}@lapledger.org`,
@@ -104,7 +111,7 @@ const event = (row, { uid, when, title, note, stamp, raceUrl }) => [
   ...when,
   `SUMMARY:${text(title)}`,
   ...(place(row) ? [`LOCATION:${text(place(row))}`] : []),
-  `DESCRIPTION:${text(`${note}\n${raceUrl(row)}`)}`,
+  `DESCRIPTION:${text(`${about(row, note)}\n${raceUrl(row)}`)}`,
   `URL:${raceUrl(row)}`,
   // A calendar of things to watch, not of hours the reader is busy.
   'TRANSP:TRANSPARENT',

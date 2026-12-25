@@ -570,7 +570,8 @@ main {
 /* A note under a block - a tile strip, a table - rather than under its
    heading stands a step clear of it. It was an inline marginTop of 10 on
    three pages, which the stylesheet's scale could not see (VD-60). */
-.section > .note.follows {
+.section > .note.follows,
+.measure.follows {
   margin-top: var(--space-5);
 }
 

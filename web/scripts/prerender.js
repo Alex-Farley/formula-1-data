@@ -1398,8 +1398,8 @@ const noteBox = (head, body) => `<div class="note-box"><strong>${esc(head)}</str
 // body the app draws through <Dated>.
 const datedNoteBox = (head, body) => `<div class="note-box"><strong>${esc(head)}</strong> ${dated(body)}</div>`
 // The season's calendar to subscribe to (SD-28), as components/CalendarNote.jsx draws it.
-const calendarNote = () =>
-  `<p class="measure">${esc(CALENDAR_NOTE)} <a href="${esc(subscribeUrl(`${ORIGIN}${href(CALENDAR_FILE)}`))}">${esc(CALENDAR_SUBSCRIBE_TEXT)}</a>, or give one the address of <a href="${esc(href(CALENDAR_FILE))}">${esc(CALENDAR_FILE_TEXT)}</a>.</p>`
+const calendarNote = ({ follows = false } = {}) =>
+  `<p class="measure${follows ? ' follows' : ''}">${esc(CALENDAR_NOTE)} <a href="${esc(subscribeUrl(`${ORIGIN}${href(CALENDAR_FILE)}`))}">${esc(CALENDAR_SUBSCRIBE_TEXT)}</a>, or give one the address of <a href="${esc(href(CALENDAR_FILE))}">${esc(CALENDAR_FILE_TEXT)}</a>.</p>`
 
 // What DataTable puts in place of a table it has no rows for. Without it a
 // heading stands alone announcing a table that is not there — which is what
@@ -3844,7 +3844,7 @@ const seasonsTable = (rows) =>
     winning_team: (name, row) =>
       row.status !== 'completed' ? '' : row.winning_team_id ? link(`constructors/${row.winning_team_id}`, name) : text(winningCar(row)),
   }, { unfolded: UNFOLDED.subject, footer: CALENDAR_FOOTER })}
-  ${calendar.some((row) => row.status === 'scheduled') ? calendarNote() : ''}`
+  ${calendar.some((row) => row.status === 'scheduled') ? calendarNote({ follows: true }) : ''}`
     // Season.jsx's standingsRenders(): the mark beside each name, the
     // champion's pill, and each total with its bar against the leader's
     // (VD-110), all from queries/season.js, on the rows it marks as the

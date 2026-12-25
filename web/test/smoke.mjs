@@ -10418,8 +10418,11 @@ try {
       db.prepare(CALENDAR_WEEKENDS).all().length,
       'and one for every weekend with no timetable',
     )
+    // The text between the tags, as textOf() reads it (no tag-stripping replace: CodeQL).
     const calendarWords = (html) =>
-      (html.match(/<p class="measure">(?:(?!<\/p>)[\s\S])*f1\.ics<\/a>\.<\/p>/) ?? [''])[0].replace(/<[^>]+>/g, '')
+      [...(html.match(/<p class="measure(?: follows)?">(?:(?!<\/p>)[\s\S])*f1\.ics<\/a>\.<\/p>/)?.[0] ?? '').matchAll(/(?:^|>)([^<]*)/g)]
+        .map((t) => t[1])
+        .join('')
     const toCome = one("SELECT MIN(year) FROM races WHERE status = 'scheduled'")
     const offered = ['/changes', ...(toCome ? [`/seasons/${toCome}`] : [])]
     for (const route of offered) {
@@ -10433,7 +10436,18 @@ try {
       )
       truthy(calendarWords(html) !== '', `${route} says what the calendar carries`)
       is(calendarWords(appHtml), calendarWords(html), 'in the same words on both halves')
+      if (route !== '/changes') {
+        const clear = await page.$eval('#root main p.measure.follows', (p) => {
+          return p.getBoundingClientRect().top - p.previousElementSibling.getBoundingClientRect().bottom
+        })
+        truthy(clear >= 8, `${route} sets it clear of the table above it (${clear.toFixed(0)} px)`)
+      }
     }
+    // A season with every round run has nothing to put in a reader's week.
+    const over = one("SELECT MAX(year) FROM seasons WHERE year NOT IN (SELECT year FROM races WHERE status = 'scheduled')")
+    truthy(!(await (await fetch(`${BASE}/seasons/${over}`)).text()).includes('webcal:'), `/seasons/${over} does not offer it, on the static page`)
+    await go(`/seasons/${over}`, String(over))
+    is(await page.locator('#root main a[href^="webcal:"]').count(), 0, 'nor in the app')
 
     // Discoverable from anywhere, not only from /changes: the head link is
     // what a browser and a feed reader look for, and it is on every page.

@@ -46,7 +46,7 @@ const IN_CALENDAR = `
           OR EXISTS (SELECT 1 FROM race_entries e WHERE e.race_id = r.id))`
 
 export const CALENDAR_SESSIONS = `
-  SELECT r.year, r.round, r.gp_id, r.name_used, s.kind, s.name, s.start_utc,
+  SELECT r.year, r.round, r.gp_id, r.name_used, r.note, s.kind, s.name, s.start_utc,
          c.name AS circuit, c.locality, c.country
     FROM sessions s
     JOIN races r ON r.id = s.race_id
@@ -57,7 +57,7 @@ export const CALENDAR_SESSIONS = `
 
 /** The rounds with no timetable: the weekend's days, or the race day where no weekend is stated. */
 export const CALENDAR_WEEKENDS = `
-  SELECT r.year, r.round, r.gp_id, r.name_used,
+  SELECT r.year, r.round, r.gp_id, r.name_used, r.note,
          COALESCE(r.date_from, r.date_iso) AS first_day,
          COALESCE(r.date_to, r.date_iso)   AS last_day,
          c.name AS circuit, c.locality, c.country
