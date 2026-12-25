@@ -15,6 +15,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, ".claude", "skills", "backlog-loop", "loop_tokens.py")
@@ -129,8 +130,9 @@ class Where(unittest.TestCase):
                           "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"],
                          ["-C", main, "worktree", "add", "-q", "-b", "side", tree]):
                 subprocess.run(["git", *args], check=True, capture_output=True, env=env)
-            self.assertEqual(lt.primary_checkout(tree), main)
-            self.assertEqual(lt.primary_checkout(main), main)
+            with mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(lt.primary_checkout(tree), main)
+                self.assertEqual(lt.primary_checkout(main), main)
 
     def test_the_folder_is_named_for_the_checkout(self):
         self.assertEqual(lt.folder("/srv/some_one/formula-1.data"), "-srv-some-one-formula-1-data")
