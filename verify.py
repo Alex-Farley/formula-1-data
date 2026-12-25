@@ -5522,10 +5522,10 @@ def practice_and_sprint_qualifying():
                   for y, r, d in PREQUAL_ORDER_EXCEPTIONS if (y, r, d) not in sheet_rows]
     check("every race result F1DB's sheets contradict is filed, as stored",
           not sheet_bad, "; ".join(sheet_bad[:4]))
-    # The same kind about a grid (PD-45), which the check above leaves to this
-    # one; a row on any other field is still its to refuse. Each declared one is filed, the
+    # The same kind about a grid (PD-45). The check above reads every other
+    # row of the kind; these are held here. Each declared one is filed, the
     # stored value the entry's grid and the other its qualifying place, both
-    # read here from the rows rather than from the declaration.
+    # read from the rows rather than from the declaration.
     grid_rows = {(y, r, d): (sv, dv, str(g), str(q)) for y, r, d, sv, dv, g, q in
                  con.execute("""SELECT r.year, r.round, e.driver_id,
                         x.stored_value, x.derived_value, e.grid, q.position
