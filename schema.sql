@@ -39,11 +39,13 @@
 PRAGMA foreign_keys = ON;
 
 -- ---------------------------------------------------------------- meta
+-- Grain: one row per named statement about this database. Key: key.
 CREATE TABLE meta (
     key             TEXT PRIMARY KEY,
     value           TEXT NOT NULL
 );
 
+-- Grain: one row per confidence tier. Key: confidence.
 CREATE TABLE provenance (
     confidence      TEXT PRIMARY KEY,
     rank            INTEGER NOT NULL,
@@ -51,6 +53,8 @@ CREATE TABLE provenance (
     may_publish     INTEGER NOT NULL   -- 1 = safe to state as fact
 );
 
+-- Grain: one row per source this project has judged, the forbidden ones
+-- included. Key: id.
 CREATE TABLE source_registry (
     id              INTEGER PRIMARY KEY,
     priority        INTEGER NOT NULL,
@@ -110,6 +114,9 @@ CREATE TABLE source_registry (
 -- .../2024_Formula_One_World_Championship though both are the same source.
 -- A source needs several patterns (Wikipedia needs three), so this is a
 -- child table rather than a column.
+--
+-- Grain: one row per pattern a citation is recognised by. Key: source_id,
+-- pattern.
 CREATE TABLE source_patterns (
     id              INTEGER PRIMARY KEY,
     source_id       INTEGER NOT NULL REFERENCES source_registry(id),
@@ -125,6 +132,9 @@ CREATE TABLE source_patterns (
 -- did with PM-10. Either way the provenance existed only in ATTRIBUTION.md,
 -- where nothing could read it. A row here says, for the whole table, where
 -- its content came from.
+--
+-- Grain: one row per table whose source is stated for the whole table.
+-- Key: tbl.
 CREATE TABLE table_provenance (
     tbl             TEXT PRIMARY KEY,
     source_id       INTEGER NOT NULL REFERENCES source_registry(id),
@@ -219,6 +229,9 @@ CREATE TABLE table_provenance (
 -- table, as `discrepancies` spells it: its columns joined by '|' in key
 -- order: 'fangio', 'mclaren-m23|1976', a race entry's '<race_id>|<driver_id>'.
 -- A bare integer id is never one: those are the build's to renumber.
+--
+-- Grain: one row per value one source gave for one column of one row.
+-- Key: tbl, row_key, field, source.
 CREATE TABLE claims (
     tbl             TEXT NOT NULL,
     row_key         TEXT NOT NULL,
@@ -258,6 +271,8 @@ CREATE TABLE claims (
 -- file differ between two builds of the same sources. data/checks.py declares
 -- the rows; verify.py collects what each check compared as it runs and fails
 -- unless `constrains` returns exactly that.
+--
+-- Grain: one row per declared comparison of one column. Key: id.
 CREATE TABLE checks (
     id              TEXT PRIMARY KEY,  -- 'drivers.poles.vs_f1db_total'
     name            TEXT NOT NULL,     -- the check, as verify.py prints it
@@ -301,6 +316,8 @@ CREATE TABLE checks (
 -- It records ORIGINS. It states no licence on which this project releases
 -- anything and grants nothing: the terms a source's values come under are
 -- source_registry's, reached through each row's own source_id.
+--
+-- Grain: one row per column of every table. Key: tbl, col.
 CREATE TABLE column_origin (
     tbl             TEXT NOT NULL,
     col             TEXT NOT NULL,
@@ -333,7 +350,57 @@ CREATE TABLE column_origin (
     CHECK ((rule = 'unreached') <= (origin IS NULL))
 );
 
+-- What a row of each table is, and what schema.sql says of each column, as
+-- data (DA-21).
+--
+-- Written by build.py from schema.sql's own comments and SQLite's reading of
+-- the schema (tools/data_dictionary.py), and derived again by verify.py. It
+-- is here because SQLite keeps a CREATE statement from the word CREATE, so
+-- every comment written above one - what a row of the table is, why it is
+-- empty - was in schema.sql and in none of the published files.
+--
+-- `position` 0 is the thing itself: 'f1.db', whose description is the head of
+-- schema.sql, or a table or view. Its columns follow from 1, in the order
+-- the schema has them.
+--
+-- A description is the comment as schema.sql words it, line breaks kept, so
+-- "above" and "below" in one mean schema.sql. It is on the column it was
+-- written beside or before: a comment covering several is on the first of
+-- them. One written above an index is on the index's table, and one written
+-- inside a view's SQL is not here but in that SQL, in sqlite_master. NULL is
+-- a table or column schema.sql says nothing of.
+--
+-- Grain: one row for the database, one per table and view, and one per
+-- column of each. Key: tbl, position.
+CREATE TABLE data_dictionary (
+    tbl             TEXT NOT NULL,     -- the table or view, or 'f1.db'
+    position        INTEGER NOT NULL,
+    col             TEXT,              -- NULL at position 0
+    kind            TEXT NOT NULL CHECK (kind IN ('database', 'table', 'view')),
+    -- What one row of the table is. Every table states one; NULL on a view,
+    -- and on every column.
+    grain           TEXT,
+    -- The columns that tell one row of the table from another, comma-separated,
+    -- which verify.py holds to the rows. Where one of them holds NULL, join on
+    -- it with IS rather than =.
+    grain_key       TEXT,
+    -- The type the schema declares. On a view's column, the type of the
+    -- column it passes through, and NULL where it is worked out.
+    type            TEXT,
+    -- 0 where a column is declared NOT NULL or is in the primary key, 1 where
+    -- it may hold NULL. NULL on a view's column, of which SQLite says neither.
+    nullable        INTEGER CHECK (nullable IN (0, 1)),
+    description     TEXT,
+    PRIMARY KEY (tbl, position),
+    UNIQUE (tbl, col),
+    CHECK ((position = 0) = (col IS NULL)),
+    CHECK ((grain IS NOT NULL) = (kind = 'table' AND position = 0)),
+    CHECK ((grain IS NULL) = (grain_key IS NULL)),
+    CHECK ((nullable IS NOT NULL) = (kind = 'table' AND position > 0))
+);
+
 -- ------------------------------------------------------------- people
+-- Grain: one row per driver. Key: id.
 CREATE TABLE drivers (
     id              TEXT PRIMARY KEY,          -- slug, e.g. 'juan-manuel-fangio'
     full_name       TEXT NOT NULL,
@@ -435,6 +502,9 @@ CREATE TABLE drivers (
 -- note. The build gives this table `source_id` like every table carrying
 -- `source`, so its licence is a join and verify.py's licence checks read it;
 -- the driver page's sources list reads it too.
+--
+-- Grain: one row per driver whose note cites an article of its own. Key:
+-- driver_id.
 CREATE TABLE driver_note_sources (
     driver_id       TEXT PRIMARY KEY REFERENCES drivers(id),
     source          TEXT NOT NULL
@@ -448,6 +518,8 @@ CREATE TABLE driver_note_sources (
 -- different separator and an empty part are refused; a repeated role only
 -- when the two are side by side, since replace() consumes one separator.
 -- Adding a role means adding it here (DA-13).
+--
+-- Grain: one row per person. Key: id.
 CREATE TABLE personnel (
     id              TEXT PRIMARY KEY,
     full_name       TEXT NOT NULL,
@@ -476,6 +548,7 @@ CREATE TABLE personnel (
 );
 
 -- ------------------------------------------------------- constructors
+-- Grain: one row per constructor. Key: id.
 CREATE TABLE constructors (
     id              TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
@@ -536,6 +609,9 @@ CREATE TABLE constructors (
 -- Hesketh in 1973, and all of Rob Walker's. They are declared, and their
 -- seasons as an entrant (season_entrants) count too (LINEAGE_ENTRANTS in
 -- data/teams.py).
+--
+-- Grain: one row per period of a team under one name, within its chain.
+-- Key: chain_id, sequence.
 CREATE TABLE constructor_lineage (
     id              INTEGER PRIMARY KEY,
     chain_id        TEXT NOT NULL,
@@ -552,6 +628,7 @@ CREATE TABLE constructor_lineage (
 );
 
 -- --------------------------------------------------- engines / power units
+-- Grain: one row per engine manufacturer. Key: id.
 CREATE TABLE engine_manufacturers (
     id              TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
@@ -565,6 +642,7 @@ CREATE TABLE engine_manufacturers (
     confidence      TEXT NOT NULL DEFAULT 'medium' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per era of the engine rules. Key: from_year.
 CREATE TABLE engine_eras (
     id              INTEGER PRIMARY KEY,
     from_year       INTEGER NOT NULL,
@@ -585,6 +663,7 @@ CREATE TABLE engine_eras (
 );
 
 -- ------------------------------------------------------------ seasons
+-- Grain: one row per championship season. Key: year.
 CREATE TABLE seasons (
     year            INTEGER PRIMARY KEY,
     rounds          INTEGER,
@@ -630,6 +709,9 @@ CREATE TABLE seasons (
 -- carries that list's columns, not F1DB's. constructor_id is NULL where the
 -- entrant's constructor is not in this register (the Indianapolis-only
 -- builders), as in season_entrants.
+--
+-- Grain: one row per driver per entrant, constructor and engine maker in
+-- a season. Key: year, driver_id, season_entrant_id.
 CREATE TABLE season_entries (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -647,6 +729,10 @@ CREATE TABLE season_entries (
     source          TEXT
 );
 
+-- Grain: one row per driver, or per constructor and engine, in one
+-- source's championship table after one round. Key: year, table_type,
+-- after_round, basis, driver_id, constructor_id, engine_id, source,
+-- position_text.
 CREATE TABLE standings (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL,
@@ -734,6 +820,7 @@ CREATE UNIQUE INDEX ux_standings_identity ON standings(
     COALESCE(engine_id, ''), COALESCE(source, ''), COALESCE(position_text, ''));
 
 -- ------------------------------------------------- circuits and events
+-- Grain: one row per circuit. Key: id.
 CREATE TABLE circuits (
     id              TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
@@ -767,6 +854,7 @@ CREATE TABLE circuits (
     source          TEXT
 );
 
+-- Grain: one row per layout of a circuit. Key: circuit_id, layout_key.
 CREATE TABLE circuit_layouts (
     id              INTEGER PRIMARY KEY,
     circuit_id      TEXT NOT NULL REFERENCES circuits(id),
@@ -811,6 +899,8 @@ CREATE TABLE circuit_layouts (
 -- build.py from the races that ran the layout, never read from F1DB: its
 -- circuit ids differ from this register's for ten venues, and its one
 -- `nurburgring` is three circuits here. f1db_circuit_id keeps what it said.
+--
+-- Grain: one row per F1DB circuit layout. Key: f1db_layout_id.
 CREATE TABLE circuit_outlines (
     f1db_layout_id  TEXT PRIMARY KEY,          -- F1DB's id: monza-7
     circuit_id      TEXT NOT NULL REFERENCES circuits(id),
@@ -829,7 +919,7 @@ CREATE TABLE circuit_outlines (
     -- source 18 and to no more than 'medium'. No OpenStreetMap input, so it
     -- lives here, beside the CC BY 4.0 path it places.
     photo_file      TEXT,                      -- the file it was placed on: article_images.file_name
-    photo_points    TEXT,                      -- JSON [[[x, y], [x, y]], ...]: box point, frame pixel
+    photo_points    TEXT,                      -- JSON list of pairs of [x, y] points: in the box, then in the frame
     photo_transform TEXT,                      -- JSON [a, b, c, d, e, f]: SVG matrix(), box to frame
     photo_error_px  REAL,                      -- the worst pair's distance once placed
     photo_source_id INTEGER REFERENCES source_registry(id), -- 18: written for this project
@@ -854,6 +944,9 @@ CREATE TABLE circuit_outlines (
 -- visible in the data and not only in the loader. A naive sum of a circuit
 -- relation's member ways includes the pit lane and puts Monaco 12% long;
 -- what rejects that is published_km, which came from somewhere else.
+--
+-- Grain: one row per layout traced from OpenStreetMap, all of them in
+-- f1-geometry.db. Key: circuit_id, layout_key.
 CREATE TABLE circuit_geometry (
     circuit_id      TEXT NOT NULL REFERENCES circuits(id),
     -- NULL where the circuit has no layout timeline still open, or where
@@ -888,7 +981,7 @@ CREATE TABLE circuit_geometry (
     -- Fitted from this row's coordinates, it is held under ODbL with them,
     -- and ships where they do.
     photo_file      TEXT,                      -- the file it was fitted on: article_images.file_name
-    photo_points    TEXT,                      -- JSON [[x, y], ...], pixels of its stored width x height
+    photo_points    TEXT,                      -- JSON list of [x, y] points, pixels of its stored width x height
     photo_transform TEXT,                      -- JSON {"origin": [lon, lat], "x": [a, b, c], "y": [d, e, f]}
     photo_error_px  REAL,                      -- the worst point's distance from the drawn line
     photo_source_id INTEGER REFERENCES source_registry(id), -- 18: written for this project
@@ -906,6 +999,8 @@ CREATE TABLE circuit_geometry (
 -- The spec columns are patchy ON PURPOSE. A famous car has published figures;
 -- a 1954 privateer entry does not. A NULL here means "not established", never
 -- "zero", and spec_confidence records how good the figures that ARE here are.
+--
+-- Grain: one row per car design, whatever seasons it raced in. Key: id.
 CREATE TABLE cars (
     id              TEXT PRIMARY KEY,          -- lotus-79, ferrari-312t
     constructor_id  TEXT NOT NULL REFERENCES constructors(id),
@@ -984,6 +1079,8 @@ CREATE TABLE cars (
 -- picking one: a specification derived twice by different routes is the
 -- strongest evidence this database has, and a disagreement goes to
 -- `discrepancies` rather than being resolved silently.
+--
+-- Grain: one row per chassis F1DB lists. Key: id.
 CREATE TABLE chassis (
     id              TEXT PRIMARY KEY,          -- f1db id: ferrari-312t2
     constructor_id  TEXT REFERENCES constructors(id),  -- NULL where this
@@ -1091,11 +1188,15 @@ CREATE TABLE chassis (
 -- larger one, or not about the circuit, takes none.
 --
 -- A fourth route (PD-64) is a race's: photographs filed under the Commons
--- category named for the race, `Category:<year> <races.name_used>`
+-- category named for the race, `Category:` with the year and races.name_used
 -- (data/harvest.py race_category), filed as that season's Formula One. The
 -- category route's claim and rung, 'catalogued'. The only route that keys
 -- several rows on one subject - a race keeps up to RACE_PHOTOGRAPHS_KEPT -
 -- so `race_id` is not UNIQUE and the pair with the file is.
+--
+-- Grain: one row per photograph and the article, chassis, circuit or race
+-- it is filed under. Key: route, article, chassis_id, circuit_id,
+-- race_id, file_name.
 CREATE TABLE article_images (
     route           TEXT NOT NULL DEFAULT 'article'
                     CHECK (route IN ('article', 'category', 'circuit', 'race')),
@@ -1154,6 +1255,7 @@ CREATE TABLE article_images (
     UNIQUE (race_id, file_name)
 );
 
+-- Grain: one row per car per season it raced. Key: car_id, year.
 CREATE TABLE car_seasons (
     car_id          TEXT NOT NULL REFERENCES cars(id),
     year            INTEGER NOT NULL,
@@ -1173,6 +1275,9 @@ CREATE TABLE car_seasons (
 -- exactly the case where the season alone constrains the chassis; build.py's
 -- second and third rules go round by round, through the driver and through
 -- the car's own article.
+--
+-- Grain: one row per entrant, constructor and engine maker in a season.
+-- Key: year, entrant_id, f1db_constructor_id, engine_manufacturer_id.
 CREATE TABLE season_entrants (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -1201,6 +1306,8 @@ CREATE TABLE season_entrants (
 );
 
 -- Every engine that has raced, with the three specifications F1DB carries.
+--
+-- Grain: one row per engine F1DB lists. Key: id.
 CREATE TABLE engines (
     id              TEXT PRIMARY KEY,
     manufacturer_id TEXT REFERENCES engine_manufacturers(id),
@@ -1227,6 +1334,8 @@ CREATE TABLE engines (
 -- The series has holes on purpose: a row covers from_year..to_year, and
 -- to_year is set only where a source records the next change. Carrying a
 -- value across an unrecorded change would invent a limit.
+--
+-- Grain: one row per limit per period it held. Key: field, from_year.
 CREATE TABLE regulation_limits (
     id              INTEGER PRIMARY KEY,
     from_year       INTEGER NOT NULL,
@@ -1240,6 +1349,8 @@ CREATE TABLE regulation_limits (
     UNIQUE (from_year, field)
 );
 
+-- Grain: one row per Grand Prix, whatever circuits it was held at. Key:
+-- id.
 CREATE TABLE grands_prix (
     id              TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
@@ -1295,6 +1406,8 @@ CREATE TABLE grands_prix (
 -- Through v2.20 `grid = 1` carried both of the first two meanings, which made
 -- 2022 round 21 a row with grid = 1 and grid_text = '8'.
 -- =====================================================================
+-- Grain: one row per championship race, run or scheduled. Key: year,
+-- round.
 CREATE TABLE races (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL REFERENCES seasons(year),
@@ -1375,6 +1488,9 @@ CREATE TABLE races (
 -- weekend to the set races.sprint implies, and holds the race's local day to
 -- races.date_to and its UTC day to races.date_iso. Las Vegas is why the zone
 -- travels with the row: its Saturday-evening race is Sunday in UTC.
+--
+-- Grain: one row per session of a race weekend in the current season.
+-- Key: race_id, kind.
 CREATE TABLE sessions (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1400,6 +1516,9 @@ CREATE TABLE sessions (
 -- conditions; NULL where it gives only figures, or a declared exception says
 -- the phrase does not settle it. A race whose article states no weather has
 -- no row: not established, which is what a missing row says here.
+--
+-- Grain: one row per race whose article reports the weather. Key:
+-- race_id.
 CREATE TABLE race_weather_reported (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL UNIQUE REFERENCES races(id),
@@ -1425,6 +1544,8 @@ CREATE TABLE race_weather_reported (
 -- it is the day before. Held at 'medium': correct in substance, and not a
 -- figure to state as the track's. `source` is the request's point, day and
 -- model; tools/race_weather.py adds the four daily figures asked for.
+--
+-- Grain: one row per race ERA5 was read for. Key: race_id.
 CREATE TABLE race_weather_modelled (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL UNIQUE REFERENCES races(id),
@@ -1440,6 +1561,8 @@ CREATE TABLE race_weather_modelled (
     source          TEXT NOT NULL
 );
 
+-- Grain: one row per driver per race, however many cars they drove in it.
+-- Key: race_id, driver_id.
 CREATE TABLE race_entries (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1545,6 +1668,8 @@ CREATE INDEX idx_races_circuit   ON races(circuit_id);
 -- No shared_drive column, unlike race_entries. Sharing a car mid-race ended
 -- in 1964 and no sprint has ever had one, so a column for it would only ever
 -- hold zero.
+--
+-- Grain: one row per driver per sprint. Key: race_id, driver_id.
 CREATE TABLE sprint_results (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1606,6 +1731,9 @@ CREATE INDEX idx_cars_years       ON cars(from_year, to_year);
 -- Pre-1996 qualifying is a single time. The knockout era has three segments
 -- and no single time, so both shapes are stored and neither is back-filled
 -- from the other: q1/q2/q3 are NULL for 1950, and `time` is NULL for 2021.
+--
+-- Grain: one row per driver per Grand Prix qualifying. Key: race_id,
+-- driver_id.
 CREATE TABLE qualifying (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1636,6 +1764,9 @@ CREATE TABLE qualifying (
 -- pre_qualifying (1977-1992) and warm_up (1984-2003), the sessions a weekend
 -- no longer runs. A driver who set no time has an empty `time` and the
 -- place F1DB gives them.
+--
+-- Grain: one row per driver per practice, pre-qualifying or warm-up
+-- session. Key: race_id, session, driver_id.
 CREATE TABLE practice (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1661,6 +1792,9 @@ CREATE INDEX idx_practice_driver ON practice(driver_id);
 -- sprint qualifying since. Knockout-shaped like qualifying - three segments
 -- and no single time - and kept apart from it for the reason qualifying is
 -- kept apart from the race: it is its own session with its own order.
+--
+-- Grain: one row per driver per sprint qualifying. Key: race_id,
+-- driver_id.
 CREATE TABLE sprint_qualifying (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -1680,6 +1814,7 @@ CREATE TABLE sprint_qualifying (
     UNIQUE (race_id, driver_id)
 );
 
+-- Grain: one row per change to the rules. Key: id.
 CREATE TABLE regulation_changes (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL,
@@ -1692,6 +1827,7 @@ CREATE TABLE regulation_changes (
     source          TEXT
 );
 
+-- Grain: one row per innovation. Key: id.
 CREATE TABLE technical_innovations (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL,
@@ -1703,6 +1839,7 @@ CREATE TABLE technical_innovations (
     confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per milestone. Key: id.
 CREATE TABLE safety_milestones (
     id              INTEGER PRIMARY KEY,
     year            INTEGER NOT NULL,
@@ -1712,6 +1849,8 @@ CREATE TABLE safety_milestones (
     confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per period a supplier was in the championship. Key:
+-- supplier, from_year.
 CREATE TABLE tyre_suppliers (
     id              INTEGER PRIMARY KEY,
     supplier        TEXT NOT NULL,
@@ -1748,6 +1887,9 @@ CREATE TABLE tyre_suppliers (
 -- `fastest_lap` and `dropped_scores` are never NULL: where a system had no
 -- such rule they say so, as 'No point' and 'Every result counts', because
 -- that there was none is established and NULL here means not established.
+--
+-- Grain: one row per scoring system per period it held, races and sprints
+-- apart. Key: session, from_year.
 CREATE TABLE points_systems (
     id              INTEGER PRIMARY KEY,
     session         TEXT NOT NULL CHECK (session IN ('race', 'sprint')),
@@ -1779,6 +1921,9 @@ CREATE TABLE points_systems (
 -- NULL is not established: the
 -- column is read only from the FIA's text (known_gaps #19). Nothing before
 -- 1996: known_gaps #18 holds that span.
+--
+-- Grain: one row per qualifying format per period it held, races and
+-- sprints apart. Key: session, from_year, from_round.
 CREATE TABLE qualifying_formats (
     id              INTEGER PRIMARY KEY,
     session         TEXT NOT NULL CHECK (session IN ('race', 'sprint')),
@@ -1806,6 +1951,8 @@ CREATE TABLE qualifying_formats (
 -- constructor. `article` is where that season's text says it and `rule`
 -- the article in this database's words, including what follows where the
 -- count settles nothing. Nothing before 2009: known_gaps #22.
+--
+-- Grain: one row per period a tie-break rule held. Key: from_year.
 CREATE TABLE tie_breaks (
     id              INTEGER PRIMARY KEY,
     from_year       INTEGER NOT NULL,
@@ -1826,6 +1973,8 @@ CREATE TABLE tie_breaks (
 -- sample by a different route. `detail` says how each was derived: which
 -- tables, the rule, what was excluded and why. A tie holds every holder in
 -- `holder`, comma-separated, with `holder_id` NULL - one is never picked.
+--
+-- Grain: one row per record, its joint holders together. Key: key.
 CREATE TABLE records (
     id              INTEGER PRIMARY KEY,
     key             TEXT NOT NULL UNIQUE,      -- stable slug, e.g. 'most-wins'
@@ -1855,6 +2004,7 @@ CREATE TABLE records (
     confidence      TEXT NOT NULL DEFAULT 'reference' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per era of the sport. Key: from_year.
 CREATE TABLE eras (
     id              INTEGER PRIMARY KEY,
     from_year       INTEGER NOT NULL,
@@ -1866,6 +2016,7 @@ CREATE TABLE eras (
     confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per term. Key: term.
 CREATE TABLE glossary (
     term            TEXT PRIMARY KEY,
     category        TEXT,
@@ -1873,6 +2024,7 @@ CREATE TABLE glossary (
     confidence      TEXT NOT NULL DEFAULT 'high' REFERENCES provenance(confidence)
 );
 
+-- Grain: one row per event in how the sport is run. Key: id.
 CREATE TABLE governance (
     id              INTEGER PRIMARY KEY,
     year            INTEGER,
@@ -1969,15 +2121,13 @@ UNION ALL SELECT 'seasons', CAST(year AS TEXT), CAST(year AS TEXT), confidence F
 
 
 
--- Known gaps in the harvest, and open discrepancies between a hand-entered
--- career figure and the figure derived from the race records. Recorded
--- rather than silently reconciled: where two sources disagree and neither
--- can be checked against an official source, the disagreement IS the fact.
 -- --------------------------------------------------------------- timing
 -- Per-race timing, one row per race. Times are stored as text exactly as
 -- published ("1:24.303") and as seconds for arithmetic, because the published
 -- form is the citable one and the numeric form is the useful one. Both are
 -- written from the same harvested string so they cannot disagree.
+--
+-- Grain: one row per race. Key: race_id.
 CREATE TABLE race_timing (
     race_id         INTEGER PRIMARY KEY REFERENCES races(id),
     pole_time       TEXT,
@@ -2002,6 +2152,9 @@ CREATE TABLE race_timing (
 -- environment does not have. tools/fastf1_load.py populates these four
 -- tables; the schema is here so that a database built with them and one
 -- built without are the same shape.
+--
+-- Grain: one row per driver per lap of a race, per source. Key: race_id,
+-- source, driver_key, lap_number.
 CREATE TABLE laps (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -2035,6 +2188,8 @@ CREATE TABLE laps (
     UNIQUE (race_id, source, driver_key, lap_number)
 );
 
+-- Grain: one row per driver per stint of a race. Key: race_id,
+-- driver_code, stint.
 CREATE TABLE stints (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -2049,6 +2204,8 @@ CREATE TABLE stints (
     UNIQUE (race_id, driver_code, stint)
 );
 
+-- Grain: one row per driver per stop of a race, per source. Key: race_id,
+-- source, driver_key, stop_number.
 CREATE TABLE pit_stops (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -2077,6 +2234,8 @@ CREATE TABLE pit_stops (
 -- ------------------------------------------------------ radio and control
 -- Race control messages are published as text and are fully structured:
 -- flags, safety cars, investigations, penalties, deleted lap times.
+--
+-- Grain: one row per message. Key: race_id, session, utc_time, message.
 CREATE TABLE race_control_messages (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER NOT NULL REFERENCES races(id),
@@ -2099,6 +2258,8 @@ CREATE TABLE race_control_messages (
 -- clip and its URL with transcript NULL. `notable` marks the curated set of
 -- historically significant exchanges, which are transcribed from broadcast
 -- and are the only rows that exist for seasons before 2018.
+--
+-- Grain: one row per radio exchange. Key: id.
 CREATE TABLE team_radio (
     id              INTEGER PRIMARY KEY,
     race_id         INTEGER REFERENCES races(id),
@@ -2145,6 +2306,8 @@ CREATE INDEX idx_radio_notable    ON team_radio(notable);
 -- tables it names, and a correction that names a gap needs something the
 -- policy does promise. It is the natural key data/current.py ID_STABILITY
 -- publishes, so verify.py holds it to one row.
+--
+-- Grain: one row per gap, the closed ones kept. Key: key.
 CREATE TABLE known_gaps (
     id              INTEGER PRIMARY KEY,
     key             TEXT NOT NULL UNIQUE,      -- e.g. 'cost-cap-indexation'
@@ -2167,6 +2330,8 @@ CREATE VIEW v_open_gaps AS
 SELECT * FROM known_gaps WHERE state = 'open' ORDER BY id;
 
 -- Where two sources disagree, both readings, on the record (DA-09).
+-- Recorded rather than silently reconciled: where neither can be checked
+-- against an official source, the disagreement IS the fact.
 --
 -- `tbl`, `row_key` and `field` say which value the disagreement is about:
 -- column `field` of the row of `tbl` whose key is `row_key`, spelt the way
@@ -2198,6 +2363,9 @@ SELECT * FROM known_gaps WHERE state = 'open' ORDER BY id;
 -- applied) or explained (settled without either side being wrong). How is
 -- `status_note`, a short phrase: 'withdrawn', 'external figure is older'.
 -- A value that is absent is NULL, never the string 'NULL'.
+--
+-- Grain: one row per disagreement about one value, or about one figure
+-- many rows quoted. Key: key.
 CREATE TABLE discrepancies (
     id              INTEGER PRIMARY KEY,
     key             TEXT NOT NULL UNIQUE,
@@ -2236,18 +2404,6 @@ CREATE TABLE discrepancies (
     status_note     TEXT
 );
 
--- Shared poles and fastest laps: one row per driver credited. Used because
--- several early races had two or more drivers set identical times, and the
--- official record credits every one of them.
-
--- --------------------------------------- pole / fastest lap views (v2.2)
-
-
--- Pole + win + fastest lap in the same race
-
-
-
-
 -- =====================================================================
 -- Race views (v2.4)
 --
@@ -2283,6 +2439,9 @@ LEFT JOIN drivers pd      ON pd.id = p.driver_id
 LEFT JOIN drivers fd      ON fd.id = f.driver_id
 LEFT JOIN constructors cn ON cn.id = w.constructor_id;
 
+-- Shared poles and fastest laps: one row per driver credited. Used because
+-- several early races had two or more drivers set identical times, and the
+-- official record credits every one of them.
 CREATE VIEW race_credits AS
 SELECT r.year, r.round, 'pole' AS credit_type, e.driver_id, 1 AS shared_with
 FROM races r JOIN race_entries e ON e.race_id = r.id WHERE e.pole = 1
@@ -2350,6 +2509,7 @@ FROM race_entries e JOIN races r ON r.id = e.race_id JOIN drivers d ON d.id = e.
 WHERE e.fastest_lap = 1
 GROUP BY d.id ORDER BY fastest_laps DESC;
 
+-- Pole + win + fastest lap in the same race
 CREATE VIEW v_grand_slams AS
 SELECT r.year, r.round, r.name_used AS gp_name, d.full_name AS driver,
        c.name AS constructor

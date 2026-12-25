@@ -231,11 +231,14 @@ DRIVER_DIFFERENCES = {
 # has its values from (DA-30, origins() below), and the artefact rebuilds
 # some of those columns from F1DB and leaves others out, so carried as stored
 # it would describe a file the artefact is not. Nor is `checks` (PM-15), for
-# the same reason: its SQL and its counts are of f1.db's rows.
+# the same reason: its SQL and its counts are of f1.db's rows. Nor is
+# data_dictionary (DA-21), which describes every table and column of f1.db,
+# the ones the artefact leaves out included.
 APPARATUS = {
     "source_registry": "all", "source_patterns": "all", "table_provenance": "all",
     "provenance": "all",
     "meta": "none", "column_origin": "none", "checks": "none",
+    "data_dictionary": "none",
 }
 
 # Why each APPARATUS table left out is left out.
@@ -245,6 +248,8 @@ APPARATUS_OUT = {
                      "artefact rebuilds or leaves out for some of them",
     "checks": "states which of f1.db's rows each check compared, some of which the "
               "artefact rebuilds or leaves out",
+    "data_dictionary": "describes f1.db's tables and columns, some of which the "
+                       "artefact leaves out",
 }
 
 # The four tables of FOM-owned timing, which f1.db holds empty (AGENTS.md,

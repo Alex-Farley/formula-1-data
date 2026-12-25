@@ -213,6 +213,9 @@ def main(argv=None):
         # Where each column has its values from (DA-30), where source_id
         # and table_provenance say it of rows and tables.
         "column_origin": dump(con, "column_origin", "tbl, col"),
+        # What a row of each table is and what schema.sql says of each
+        # column (DA-21), so a reader of this file needs no other to read it.
+        "data_dictionary": dump(con, "data_dictionary", "kind, tbl, position"),
         # What each source gave for one fact of one row (PM-14): the
         # field-grain half of provenance, where the rows' own source_id is
         # the row-grain half.

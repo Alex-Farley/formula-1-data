@@ -4015,6 +4015,13 @@ textarea.sql {
   font-size: var(--size-3);
 }
 
+/* What one row of the table is, above the columns that make one up. */
+.schema-list .grain {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  color: var(--ink-soft);
+}
+
 .schema-list .cols {
   margin: var(--space-2) 0 var(--space-4);
   padding-left: var(--space-6);

@@ -209,6 +209,7 @@ import {
   ID_HEADING,
   ID_INTRO,
   ID_QUERY,
+  DICTIONARY_TABLES,
   ID_README,
   SHAPE as DATA_SHAPE,
   codeSpans,
@@ -5885,6 +5886,12 @@ page({
         isAccessibleForFree: true,
         creator: PUBLISHED_BY,
         publisher: PUBLISHED_BY,
+        // What it holds, table by table, in the database's own words for a
+        // row of each (DA-21). The tables that ship empty hold nothing, so
+        // they are not named here.
+        variableMeasured: all(DICTIONARY_TABLES)
+          .filter((t) => one(`SELECT 1 AS held FROM "${t.tbl}" LIMIT 1`))
+          .map((t) => ({ '@type': 'PropertyValue', name: t.tbl, description: t.grain })),
         distribution: [
           { ...download('f1.db.gz', 'f1.db.gz — the SQLite database, gzipped'), encodingFormat: 'application/gzip' },
           {

@@ -136,6 +136,32 @@ MUTATIONS = [
      "difference is filed",
      "UPDATE claims SET value_given = value_given + 1 WHERE tbl = 'drivers' "
      "AND row_key = 'senna' AND field = 'wins_external'"),
+    ("a_description_the_schema_does_not_give", "data_dictionary",
+     "data_dictionary is schema.sql's comments, derived again",
+     "UPDATE data_dictionary SET description = 'x' || description "
+     "WHERE tbl = 'races' AND position = 0"),
+    ("a_column_the_dictionary_leaves_out", "data_dictionary",
+     "data_dictionary has a row for every table, view and column, and no other",
+     "DELETE FROM data_dictionary WHERE tbl = 'races' AND col = 'round'"),
+    ("a_comment_the_dictionary_leaves_out", "data_dictionary",
+     "every comment line in schema.sql outside a view's SQL is in data_dictionary",
+     "UPDATE data_dictionary SET description = NULL WHERE tbl = 'race_entries' "
+     "AND col = 'pole'"),
+    ("a_grain_two_rows_share", "data_dictionary",
+     "no two rows of a table share its grain's key",
+     "UPDATE data_dictionary SET grain_key = 'year' WHERE tbl = 'season_entries' "
+     "AND position = 0"),
+    ("a_grain_an_empty_table_does_not_declare", "data_dictionary",
+     "an empty table's grain is keyed as the schema declares it unique",
+     "UPDATE data_dictionary SET grain_key = 'race_id, lap_number' WHERE tbl = 'laps' "
+     "AND position = 0"),
+    ("a_grain_that_is_not_the_published_key", "data_dictionary",
+     "a grain is keyed on the natural key ID_STABILITY publishes, where it does",
+     "UPDATE data_dictionary SET grain_key = 'id' WHERE tbl = 'qualifying' "
+     "AND position = 0"),
+    ("a_primary_key_with_no_value", "data_dictionary",
+     "no column data_dictionary calls not nullable holds NULL",
+     "UPDATE glossary SET term = NULL WHERE term = (SELECT MIN(term) FROM glossary)"),
     ("a_race_day_that_does_not_exist", "calendar",
      "every ISO race date is a well-formed day",
      f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),

@@ -23,6 +23,10 @@ export const SHAPE = `SELECT
          + (SELECT COUNT(*) FROM race_timing)
          + (SELECT COUNT(*) FROM race_control_messages)          AS timing_rows`
 
+/** Every table and what one row of it is, from the database's own dictionary (DA-21). */
+export const DICTIONARY_TABLES = `SELECT tbl, grain FROM data_dictionary
+      WHERE kind = 'table' AND position = 0 ORDER BY tbl`
+
 /**
  * What the file is: its version and build date, read from its own `meta`
  * table as the footer's are, so the page can never describe a version other
