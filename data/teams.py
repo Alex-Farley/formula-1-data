@@ -65,7 +65,7 @@ CONSTRUCTORS = [
      "Colin Chapman's constructor: the monocoque chassis (Lotus 25), full ground effect (Lotus 78/79), active suspension and the first major commercial sponsorship deal. Collapsed in 1994 after Chapman's death in 1982.", "high"),
     ("brabham", "Brabham", "Motor Racing Developments (Brabham)", "United Kingdom", "Chessington, United Kingdom", 1962, 1992,
      35, 2, 4, "1966,1967", "brabham-chain", 0,
-     "A partnership between a driver, Jack Brabham, and a designer, Ron Tauranac. Later run by Bernie Ecclestone, whose ownership was the platform for his takeover of the sport's commercial rights. The BT46B 'fan car' ran in one Grand Prix, won it and was withdrawn.", "high"),
+     "Set up by the driver Jack Brabham with the designer Ron Tauranac. Later run by Bernie Ecclestone, whose ownership was the platform for his takeover of the sport's commercial rights. The BT46B 'fan car' ran in one Grand Prix, won it and was withdrawn.", "high"),
     ("tyrrell", "Tyrrell", "Tyrrell Racing Organisation", "United Kingdom", "Ockham, United Kingdom", 1970, 1998,
      23, 1, 2, "1971", "brackley", 0,
      "Ken Tyrrell's team, which built the six-wheeled P34. Sold to British American Tobacco in 1997 and became BAR.", "high"),

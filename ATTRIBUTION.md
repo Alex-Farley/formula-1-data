@@ -155,9 +155,9 @@ In practice that means one of:
 2. **Rewrite the prose fields in your own words** (`cars.story`,
    `cars.concept`, `cars.outcome`, `circuits.notes`, `circuits.characteristics`,
    `regulation_changes.detail`, `technical_innovations.description`, and the
-   notes elsewhere — `docs/prose_pass.tsv` labels, field by field, which
-   follow an article) — note that the harvested `chassis` specification
-   fields are short factual values copied verbatim from an infobox
+   notes elsewhere — `docs/prose_pass.tsv` labels each field against the
+   articles, and since #692 it labels none as following one) — note that the
+   harvested `chassis` specification fields are short factual values copied verbatim from an infobox
    ("Aluminium monocoque", "5-speed manual"), which is much closer to fact
    than to expression, but they were
    still taken from a CC BY-SA source

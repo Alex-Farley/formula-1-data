@@ -389,7 +389,7 @@ constructors	audi	notes	original	auto	original	4	0.03	Audi in Formula One	137685
 constructors	bar	notes	original	auto	original	3	0.00	2026 Formula One World Championship	1376997788			1c7f7abf75e7
 constructors	benetton	notes	original	auto	original	3	0.00	Benetton Formula	1370962585			938f9cada215
 constructors	bmw-sauber	notes	original	auto	original	3	0.00	Formula One	1375827499			f3cbd99ae57d
-constructors	brabham	notes	original	auto	original	4	0.02	Brabham	1390049783			4e2361563305
+constructors	brabham	notes	original	auto	original	3	0.00	Brabham	1390049783			6fad6f9e94ff
 constructors	brawn	notes	original	auto	original	4	0.05	History of Formula One	1371272002			86a651c2401a
 constructors	brm	notes	original	auto	original	3	0.00	Formula One	1375827499			62efad08f791
 constructors	cadillac	notes	original	auto	original	3	0.00	Cadillac in Formula One	1376533252			d32b66add3c7
@@ -588,7 +588,7 @@ cars	lotus-49	story	original	auto	original	4	0.01	Lotus 49	1376633049			bee14b76
 cars	lotus-72	story	original	read	paraphrased	5	0.04	Formula One	1375827499	the only posthumous world champion	fact: the shared words state a result, a date or a record in the ordinary words for it	0e00a7ff3319
 cars	lotus-78	story	original	auto	original	3	0.00	Lotus 78	1370969224			39cf55aac855
 cars	lotus-79	story	original	auto	original	4	0.02	Lotus 78	1370969224			84f7902ba114
-cars	lotus-88	story	original	auto	original	4	0.02	History of Formula One	1371272002			865ce0f89a3f
+cars	lotus-88	story	original	read	paraphrased	5	0.02	Team Lotus	1392118355	the beginning of the end	stock: the shared words are a stock phrase of English or of the sport	865ce0f89a3f
 cars	maserati-250f	story	original	auto	original	3	0.00	Maserati 250F	1365136455			cf2505d2c504
 cars	mclaren-m23	story	original	auto	original	3	0.00	McLaren M26	1387247530			ca5a1062b99a
 cars	mclaren-mp4-1	story	original	auto	original	4	0.01	McLaren MP4/4	1370969766			32f3eec3d17d
