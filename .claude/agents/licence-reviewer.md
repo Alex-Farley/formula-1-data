@@ -67,11 +67,12 @@ that `SHA256SUMS` digests **the files actually uploaded**, including a compresse
 export rather than its original.
 
 **7. Exports refuse what they may not hand on.** `tools/publishable.py`, which
-`export_json.py` and `tools/parquet_export.py` both run, stops dead on FOM-owned
-timing, merged ODbL geometry, a row a local loader cited, or a Jolpica position
-in `discrepancies`, naming the table, the reason and the command that undoes it;
-`web/scripts/api.mjs` does the same in JavaScript. If the diff adds an export
-path, it needs the same refusal — an export exists to be given to somebody.
+`export_json.py`, `tools/parquet_export.py` and `tools/facts_export.py` all run,
+stops dead on FOM-owned timing, merged ODbL geometry, a row a local loader
+cited, or a Jolpica position in `discrepancies`, naming the table, the reason
+and the command that undoes it; `web/scripts/api.mjs` does the same in
+JavaScript. If the diff adds an export path, it needs the same refusal — an
+export exists to be given to somebody.
 
 ## Already enforced — do not spend the review on these
 

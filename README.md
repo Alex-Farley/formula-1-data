@@ -87,7 +87,7 @@ here is a number the build checked.
 | `tools/ergast_load.py` | Loads the Jolpica-F1 classification onto a local copy and records where it disagrees with what is stored. A row it changes cites Jolpica-F1, not F1DB (`tools/loader_citation.py`). Needs network; not part of the build. |
 | `tools/fastf1_load.py` | Loads per-lap timing, stints, pit stops, race control and radio onto a **local** copy from the F1 live timing API. Needs network; never committed — see *Timing*. |
 | `tools/parquet_export.py` | Writes every table as Parquet for the release bundle, with a `README.txt` stating its terms. Refuses the local copies `tools/publishable.py` does. |
-| `tools/publishable.py` | The refusal the JSON and Parquet exports share: a database carrying FOM timing, ODbL geometry, a row a local loader wrote or a Jolpica position in `discrepancies`. |
+| `tools/publishable.py` | The refusal the JSON, Parquet and facts exports share: a database carrying FOM timing, ODbL geometry, a row a local loader wrote or a Jolpica position in `discrepancies`. |
 | `tools/geometry_overlay.py` | Merges `f1-geometry.db` into a local `f1.db` (`--apply`) or takes it out again (`--remove`). |
 | `tools/readme_figures.py` | Computes every figure this file states and rewrites it (`--write`) or checks it (`--check`). |
 | `docs/README.md` | What each file in `docs/` is for, and whether it is current. |

@@ -6,8 +6,9 @@ tools/geometry_overlay.py write into it, and what they write is FOM's,
 Jolpica's or OpenStreetMap's. verify.py refuses that on the committed
 artefact. This refuses it at the moment an export would write it out, and is
 one module because export_json.py had no refusal while tools/parquet_export.py
-did (CR-66). web/scripts/api.mjs applies the same rules in JavaScript, its
-citation rule over the tables it serves.
+did (CR-66); tools/facts_export.py runs it too (CR-148).
+web/scripts/api.mjs applies the same rules in JavaScript, its citation rule
+over the tables it serves.
 
 Standard library only: export_json.py is part of `make all`.
 """
