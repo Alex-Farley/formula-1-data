@@ -403,8 +403,8 @@ def track_ends(raw):
     the page gives a figure per variant, each end is the first one given.
 
     Three kinds of field are refused whole, (None, None): one that opens with
-    two figures parted by a slash, under a label naming both ends, and is
-    neither pair below; a pair whose first figure may be a season; and one
+    two figures parted by a slash, under a "front/rear" or "front and rear"
+    label, and is neither pair below; a pair whose first figure may be a season; and one
     that gives an end outside TRACK_MM (DA-49).
     """
     s = strip(raw)
@@ -444,8 +444,9 @@ def track_ends(raw):
     if pair and not re.search(r"\d\s*mm\b", s[:pair.start()], re.I):
         return read_pair(pair)
     # any other two figures parted by a slash (after a bracket, it may be:
-    # "1,450 mm (57.1 in) / 1,420 mm") under a label naming both ends are a
-    # pair in a form not known here, and neither of them is both ends
+    # "1,450 mm (57.1 in) / 1,420 mm") under a "front/rear" or "front and
+    # rear" label are a pair in a form not known here, and neither of them is
+    # both ends
     two = re.search(r"\d[\d,.]*\s*(?:mm)?\s*(?:\([^)]*\)\s*)?/"
                     r"\s*\d[\d,.]*\s*mm\b", s, re.I)
     if (two and re.search(r"\bfront\s*(?:/|and|&)\s*(?:rear|back)\b", s, re.I)
