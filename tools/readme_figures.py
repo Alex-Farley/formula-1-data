@@ -300,6 +300,9 @@ class Figures:
     def season_entrants(self):
         return n(self.count("season_entrants"))
 
+    def driver_relations(self):
+        return n(self.count("driver_relations"))
+
     def regulation_changes(self):
         return n(self.count("regulation_changes"))
 

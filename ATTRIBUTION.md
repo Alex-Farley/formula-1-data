@@ -36,6 +36,7 @@ the current position from the rows themselves.
 | **Championship standings, every round** | <!-- credit:standings -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:standings -->34,915<!-- /fig --> rows |
 | Pit stops | <!-- credit:pit_stops -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:pit_stops -->22,867<!-- /fig --> |
 | Chassis, engine and season-entrant register | <!-- credit:chassis,engines,season_entrants -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:chassis -->1,153<!-- /fig --> chassis, <!-- fig:engines -->424<!-- /fig --> engines, <!-- fig:season_entrants -->1,925<!-- /fig --> entrant rows |
+| Which drivers are related | <!-- credit:driver_relations -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:driver_relations -->86<!-- /fig --> rows |
 | Entry lists, driver by entrant, <!-- fig:past_entries_span -->1950–2025<!-- /fig --> | <!-- credit:season_entries -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:past_entries -->3,691<!-- /fig --> rows |
 | Circuit outlines, and the layout each race ran | <!-- credit:circuit_outlines -->[F1DB](https://github.com/f1db/f1db), SVG assets drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit --> | <!-- fig:circuit_outlines -->160<!-- /fig --> layouts, <!-- fig:outline_races -->1,172<!-- /fig --> races |
 | Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->79<!-- /fig --> layouts |
@@ -322,7 +323,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->186,968<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->187,067<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to

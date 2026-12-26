@@ -13,9 +13,12 @@ WHY THIS FILE EXISTS
 """
 import os
 import sqlite3
+import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from data.harvest import RELATION_INVERSES  # noqa: E402 - ROOT has to be on the path first
 
 
 def schema():
@@ -83,6 +86,30 @@ class RadioChannel(unittest.TestCase):
         for v in ("pit to car", "driver", "Rob Smedley (race engineer) to Felipe Massa [pit-to-car]"):
             with self.subTest(v=v), refused(self):
                 con.execute("INSERT INTO team_radio (speaker, channel) VALUES ('x', ?)", (v,))
+
+
+class DriverRelation(unittest.TestCase):
+    """driver_relations.relation (PD-46): the CHECK and RELATION_INVERSES are
+    two copies of F1DB's vocabulary, and build.py reads only the second."""
+
+    def insert(self, relation, other="b"):
+        schema().execute("INSERT INTO driver_relations (driver_id, related_driver_id, "
+                         "relation, source) VALUES ('a', ?, ?, 'x')", (other, relation))
+
+    def test_the_schema_accepts_every_type_the_build_does(self):
+        for relation in RELATION_INVERSES:
+            with self.subTest(relation=relation):
+                self.insert(relation)
+
+    def test_refuses_a_type_off_the_list_and_a_driver_related_to_themselves(self):
+        for args in (("COUSIN",), ("parent",), ("SIBLING", "a")):
+            with self.subTest(args=args), refused(self):
+                self.insert(*args)
+
+    def test_each_inverse_is_a_type_whose_inverse_is_the_first(self):
+        for relation, inverse in RELATION_INVERSES.items():
+            if inverse is not None:
+                self.assertEqual(RELATION_INVERSES[inverse], relation)
 
 
 if __name__ == "__main__":

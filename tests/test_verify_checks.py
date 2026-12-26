@@ -207,6 +207,24 @@ MUTATIONS = [
      "no column the declarations do not name has an origin",
      "UPDATE column_origin SET origin = 'project', rule = 'APPARATUS' "
      "WHERE tbl = 'circuits' AND col = 'circuit_type'"),
+    ("a_relation_f1db_does_not_state", "driver_relations",
+     "every relation F1DB states between two drivers of the register is held, and no other",
+     "INSERT INTO driver_relations (driver_id, related_driver_id, relation, source) "
+     "SELECT a.id, b.id, 'SIBLING', 'x' FROM drivers a, drivers b "
+     "WHERE a.f1db_id = 'alain-prost' AND b.f1db_id = 'ayrton-senna'"),
+    # The son's own entry gone, as when one entry carried father and son.
+    ("a_son_folded_into_his_father", "driver_relations",
+     "every related driver who entered a championship race has an entry of their own",
+     "UPDATE drivers SET f1db_id = NULL WHERE f1db_id = 'nelson-piquet-jr'"),
+    ("a_father_and_son_the_wrong_way_round", "driver_relations",
+     "every parent and grandparent was born a generation or two before",
+     "UPDATE driver_relations SET relation = "
+     "CASE relation WHEN 'PARENT' THEN 'CHILD' ELSE 'PARENT' END "
+     "WHERE relation IN ('PARENT', 'CHILD')"),
+    ("a_relation_stated_from_one_side", "driver_relations",
+     "every relation is stated from both sides, or the missing side is declared",
+     "DELETE FROM driver_relations WHERE driver_id = "
+     "(SELECT id FROM drivers WHERE f1db_id = 'damon-hill')"),
     ("a_race_day_that_does_not_exist", "calendar",
      "every ISO race date is a well-formed day",
      f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),

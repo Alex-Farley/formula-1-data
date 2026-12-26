@@ -142,6 +142,9 @@ def main(argv=None):
         # The article a driver's note was checked against, where that is not
         # the row's own source (LV-08).
         "driver_note_sources": dump(con, "driver_note_sources", "driver_id"),
+        # Which drivers are related, as each one's F1DB entry states it (PD-46).
+        "driver_relations": dump(con, "driver_relations",
+                                 "driver_id, related_driver_id, relation"),
         "constructors": dump(con, "constructors", "constructors_titles DESC, name"),
         "constructor_lineage": dump(con, "constructor_lineage", "chain_id, sequence"),
         "engine_manufacturers": dump(con, "engine_manufacturers", "first_year"),

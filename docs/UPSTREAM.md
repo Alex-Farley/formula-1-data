@@ -26,6 +26,7 @@ and the source, wholly or mostly, of these tables:
 | `sprint_qualifying` | 466 | the session that sets each sprint's grid, 2023 on |
 | `engines` | 424 | the engine register |
 | `circuit_outlines` | 160 | the outline of every circuit layout, drawn by Jules Roy, and through `races.f1db_layout_id` the layout each race ran |
+| `driver_relations` | 86, added after v2.28 | which drivers are related, as each one's own entry states it (PD-46) |
 | `drivers` | 680 of 862 | rows admitted to the register from F1DB's |
 | `constructors` | 95 of 150 | likewise |
 
@@ -176,10 +177,11 @@ knowing: it reads fields with `.get()`, so a renamed field yields an empty
 column, and a moved or renamed YAML file yields zero rows, silently. What
 stops a shape change is downstream. The fetch tool exits on a position code
 it does not know — "the vocabulary has changed; decide what it means before
-storing it" — and `verify.py` holds a **row floor** for ten F1DB tables
-(`race_entries`, `qualifying`, `standings`, `pit_stops`, `sprint_results`,
-`season_entrants`, `chassis`, `engines`, and since LV-03 `practice` and
-`sprint_qualifying`) at their counts as of v2.22, or of their arrival, added
+storing it" — and `verify.py` holds a **row floor** for eleven F1DB
+tables (`race_entries`, `qualifying`, `standings`, `pit_stops`,
+`sprint_results`, `season_entrants`, `chassis`, `engines`, since LV-03
+`practice` and `sprint_qualifying`, and since PD-46 `driver_relations`) at
+their counts as of v2.22, or of their arrival, added
 after a database built with `standings.txt` deleted, 34,498 rows gone,
 passed every gate; `drivers` and `constructors` have no floor, and are held
 instead by `build.py`'s admission check, which refuses a driver the register

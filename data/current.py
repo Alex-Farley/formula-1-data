@@ -452,7 +452,8 @@ SOURCE_REGISTRY = [
      "and pit stops ({{fig:pit_stops}}) - plus the chassis, engine, constructor and "
      "per-season entrant register it already supplied, and since 2026-09-13 "
      "the outline of every one of its {{fig:circuit_outlines}} circuit layouts (SVG assets drawn "
-     "by Jules Roy) with the layout each race ran. Loaded by "
+     "by Jules Roy) with the layout each race ran, and since 2026-12-26 "
+     "which drivers are related. Loaded by "
      "tools/f1db_fetch.py into diffable text, then built offline.",
      "reference",
      "CC BY 4.0 - attribution only, no share-alike, and NO NON-COMMERCIAL "

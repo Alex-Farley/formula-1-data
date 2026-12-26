@@ -519,6 +519,37 @@ CREATE TABLE driver_note_sources (
     source          TEXT NOT NULL
 );
 
+-- Which drivers are related, as F1DB states it (PD-46). Each row is one
+-- driver's F1DB entry naming another, so a relation is two rows where F1DB
+-- states it from both sides: the Hills are 'CHILD' on Graham's row and
+-- 'PARENT' on Damon's. It does not always state both, and the missing side is
+-- not filled in, so a reader after everyone related to a driver reads both
+-- columns. Only drivers this register holds; F1DB is the one source, and a
+-- pair with no row is a pair F1DB does not relate, not two drivers known to
+-- be unrelated.
+--
+-- Grain: one row per relation one driver's F1DB entry states to another. Key:
+-- driver_id, related_driver_id, relation.
+CREATE TABLE driver_relations (
+    driver_id       TEXT NOT NULL REFERENCES drivers(id),  -- whose entry states it
+    related_driver_id TEXT NOT NULL REFERENCES drivers(id),
+    -- What related_driver_id is to driver_id, in F1DB's words: PARENT is
+    -- "the related driver is this driver's parent", SIBLINGS_CHILD a nephew
+    -- or niece, PARENTS_SIBLING an uncle or aunt, by marriage included, and
+    -- PARENTS_SIBLINGS_CHILD a first cousin.
+    relation        TEXT NOT NULL CHECK (relation IN (
+                        'PARENT', 'CHILD', 'PARENT_IN_LAW', 'CHILD_IN_LAW', 'SPOUSE',
+                        'SIBLING', 'HALF_SIBLING', 'SIBLING_IN_LAW',
+                        'GRANDPARENT', 'GRANDCHILD',
+                        'PARENTS_SIBLING', 'SIBLINGS_CHILD', 'PARENTS_SIBLINGS_CHILD',
+                        'GRANDPARENTS_SIBLING', 'SIBLINGS_GRANDCHILD',
+                        'SIBLINGS_CHILD_IN_LAW')),
+    confidence      TEXT NOT NULL DEFAULT 'reference' REFERENCES provenance(confidence),
+    source          TEXT NOT NULL,
+    PRIMARY KEY (driver_id, related_driver_id, relation),
+    CHECK (driver_id <> related_driver_id)
+);
+
 -- `role` is one or more roles from one list, joined by ' / ' in the order
 -- the person held or is known for them: "founder / designer". The CHECK
 -- strips each listed role, separators and all, and requires nothing to be
