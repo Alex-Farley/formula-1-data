@@ -26,7 +26,7 @@ WHY THIS FILE EXISTS
     for a commit the pull request does not carry is not a green for the
     pull request.
 
-EXITS, unchanged from before CR-113
+EXITS, the codes unchanged from before CR-113; 0 takes in `lint` since CR-73
     0 all four passed; 2 one finished other than passing; 1 the wait timed
     out (forty reads, thirty seconds apart), a pull request that cannot be
     read included; 3 no check registered and the pull request is
