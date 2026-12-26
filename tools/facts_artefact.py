@@ -202,15 +202,6 @@ DIRECTIONS = {"CLOCKWISE": "clockwise", "ANTI_CLOCKWISE": "anti-clockwise"}
 
 CLASSES = ("key", "f1db", "rule", "project", "linkage", "claimed", "counted", "null", "cited")
 
-# Where a rebuilt driver's value is F1DB's and differs from f1.db's. Each is
-# a disagreement between the two sources the artefact resolves F1DB's way,
-# because the route is F1DB's; f1.db keeps its own.
-DRIVER_DIFFERENCES = {
-    ("gachot", "nationality"): "F1DB gives France, the season article Belgium, "
-                               "under whose licence he raced; PM-72 (#930)",
-    ("gachot", "nationality_code"): "follows the nationality",
-}
-
 # The tables in which the database describes itself: its sources, how a
 # source is recognised, the provenance of whole tables, and what a confidence,
 # an authority and a circuit type mean. They are carried, less the prose

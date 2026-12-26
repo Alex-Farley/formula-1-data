@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,210 checks: 1,204 passed, 6 warned, 0 failed.
+1,211 checks: 1,205 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -476,6 +476,8 @@ THE DRIVER REGISTER
   PASS  no two drivers hold the same permanent number
   PASS  every entry number is the driver's permanent number, or the reigning champion's 1
   PASS  every number F1DB contradicts itself on is withheld and filed open
+  PASS  every driver's nationality is F1DB's, or the difference is declared
+  PASS  every driver declared to have raced on a second country's licence has it filed beside the nationality held
   PASS  no two register rows share a driver's full name
   PASS  no driver note opens with how the row entered the register
   PASS  no driver note states a figure the page derives
@@ -827,7 +829,6 @@ THE FACTS ARTEFACT
   PASS  every rebuilt fastest lap is F1DB's, a tie shared as F1DB shares it
   PASS  every rebuilt circuit is F1DB's, through the layout its last race ran
   PASS  every difference the F1DB rebuild makes from f1.db is one a rule predicts
-  PASS  every declared driver difference is still one
   PASS  every F1DB grand prix a rebuilt race ran under is one row of grands_prix
 
 WHERE EACH COLUMN HAS ITS VALUES FROM
@@ -929,7 +930,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 187,077
+  PASS  fig:rows = 187,078
   PASS  fig:stages = 59
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1033,9 +1034,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 206
+  PASS  fig:discrepancies = 207
   PASS  fig:discrepancies_open = 109
-  PASS  fig:discrepancies_explained = 30
+  PASS  fig:discrepancies_explained = 31
   PASS  fig:known_gaps = 25
   PASS  fig:known_gaps_open = 18
   PASS  fig:sourced_rows = 179,376
@@ -1049,7 +1050,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 86,589
+  PASS  fig:prose_assessment = 87,047
   PASS  fig:prose_gap_reader = 8,729
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
