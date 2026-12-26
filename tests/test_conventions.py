@@ -429,13 +429,17 @@ class AgentAndSkillFrontmatterIsWellFormed(unittest.TestCase):
             folder = os.path.basename(os.path.dirname(rel))
             self.assertEqual(fm["name"], folder, f"{rel}: name {fm['name']!r} is not the folder name")
 
-    # `build.py:186`: a file name with a suffix, a colon and a line number.
-    LINE_CITATION = re.compile(r"[\w./-]+\.(?:py|jsx?|mjs|sql|sh|ya?ml|css|html|txt|jsonc?|md):\d+")
+    # A file name, then a line number in any of the forms the test lists.
+    LINE_CITATION = re.compile(
+        r"(?:[\w./-]+\.(?:py|jsx?|mjs|sql|sh|ya?ml|css|html|txt|jsonc?|md)|Makefile)"
+        r"`?(?::|#L|,?\s+lines?\s+)\d+")
 
     def test_no_agent_cites_code_by_line_number(self):
         # CR-47: a line number moves with the next edit, and a reviewer that
         # opens the cited line then reads some other rule.
-        self.assertEqual(self.LINE_CITATION.findall("in `data/current.py:530`, and"), ["data/current.py:530"])
+        for form in ("`data/current.py:530`", "`build.py`:186", "build.py#L186", "`build.py`, line 186",
+                     "`build.py` lines 186-190", "Makefile:12"):
+            self.assertTrue(self.LINE_CITATION.search(form), f"the pattern misses {form}")
         self.assertTrue(self.agents(), "no agents found")
         for rel in self.agents():
             cited = self.LINE_CITATION.findall(read(rel))

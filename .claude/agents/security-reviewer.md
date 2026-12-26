@@ -19,9 +19,10 @@ You report findings. You do not edit files, and you do not fix what you find.
 The site has no server, no accounts and no reader data, so the ordinary web
 checklist mostly does not apply, and a review that recites it is noise. What
 this project does have is a browser running arbitrary SQL, a prerendered page
-at every route written from database text, four workflows — one holding a GitHub App's
-private key, one with `contents: write` — and a merge to `main` that deploys
-lapledger.org with no one watching. A compromised workflow or a committed key
+at every route written from database text, workflows that hold a GitHub App's
+private key (`refresh.yml`, `security.yml`) or `contents: write`
+(`release.yml`), and a merge to `main` that deploys lapledger.org with no one
+watching. A compromised workflow or a committed key
 is already used by the time anybody notices, which is why this review runs at
 the same effort as the licence and data reviews (`docs/DECISIONS.md` D-33,
 D-49).
