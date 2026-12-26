@@ -56,7 +56,8 @@ const one = (sql, ...params) => db.prepare(sql).get(...params) ?? null
 // the timing loaders write into it, and tools/geometry_overlay.py merges
 // ODbL centrelines into it. The deploy builds from the committed file, which
 // CI has already held to verify.py - but a local `npm run build` does not,
-// so this stops the way tools/parquet_export.py does, naming what to undo.
+// so this stops the way tools/publishable.py stops the other exports, naming
+// what to undo.
 const SERVED = [
   'drivers', 'constructors', 'circuits', 'seasons', 'races', 'race_entries',
   'qualifying', 'sprint_results', 'sprint_qualifying', 'practice', 'pit_stops',
@@ -77,6 +78,12 @@ for (const table of ['laps', 'stints', 'race_timing', 'race_control_messages']) 
 {
   const n = one("SELECT COUNT(*) AS n FROM pit_stops WHERE source IS NOT 'f1db'").n
   if (n) refuse(`pit_stops holds ${n} rows from a source other than F1DB, from a local load. Rebuild without it (python3 build.py).`)
+}
+{
+  // Not served, and its rows cite nothing, but one of this kind says a Jolpica
+  // load wrote into this copy (CR-65).
+  const n = one("SELECT COUNT(*) AS n FROM discrepancies WHERE kind = 'jolpica-result'").n
+  if (n) refuse(`discrepancies holds ${n} finishing positions read from Jolpica-F1, from a local load. Rebuild without it (python3 build.py).`)
 }
 for (const table of SERVED) {
   const n = one(`SELECT COUNT(*) AS n FROM ${table} t

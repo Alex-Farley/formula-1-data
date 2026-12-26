@@ -7548,7 +7548,7 @@ def the_full_classification():
 # ---------------------------------------------------------------------------
 # REDISTRIBUTION
 #
-# Six tables can hold data this project is not permitted to publish. Per-lap
+# Six tables can hold timing this project is not permitted to publish. Per-lap
 # timing, stints, pit stops, race control and the team radio index come from
 # the Formula 1 live timing API via FastF1, whose guidance is personal and
 # non-commercial use, or from Jolpica, whose Ergast lineage is CC BY-NC-SA.
@@ -7564,7 +7564,8 @@ def the_full_classification():
 # The empty tables are checked for being EMPTY. pit_stops and team_radio are
 # checked by SOURCE, because both legitimately hold rows from elsewhere:
 # F1DB's pit stops under CC BY, and six radio exchanges quoted from
-# Wikipedia articles.
+# Wikipedia articles. discrepancies is checked by KIND: its rows cite nothing,
+# and one kind of them is written only by the Jolpica loader.
 # ---------------------------------------------------------------------------
 @section('REDISTRIBUTION')
 def redistribution():
@@ -7594,6 +7595,15 @@ def redistribution():
     bad = con.execute("""SELECT COUNT(*) FROM team_radio
         WHERE source = 'fastf1'""").fetchone()[0]
     verdict("no team radio row was indexed from the live timing API",
+            bad == 0, f"{bad} rows")
+
+    # discrepancies has no citation column, so the class rule below cannot see
+    # a row of it. tools/ergast_load.py files each finishing position Jolpica
+    # reads otherwise here, with Jolpica's value in derived_value, and the
+    # kind is what says where it came from (CR-65).
+    bad = con.execute("""SELECT COUNT(*) FROM discrepancies
+        WHERE kind = 'jolpica-result'""").fetchone()[0]
+    verdict("no discrepancies row holds a position read from Jolpica",
             bad == 0, f"{bad} rows")
 
     # OpenStreetMap is ODbL: share-alike AND a database right. A database

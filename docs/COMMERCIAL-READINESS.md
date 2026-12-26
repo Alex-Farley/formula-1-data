@@ -122,6 +122,7 @@ The reading above is a snapshot. These are the parts that survive it.
 | No row cites a `no` source | `verify.py` | a CC BY-NC or FOM citation |
 | Four FOM tables are empty | `verify.py` | committed timing data |
 | Pit stops and radio are by source | `verify.py` | a `fastf1` or `jolpica` row |
+| No `discrepancies` row holds a Jolpica position | `verify.py` | a `jolpica-result` row |
 | `f1.db` carries no ODbL geometry | `verify.py` | a merged local copy published |
 | The committed database, before rebuild | CI | any of the above, committed |
 | Only one component renders an image | `web` smoke test | an `<img>` bypassing the credit |

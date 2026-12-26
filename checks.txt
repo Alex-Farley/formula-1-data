@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,204 checks: 1,198 passed, 6 warned, 0 failed.
+1,205 checks: 1,199 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -766,6 +766,7 @@ REDISTRIBUTION
   PASS  race_control_messages holds no FOM-owned race control messages
   PASS  every pit stop comes from F1DB
   PASS  no team radio row was indexed from the live timing API
+  PASS  no discrepancies row holds a position read from Jolpica
   PASS  f1.db carries no ODbL geometry — it ships as f1-geometry.db
   PASS  registry entries sharing a host agree on what it permits
   PASS  every cited source is one the registry classifies

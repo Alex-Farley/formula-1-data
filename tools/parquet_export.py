@@ -41,9 +41,11 @@ WHAT IT REFUSES TO DO
     source_id (tools/loader_citation.py, CR-61).
 
     So this refuses to run at all on a database carrying any of them - and on
-    any row citing a source classed `no` - the same rule web/scripts/api.mjs
-    applies. verify.py enforces it on the committed artefact; this enforces
-    it at the moment the data would leave.
+    any row citing a source classed `no`, and on a Jolpica position filed in
+    `discrepancies`. The refusal is tools/publishable.py, which export_json.py
+    runs too, and web/scripts/api.mjs applies the same rules to what it
+    serves. verify.py enforces them on the committed artefact; this enforces
+    them at the moment the data would leave.
 
 WHY IT WRITES A README.txt
     Unzipped, the bundle was forty-odd binary files and nothing else: no
@@ -79,6 +81,8 @@ import sys
 import textwrap
 import zipfile
 
+from publishable import refuse_unpublishable, tables
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DB = os.path.join(ROOT, "f1.db")
@@ -89,9 +93,6 @@ GEOMETRY = os.path.join(ROOT, "f1-geometry.db")
 # licence documents beside the data (web/scripts/prepare-assets.js).
 SITE = "https://lapledger.org/"
 REPOSITORY = "https://github.com/Alex-Farley/formula-1-data"
-
-# Held empty in any publishable build; see docs/TIMING-ARCHITECTURE.md.
-FOM_OWNED = ("laps", "stints", "race_timing", "race_control_messages")
 
 # Not exported, with the reason. Anything neither exported nor named here
 # fails the completeness check, so a new table cannot go missing quietly -
@@ -121,49 +122,6 @@ def _pa():
     except ModuleNotFoundError:
         sys.exit("tools/parquet_export.py needs pyarrow, which the build "
                  "deliberately does not:\n\n    pip install pyarrow\n")
-
-
-def refuse_unpublishable(con):
-    """Stop before writing anything a licence does not allow us to hand on."""
-    for table in FOM_OWNED:
-        n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-        if n:
-            sys.exit(
-                f"REFUSED: {table} holds {n} rows of FOM-owned timing. This "
-                f"database is a local copy, not a publishable one, and "
-                f"Parquet is a redistribution format. Rebuild without the "
-                f"timing loaders (python3 build.py) and try again.")
-    n = con.execute("SELECT COUNT(*) FROM circuit_geometry").fetchone()[0]
-    if n:
-        sys.exit(
-            f"REFUSED: circuit_geometry holds {n} rows. Those are "
-            f"OpenStreetMap centrelines under ODbL, merged in locally by "
-            f"tools/geometry_overlay.py --apply. Exporting them here would "
-            f"put every other table under ODbL's share-alike. Remove the "
-            f"overlay (tools/geometry_overlay.py --remove) and try again.")
-    # A source with no stored id is one the build never resolved: a local
-    # loader's row, inserted or changed after it (CR-61). The columns are
-    # read, never listed, so a table that gains them is covered.
-    for table in tables(con):
-        cols = {c[1] for c in con.execute(f'PRAGMA table_info("{table}")')}
-        if not {"source", "source_id"} <= cols:
-            continue
-        n = con.execute(f"""SELECT COUNT(*) FROM "{table}"
-            WHERE (source_id IS NULL AND source IS NOT NULL)
-               OR source_id IN (SELECT id FROM source_registry
-                                WHERE redistributable = 'no')""").fetchone()[0]
-        if n:
-            sys.exit(
-                f"REFUSED: {table} holds {n} rows citing a source that may "
-                f"not be passed on, or one the build never resolved - what "
-                f"a local loader leaves on a row it writes. Rebuild "
-                f"(python3 build.py) and run verify.py.")
-
-
-def tables(con):
-    return [r[0] for r in con.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' "
-        "AND name NOT LIKE 'sqlite_%' ORDER BY name")]
 
 
 def views(con):
@@ -388,7 +346,7 @@ def main():
 
     pa, pq = _pa()
     con = sqlite3.connect(DB)
-    refuse_unpublishable(con)
+    refuse_unpublishable(con, "Parquet")
 
     if not args.check:
         os.makedirs(args.out, exist_ok=True)

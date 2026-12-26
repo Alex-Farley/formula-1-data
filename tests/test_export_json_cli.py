@@ -7,9 +7,15 @@ WHY THIS FILE EXISTS
     here from a copy in an empty directory, with no f1.db beside it: had it
     got as far as sqlite3.connect, that call would have created an empty f1.db
     there, so "nothing was written" is checked on the directory itself.
+
+    It also had no licence refusal, so on a local copy a loader had written
+    into it exported the loader's rows (CR-66). Each refusal test runs it
+    beside a copy of f1.db with ONE thing planted, and asserts that it names
+    the table and leaves no JSON behind.
 """
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -38,6 +44,43 @@ class ArgumentsComeFirst(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("unrecognized arguments: --compact", done.stderr)
         self.assertEqual(left, ["export_json.py"])
+
+
+class ALocalCopyIsRefused(unittest.TestCase):
+    def assertRefused(self, table, sql):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "tools"))
+            shutil.copy(os.path.join(ROOT, "export_json.py"), tmp)
+            shutil.copy(os.path.join(ROOT, "tools", "publishable.py"),
+                        os.path.join(tmp, "tools"))
+            shutil.copy(os.path.join(ROOT, "f1.db"), tmp)
+            con = sqlite3.connect(os.path.join(tmp, "f1.db"))
+            planted = con.execute(sql).rowcount
+            con.commit()
+            con.close()
+            self.assertEqual(planted, 1, "the test planted nothing")
+            done = subprocess.run([sys.executable, os.path.join(tmp, "export_json.py"),
+                                   "--compat"], capture_output=True, text=True, check=False)
+            left = [f for f in os.listdir(tmp) if f.endswith(".json")]
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"REFUSED: {table} holds", done.stderr)
+        self.assertEqual(left, [])
+
+    def test_a_lap_of_fom_owned_timing(self):
+        self.assertRefused("laps", """INSERT INTO laps (race_id, driver_key, lap_number, source)
+            VALUES ((SELECT MIN(id) FROM races), 'x', 1, 'fastf1')""")
+
+    def test_a_race_entry_a_loader_re_cited(self):
+        self.assertRefused("race_entries", """UPDATE race_entries SET source_id = NULL,
+            source = 'https://api.jolpi.ca/ergast/f1/2024/results/'
+            WHERE id = (SELECT MAX(id) FROM race_entries)""")
+
+    def test_a_position_read_from_jolpica(self):
+        # CR-65: the row cites nothing, so only its kind gives it away.
+        self.assertRefused("discrepancies", """INSERT INTO discrepancies (key, kind, subject,
+            tbl, row_key, field, stored_value, derived_value, assessment)
+            VALUES ('planted', 'jolpica-result', 'x', 'race_entries', '1|x',
+                    'finish_position', '1', '2', 'x')""")
 
 
 if __name__ == "__main__":

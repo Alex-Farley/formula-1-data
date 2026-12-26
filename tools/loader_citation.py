@@ -6,7 +6,7 @@ already written: they upsert race_entries on (race_id, driver_id), and the
 Jolpica loader rederives drivers.podiums. Left alone, an overwritten row kept
 F1DB's `source` and `source_id` while carrying FOM's or Jolpica's values, and
 every guard that reads a row's licence off its citation - verify.py's
-REDISTRIBUTION and PROVENANCE RESOLVES, tools/parquet_export.py's refusal,
+REDISTRIBUTION and PROVENANCE RESOLVES, the Parquet export's refusal,
 web/scripts/api.mjs's - passed it.
 
 So a loader takes a snapshot of the rows it is about to touch, writes, and
@@ -14,8 +14,8 @@ hands the snapshot back here. Any row that now differs from it is re-cited:
 `source` becomes the loader's, and `source_id` goes to NULL, which is the
 state of a row a loader inserted after the build. Both routes then see it -
 the citation resolves to a source classed `no`, and a source with no stored
-id is what verify.py fails outside a declared local copy and what both
-exports refuse.
+id is what verify.py fails outside a declared local copy and what the
+exports refuse (tools/publishable.py, web/scripts/api.mjs).
 
 A row the loader wrote back unchanged keeps its citation: the build is a
 function of F1DB, and the same value from a second source changes nothing a
