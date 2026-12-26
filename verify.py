@@ -4827,9 +4827,12 @@ def the_constructor_register():
 
     # DA-22: the key to F1DB's constructors, v_constructor_f1db_ids. It is
     # drawn from season_entrants, so it is held here to the race entries,
-    # which are loaded from another file: each F1DB result, taken through the
-    # view, has to land on the constructor its race entry is stored under -
-    # or on none, where the entry has none.
+    # which are loaded from another file: the constructor an entry is stored
+    # under has to be one the view gives for F1DB's result of that driver in
+    # that race - or none, where the view gives none. It is read from the
+    # entry's side because F1DB has two results where a driver was in two cars
+    # and an entry here is one: Moss at Aintree in 1961 is stored under Lotus,
+    # and his Ferguson is not looked for.
     _periods = [tuple(r) for r in con.execute("""SELECT f1db_constructor_id,
         constructor_id, from_year, to_year FROM v_constructor_f1db_ids""")]
     _by_f1db, _by_ours = _coll.defaultdict(list), _coll.defaultdict(list)
@@ -4848,19 +4851,22 @@ def the_constructor_register():
         _y = int(_h["year"])
         _theirs[_y, int(_h["round"]), _drv.get(_h["driver_id"])].update(
             _by_f1db.get((_h["constructor_id"], _y)) or [None])
-    _read, _wrong = 0, []
+    _read, _unread, _wrong = 0, 0, []
     for _y, _r, _d, _o in con.execute("""SELECT r.year, r.round, e.driver_id,
             e.constructor_id FROM race_entries e JOIN races r ON r.id = e.race_id"""):
         _got = _theirs.get((_y, _r, _d))
         if _got is None:
+            _unread += 1
             continue
         _read += 1
         if _o not in _got:
             _wrong.append(f"{_y} R{_r} {_d}: stored {_o}, the view gives "
                           f"{', '.join(sorted(map(str, _got)))}")
-    check("v_constructor_f1db_ids takes every F1DB race result to the constructor "
-          "its race entry is stored under", _read > 0 and not _wrong,
+    check("every race entry F1DB has a result for is under a constructor "
+          "v_constructor_f1db_ids gives for it", _read > 0 and not _wrong,
           "; ".join(_wrong[:4]) or f"{_read} entries")
+    print(f"  [info] v_constructor_f1db_ids: {_read} race entries held to F1DB's "
+          f"results, {_unread} with no F1DB result to hold them to")
     _keyless = _ours - {p[1] for p in _periods}
     check("every constructor has an F1DB id, or a declared reason for having none",
           _keyless == set(_HV.F1DB_NON_MAPPING),

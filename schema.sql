@@ -3173,7 +3173,8 @@ ORDER BY unlinked_entries DESC, se.year;
 -- it is that constructor here, so a team that left and came back has the years
 -- between inside them, and a team still racing has the latest season entered,
 -- not NULL. verify.py holds the join to one row at most for a season, both
--- ways.
+-- ways; an id that went from one constructor here to another and back would
+-- fail that, and would need a row for each run of seasons.
 --
 -- Two kinds have no row: an F1DB constructor this register does not hold,
 -- which season_entrants lists with a NULL constructor_id; and `rob-walker`,

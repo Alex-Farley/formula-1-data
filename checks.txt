@@ -519,7 +519,7 @@ THE CONSTRUCTOR REGISTER
   PASS  every constructor alias points at a team in the register
   PASS  no constructor is both admitted and aliased or excluded
   PASS  no season gives an F1DB constructor two constructors here, or one here two of F1DB's
-  PASS  v_constructor_f1db_ids takes every F1DB race result to the constructor its race entry is stored under
+  PASS  every race entry F1DB has a result for is under a constructor v_constructor_f1db_ids gives for it
   PASS  every constructor has an F1DB id, or a declared reason for having none
   PASS  every constructor's base ends in a country the F1DB registry names
 

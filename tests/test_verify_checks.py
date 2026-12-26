@@ -233,8 +233,8 @@ MUTATIONS = [
     # Sauber's first season as Alfa Romeo, given to the works team: the view
     # still has one constructor a season, and the wrong one in 2019.
     ("a_renamed_team_given_a_season_of_the_other", "the_constructor_register",
-     "v_constructor_f1db_ids takes every F1DB race result to the constructor its race "
-     "entry is stored under",
+     "every race entry F1DB has a result for is under a constructor "
+     "v_constructor_f1db_ids gives for it",
      "UPDATE season_entrants SET constructor_id = 'alfa-romeo' "
      "WHERE f1db_constructor_id = 'alfa-romeo' AND year = 2019"),
     ("an_f1db_constructor_that_is_two_in_one_season", "the_constructor_register",
