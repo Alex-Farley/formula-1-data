@@ -85,8 +85,8 @@ There are two, from two different licences, and they are not the same shape.
 
 ### F1DB — CC BY 4.0
 
-`harvest/chassis.txt`, `harvest/engines.txt`, `harvest/f1db_constructors.txt`
-and `harvest/entrants.txt` are generated from
+`harvest/chassis.txt`, `harvest/engines.txt`, `harvest/f1db_constructors.txt`,
+`harvest/f1db_driver_relations.txt` and `harvest/entrants.txt` are generated from
 [F1DB](https://github.com/f1db/f1db), which is licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). So are
 `harvest/f1db_driver_totals.txt`, F1DB's published career wins, poles,
@@ -541,11 +541,11 @@ the two drift apart.
 > Car and circuit data in this repository, <!-- credit:cars,circuit_layouts,race_entries,drivers,team_radio,claims,driver_note_sources,regulation_limits,race_weather_reported -->each race's winner, pole position
 > and fastest lap, some driver records, some regulation limits, six team
 > radio quotations and each race's reported weather are derived from [Wikipedia](https://en.wikipedia.org/)<!-- /credit -->, licensed under
-> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). <!-- credit:drivers,constructors,race_entries,sprint_results,practice,qualifying,sprint_qualifying,standings,pit_stops,chassis,engines,season_entrants,season_entries,circuit_outlines,claims -->Most driver
+> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). <!-- credit:drivers,constructors,race_entries,sprint_results,practice,qualifying,sprint_qualifying,standings,pit_stops,chassis,engines,season_entrants,season_entries,circuit_outlines,driver_relations,claims -->Most driver
 > and constructor records, the full race classification, sprint results,
 > practice, qualifying and sprint qualifying, championship standings, pit
-> stops, the chassis, engine and season-entrant register, and the entry lists
-> of every season before the current one are derived from
+> stops, the chassis, engine and season-entrant register, which drivers are
+> related, and the entry lists of every season before the current one are derived from
 > [F1DB](https://github.com/f1db/f1db) by Marcel Overdijk, published under
 > [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as are F1DB's
 > circuit outlines, drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit -->.

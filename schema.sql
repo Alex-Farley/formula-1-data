@@ -535,8 +535,10 @@ CREATE TABLE driver_relations (
     related_driver_id TEXT NOT NULL REFERENCES drivers(id),
     -- What related_driver_id is to driver_id, in F1DB's words: PARENT is
     -- "the related driver is this driver's parent", SIBLINGS_CHILD a nephew
-    -- or niece, PARENTS_SIBLING an uncle or aunt, by marriage included, and
-    -- PARENTS_SIBLINGS_CHILD a first cousin.
+    -- or niece, PARENTS_SIBLING an uncle or aunt, by marriage included. F1DB
+    -- uses some more loosely than they read: its one PARENTS_SIBLINGS_CHILD
+    -- pair, Christian and Pietro Fittipaldi, are first cousins once removed
+    -- by its own other rows.
     relation        TEXT NOT NULL CHECK (relation IN (
                         'PARENT', 'CHILD', 'PARENT_IN_LAW', 'CHILD_IN_LAW', 'SPOUSE',
                         'SIBLING', 'HALF_SIBLING', 'SIBLING_IN_LAW',

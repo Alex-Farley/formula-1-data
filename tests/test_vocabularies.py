@@ -12,6 +12,7 @@ WHY THIS FILE EXISTS
     python3 -m unittest tests.test_vocabularies
 """
 import os
+import re
 import sqlite3
 import sys
 import unittest
@@ -96,7 +97,11 @@ class DriverRelation(unittest.TestCase):
         schema().execute("INSERT INTO driver_relations (driver_id, related_driver_id, "
                          "relation, source) VALUES ('a', ?, ?, 'x')", (other, relation))
 
-    def test_the_schema_accepts_every_type_the_build_does(self):
+    def test_the_schema_lists_the_types_the_build_does(self):
+        (sql,) = schema().execute("SELECT sql FROM sqlite_master "
+                                  "WHERE name = 'driver_relations'").fetchone()
+        listed = re.search(r"relation IN \((.*?)\)", sql, re.S).group(1)
+        self.assertEqual(set(re.findall(r"'(\w+)'", listed)), set(RELATION_INVERSES))
         for relation in RELATION_INVERSES:
             with self.subTest(relation=relation):
                 self.insert(relation)

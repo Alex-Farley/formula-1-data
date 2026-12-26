@@ -3602,11 +3602,14 @@ def driver_relations():
     # in F1DB's vocabulary (RELATION_INVERSES) is not asked for one. The next
     # release can add a driver still racing with one side unwritten, or write
     # a side declared missing, and neither is to stop a refresh (CR-69): those
-    # two warn.
+    # two warn. Two sides that contradict each other fail whoever they are, and
+    # so does a side unwritten between two drivers no longer racing, until
+    # ONE_SIDED_RELATIONS names it.
     declared = {(ours.get(a), ours.get(b), t) for a, b, t in HV.ONE_SIDED_RELATIONS}
     alone = {(d, o, t) for d, o, t in held if HV.RELATION_INVERSES.get(t)
              and (o, d, HV.RELATION_INVERSES[t]) not in held}
-    new = {r for r in alone - declared if racing & set(r[:2])}
+    named = {(d, o) for d, o, _t in held}
+    new = {r for r in alone - declared if racing & set(r[:2]) and (r[1], r[0]) not in named}
     check("every relation is stated from both sides, or the missing side is declared",
           bool(held) and not alone - declared - new,
           "; ".join(" ".join(r) for r in sorted(alone - declared - new)[:4]))

@@ -225,6 +225,11 @@ MUTATIONS = [
      "every relation is stated from both sides, or the missing side is declared",
      "DELETE FROM driver_relations WHERE driver_id = "
      "(SELECT id FROM drivers WHERE f1db_id = 'damon-hill')"),
+    # Of a driver still racing, where a side merely unwritten only warns.
+    ("two_sides_of_a_relation_that_contradict", "driver_relations",
+     "every relation is stated from both sides, or the missing side is declared",
+     "UPDATE driver_relations SET relation = 'SIBLING' WHERE driver_id = "
+     "(SELECT id FROM drivers WHERE f1db_id = 'jos-verstappen')"),
     ("a_race_day_that_does_not_exist", "calendar",
      "every ISO race date is a well-formed day",
      f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),
