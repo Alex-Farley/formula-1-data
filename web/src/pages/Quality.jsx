@@ -48,6 +48,7 @@ import {
   distribution,
   photographsCatalogued,
   QUALITY_LEDE,
+  qualityHeadline,
 } from '../queries/quality.js'
 
 import { ONWARD, TRAIL } from '../lib/wayfinding.js'
@@ -161,6 +162,16 @@ function Body({ data }) {
 
   return (
     <>
+      <Section title={DISTRIBUTION_TITLE} note={qualityHeadline(mix, discrepancies, gaps)}>
+        <Figure note={DISTRIBUTION_NOTE} table={{ rows: ladder, columns: DISTRIBUTION_COLUMNS }}>
+          <ColumnChart
+            data={ladder.map((row) => ({ key: row.confidence, value: row.rows, label: row.confidence }))}
+            height={190}
+            label="Number of rows at each level of the confidence ladder"
+          />
+        </Figure>
+      </Section>
+
       <Section title="The confidence ladder">
         <DataTable
           unfolded={UNFOLDED.reference}
@@ -170,16 +181,6 @@ function Body({ data }) {
           columns={withRenders(PROVENANCE_COLUMNS, PROVENANCE_APP)}
           footer={LADDER_NOTE}
         />
-      </Section>
-
-      <Section title={DISTRIBUTION_TITLE}>
-        <Figure note={DISTRIBUTION_NOTE} table={{ rows: ladder, columns: DISTRIBUTION_COLUMNS }}>
-          <ColumnChart
-            data={ladder.map((row) => ({ key: row.confidence, value: row.rows, label: row.confidence }))}
-            height={190}
-            label="Number of rows at each level of the confidence ladder"
-          />
-        </Figure>
       </Section>
 
       {GAP_GROUPS.map(({ state, title, note }) => (

@@ -10268,6 +10268,59 @@ try {
       'the recorded disagreements are published',
     )
 
+    // PD-62: what the page opens on, in both halves - the figure first, under
+    // a sentence whose counts are read here from the tables themselves, and
+    // the figure's top on the first screen of a 1440 by 900 window.
+    {
+      const viewport = { width: 1440, height: 900 }
+      const live = await browser.newContext({ viewport })
+      const noJs = await browser.newContext({ javaScriptEnabled: false, viewport })
+      try {
+        for (const [half, context, root] of [['the app', live, '#root main'], ['the static page', noJs, '#prerendered main']]) {
+          const tab = await context.newPage()
+          await tab.goto(`${BASE}/data/quality`, { waitUntil: 'load' })
+          await tab.waitForSelector(`${root} figure.figure`)
+          const got = await tab.evaluate((at) => {
+            const flat = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+            const figure = document.querySelector(`${at} figure.figure`)
+            return {
+              headings: [...document.querySelectorAll(`${at} h2`)].map(flat),
+              note: flat(document.querySelector(`${at} h2 + p.note`)),
+              top: figure.getBoundingClientRect().top + window.scrollY,
+            }
+          }, root)
+          is(got.headings[0], 'How the database is distributed across the confidence ladder', `/data/quality, ${half}: the distribution comes first`)
+          is(got.headings[1], 'The confidence ladder', `/data/quality, ${half}: then the ladder`)
+          truthy(got.headings[2]?.startsWith('Open gaps'), `/data/quality, ${half}: then the gaps`)
+          const groups = one('SELECT COUNT(DISTINCT state) FROM known_gaps')
+          truthy(
+            got.headings[2 + groups]?.startsWith('Disagreements kept rather than resolved'),
+            `/data/quality, ${half}: then the disagreements, straight after the ${groups} groups of gaps`,
+          )
+          // The seven tables written out here, not CONFIDENCE_MIX read back.
+          const graded = ['races', 'race_entries', 'drivers', 'constructors', 'chassis', 'circuits', 'seasons']
+          const at = (rung) => graded.reduce((n, t) => n + count(`SELECT COUNT(*) FROM ${t} WHERE confidence = ?`, rung), 0)
+          const total = graded.reduce((n, t) => n + count(`SELECT COUNT(*) FROM ${t} WHERE confidence IS NOT NULL`), 0)
+          const share = `${((at('reference') / total) * 100).toFixed(1)}% at “reference”`
+          truthy(
+            got.note.startsWith(`Of the ${total.toLocaleString('en-GB')} rows for races, `) && got.note.includes(` ${share}`),
+            `/data/quality, ${half}: the sentence counts ${total} rows, ${share}`,
+          )
+          truthy(got.top < 900, `/data/quality, ${half}: the figure starts above 900 px at 1440 (${Math.round(got.top)})`)
+          const disputed = count("SELECT COUNT(*) FROM discrepancies WHERE status = 'open'")
+          const missing = count('SELECT COUNT(*) FROM v_open_gaps')
+          truthy(
+            got.note.includes(` ${disputed.toLocaleString('en-GB')} recorded disagreement`) &&
+              got.note.includes(` and ${missing.toLocaleString('en-GB')} gap`),
+            `/data/quality, ${half}: the sentence counts ${disputed} open disagreements and ${missing} open gaps`,
+          )
+        }
+      } finally {
+        await live.close()
+        await noJs.close()
+      }
+    }
+
     // The old section address, in-app: a link written before the move.
     await go('/reference', 'Data')
     is(await page.evaluate(() => location.pathname), '/data', 'the old /reference address lands on /data')

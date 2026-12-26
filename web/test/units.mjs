@@ -160,7 +160,7 @@ import { BAR_LABEL_WIDTH, barLayout, barMargin, textRoom } from '../src/charts/b
 import { clinchLayout } from '../src/charts/clinchStrip.js'
 import { SEASONS_COLUMNS, soFar } from '../src/queries/seasons.js'
 import { entryColumns, entryOut, entryResult } from '../src/queries/car.js'
-import { disagrees, safeToQuote } from '../src/queries/quality.js'
+import { disagrees, qualityHeadline, safeToQuote } from '../src/queries/quality.js'
 import { eraCell } from '../src/queries/eras.js'
 import { RACE_COLUMNS as RACES_COLUMNS, raceWinner } from '../src/queries/races.js'
 import { CONSTRUCTOR_COLUMNS, entered } from '../src/queries/constructors.js'
@@ -701,6 +701,23 @@ describe('the data-quality helpers (CR-26)', () => {
     assert.equal(safeToQuote(1), 'yes')
     assert.equal(safeToQuote(0), 'not without checking')
     assert.equal(safeToQuote(null), 'not without checking')
+  })
+
+  it('qualityHeadline states every rung, and counts only what is open (PD-62)', () => {
+    const mix = [
+      { confidence: 'reference', n: 9000 },
+      { confidence: 'verified', n: 997 },
+      { confidence: 'high', n: 3 },
+    ]
+    const discrepancies = [{ status: 'open' }, { status: 'open' }, { status: 'resolved' }, { status: 'explained' }]
+    const gaps = [{ state: 'open' }, { state: 'position' }, { state: 'closed' }]
+    assert.equal(
+      qualityHeadline(mix, discrepancies, gaps),
+      'Of the 10,000 rows for races, race entries, drivers, constructors, chassis, circuits and seasons, 10.0% sit at “verified”, under 0.1% at “high”, 90.0% at “reference”, none at “medium” and none at “unverified”; 2 recorded disagreements and 1 gap are still open.',
+    )
+    const nearly = qualityHeadline([{ confidence: 'reference', n: 99999 }, { confidence: 'high', n: 1 }], [], [])
+    assert.ok(nearly.includes('none sit at “verified”, under 0.1% at “high”, over 99.9% at “reference”'), nearly)
+    assert.ok(qualityHeadline([{ confidence: 'reference', n: 5 }], [], []).includes(' 100.0% at “reference”'))
   })
 
   const agreeing = {

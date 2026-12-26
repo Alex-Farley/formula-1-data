@@ -710,6 +710,7 @@ import {
   UNVERIFIED_FOOTER,
   photographsCatalogued,
   QUALITY_LEDE,
+  qualityHeadline,
 } from '../src/queries/quality.js'
 import {
   BY_SEASON,
@@ -6000,6 +6001,8 @@ page({
   // first, the maintainer's note behind a disclosure. A closed gap is kept
   // and shown as closed, never dropped from the page.
   const gaps = all(GAPS)
+  const mix = all(CONFIDENCE_MIX)
+  const discrepancies = all(DISCREPANCIES)
   // The geometry coverage counts centrelines, which are not in f1.db (see
   // the circuits register above): the view's own SQL is run against the
   // sibling file, attached for the one query, so the figure is the view's and
@@ -6041,18 +6044,19 @@ page({
     onward: ONWARD.quality(),
     body: `
       ${opening({ title: NAMES.quality().headline, lede: QUALITY_LEDE })}
-      <h2>The confidence ladder</h2>
-      ${fromColumns(PROVENANCE_COLUMNS, all(PROVENANCE), {}, { unfolded: UNFOLDED.reference, footer: LADDER_NOTE })}
       ${heading(DISTRIBUTION_TITLE)}
+      <p class="note">${esc(qualityHeadline(mix, discrepancies, gaps))}</p>
       ${figure(
         DISTRIBUTION_TITLE,
         DISTRIBUTION_NOTE,
-        fromColumns(DISTRIBUTION_COLUMNS, distribution(all(CONFIDENCE_MIX)), {}, { unfolded: UNFOLDED.figure }),
+        fromColumns(DISTRIBUTION_COLUMNS, distribution(mix), {}, { unfolded: UNFOLDED.figure }),
       )}
+      <h2>The confidence ladder</h2>
+      ${fromColumns(PROVENANCE_COLUMNS, all(PROVENANCE), {}, { unfolded: UNFOLDED.reference, footer: LADDER_NOTE })}
       ${GAP_GROUPS.map(gapGroup).join('')}
       <h2>Disagreements kept rather than resolved</h2>
       <p class="note">${esc(DISCREPANCIES_NOTE)}</p>
-      ${fromColumns(DISCREPANCY_COLUMNS, all(DISCREPANCIES), {}, { unfolded: UNFOLDED.reference })}
+      ${fromColumns(DISCREPANCY_COLUMNS, discrepancies, {}, { unfolded: UNFOLDED.reference })}
       <h2>Career totals against published ones</h2>
       <p class="note">${esc(RECONCILIATION_NOTE)}</p>
       ${fromColumns(RECONCILIATION_COLUMNS, all(RECONCILIATION), {}, { unfolded: UNFOLDED.reference })}
