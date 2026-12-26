@@ -133,8 +133,9 @@ database in about a second. CI runs it against the **committed** `f1.db`
 before `build.py` overwrites it, which is the only moment a bad commit can be
 caught.
 
-`F1_LOCAL_TIMING=1` downgrades the FOM-owned checks to warnings for anyone
-who has deliberately loaded timing onto a local copy. The load is legitimate;
+`F1_LOCAL_TIMING=1` downgrades to warnings the checks on what a loader or the
+geometry overlay writes, for anyone who has deliberately loaded either onto a
+local copy. The load is legitimate;
 the resulting file is not theirs to publish. Never set it in CI.
 
 ---

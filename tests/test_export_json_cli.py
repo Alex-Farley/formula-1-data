@@ -47,7 +47,7 @@ class ArgumentsComeFirst(unittest.TestCase):
 
 
 class ALocalCopyIsRefused(unittest.TestCase):
-    def assertRefused(self, table, sql):
+    def assertRefused(self, table, why, sql):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "tools"))
             shutil.copy(os.path.join(ROOT, "export_json.py"), tmp)
@@ -64,20 +64,31 @@ class ALocalCopyIsRefused(unittest.TestCase):
             left = [f for f in os.listdir(tmp) if f.endswith(".json")]
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn(f"REFUSED: {table} holds", done.stderr)
+        # The rule's own words: a planted lap also cites a source with no
+        # stored id, so the table's name alone would not say which rule fired.
+        self.assertIn(why, done.stderr)
         self.assertEqual(left, [])
 
     def test_a_lap_of_fom_owned_timing(self):
-        self.assertRefused("laps", """INSERT INTO laps (race_id, driver_key, lap_number, source)
+        self.assertRefused("laps", "FOM-owned timing", """INSERT INTO laps (race_id, driver_key, lap_number, source)
             VALUES ((SELECT MIN(id) FROM races), 'x', 1, 'fastf1')""")
 
     def test_a_race_entry_a_loader_re_cited(self):
-        self.assertRefused("race_entries", """UPDATE race_entries SET source_id = NULL,
+        self.assertRefused("race_entries", "a source that may not be passed on", """
+            UPDATE race_entries SET source_id = NULL,
             source = 'https://api.jolpi.ca/ergast/f1/2024/results/'
             WHERE id = (SELECT MAX(id) FROM race_entries)""")
 
+    def test_a_merged_odbl_centreline(self):
+        self.assertRefused("circuit_geometry", "OpenStreetMap centrelines", """
+            INSERT INTO circuit_geometry (circuit_id, wikidata_id, osm_relation,
+                centreline, measured_km, published_km, delta_pct)
+            VALUES ('monza', 'Q171400', 1, '{}', 5.7, 5.793, -1.6)""")
+
     def test_a_position_read_from_jolpica(self):
         # CR-65: the row cites nothing, so only its kind gives it away.
-        self.assertRefused("discrepancies", """INSERT INTO discrepancies (key, kind, subject,
+        self.assertRefused("discrepancies", "read from Jolpica-F1", """
+            INSERT INTO discrepancies (key, kind, subject,
             tbl, row_key, field, stored_value, derived_value, assessment)
             VALUES ('planted', 'jolpica-result', 'x', 'race_entries', '1|x',
                     'finish_position', '1', '2', 'x')""")
