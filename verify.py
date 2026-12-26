@@ -4863,7 +4863,7 @@ def the_constructor_register():
             _wrong.append(f"{_y} R{_r} {_d}: stored {_o}, the view gives "
                           f"{', '.join(sorted(map(str, _got)))}")
     check("every race entry F1DB has a result for is under a constructor "
-          "v_constructor_f1db_ids gives for it", _read > 0 and not _wrong,
+          "v_constructor_f1db_ids gives for it, or none where it gives none", _read > 0 and not _wrong,
           "; ".join(_wrong[:4]) or f"{_read} entries")
     print(f"  [info] v_constructor_f1db_ids: {_read} race entries held to F1DB's "
           f"results, {_unread} with no F1DB result to hold them to")

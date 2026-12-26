@@ -234,7 +234,7 @@ MUTATIONS = [
     # still has one constructor a season, and the wrong one in 2019.
     ("a_renamed_team_given_a_season_of_the_other", "the_constructor_register",
      "every race entry F1DB has a result for is under a constructor "
-     "v_constructor_f1db_ids gives for it",
+     "v_constructor_f1db_ids gives for it, or none where it gives none",
      "UPDATE season_entrants SET constructor_id = 'alfa-romeo' "
      "WHERE f1db_constructor_id = 'alfa-romeo' AND year = 2019"),
     ("an_f1db_constructor_that_is_two_in_one_season", "the_constructor_register",
