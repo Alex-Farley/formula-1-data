@@ -10268,6 +10268,45 @@ try {
       'the recorded disagreements are published',
     )
 
+    // PD-62: what the page opens on, in both halves - the figure first, under
+    // a sentence whose counts are read here from the tables themselves, and
+    // the figure's top on the first screen of a 1440 by 900 window.
+    {
+      const viewport = { width: 1440, height: 900 }
+      const live = await browser.newContext({ viewport })
+      const noJs = await browser.newContext({ javaScriptEnabled: false, viewport })
+      try {
+        for (const [half, context, root] of [['the app', live, '#root main'], ['the static page', noJs, '#prerendered main']]) {
+          const tab = await context.newPage()
+          await tab.goto(`${BASE}/data/quality`, { waitUntil: 'load' })
+          await tab.waitForSelector(`${root} figure.figure`)
+          const got = await tab.evaluate((at) => {
+            const flat = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+            const figure = document.querySelector(`${at} figure.figure`)
+            return {
+              headings: [...document.querySelectorAll(`${at} h2`)].slice(0, 3).map(flat),
+              note: flat(document.querySelector(`${at} h2 + p.note`)),
+              top: figure.getBoundingClientRect().top + window.scrollY,
+            }
+          }, root)
+          is(got.headings[0], 'How the database is distributed across the confidence ladder', `/data/quality, ${half}: the distribution comes first`)
+          is(got.headings[1], 'The confidence ladder', `/data/quality, ${half}: then the ladder`)
+          truthy(got.headings[2]?.startsWith('Open gaps'), `/data/quality, ${half}: then the gaps`)
+          truthy(got.top < 900, `/data/quality, ${half}: the figure starts above 900 px at 1440 (${Math.round(got.top)})`)
+          const disputed = count("SELECT COUNT(*) FROM discrepancies WHERE status = 'open'")
+          const missing = count('SELECT COUNT(*) FROM v_open_gaps')
+          truthy(
+            got.note.includes(` ${disputed.toLocaleString('en-GB')} recorded disagreement`) &&
+              got.note.includes(` and ${missing.toLocaleString('en-GB')} gap`),
+            `/data/quality, ${half}: the sentence counts ${disputed} open disagreements and ${missing} open gaps`,
+          )
+        }
+      } finally {
+        await live.close()
+        await noJs.close()
+      }
+    }
+
     // The old section address, in-app: a link written before the move.
     await go('/reference', 'Data')
     is(await page.evaluate(() => location.pathname), '/data', 'the old /reference address lands on /data')

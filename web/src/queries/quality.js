@@ -14,7 +14,7 @@
  *
  * See queries/drivers.js for what a column's `text` is.
  */
-import { percent, text } from '../lib/format.js'
+import { number, percent, text } from '../lib/format.js'
 import { ON_A_CAR_PAGE } from './car.js'
 
 export const PROVENANCE = 'SELECT * FROM provenance ORDER BY rank'
@@ -114,16 +114,16 @@ export const CONFIDENCE_MIX = `
 export const LADDER = ['verified', 'high', 'reference', 'medium', 'unverified', 'catalogued']
 
 /**
- * "How the database is distributed across it": CONFIDENCE_MIX's counts on
+ * The figure the page opens on (PD-62): CONFIDENCE_MIX's counts on
  * the ladder's rungs, top first, as the figure's rows, which Quality.jsx
  * plots and both renderers print as its table (VD-87). `catalogued` is a
  * photograph-only rung (AF-42) that none of these tables can carry, so it
  * would only ever be an empty row. A rung no row sits on is counted, and
  * its count is 0.
  */
-export const DISTRIBUTION_TITLE = 'How the database is distributed across it'
+export const DISTRIBUTION_TITLE = 'How the database is distributed across the confidence ladder'
 export const DISTRIBUTION_NOTE =
-  'Across races, race entries, drivers, constructors, chassis, circuits and seasons. Most of it sits at “reference” because most of it is the F1DB race record, which a second source can check.'
+  'Across races, race entries, drivers, constructors, chassis, circuits and seasons. Most of it sits at “reference” because most of it is the F1DB race record, which a second source can check. The ladder below defines each level.'
 export const DISTRIBUTION_COLUMNS = [
   { key: 'confidence', label: 'Confidence', rowHeader: true },
   { key: 'rows', label: 'Rows', align: 'num' },
@@ -135,6 +135,27 @@ export const distribution = (mix) => {
     const rows = mix.find((row) => row.confidence === name)?.n ?? 0
     return { confidence: name, rows, share: percent(rows, total) }
   })
+}
+
+/**
+ * The page's headline figures in one sentence, over that figure in both
+ * renderers (PD-62): the share of the counted rows at each rung, then the
+ * disagreements and the gaps still open. Every figure is counted from the
+ * rows the page prints, so the sentence cannot part from the tables under
+ * it. A rung no row sits on is named as holding none, and a share too small
+ * for the decimal place is not printed as nothing.
+ */
+export const qualityHeadline = (mix, discrepancies, gaps) => {
+  const counted = (n, one) => `${number(n)} ${n === 1 ? one : `${one}s`}`
+  const total = mix.reduce((sum, row) => sum + row.n, 0)
+  const shares = distribution(mix).map(({ confidence, rows, share }) => {
+    if (!rows) return `none at “${confidence}”`
+    return `${share === percent(0, total) ? 'under 0.1%' : share} at “${confidence}”`
+  })
+  const levels = `${shares.slice(0, -1).join(', ')} and ${shares.at(-1)}`.replace(' at ', ' sit at ')
+  const disputed = discrepancies.filter((row) => row.status === 'open').length
+  const missing = gaps.filter((row) => row.state === 'open').length
+  return `Of the ${counted(total, 'row')} counted here, ${levels}; ${counted(disputed, 'recorded disagreement')} and ${counted(missing, 'gap')} are still open.`
 }
 
 /** Whether a row at this level may be quoted without a second look. */

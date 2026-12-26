@@ -2017,6 +2017,11 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
   only each leaderboard's table, so it has nothing to stack.
 - Registers keep their address contract.
 - `/data` keeps its sub-navigation.
+- `/data/quality` opens on its figure (PD-62): one sentence of the headline
+  figures, counted from the rows below it (`qualityHeadline` in
+  `queries/quality.js`, which both renderers print), then how the rows are
+  distributed across the confidence ladder. The ladder's definitions, the
+  gaps and the disagreements follow in that order.
 
 `/on-this-day` (provisional, PD-42) leads with the races run on the
 reader's date in earlier seasons, as a line list (§3, *Line list*), then
