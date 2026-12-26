@@ -106,6 +106,12 @@ harvested weight or wheelbase that merely restates the season's regulation
 limit is dropped, and the reason is logged. The limits themselves live in
 `regulation_limits`, which is where a rule belongs.
 
+The test is each chassis's own, against the seasons that chassis was entered.
+A family article is one row for several chassis, so its row keeps the figure
+if it survives for any of them, and build.py withdraws it from the others:
+the BRM P160's 550 kg is the 1972 minimum, which says nothing of the P160
+itself, a 1971 car, and is not kept for the P160B and P160C (DA-47).
+
 That only catches the years a limit has actually been sourced for, and
 `regulation_limits` is full of holes on purpose. The rest are caught in
 build.py, offline, by a test this file cannot do: a figure several
@@ -261,8 +267,10 @@ def strip(value):
     s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
     s = re.sub(r"\{\{\s*(convert|cvt)\s*\|([^|}]+)\|([^|}]+)[^}]*\}\}",
                lambda m: m.group(2).strip() + " " + m.group(3).strip(), s, flags=re.I)
-    s = re.sub(r"\{\{\s*(flagicon|flag|nowrap|small|nbsp|citation needed|cn|"
-               r"efn|sfn|refn)[^{}]*\}\}", " ", s, flags=re.I)
+    # Templates that render nothing here. {{nowrap}} and {{small}} are not
+    # among them: each renders the text it is given (DA-48).
+    s = re.sub(r"\{\{\s*(flagicon|flag|nowrap[ _]+(?:begin|end)|nbsp|"
+               r"citation needed|cn|efn|sfn|refn)[^{}]*\}\}", " ", s, flags=re.I)
     # remaining simple templates, innermost first: a list template renders
     # every item, anything else is taken as rendering its last parameter
     for _ in range(3):
@@ -322,6 +330,9 @@ def _template(m):
         # "Petronas E10" and a {{refn}} holding {{F1|2023}}, read as its
         # last parameter (CR-76). Innermost first, it is reached here.
         return " "
+    if name in ("nowrap", "small"):
+        # its one parameter, which a page must number when it holds a "="
+        return re.sub(r"^\s*1\s*=", "", parts[1]) if len(parts) > 1 else " "
     if name not in LIST_TEMPLATES:
         # The last parameter split at the template's own pipes, not a
         # link's: "[[Saudi Aramco|Aramco]]" split at every pipe left
@@ -338,6 +349,15 @@ def _template(m):
         items += [i.strip() for i in re.split(r"(?:^|\n)\s*\*+", p)
                   if i.strip()]
     return "; ".join(items)
+
+
+def role_with_name(s):
+    """A designer's role kept in the item of the name it follows (DA-48).
+
+    The Lotus 49's page breaks the line between the two, so "Colin Chapman"
+    and "(Technical director)" came out as two designers.
+    """
+    return re.sub(r"\s*;\s*\(", " (", s) if s else s
 
 
 def distinct_items(s):
@@ -365,6 +385,11 @@ def distinct_items(s):
     return "".join(out)
 
 
+# The least and most a track figure is taken to be, in mm (DA-49). When this
+# was set the harvest's own ran from 1,153 to 2,000.
+TRACK_MM = (1000, 2200)
+
+
 def track_ends(raw):
     """(front, rear) in mm from an infobox's single `track` field.
 
@@ -376,6 +401,11 @@ def track_ends(raw):
     front and the rear is left None: the page has not said the two ends are
     equal, and copying the front into the rear is what PM-68 removed. Where
     the page gives a figure per variant, each end is the first one given.
+
+    A field that cannot be read safely is refused whole, (None, None): one
+    that opens with two figures under a "front/rear" label and is neither
+    pair below, one whose first figure may be a season, and one that gives an
+    end no car's track could be (TRACK_MM) (DA-49).
     """
     s = strip(raw)
     if not s:
@@ -388,17 +418,37 @@ def track_ends(raw):
             return None
     # one track figure, never part of a longer number
     fig = r"(?<![\d.])(\d,?\d{3}(?:\.\d+)?)(?!\d)"
+
+    def plausible(front, rear):
+        if any(v is not None and not TRACK_MM[0] <= v <= TRACK_MM[1]
+               for v in (front, rear)):
+            return None, None
+        return front, rear
+
+    def read_pair(m):
+        # "1950/1,420 mm": a first figure with no comma and no unit of its
+        # own may be the season
+        if re.match(r"(?:19[5-9]|20[0-4])\d\s*/", s[m.start(1):]):
+            return None, None
+        return plausible(mm(m.group(1)), mm(m.group(2)))
     pair = re.search(fig + r"\s*(?:mm)?\s*/\s*" + fig
                      + r"\s*mm\W*front\s*/\s*rear", s, re.I)
     if pair:
-        return mm(pair.group(1)), mm(pair.group(2))
+        return read_pair(pair)
     # and the same pair with its label first: "Front/rear: 1,450/1,420 mm",
     # the label standing before every figure, not after one (a year or an
     # engine size in the text before it is not a figure)
-    pair = re.search(r"\bfront\s*/\s*(?:rear|back)\b(?:\s*\([^)]*\))?\W*"
+    pair = re.search(r"\bfront\s*/\s*(?:rear|back)\b(?:\s+tracks?\b)?"
+                     r"(?:\s*\([^)]*\))?\W*"
                      + fig + r"\s*(?:mm)?\s*[/,]\s*" + fig + r"\s*mm", s, re.I)
     if pair and not re.search(r"\d\s*mm\b", s[:pair.start()], re.I):
-        return mm(pair.group(1)), mm(pair.group(2))
+        return read_pair(pair)
+    # any other two figures parted by a slash under that label are a pair in
+    # a form not known here, and the last of them is not both ends
+    two = re.search(r"\d[\d,.]*\s*(?:mm)?\s*/\s*\d[\d,.]*\s*mm\b", s, re.I)
+    if (two and re.search(r"\bfront\s*/\s*(?:rear|back)\b", s, re.I)
+            and not re.search(r"\d\s*mm\b", s[:two.start()], re.I)):
+        return None, None
     figs = list(re.finditer(r"(\d[\d,.]*)\s*mm\b", s, re.I))
     if not figs:
         return None, None
@@ -431,7 +481,7 @@ def track_ends(raw):
                     put(k, mm(f.group(1)))
         if not labels:
             ends["front"] = mm(figs[0].group(1))
-    return ends.get("front"), ends.get("rear")
+    return plausible(ends.get("front"), ends.get("rear"))
 
 
 def parse_infobox(text):
@@ -528,6 +578,26 @@ def number(box, keys, unit):
     if v is None:
         return None
     return v
+
+
+# The columns a regulation limit is quoted in, the regulation_limits field that
+# holds the limit, and which kind it is.
+LIMITED = (("weight_kg", "minimum_weight_kg", "minimum"),
+           ("wheelbase_mm", "maximum_wheelbase_mm", "maximum"))
+
+
+def drop_limits(row, cid, title, reg, log):
+    """Clear a figure that is a regulation limit of a season the row spans.
+
+    Called with one chassis's own row, before it is folded into its
+    article's, so `first_year` and `last_year` are that chassis's.
+    """
+    for y in range(row["first_year"], row["last_year"] + 1):
+        for col, field, what in LIMITED:
+            if row[col] and reg.get(y, {}).get(field) == row[col]:
+                log.append(f"{cid}|{col} dropped|{title}: {row[col]} is the "
+                           f"{y} regulation {what}, not a measurement")
+                row[col] = None
 
 
 def drop_numberless_power(row, cid, title, log):
@@ -937,7 +1007,7 @@ def main():
                "first_year": lo, "last_year": hi}
         for col, keys in TEXT_FIELDS:
             row[col] = strip(first(box, keys))
-        row["designers"] = distinct_items(row["designers"])
+        row["designers"] = distinct_items(role_with_name(row["designers"]))
         for col, keys, unit in NUM_FIELDS:
             row[col] = number(box, keys, unit)
         for col, keys in CAREER_FIELDS:
@@ -952,14 +1022,7 @@ def main():
                 first(box, ["track"]))
 
         # ---- a regulation limit is not a measurement of this car
-        for y in range(lo, hi + 1):
-            for col, field, what in (
-                    ("weight_kg", "minimum_weight_kg", "minimum"),
-                    ("wheelbase_mm", "maximum_wheelbase_mm", "maximum")):
-                if row[col] and reg.get(y, {}).get(field) == row[col]:
-                    log.append(f"{cid}|{col} dropped|{title}: {row[col]} is the "
-                               f"{y} regulation {what}, not a measurement")
-                    row[col] = None
+        drop_limits(row, cid, title, reg, log)
 
         # ---- nor is an unfilled placeholder a power figure
         drop_numberless_power(row, cid, title, log)
@@ -970,6 +1033,12 @@ def main():
             prev = accepted[title]
             prev["first_year"] = min(prev["first_year"], lo)
             prev["last_year"] = max(prev["last_year"], hi)
+            # One page, one figure: an empty one here that this chassis
+            # holds was dropped as a limit of the other's seasons, not of
+            # this one's (DA-47).
+            for col, _field, _what in LIMITED:
+                if prev[col] is None:
+                    prev[col] = row[col]
             claimed[title].append(cid)
             log.append(f"{cid}|folded into {title}|shares the article")
             continue

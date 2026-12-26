@@ -742,7 +742,7 @@ THE FULL CLASSIFICATION
   PASS  practice holds at least the 49,664 rows of the last release
   PASS  sprint_qualifying holds at least the 466 rows of the last release
   PASS  driver_relations holds at least the 86 rows of the last release
-  PASS  chassis.weight_kg is filled at least 197 times, as harvest/car_specs.txt fills it
+  PASS  chassis.weight_kg is filled at least 199 times, as harvest/car_specs.txt fills it
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
   PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
   PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
@@ -929,7 +929,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 187,072
+  PASS  fig:rows = 187,077
   PASS  fig:stages = 59
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1033,7 +1033,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 201
+  PASS  fig:discrepancies = 206
   PASS  fig:discrepancies_open = 109
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 25
@@ -1049,12 +1049,12 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 86,014
+  PASS  fig:prose_assessment = 86,589
   PASS  fig:prose_gap_reader = 8,729
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
   PASS  fig:prose_gap_area = 1,308
-  PASS  fig:prose_kb = 151 KB
+  PASS  fig:prose_kb = 152 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 345
   PASS  fig:prose_authored_kb = 29 KB
