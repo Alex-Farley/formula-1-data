@@ -103,7 +103,9 @@ particular car.
 
 Storing one in a per-car field would be inference presented as fact. So a
 harvested weight or wheelbase that merely restates the season's regulation
-limit is dropped, and the reason is logged. The limits themselves live in
+limit is dropped, and the reason is logged. So is a track equal to the
+season's maximum width: a track is measured between tyre centres, so it is
+narrower than the car (DA-60). The limits themselves live in
 `regulation_limits`, which is where a rule belongs.
 
 The test is each chassis's own, against the seasons that chassis was entered.
@@ -197,9 +199,10 @@ COLUMNS = (["article", "chassis_ids", "constructor_id", "first_year", "last_year
            + [c for c, _ in CAREER_FIELDS])
 
 # Regulation limits that a modern article quotes as if they were the car's
-# own figure. year -> (minimum weight kg, maximum wheelbase mm). Sourced from
-# regulation_limits in data/technical.py; kept here so the tool can drop the
-# value at harvest time rather than storing it and hoping the build notices.
+# own figure: limits() reads each year's from REGULATION_LIMITS in
+# data/technical.py, and LIMITED names the ones tested. Read here so the tool
+# can drop the value at harvest time rather than storing it and hoping the
+# build notices.
 from_technical = os.path.join(ROOT, "data")
 sys.path.insert(0, ROOT)
 
@@ -586,7 +589,9 @@ def number(box, keys, unit):
 # The columns a regulation limit is quoted in, the regulation_limits field that
 # holds the limit, and which kind it is.
 LIMITED = (("weight_kg", "minimum_weight_kg", "minimum"),
-           ("wheelbase_mm", "maximum_wheelbase_mm", "maximum"))
+           ("wheelbase_mm", "maximum_wheelbase_mm", "maximum"),
+           ("track_front_mm", "maximum_width_mm", "maximum width"),
+           ("track_rear_mm", "maximum_width_mm", "maximum width"))
 
 
 def drop_limits(row, cid, title, reg, log):

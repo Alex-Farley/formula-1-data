@@ -1529,12 +1529,22 @@ def _stage_13_withdraw_figures_at_a_sourced_limit(b):
     # from the one and leaves it to the other. The build is where the
     # guarantee belongs anyway: the harvest can be re-run by anyone, and
     # this cannot be skipped.
+    #
+    # The width limit is tested against the track because that is where an
+    # article puts it: the McLaren MCL33's gives 2,000 mm at both ends, the
+    # 2018 maximum for the whole car (DA-60).
     reg_by_year = {}
     for lo_, hi_, field_, val_, _u, _n, _c, _s in X.REGULATION_LIMITS:
         for y in range(lo_, (hi_ or lo_) + 1):
             reg_by_year.setdefault(y, {})[field_] = val_
-    for col, field_, what in (("weight_kg", "minimum_weight_kg", "minimum"),
-                              ("wheelbase_mm", "maximum_wheelbase_mm", "maximum")):
+    built_to = "which every car that season was built to."
+    between = ("and a track, measured between the centres of the tyres, is "
+               "narrower than the car.")
+    for col, field_, what, why in (
+            ("weight_kg", "minimum_weight_kg", "minimum", built_to),
+            ("wheelbase_mm", "maximum_wheelbase_mm", "maximum", built_to),
+            ("track_front_mm", "maximum_width_mm", "maximum width", between),
+            ("track_rear_mm", "maximum_width_mm", "maximum width", between)):
         for cid_, val, lo_, hi_ in cur.execute(
                 f"""SELECT id, {col}, first_year, last_year FROM chassis
                     WHERE {col} IS NOT NULL AND first_year IS NOT NULL""").fetchall():
@@ -1545,9 +1555,9 @@ def _stage_13_withdraw_figures_at_a_sourced_limit(b):
                 _file_discrepancy(
                     cur, "regulation", "chassis", cid_, col,
                     _full_name(cur, "chassis", cid_), str(val), None,
-                    f"{val:g} is the {hit[0]} regulation {what}, which every "
-                    f"car that season was built to. It describes the rules, "
-                    f"not this car.", "resolved", "withdrawn")
+                    f"{val:g} is the {hit[0]} regulation {what}, {why} It "
+                    f"describes the rules, not this car.",
+                    "resolved", "withdrawn")
 
 
 def _stage_14_withdraw_figures_a_grid_shares(b):
