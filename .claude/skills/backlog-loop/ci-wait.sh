@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Wait for a PR's three core checks on the commit last pushed to its branch,
+# Wait for a PR's four required checks - `check (3.9)`, `check (3.12)`, `web`
+# and `lint`, in that order - on the commit last pushed to its branch,
 # never the commit before it (CR-113): `ci_wait.py` beside this says how that
-# commit is settled. Prints "PR N core checks at <sha>: a,b,c" when none is
-# pending - exit 0 when all three pass and the PR's head is that commit, 2
+# commit is settled. Prints "PR N core checks at <sha>: a,b,c,d" when none is
+# pending - exit 0 when all four pass and the PR's head is that commit, 2
 # when any failed - or "PR N timeout at <sha>: ..." with exit 1 after ~20
 # minutes. A check not yet registered for that commit counts as pending.
 # Exit 3 is a PR with no check registered that is CONFLICTING. Exit 4 is a gh
