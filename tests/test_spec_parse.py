@@ -81,7 +81,11 @@ class TrackEnds(unittest.TestCase):
         self.ends("Front/rear track (1977): 1,450 mm / 1,420 mm", 1450, 1420)
 
     def test_a_pair_in_a_form_not_known_is_refused_not_both(self):
-        self.ends("Front/rear axle: 1,450/1,420 mm", None, None)
+        for raw in ("Front/rear axle: 1,450/1,420 mm",
+                    "Front and rear track: 1,450/1,420 mm",
+                    "Front/rear: 1,450 mm (57.1 in) / 1,420 mm (55.9 in)",
+                    "1,450 mm (57.1 in)/1,420 mm (55.9 in) front/rear"):
+            self.ends(raw, None, None)
 
     def test_a_season_is_not_the_first_of_a_pair(self):
         self.ends("1950/1,420 mm front/rear", None, None)
@@ -164,7 +168,8 @@ class OneSeparator(unittest.TestCase):
         self.assertEqual(WS.strip(raw), text, raw)
 
     def test_the_space_around_a_break_goes_with_it(self):
-        for br in ("<br>", " <br>", "<br /> ", " <br/>\n", " <BR> "):
+        # "<br/ >" is how the Ferrari SF90's page writes it (DA-48)
+        for br in ("<br>", " <br>", "<br /> ", " <br/>\n", " <BR> ", "<br/ >"):
             self.reads(f"[[Adrian Newey]]{br}Rob Marshall",
                        "Adrian Newey; Rob Marshall")
 
