@@ -450,7 +450,9 @@ def open_issue(kind, body, labels=QUEUE_LABELS, prefix=PREFIX):
     assignee are each added on their own after it, so a failure of any one -
     the id read refused, a label renamed, an owner that cannot be assigned
     (an organisation) - costs that one and never the issue."""
-    out = gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "title",
+    # The limit is next.py's, and far above the count for its reason: the list
+    # is newest first, so one that fell short would drop the oldest ids.
+    out = gh("issue", "list", "--state", "all", "--limit", "100000", "--json", "title",
              check=False)
     try:
         ident = None if out.returncode else next_ident(

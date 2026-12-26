@@ -398,6 +398,12 @@ class AnAlarmIsAnItemOfTheQueue(unittest.TestCase):
                                  ("--add-label", "source: maintainer"),
                                  ("--add-label", "size: ?")])
 
+    def test_the_id_is_read_from_more_issues_than_there_are(self):
+        # `gh issue list` is newest first, so a limit the count outgrew would
+        # drop the oldest ids and could hand one out again (CR-149).
+        (call,) = [c for c in self.opened() if c[:2] == ("issue", "list")]
+        self.assertGreaterEqual(int(call[call.index("--limit") + 1]), 100000)
+
     def test_an_unreadable_issue_list_costs_the_id_and_not_the_alarm(self):
         for kw in (dict(list_rc=1), dict(titles="[]"), dict(titles="not json")):
             create = self.created(self.opened(**kw))
