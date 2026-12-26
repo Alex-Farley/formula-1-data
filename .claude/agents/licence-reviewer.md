@@ -24,10 +24,11 @@ moment a bad commit is catchable. You are the review-time equivalent.
 
 ## What to check
 
-**1. Every source is classified.** `SOURCE_LICENCE` in `data/current.py:530`
-classifies all sources as `yes`, `facts-only` or `no`. `build.py:186` refuses an
-unclassified source outright. If the diff adds a source, a loader, a fetch tool
-or a URL pattern, the classification must arrive with it. **There is no
+**1. Every source is classified.** `SOURCE_LICENCE` in `data/current.py`
+classifies all sources as `yes`, `facts-only` or `no`. The build
+refuses an unclassified source outright (`_stage_01_meta_and_source_registry`
+in `build.py`). If the diff adds a source, a loader, a fetch tool or a URL
+pattern, the classification must arrive with it. **There is no
 default.** Flag any new source that does not appear in `SOURCE_LICENCE`, and any
 change that widens what an existing entry covers without re-reading its terms.
 
@@ -42,8 +43,9 @@ committed database. `pit_stops` may only carry `f1db`; `team_radio` may not carr
 `fastf1`. Flag any diff that loads into them on a path that reaches a commit, and
 any change that weakens the check rather than the load.
 
-**4. `F1_LOCAL_TIMING` never reaches CI.** `verify.py:37` reads it, and it
-downgrades the FOM checks to warnings for local work with the timing loaders.
+**4. `F1_LOCAL_TIMING` never reaches CI.** `LOCAL_TIMING` in `verify.py`
+reads it, and it downgrades the FOM checks to warnings for local work with the
+timing loaders.
 Flag it appearing in any workflow, Makefile target, script or committed
 environment file. A database built with it set is not this project's to publish.
 
@@ -51,7 +53,7 @@ environment file. A database built with it set is not this project's to publish.
 carries a database right that reaches the whole database its data lands in. Two
 databases distributed alongside each other are a Collective Database and the
 obligation stops at the file; merging them makes a Derivative Database and would
-put ~117,000 unrelated rows under ODbL. `circuit_geometry` in `f1.db` is
+put every unrelated row in it under ODbL. `circuit_geometry` in `f1.db` is
 deliberately empty. Flag anything that merges the overlay on a path that reaches
 a commit or a release — `tools/geometry_overlay.py --apply` is for a local copy
 and nothing else.
@@ -101,11 +103,14 @@ These are decisions on the record in `docs/COMMERCIAL-READINESS.md` and
   propose filling it, or an architecture to make room for it.
 - The **six `team_radio` quotations** were weighed and kept. Short, attributed,
   each the subject of the claim around it.
-- The **148 hand-maintained 2025–26 rows** in `races`, `race_entries` and
-  `standings` look redundant beside F1DB and are not: the Wikipedia harvest stops
-  at 2024, so they are the only independent check on the two most recent seasons.
-- The **539 `facts-only` rows** citing formula1.com and fia.com hold bare facts
-  and none of those sources' prose. All 539 were read and classified.
+- The **hand-maintained 2025–26 rows** in `races`, `race_entries` and
+  `standings` look redundant beside F1DB and are not: `harvest/races.txt`, from
+  Wikipedia, stops at 2024, so they are the only second opinion on who won a
+  race in those two seasons.
+- The **`facts-only` rows** citing formula1.com and fia.com hold bare facts
+  and none of those sources' prose. `docs/COMMERCIAL-READINESS.md` lists them
+  table by table under *What was read*, with counts `verify.py` checks. A diff
+  that adds a kind of row that table does not describe is still yours.
 - **Trademark** is not a data question and not in scope here.
 
 ## How to report

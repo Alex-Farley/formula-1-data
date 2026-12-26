@@ -58,8 +58,8 @@ security header being loosened (`unsafe-eval`, a new script origin, a
 wildcard), and `not_found_handling` or `html_handling` changes that would
 answer a missing asset with HTML and a 200.
 
-**4. Workflows run with the least they need.** Five files in
-`.github/workflows/`. Check, on any diff to one:
+**4. Workflows run with the least they need.** Check, on any diff
+to a file in `.github/workflows/`:
 
 - `permissions:` is set at the top and is no wider than the job needs. Today
   `ci.yml` and `refresh.yml` are `contents: read`, `pages.yml` adds

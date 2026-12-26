@@ -7,8 +7,8 @@ effort: medium
 maxTurns: 90
 ---
 
-You review changes to the React front end of Lap Ledger, which queries a 20 MB
-SQLite database in the browser via sql.js. The rules below are the site's own,
+You review changes to the React front end of Lap Ledger, which queries
+a SQLite database in the browser via sql.js. The rules below are the site's own,
 and most of them exist because something shipped wrong once. Read the sections
 of `docs/design-system.md` that the diff's components and tokens fall under
 before item 11; the brief names them.
@@ -32,7 +32,7 @@ into a number. Where a stored figure and a derived one disagree, the page shows
 **both** and says why — that disagreement is what the database exists to keep,
 so flag a change that picks one silently.
 
-**3. Derived beats stored.** `circuits.last_gp` is NULL for the 27 venues still
+**3. Derived beats stored.** `circuits.last_gp` is NULL for the venues still
 in use, so circuit pages read race counts and first/last Grand Prix from
 `v_circuits`. Career wins, poles and podiums are counted from `race_entries` on
 every page load rather than read from a column. Flag a diff that reaches for the
@@ -85,7 +85,7 @@ filename-dependence.
 
 **10. Routing is path-based, and every path is prerendered.** `App.jsx` mounts
 a `BrowserRouter` — deliberately, and the comment above it says why: under a
-`HashRouter` all 2,300 pages shared one URL, one title and one index entry, so
+`HashRouter` every page shared one URL, one title and one index entry, so
 the site could not be linked to a page, cited or crawled. What makes a deep
 link resolve on a static host with no rewrite rule is `scripts/prerender.js`
 writing a real file at every route. So the rule is the pairing: a new route in
@@ -149,12 +149,12 @@ every `npm test` and in CI's `web` job:
 
 **Item 7**, the accessibility floor, is checked as rendered: the smoke test's
 *Accessibility* section runs axe-core's WCAG 2.0/2.1/2.2 A and AA rules on
-twelve pages, one of each kind, three ways — in the app at 1280 px and at
+one page of each kind, three ways — in the app at 1280 px and at
 375 px, and as the static page with the app's bundle refused, at 1280 px —
 and once on the search palette, open with results (`CR-30`). axe reads the
 accessibility tree; it does not decide keyboard operability — an `onClick` on
 a `div` or an SVG `rect` with no key handler passes axe and fails WCAG 2.1.1 —
-and it does not see a page off that list, the static page at a phone's
+and it does not see a page off that section's list, the static page at a phone's
 width or a control only an interaction opens, the palette apart. Those are
 yours. So is the rest of the judgement — a NULL turned into a number by a
 formatter rather than a fallback, a heading that reads wrong to a person
@@ -187,8 +187,8 @@ from the data on the page where possible.
 
 Measured and rejected, in `AGENTS.md` and `web/README.md`:
 
-- **Route-level code splitting.** The bundle is 398 KB raw / 118 KB gzipped,
-  irrelevant beside the 4.4 MB gzipped database the browser downloads.
+- **Route-level code splitting.** The bundle is small beside the gzipped
+  database the browser downloads (`docs/DECISIONS.md` D-12).
 - **Rebuilding the data layer** towards range requests or a live server. No
   source has lap times under a redistributable licence, and prerendering already
   took the download off the first-paint path. If you think this should change,

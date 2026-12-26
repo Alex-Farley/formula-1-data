@@ -429,6 +429,18 @@ class AgentAndSkillFrontmatterIsWellFormed(unittest.TestCase):
             folder = os.path.basename(os.path.dirname(rel))
             self.assertEqual(fm["name"], folder, f"{rel}: name {fm['name']!r} is not the folder name")
 
+    # `build.py:186`: a file name with a suffix, a colon and a line number.
+    LINE_CITATION = re.compile(r"[\w./-]+\.(?:py|jsx?|mjs|sql|sh|ya?ml|css|html|txt|jsonc?|md):\d+")
+
+    def test_no_agent_cites_code_by_line_number(self):
+        # CR-47: a line number moves with the next edit, and a reviewer that
+        # opens the cited line then reads some other rule.
+        self.assertEqual(self.LINE_CITATION.findall("in `data/current.py:530`, and"), ["data/current.py:530"])
+        self.assertTrue(self.agents(), "no agents found")
+        for rel in self.agents():
+            cited = self.LINE_CITATION.findall(read(rel))
+            self.assertEqual(cited, [], f"{rel} cites code by line number; name the constant or function instead")
+
     def families(self):
         """The families in .claude/agents/README.md, as {name: family}.
         Derived from the files on disk rather than trusting the prose to be

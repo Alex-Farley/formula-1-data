@@ -117,7 +117,7 @@ Measured and rejected, in `AGENTS.md` and `docs/`:
 - An HTTP range-request VFS for the data layer.
 - Merging `f1-geometry.db` into `f1.db`.
 - Filling the four FOM-owned tables.
-- Committing `f1_database.json` — it is 21 MB, does not delta-compress, and is a
+- Committing `f1_database.json` — it is large, does not delta-compress, and is a
   release asset instead.
 
 ## How to report
