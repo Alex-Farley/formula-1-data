@@ -43,9 +43,10 @@ WHAT IT REFUSES TO DO
     So this refuses to run at all on a database carrying any of them - and on
     any row citing a source classed `no`, and on a Jolpica position filed in
     `discrepancies`. The refusal is tools/publishable.py, which export_json.py
-    runs too, and web/scripts/api.mjs applies the same rules, its citation
-    rule to the tables it serves. verify.py enforces them on the committed artefact; this enforces
-    them at the moment the data would leave.
+    and tools/facts_export.py run too, and web/scripts/api.mjs applies the
+    same rules, its citation rule to the tables it serves. verify.py enforces
+    them on the committed artefact; this enforces them at the moment the data
+    would leave.
 
 WHY IT WRITES A README.txt
     Unzipped, the bundle was forty-odd binary files and nothing else: no
