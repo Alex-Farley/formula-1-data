@@ -53,7 +53,8 @@ is the one it kept. A read-back or a rename GitHub refuses is a warning
 and never a failed run, because the issue is filed and running `new` again
 would file it twice. What this cannot settle - a third writer taking the id
 a rename is moving to, or a workflow that files without the check - `next.py`
-warns of whenever it prints an item, while both issues are open `AF-87`.
+warns of whenever it prints an item, while both issues are open and on the
+board `AF-87`.
 
 A live-data item, prefix `LV`, is the one exception: a decided title or a
 new result is what fans expect the same day, so its default is *Now*, and an
@@ -131,6 +132,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -514,7 +516,8 @@ def settle_id(number, ident, title):
 
     def unsettled(why):
         print(f"{why}\n#{number} is filed as {ident}, but whether another issue holds that id too is not "
-              "established; do not file it again. `next.py` warns while two open issues share one.", file=sys.stderr)
+              "established; do not file it again. `next.py` warns while two open issues on the board share one.",
+              file=sys.stderr)
         return ident
 
     for _ in range(ID_TRIES):
@@ -530,8 +533,14 @@ def settle_id(number, ident, title):
         free = f"{prefix}-{max(used) + 1:02d}"
         ok, err = gh_try("issue", "edit", str(number), "--repo", REPO, "--title", f"{free}: {title}")
         if not ok:
-            return unsettled(err or "gh issue edit failed")
-        print(f"#{number} renamed {ident} to {free}: #{first} was filed as {ident} first")
+            # The clash is known here, and a failed call may still have
+            # landed: say both, and the command that settles either.
+            print(f"{err or 'gh issue edit failed'}\n#{number} is filed, but #{first} already holds {ident}, and "
+                  f"renaming #{number} to {free} was not confirmed; do not file it again. Finish it with: "
+                  f"gh issue edit {number} --repo {REPO} --title {shlex.quote(f'{free}: {title}')}",
+                  file=sys.stderr)
+            return ident
+        print(f"#{number} renamed {ident} to {free}: #{first} already holds {ident}")
         ident = free
     return unsettled(f"renamed {ID_TRIES} times, and not checked since the last")
 

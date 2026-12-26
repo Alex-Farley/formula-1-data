@@ -108,7 +108,7 @@ class TwoWritersAtOnce(Quiet):
         self.assertTrue(hub.titles[846].startswith("CR-75: "))
         self.assertEqual({hub.titles[n][7:] for n in (845, 846)}, {"a", "b"})
         self.assertIn("#845 CR-74\n", self.out.getvalue())
-        self.assertIn("#846 renamed CR-74 to CR-75: #845 was filed as CR-74 first\n", self.out.getvalue())
+        self.assertIn("#846 renamed CR-74 to CR-75: #845 already holds CR-74\n", self.out.getvalue())
         self.assertIn("#846 CR-75\n", self.out.getvalue())
         self.assertEqual(sorted(self.statuses), [(845, "Someday"), (846, "Someday")])
 
@@ -154,11 +154,21 @@ class SettlingAnId(Quiet):
 
     def test_a_check_that_cannot_be_made_is_a_warning_and_the_filing_stands(self):
         both = {845: "CR-74: a", 846: "CR-74: t"}
-        for how in ({"refuse": "list"}, {"refuse": "edit"}, {"lag": 99}):
+        for how in ({"refuse": "list"}, {"lag": 99}):
             with self.subTest(how):
                 ident, hub = self.settle(both, 846, **how)
                 self.assertEqual((ident, hub.titles), ("CR-74", both))
-                self.assertIn("do not file it again", self.err.getvalue())
+                self.assertIn("is not established; do not file it again", self.err.getvalue())
+
+    def test_a_refused_rename_names_the_holder_and_the_command_that_finishes_it(self):
+        both = {845: "CR-74: a", 846: "CR-74: t"}
+        ident, hub = self.settle(both, 846, refuse="edit")
+        self.assertEqual((ident, hub.titles), ("CR-74", both))
+        said = self.err.getvalue()
+        self.assertIn("#845 already holds CR-74", said)
+        self.assertIn("renaming #846 to CR-75 was not confirmed; do not file it again", said)
+        self.assertIn("gh issue edit 846 --repo Alex-Farley/formula-1-data --title 'CR-75: t'", said)
+        self.assertNotIn("not established", said)
 
 
 class NumberingAndWarning(unittest.TestCase):
