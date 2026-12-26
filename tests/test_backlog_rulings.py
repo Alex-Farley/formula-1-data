@@ -298,7 +298,7 @@ class FilingLiveData(unittest.TestCase):
 
     def file(self, prefix, status=None, alarms=(1,), rank_ok=True, board=None):
         self.statuses, self.ranks = [], []
-        listed = [{"number": n, "labels": [{"name": "refresh-failing" if n in alarms else "size: S"}]}
+        listed = [{"number": n, "title": f"AF-{n}: t", "labels": [{"name": "refresh-failing" if n in alarms else "size: S"}]}
                   for n, *_ in self.BOARD]
 
         def gh(*args, as_json=False):
