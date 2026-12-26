@@ -713,8 +713,11 @@ describe('the data-quality helpers (CR-26)', () => {
     const gaps = [{ state: 'open' }, { state: 'position' }, { state: 'closed' }]
     assert.equal(
       qualityHeadline(mix, discrepancies, gaps),
-      'Of the 10,000 rows counted here, 10.0% sit at “verified”, under 0.1% at “high”, 90.0% at “reference”, none at “medium” and none at “unverified”; 2 recorded disagreements and 1 gap are still open.',
+      'Of the 10,000 rows for races, race entries, drivers, constructors, chassis, circuits and seasons, 10.0% sit at “verified”, under 0.1% at “high”, 90.0% at “reference”, none at “medium” and none at “unverified”; 2 recorded disagreements and 1 gap are still open.',
     )
+    const nearly = qualityHeadline([{ confidence: 'reference', n: 99999 }, { confidence: 'high', n: 1 }], [], [])
+    assert.ok(nearly.includes('none sit at “verified”, under 0.1% at “high”, over 99.9% at “reference”'), nearly)
+    assert.ok(qualityHeadline([{ confidence: 'reference', n: 5 }], [], []).includes(' 100.0% at “reference”'))
   })
 
   const agreeing = {

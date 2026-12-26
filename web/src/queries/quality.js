@@ -123,7 +123,7 @@ export const LADDER = ['verified', 'high', 'reference', 'medium', 'unverified', 
  */
 export const DISTRIBUTION_TITLE = 'How the database is distributed across the confidence ladder'
 export const DISTRIBUTION_NOTE =
-  'Across races, race entries, drivers, constructors, chassis, circuits and seasons. Most of it sits at “reference” because most of it is the F1DB race record, which a second source can check. The ladder below defines each level.'
+  'Most of these rows sit at “reference” because most of them are the F1DB race record, which a second source can check. The ladder below defines each level.'
 export const DISTRIBUTION_COLUMNS = [
   { key: 'confidence', label: 'Confidence', rowHeader: true },
   { key: 'rows', label: 'Rows', align: 'num' },
@@ -142,20 +142,24 @@ export const distribution = (mix) => {
  * renderers (PD-62): the share of the counted rows at each rung, then the
  * disagreements and the gaps still open. Every figure is counted from the
  * rows the page prints, so the sentence cannot part from the tables under
- * it. A rung no row sits on is named as holding none, and a share too small
- * for the decimal place is not printed as nothing.
+ * it. It names the tables CONFIDENCE_MIX counts, because another holds rows
+ * at a rung these do not: article_images, at "unverified". A rung no row
+ * sits on is named as holding none, and a share too near nothing or the
+ * whole for the decimal place is not printed as either.
  */
 export const qualityHeadline = (mix, discrepancies, gaps) => {
   const counted = (n, one) => `${number(n)} ${n === 1 ? one : `${one}s`}`
   const total = mix.reduce((sum, row) => sum + row.n, 0)
   const shares = distribution(mix).map(({ confidence, rows, share }) => {
     if (!rows) return `none at “${confidence}”`
-    return `${share === percent(0, total) ? 'under 0.1%' : share} at “${confidence}”`
+    if (share === percent(0, total)) return `under 0.1% at “${confidence}”`
+    if (rows < total && share === percent(total, total)) return `over 99.9% at “${confidence}”`
+    return `${share} at “${confidence}”`
   })
   const levels = `${shares.slice(0, -1).join(', ')} and ${shares.at(-1)}`.replace(' at ', ' sit at ')
   const disputed = discrepancies.filter((row) => row.status === 'open').length
   const missing = gaps.filter((row) => row.state === 'open').length
-  return `Of the ${counted(total, 'row')} counted here, ${levels}; ${counted(disputed, 'recorded disagreement')} and ${counted(missing, 'gap')} are still open.`
+  return `Of the ${counted(total, 'row')} for races, race entries, drivers, constructors, chassis, circuits and seasons, ${levels}; ${counted(disputed, 'recorded disagreement')} and ${counted(missing, 'gap')} are still open.`
 }
 
 /** Whether a row at this level may be quoted without a second look. */
