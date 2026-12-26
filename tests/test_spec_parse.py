@@ -2,7 +2,8 @@
 """
 How tools/wikispec_fetch.py reads an infobox's single `track` field and its
 list templates, tested directly (PM-68), its footnotes (CR-76), which
-`Category` it admits (PM-75), and which `power` it drops (AF-67).
+`Category` it admits (PM-75), which `power` it drops (AF-67), and which
+chassis a regulation limit is taken from (DA-47).
 
 WHY THIS FILE EXISTS
     The parse runs only against the live API, and the committed harvest shows
@@ -75,6 +76,31 @@ class TrackEnds(unittest.TestCase):
     def test_a_list_template_around_the_ends(self):
         self.ends("{{ubl|Front: 1,702 mm|Rear: 1,600 mm}}", 1702, 1600)
 
+    def test_a_word_between_the_label_and_a_pair(self):
+        self.ends("Front/rear track: 1,450/1,420 mm", 1450, 1420)
+        self.ends("Front/rear track (1977): 1,450 mm / 1,420 mm", 1450, 1420)
+
+    def test_a_pair_in_a_form_not_known_is_refused_not_both(self):
+        for raw in ("Front/rear axle: 1,450/1,420 mm",
+                    "Front and rear track: 1,450/1,420 mm",
+                    "Front/rear: 1,450 mm (57.1 in) / 1,420 mm (55.9 in)",
+                    "1,450 mm (57.1 in)/1,420 mm (55.9 in) front/rear"):
+            self.ends(raw, None, None)
+
+    def test_a_season_is_not_the_first_of_a_pair(self):
+        self.ends("1950/1,420 mm front/rear", None, None)
+        self.ends("Front/rear: 1950/1,420 mm", None, None)
+        # its own unit, or a comma, says it is a figure
+        self.ends("1950 mm/1,920 mm front/rear", 1950, 1920)
+        self.ends("1,950/1,920 mm front/rear", 1950, 1920)
+
+    def test_an_end_no_track_could_be_refuses_the_field(self):
+        self.ends("Front/rear: 950/920 mm", None, None)
+        self.ends("950 mm/920 mm front/rear", None, None)
+        self.ends("Front: 1,450 mm; Rear: 142 mm", None, None)
+        self.ends("Front: 2,743 mm", None, None)
+        self.ends("Front: 1,000 mm; Rear: 2,200 mm", 1000, 2200)
+
     def test_no_figure(self):
         self.ends("", None, None)
         self.ends("see text", None, None)
@@ -103,6 +129,37 @@ class ListTemplates(unittest.TestCase):
         self.reads("{{ubl|{{ill|Hans Mezger|de}}|Other}}", "Hans Mezger; Other")
 
 
+class RenderedTemplates(unittest.TestCase):
+    """{{nowrap}} and {{small}} render the text they hold (DA-48)."""
+
+    def reads(self, raw, text):
+        self.assertEqual(WS.strip(raw), text, raw)
+
+    def test_the_content_is_kept(self):
+        self.reads("{{nowrap|1,500 mm}}", "1,500 mm")
+        self.reads("{{Nowrap|1=n = 3}}", "n = 3")
+        self.reads("Cosworth {{small|(1977)}}", "Cosworth (1977)")
+
+    def test_what_stands_inside_is_read_too(self):
+        self.reads("{{nowrap|{{convert|550|kg|lb}}}}", "550 kg")
+        self.reads("{{nowrap|{{flagicon|UK}} [[Derek Gardner (designer)|"
+                   "Derek Gardner]]}}", "Derek Gardner")
+        self.reads("{{ubl|{{nowrap|[[A|B]]}}|{{small|C}}}}", "B; C")
+
+    def test_a_role_on_its_own_line_stays_with_its_name(self):
+        # the Lotus 49's designers, as the article writes them
+        raw = ("[[Colin Chapman]]<br>{{small|(Technical director)}}<br>"
+               "[[Maurice Philippe]]<br>{{small|(Chief designer)}}")
+        self.assertEqual(WS.role_with_name(WS.strip(raw)),
+                         "Colin Chapman (Technical director); "
+                         "Maurice Philippe (Chief designer)")
+        self.assertEqual(WS.role_with_name("A; B (chassis)"), "A; B (chassis)")
+        self.assertIsNone(WS.role_with_name(None))
+
+    def test_what_renders_nothing_is_still_dropped(self):
+        self.reads("{{nowrap begin}}A{{nowrap end}} {{flagicon|UK}}{{cn}}", "A")
+
+
 class OneSeparator(unittest.TestCase):
     """A list reads the same whether the page used <br> or a template
     (CD-60)."""
@@ -111,7 +168,8 @@ class OneSeparator(unittest.TestCase):
         self.assertEqual(WS.strip(raw), text, raw)
 
     def test_the_space_around_a_break_goes_with_it(self):
-        for br in ("<br>", " <br>", "<br /> ", " <br/>\n", " <BR> "):
+        # "<br/ >" is how the Ferrari SF90's page writes it (DA-48)
+        for br in ("<br>", " <br>", "<br /> ", " <br/>\n", " <BR> ", "<br/ >"):
             self.reads(f"[[Adrian Newey]]{br}Rob Marshall",
                        "Adrian Newey; Rob Marshall")
 
@@ -230,6 +288,66 @@ class NumberlessPower(unittest.TestCase):
     def read(self, folder, name):
         with mock.patch.object(WS, "HARVEST", folder):
             return WS.read_pipe_named(name)
+
+
+class LimitPerChassis(unittest.TestCase):
+    """A regulation limit is taken from the chassis it bound, not from every
+    chassis that shares the article (DA-47)."""
+
+    LIMITS = {1971: {"minimum_weight_kg": 530.0},
+              1972: {"minimum_weight_kg": 550.0},
+              1973: {"minimum_weight_kg": 575.0}}
+    CHASSIS = {"brm-p160b": ("P160B", 1972), "brm-p160c": ("P160C", 1972),
+               "brm-p160": ("P160", 1971)}
+
+    def harvest(self, order, weight="550 kg; 573 kg (P160E)"):
+        page = ("{{Racing car\n| Constructor = [[British Racing Motors|BRM]]\n"
+                "| Category = [[Formula One]]\n| Debut = 1971\n"
+                f"| Weight = {weight}\n}}}}")
+        inputs = {
+            "chassis.txt": "".join(
+                f"{c}|brm|{self.CHASSIS[c][0]}|BRM {self.CHASSIS[c][0]}\n"
+                for c in order),
+            "f1db_constructors.txt":
+                "brm|BRM|British Racing Motors|united-kingdom\n",
+            "entrants.txt": "# year|chassis_ids\n" + "".join(
+                f"{self.CHASSIS[c][1]}|{c}\n" for c in order),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in inputs.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            with mock.patch.object(WS, "HARVEST", tmp), \
+                    mock.patch.object(
+                        WS, "resolve", lambda t: ("BRM P160", page)), \
+                    mock.patch.object(WS, "search", lambda term: []), \
+                    mock.patch.object(WS, "limits", lambda: self.LIMITS), \
+                    mock.patch.object(sys, "argv", ["wikispec_fetch.py"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                WS.main()
+                _cols, rows = WS.read_pipe_named("car_specs.txt")
+            with open(os.path.join(tmp, "car_specs.log"),
+                      encoding="utf-8") as f:
+                dropped = [line.split("|")[0] for line in f
+                           if "weight_kg dropped" in line]
+        self.assertEqual(len(rows), 1)
+        return rows[0]["weight_kg"], sorted(dropped)
+
+    def test_the_row_keeps_a_figure_one_chassis_can_hold(self):
+        # whichever chassis the register lists first
+        for order in (["brm-p160b", "brm-p160c", "brm-p160"],
+                      ["brm-p160", "brm-p160b", "brm-p160c"],
+                      ["brm-p160b", "brm-p160", "brm-p160c"]):
+            self.assertEqual(self.harvest(order),
+                             ("550", ["brm-p160b", "brm-p160c"]), order)
+
+    def test_a_figure_every_chassis_was_bound_to_is_not_kept(self):
+        self.assertEqual(self.harvest(["brm-p160b", "brm-p160c"]),
+                         ("", ["brm-p160b", "brm-p160c"]))
+
+    def test_a_figure_that_is_no_limit_is_kept(self):
+        self.assertEqual(self.harvest(["brm-p160b", "brm-p160"], "565 kg"),
+                         ("565", []))
 
 
 class OnePageOneRow(unittest.TestCase):

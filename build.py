@@ -1521,13 +1521,14 @@ def _stage_13_withdraw_figures_at_a_sourced_limit(b):
     # --- a regulation figure is not a measurement, part one
     #
     # Drop any harvested figure that exactly restates a limit this database
-    # has a source for. tools/wikispec_fetch.py already does this, but it
-    # does it per chassis, and a family article carries one row for several
-    # chassis - so the Ferrari F2004 and F2004M share a row whose span is
-    # 2004-2005, and whichever chassis was read first decided which seasons
-    # were tested. Doing it here, against the span actually stored, closes
-    # that. The build is where the guarantee belongs anyway: the harvest can
-    # be re-run by anyone, and this cannot be skipped.
+    # has a source for. tools/wikispec_fetch.py tests each chassis too, but
+    # a family article is one row for several chassis, and the row keeps the
+    # figure when it survives for any of them (DA-47) - so the Ferrari F2004
+    # and F2004M share a 605 that is the 2004 minimum and not known to be
+    # 2005's. Doing it here, against each chassis's own seasons, takes it
+    # from the one and leaves it to the other. The build is where the
+    # guarantee belongs anyway: the harvest can be re-run by anyone, and
+    # this cannot be skipped.
     reg_by_year = {}
     for lo_, hi_, field_, val_, _u, _n, _c, _s in X.REGULATION_LIMITS:
         for y in range(lo_, (hi_ or lo_) + 1):

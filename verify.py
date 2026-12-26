@@ -7426,8 +7426,13 @@ def the_full_classification():
     # regulation_limits, so build.py withdraws the 746 kg of mercedes-f1-w11
     # and mclaren-mcl35 and the 798 kg of alfa-romeo-c43 and mclaren-mcl60.
     # The harvest still carries all four; it has not shrunk.
+    # DA-47 raised it 197 -> 199: a limit is taken from the chassis it bound
+    # and not from the others on its article, so the BRM P160 (1971) has its
+    # 550 kg, the 1972 minimum, and the Ligier JS17 (1981) its 580, 1982's
+    # and 5 kg under its own season's: what the page gives, not proved a
+    # measurement.
     COLUMN_FLOORS = (
-        ("chassis", "weight_kg", 197, "harvest/car_specs.txt"),
+        ("chassis", "weight_kg", 199, "harvest/car_specs.txt"),
         ("chassis", "wheelbase_mm", 346, "harvest/car_specs.txt"),
         # `article` is filled only on the article route, `chassis_id` only on
         # the category route (AF-42), so each floor names one harvest.
