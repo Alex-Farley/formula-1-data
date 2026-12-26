@@ -63,7 +63,16 @@ LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on
 RACE_CLAIMS = ("every circuit, weekend and sprint a race row's own source does not "
                "give is a claim citing the one that does, and no other is")
 
+PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
+
 MUTATIONS = [
+    # What the harvest wrote for `A <br>B` and for `A;<br>B` (CD-60).
+    ("a_space_before_a_separator", "the_chassis_register", PARTED_ONE_WAY,
+     "UPDATE chassis SET designers = replace(designers, '; ', ' ; ') "
+     "WHERE id = 'red-bull-rb18'"),
+    ("a_separator_written_twice", "the_chassis_register", PARTED_ONE_WAY,
+     "UPDATE chassis SET tyres = 'Avon; ; Dunlop' "
+     "WHERE id = 'red-bull-rb18'"),
     # What a rollover that forgot data/current.py looks like. build.py reads
     # that constant for drivers.status and constructors.active on the
     # strength of this check (CR-39).

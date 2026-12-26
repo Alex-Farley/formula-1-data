@@ -226,6 +226,19 @@ def limits():
 
 # --------------------------------------------------------------- wikitext
 
+def one_separator(s):
+    """The items of a value parted by "; " and nothing else (CD-60).
+
+    A `<br>` keeps whatever the page wrote around it - a space, the comma or
+    semicolon that ended the item, a second `<br>` - so one list read
+    "A ; B", the next "A; ; B" or "A,; B", and a list template's "A; B". The
+    semicolon that closes an entity (`&nbsp;`) is part of a character and is
+    left alone.
+    """
+    return re.sub(r"(&#?\w+;)|[\s,;]*;[\s,;]*",
+                  lambda m: m.group(1) or "; ", s)
+
+
 def strip(value):
     """Turn an infobox value into plain text.
 
@@ -252,7 +265,7 @@ def strip(value):
     s = re.sub(r"</?(sup|sub|span|div|small|b|i)[^>]*>", "", s, flags=re.I)
     s = s.replace("'''", "").replace("''", "")
     s = re.sub(r"[|]", "/", s)          # the output file is pipe-delimited
-    s = re.sub(r"\s+", " ", s).strip(" ;,\t")
+    s = one_separator(re.sub(r"\s+", " ", s)).strip(" ;,\t")
     return s or None
 
 
@@ -326,7 +339,7 @@ def distinct_items(s):
     for each of two roles; with the roles dropped he was written out twice
     (PM-75). Items are compared whole, case and spacing aside, so a name
     kept with two different roles is two items still. The separators
-    after each item kept are left as the page had them.
+    after each item kept are left as they came, which from strip() is "; ".
     """
     if not s:
         return s
