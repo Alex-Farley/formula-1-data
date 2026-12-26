@@ -930,7 +930,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 187,078
+  PASS  fig:rows = 187,080
   PASS  fig:stages = 59
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1034,7 +1034,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 207
+  PASS  fig:discrepancies = 209
   PASS  fig:discrepancies_open = 109
   PASS  fig:discrepancies_explained = 31
   PASS  fig:known_gaps = 25
@@ -1050,7 +1050,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 87,047
+  PASS  fig:prose_assessment = 87,371
   PASS  fig:prose_gap_reader = 8,729
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152

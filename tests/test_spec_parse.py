@@ -349,6 +349,24 @@ class LimitPerChassis(unittest.TestCase):
         self.assertEqual(self.harvest(["brm-p160b", "brm-p160"], "565 kg"),
                          ("565", []))
 
+    def test_a_track_at_the_maximum_width_is_dropped_end_by_end(self):
+        # the McLaren MCL33's 2,000 mm is the width of the whole car (DA-60)
+        reg = {2018: {"maximum_width_mm": 2000.0}}
+        for year, front, rear, kept in (
+                (2018, 2000.0, 2000.0, (None, None)),
+                (2018, 1650.0, 2000.0, (1650.0, None)),
+                (2018, 2000.0, 1600.0, (None, 1600.0)),
+                (2016, 2000.0, 2000.0, (2000.0, 2000.0))):
+            row = {"first_year": year, "last_year": year, "weight_kg": None,
+                   "wheelbase_mm": 3580.0, "track_front_mm": front,
+                   "track_rear_mm": rear}
+            log = []
+            WS.drop_limits(row, "mclaren-mcl33", "McLaren MCL33", reg, log)
+            self.assertEqual((row["track_front_mm"], row["track_rear_mm"]),
+                             kept, (year, front, rear))
+            self.assertEqual(row["wheelbase_mm"], 3580.0)
+            self.assertEqual(len(log), kept.count(None))
+
 
 class OnePageOneRow(unittest.TestCase):
     """An article is one row however its title is spelt (PM-58)."""

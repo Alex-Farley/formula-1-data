@@ -5199,17 +5199,20 @@ def the_chassis_register():
         for y in range(r[0], r[1] + 1):
             lim.setdefault(y, {})[r[2]] = r[3]
     leaked = []
-    for tbl, wcol, bcol in (("cars", "weight_kg", "wheelbase_mm"),
-                            ("chassis", "weight_kg", "wheelbase_mm")):
-        yl = "from_year" if tbl == "cars" else "first_year"
-        yh = "to_year" if tbl == "cars" else "last_year"
-        for r in con.execute(f"""SELECT id, {yl}, {yh}, {wcol}, {bcol} FROM {tbl}
-                WHERE {yl} IS NOT NULL AND ({wcol} IS NOT NULL OR {bcol} IS NOT NULL)"""):
-            for y in range(r[1], (r[2] or r[1]) + 1):
-                if r[3] is not None and lim.get(y, {}).get("minimum_weight_kg") == r[3]:
-                    leaked.append(f"{tbl}.{r[0]} weight {r[3]} = the {y} minimum")
-                if r[4] is not None and lim.get(y, {}).get("maximum_wheelbase_mm") == r[4]:
-                    leaked.append(f"{tbl}.{r[0]} wheelbase {r[4]} = the {y} maximum")
+    for tbl, yl, yh in (("cars", "from_year", "to_year"),
+                        ("chassis", "first_year", "last_year")):
+        # A track at the maximum width is the limit too: it is measured
+        # between tyre centres, so it is narrower than the car (DA-60).
+        for col, field in (("weight_kg", "minimum_weight_kg"),
+                           ("wheelbase_mm", "maximum_wheelbase_mm"),
+                           ("track_front_mm", "maximum_width_mm"),
+                           ("track_rear_mm", "maximum_width_mm")):
+            for cid, lo, hi, v in con.execute(
+                    f"""SELECT id, {yl}, {yh}, {col} FROM {tbl}
+                        WHERE {yl} IS NOT NULL AND {col} IS NOT NULL"""):
+                for y in range(lo, (hi or lo) + 1):
+                    if lim.get(y, {}).get(field) == v:
+                        leaked.append(f"{tbl}.{cid} {col} {v} = the {y} {field}")
     check("no regulation limit is stored as a car's own figure", not leaked,
           "; ".join(leaked[:4]))
     # The harvested power note is the article's own `power` field, which is
