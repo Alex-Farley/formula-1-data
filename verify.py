@@ -5225,6 +5225,20 @@ def the_chassis_register():
           f"{len(marked)}: " + "; ".join(marked[:4]))
     check("no text column holds a wiki link's bracket", not linked,
           f"{len(linked)}: " + "; ".join(linked[:4]))
+    # A chassis field that lists several items parts them one way, "; "
+    # (CD-60). An infobox parts them with a list template or with a <br>,
+    # and the harvest kept the space, comma or semicolon beside the <br>, so
+    # one car's designers read "A; B" and the next one's "A ; B" or
+    # "A; ; B". Every column, read from the schema.
+    parted = []
+    for c in [r[1] for r in con.execute("PRAGMA table_info(chassis)")]:
+        for cid, v in con.execute(
+                f"""SELECT id, "{c}" FROM chassis
+                    WHERE typeof("{c}") = 'text' AND "{c}" LIKE '%;%'"""):
+            if re.search(r"[\s,;];|;(?! [^\s,;])", v):
+                parted.append(f"{cid}.{c}: {v[:50]!r}")
+    check("every list in a chassis field is separated by '; ' alone", not parted,
+          f"{len(parted)}: " + "; ".join(parted[:4]))
     overlaps = []
     for field in [r[0] for r in con.execute("SELECT DISTINCT field FROM regulation_limits")]:
         spans = con.execute("SELECT from_year, to_year FROM regulation_limits WHERE field = ? "

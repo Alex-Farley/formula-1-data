@@ -103,6 +103,44 @@ class ListTemplates(unittest.TestCase):
         self.reads("{{ubl|{{ill|Hans Mezger|de}}|Other}}", "Hans Mezger; Other")
 
 
+class OneSeparator(unittest.TestCase):
+    """A list reads the same whether the page used <br> or a template
+    (CD-60)."""
+
+    def reads(self, raw, text):
+        self.assertEqual(WS.strip(raw), text, raw)
+
+    def test_the_space_around_a_break_goes_with_it(self):
+        for br in ("<br>", " <br>", "<br /> ", " <br/>\n", " <BR> "):
+            self.reads(f"[[Adrian Newey]]{br}Rob Marshall",
+                       "Adrian Newey; Rob Marshall")
+
+    def test_a_mark_the_page_put_beside_the_break_is_not_a_second_one(self):
+        self.reads("John Barnard;<br>Ross Brawn", "John Barnard; Ross Brawn")
+        self.reads("Pirelli P Zero (dry),<br>Pirelli Cinturato (wet)",
+                   "Pirelli P Zero (dry); Pirelli Cinturato (wet)")
+        self.reads("Colin Chapman <br><br> Maurice Philippe",
+                   "Colin Chapman; Maurice Philippe")
+
+    def test_a_comma_inside_an_item_stays(self):
+        self.reads("Wishbones, springs<br>Rockers, dampers",
+                   "Wishbones, springs; Rockers, dampers")
+
+    def test_an_entity_keeps_its_semicolon(self):
+        self.reads("750&nbsp;hp @ 15,300&nbsp;rpm <br>850&#160;hp",
+                   "750&nbsp;hp @ 15,300&nbsp;rpm; 850&#160;hp")
+        self.reads("Rd. 1&ndash;2<br>Rd. 3&ndash;17",
+                   "Rd. 1&ndash;2; Rd. 3&ndash;17")
+
+    def test_a_space_written_as_an_entity_goes_with_the_break(self):
+        self.reads("Avon&nbsp;<br>Dunlop", "Avon; Dunlop")
+        self.reads("Avon<br>&#160;Dunlop", "Avon; Dunlop")
+
+    def test_an_ampersand_in_an_item_is_not_an_entity(self):
+        self.reads("John Davis, R&D;<br>Colin Chapman",
+                   "John Davis, R&D; Colin Chapman")
+
+
 class Footnotes(unittest.TestCase):
     """A footnote is not the value, and a link inside a template is not one
     of its parameters (CR-76)."""

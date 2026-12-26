@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,209 checks: 1,203 passed, 6 warned, 0 failed.
+1,210 checks: 1,204 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -545,6 +545,7 @@ THE CHASSIS REGISTER
   PASS  no harvested power note names a power without a number
   PASS  no text column holds markup
   PASS  no text column holds a wiki link's bracket
+  PASS  every list in a chassis field is separated by '; ' alone
   PASS  no two spans of one regulation limit overlap
   PASS  the cost cap has a figure for every year from 2021 to the current season
   PASS  the 2026 cost cap prose repeats the schedule's figures
