@@ -132,6 +132,14 @@ class OneSeparator(unittest.TestCase):
         self.reads("Rd. 1&ndash;2<br>Rd. 3&ndash;17",
                    "Rd. 1&ndash;2; Rd. 3&ndash;17")
 
+    def test_a_space_written_as_an_entity_goes_with_the_break(self):
+        self.reads("Avon&nbsp;<br>Dunlop", "Avon; Dunlop")
+        self.reads("Avon<br>&#160;Dunlop", "Avon; Dunlop")
+
+    def test_an_ampersand_in_an_item_is_not_an_entity(self):
+        self.reads("John Davis, R&D;<br>Colin Chapman",
+                   "John Davis, R&D; Colin Chapman")
+
 
 class Footnotes(unittest.TestCase):
     """A footnote is not the value, and a link inside a template is not one

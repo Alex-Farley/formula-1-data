@@ -73,6 +73,9 @@ MUTATIONS = [
     ("a_separator_written_twice", "the_chassis_register", PARTED_ONE_WAY,
      "UPDATE chassis SET tyres = 'Avon; ; Dunlop' "
      "WHERE id = 'red-bull-rb18'"),
+    ("a_comma_after_a_separator", "the_chassis_register", PARTED_ONE_WAY,
+     "UPDATE chassis SET tyres = 'Avon; , Dunlop' "
+     "WHERE id = 'red-bull-rb18'"),
     # What a rollover that forgot data/current.py looks like. build.py reads
     # that constant for drivers.status and constructors.active on the
     # strength of this check (CR-39).

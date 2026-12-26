@@ -226,16 +226,24 @@ def limits():
 
 # --------------------------------------------------------------- wikitext
 
+# What may stand beside a separator and is no part of an item: a non-breaking
+# space written as an entity is still a space.
+_BESIDE = r"(?:[\s,;]|&nbsp;|&#160;)*"
+# An entity, whose semicolon is not a separator. Two letters at least: the
+# "&D;" of "R&D;" is not one.
+_ENTITY = r"&(?:#\d+|#[xX][0-9A-Fa-f]+|[A-Za-z]{2,}\d*);"
+
+
 def one_separator(s):
     """The items of a value parted by "; " and nothing else (CD-60).
 
     A `<br>` keeps whatever the page wrote around it - a space, the comma or
     semicolon that ended the item, a second `<br>` - so one list read
     "A ; B", the next "A; ; B" or "A,; B", and a list template's "A; B". The
-    semicolon that closes an entity (`&nbsp;`) is part of a character and is
+    semicolon that closes an entity (`&ndash;`) is part of a character and is
     left alone.
     """
-    return re.sub(r"(&#?\w+;)|[\s,;]*;[\s,;]*",
+    return re.sub(f"{_BESIDE};{_BESIDE}|({_ENTITY})",
                   lambda m: m.group(1) or "; ", s)
 
 

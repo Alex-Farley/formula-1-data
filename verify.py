@@ -5235,7 +5235,7 @@ def the_chassis_register():
         for cid, v in con.execute(
                 f"""SELECT id, "{c}" FROM chassis
                     WHERE typeof("{c}") = 'text' AND "{c}" LIKE '%;%'"""):
-            if re.search(r"[\s,;];|;(?! \S)", v):
+            if re.search(r"[\s,;];|;(?! [^\s,;])", v):
                 parted.append(f"{cid}.{c}: {v[:50]!r}")
     check("every list in a chassis field is separated by '; ' alone", not parted,
           f"{len(parted)}: " + "; ".join(parted[:4]))
