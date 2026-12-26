@@ -2261,6 +2261,7 @@ STORED_TOTALS_DECLARED = [
 # =====================================================================
 CHASSIS_FILE = os.path.join(HERE, "..", "harvest", "chassis.txt")
 F1DB_DRIVERS_FILE = os.path.join(HERE, "..", "harvest", "f1db_drivers.txt")
+F1DB_RELATIONS_FILE = os.path.join(HERE, "..", "harvest", "f1db_driver_relations.txt")
 F1DB_TOTALS_FILE = os.path.join(HERE, "..", "harvest", "f1db_driver_totals.txt")
 F1DB_CONS_TOTALS_FILE = os.path.join(HERE, "..", "harvest", "f1db_constructor_totals.txt")
 F1DB_COUNTRIES_FILE = os.path.join(HERE, "..", "harvest", "f1db_countries.txt")
@@ -2720,6 +2721,45 @@ def load_f1db_drivers():
     abbreviation, nationality_country_id, place_of_birth,
     country_of_birth_country_id, permanent_number"""
     return _read_pipe(F1DB_DRIVERS_FILE, 11)
+
+
+# How F1DB states a relation between two drivers, and how it states the same
+# relation from the other driver's side (PD-46). The keys are the whole of
+# F1DB's vocabulary (FamilyRelationshipType in its schema), used or not, so
+# that a type is refused only when F1DB adds one. None is a type whose other
+# side F1DB has no word for: it can name a sibling's child-in-law, and not a
+# parent-in-law's sibling.
+RELATION_INVERSES = {
+    "PARENT": "CHILD", "CHILD": "PARENT",
+    "PARENT_IN_LAW": "CHILD_IN_LAW", "CHILD_IN_LAW": "PARENT_IN_LAW",
+    "SPOUSE": "SPOUSE",
+    "SIBLING": "SIBLING", "HALF_SIBLING": "HALF_SIBLING",
+    "SIBLING_IN_LAW": "SIBLING_IN_LAW",
+    "GRANDPARENT": "GRANDCHILD", "GRANDCHILD": "GRANDPARENT",
+    "PARENTS_SIBLING": "SIBLINGS_CHILD", "SIBLINGS_CHILD": "PARENTS_SIBLING",
+    "PARENTS_SIBLINGS_CHILD": "PARENTS_SIBLINGS_CHILD",
+    "GRANDPARENTS_SIBLING": "SIBLINGS_GRANDCHILD",
+    "SIBLINGS_GRANDCHILD": "GRANDPARENTS_SIBLING",
+    "SIBLINGS_CHILD_IN_LAW": None,
+}
+
+# The relations F1DB states on one driver's entry and not on the other's,
+# though it has a word for the other side: (driver, related driver, type), in
+# F1DB's ids, and what the rows around it say. The missing side is not filled
+# in - the table holds what F1DB states - and verify.py refuses one that is
+# not named here.
+ONE_SIDED_RELATIONS = {
+    ("pietro-fittipaldi", "max-papis", "PARENTS_SIBLING"):
+        "F1DB gives Emerson Fittipaldi as Pietro's grandparent and as Papis's "
+        "parent-in-law, so Papis is his uncle by marriage; Papis's own entry "
+        "names Emerson alone",
+}
+
+
+def load_f1db_driver_relations():
+    """driver_id, related_driver_id, type: what the second driver is to the
+    first, as the first one's F1DB entry states it. In F1DB's ids."""
+    return _read_pipe(F1DB_RELATIONS_FILE, 3)
 
 
 def load_f1db_driver_totals():

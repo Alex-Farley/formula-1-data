@@ -10,7 +10,8 @@ Source:  https://github.com/f1db/f1db   (CC BY 4.0)
 Writes:  harvest/chassis.txt, harvest/engines.txt, harvest/entrants.txt,
          harvest/entrant_drivers.txt, harvest/f1db_constructors.txt,
          harvest/f1db_entrants.txt, harvest/f1db_tyre_manufacturers.txt,
-         harvest/f1db_drivers.txt, and the results, qualifying, practice,
+         harvest/f1db_drivers.txt, harvest/f1db_driver_relations.txt, and
+         the results, qualifying, practice,
          sprint qualifying, standings, pit stop, race date, fastest lap,
          circuit outline, race layout, grand prix and circuit register files
          main() lists
@@ -396,6 +397,22 @@ def driver_rows(data, yaml):
                               "dateOfBirth", "dateOfDeath", "abbreviation",
                               "nationalityCountryId", "placeOfBirth",
                               "countryOfBirthCountryId", "permanentNumber")))
+    return sorted(rows)
+
+
+def driver_relation_rows(data, yaml):
+    """Which drivers are related, as F1DB states it on each driver's own
+    entry (PD-46, #521): `type` is what the second driver is to the first, so
+    graham-hill|damon-hill|CHILD is Graham Hill's entry saying Damon Hill is
+    his child. Both sides are written where F1DB states both; a side it
+    leaves out is left out here."""
+    import glob
+    rows = []
+    for p in sorted(glob.glob(os.path.join(data, "drivers", "*.yml"))):
+        d = yaml.safe_load(open(p, encoding="utf-8"))
+        for r in d.get("familyRelationships") or []:
+            rows.append("|".join(_clean(v) for v in
+                                 (d.get("id"), r.get("driverId"), r.get("type"))))
     return sorted(rows)
 
 
@@ -983,6 +1000,10 @@ def main():
                 "date_of_death|abbreviation|nationality_country_id|"
                 "place_of_birth|country_of_birth_country_id|permanent_number",
                 driver_rows(data, yaml), version, commit, args.check)
+    ok &= write("f1db_driver_relations.txt",
+                "driver_id|related_driver_id|type"
+                "   (type is what the second driver is to the first)",
+                driver_relation_rows(data, yaml), version, commit, args.check)
     ok &= write("entrants.txt",
                 "year|entrant_id|constructor_id|engine_manufacturer_id|"
                 "chassis_ids|engine_ids|tyre_ids"

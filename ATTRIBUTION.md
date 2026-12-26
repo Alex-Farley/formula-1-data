@@ -36,6 +36,7 @@ the current position from the rows themselves.
 | **Championship standings, every round** | <!-- credit:standings -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:standings -->34,915<!-- /fig --> rows |
 | Pit stops | <!-- credit:pit_stops -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:pit_stops -->22,867<!-- /fig --> |
 | Chassis, engine and season-entrant register | <!-- credit:chassis,engines,season_entrants -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:chassis -->1,153<!-- /fig --> chassis, <!-- fig:engines -->424<!-- /fig --> engines, <!-- fig:season_entrants -->1,925<!-- /fig --> entrant rows |
+| Which drivers are related | <!-- credit:driver_relations -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:driver_relations -->86<!-- /fig --> rows |
 | Entry lists, driver by entrant, <!-- fig:past_entries_span -->1950–2025<!-- /fig --> | <!-- credit:season_entries -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:past_entries -->3,691<!-- /fig --> rows |
 | Circuit outlines, and the layout each race ran | <!-- credit:circuit_outlines -->[F1DB](https://github.com/f1db/f1db), SVG assets drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit --> | <!-- fig:circuit_outlines -->160<!-- /fig --> layouts, <!-- fig:outline_races -->1,172<!-- /fig --> races |
 | Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->79<!-- /fig --> layouts |
@@ -84,8 +85,8 @@ There are two, from two different licences, and they are not the same shape.
 
 ### F1DB — CC BY 4.0
 
-`harvest/chassis.txt`, `harvest/engines.txt`, `harvest/f1db_constructors.txt`
-and `harvest/entrants.txt` are generated from
+`harvest/chassis.txt`, `harvest/engines.txt`, `harvest/f1db_constructors.txt`,
+`harvest/f1db_driver_relations.txt` and `harvest/entrants.txt` are generated from
 [F1DB](https://github.com/f1db/f1db), which is licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). So are
 `harvest/f1db_driver_totals.txt`, F1DB's published career wins, poles,
@@ -322,7 +323,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->186,968<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->187,067<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -540,11 +541,11 @@ the two drift apart.
 > Car and circuit data in this repository, <!-- credit:cars,circuit_layouts,race_entries,drivers,team_radio,claims,driver_note_sources,regulation_limits,race_weather_reported -->each race's winner, pole position
 > and fastest lap, some driver records, some regulation limits, six team
 > radio quotations and each race's reported weather are derived from [Wikipedia](https://en.wikipedia.org/)<!-- /credit -->, licensed under
-> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). <!-- credit:drivers,constructors,race_entries,sprint_results,practice,qualifying,sprint_qualifying,standings,pit_stops,chassis,engines,season_entrants,season_entries,circuit_outlines,claims -->Most driver
+> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). <!-- credit:drivers,constructors,race_entries,sprint_results,practice,qualifying,sprint_qualifying,standings,pit_stops,chassis,engines,season_entrants,season_entries,circuit_outlines,driver_relations,claims -->Most driver
 > and constructor records, the full race classification, sprint results,
 > practice, qualifying and sprint qualifying, championship standings, pit
-> stops, the chassis, engine and season-entrant register, and the entry lists
-> of every season before the current one are derived from
+> stops, the chassis, engine and season-entrant register, which drivers are
+> related, and the entry lists of every season before the current one are derived from
 > [F1DB](https://github.com/f1db/f1db) by Marcel Overdijk, published under
 > [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as are F1DB's
 > circuit outlines, drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit -->.

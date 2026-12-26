@@ -5511,6 +5511,45 @@ def _stage_36_driver_facts_from_f1db(b):
           f"{coded} with a three-letter code, {numbered} with a permanent number")
 
 
+def _stage_36a_related_drivers(b):
+    """which drivers F1DB says are related"""
+    cur = b.cur
+
+    # PD-46. After stage 36, because the rows are joined on the f1db_id it
+    # stores: a relation is between two of F1DB's drivers, and that column is
+    # the one-to-one key to them. A driver this register does not hold is
+    # skipped with every relation that names them - nothing is created from a
+    # bulk feed. What F1DB states is stored as stated, one side or both;
+    # verify.py holds the sides to each other.
+    ours = dict(cur.execute("SELECT f1db_id, id FROM drivers WHERE f1db_id IS NOT NULL"))
+    register = {r[0] for r in HV.load_f1db_drivers()}
+    rows, skipped = [], set()
+    for f1db_id, related, relation in HV.load_f1db_driver_relations():
+        if relation not in HV.RELATION_INVERSES:
+            raise SystemExit(
+                f"F1DB relates {f1db_id} to {related} as {relation!r}, a type "
+                f"RELATION_INVERSES in data/harvest.py does not hold. Decide what "
+                f"it means and what its other side is before storing it, there "
+                f"and in driver_relations' CHECK in schema.sql.")
+        for d in (f1db_id, related):
+            if d not in register:
+                raise SystemExit(
+                    f"harvest/f1db_driver_relations.txt names {d}, which is not "
+                    f"in harvest/f1db_drivers.txt. Rerun tools/f1db_fetch.py.")
+        absent = {d for d in (f1db_id, related) if d not in ours}
+        if absent:
+            skipped |= absent
+            continue
+        rows.append((ours[f1db_id], ours[related], relation,
+                     HV.F1DB_CONFIDENCE, HV.F1DB_SOURCE))
+    cur.executemany("""INSERT INTO driver_relations (driver_id, related_driver_id,
+        relation, confidence, source) VALUES (?,?,?,?,?)""", sorted(rows))
+    print(f"  related drivers: {len(rows)} relation(s) between "
+          f"{len({r[0] for r in rows} | {r[1] for r in rows})} drivers"
+          + (f"; {len(skipped)} driver(s) not in the register: "
+             + ", ".join(sorted(skipped)) if skipped else ""))
+
+
 def _stage_36b_race_photographs(b):
     """the photographs filed under each race's Commons category"""
     cur = b.cur
@@ -6660,6 +6699,7 @@ STAGES = [
     _stage_33b_chassis_by_car_article,
     _stage_34_race_layouts_and_circuit_outlines,
     _stage_36_driver_facts_from_f1db,
+    _stage_36a_related_drivers,
     _stage_36b_race_photographs,
     _stage_36c_race_weather,
     _stage_37_link_entries_to_cars,

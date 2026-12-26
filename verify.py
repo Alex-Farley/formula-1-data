@@ -3554,6 +3554,73 @@ def entries():
           not _offblock, f"{len(_offblock)}, e.g. " + "; ".join(_offblock[:4]))
 
 
+@section('DRIVERS WHO ARE RELATED')
+def driver_relations():
+    # PD-46. The harvest is read again here and joined on the stored f1db_id.
+    HV = harvest_module()
+    stated = [tuple(r) for r in HV.load_f1db_driver_relations()]
+    ours, racing, born = {}, set(), {}
+    for r in con.execute("SELECT id, f1db_id, status, born FROM drivers"):
+        born[r["id"]] = r["born"]
+        if r["f1db_id"]:
+            ours[r["f1db_id"]] = r["id"]
+        if r["status"] == "active":
+            racing.add(r["id"])
+    want = {(ours[a], ours[b], t) for a, b, t in stated if a in ours and b in ours}
+    held = {tuple(r) for r in con.execute(
+        "SELECT driver_id, related_driver_id, relation FROM driver_relations")}
+    check("every relation F1DB states between two drivers of the register is held, "
+          "and no other", bool(held) and held == want,
+          "; ".join(" ".join(r) for r in sorted(held ^ want)[:4]) or f"{len(held)} rows")
+
+    # A relation may be left out only for a driver the register has no reason
+    # to hold. Two related drivers folded into one entry - Nelson Piquet Jr
+    # once had his father's 23 wins that way - leave the other F1DB id with
+    # no row, and without this the relation that says they are two people
+    # would be left out in silence.
+    raced = {r[4] for r in HV.load_entrant_drivers() if r[5]}
+    lost = sorted({d for r in stated for d in r[:2]} & raced - set(ours))
+    check("every related driver who entered a championship race has an entry of "
+          "their own", bool(stated) and not lost, ", ".join(lost[:6]))
+
+    # Which way round a relation reads. Fifteen years a generation is a limit
+    # on what is possible, not a finding about anyone.
+    apart = {"PARENT": 15, "GRANDPARENT": 30, "CHILD": -15, "GRANDCHILD": -30}
+    bad, read = [], 0
+    for d, other, t in sorted(held):
+        if t not in apart or not (born.get(d) and born.get(other)):
+            continue
+        read += 1
+        years = int(born[d][:4]) - int(born[other][:4])
+        if (years < apart[t]) if apart[t] > 0 else (years > apart[t]):
+            bad.append(f"{other} (b. {born[other]}) as {t} of {d} (b. {born[d]})")
+    check("every parent and grandparent was born a generation or two before",
+          read > 0 and not bad, "; ".join(bad[:4]) or f"{read} rows")
+
+    # The two sides of a relation. F1DB states each on its own driver's entry,
+    # so one can be missing or say something else. A type with no other side
+    # in F1DB's vocabulary (RELATION_INVERSES) is not asked for one. The next
+    # release can add a driver still racing with one side unwritten, or write
+    # a side declared missing, and neither is to stop a refresh (CR-69): those
+    # two warn. Two sides that contradict each other fail whoever they are, and
+    # so does a side unwritten between two drivers no longer racing, until
+    # ONE_SIDED_RELATIONS names it.
+    declared = {(ours.get(a), ours.get(b), t) for a, b, t in HV.ONE_SIDED_RELATIONS}
+    alone = {(d, o, t) for d, o, t in held if HV.RELATION_INVERSES.get(t)
+             and (o, d, HV.RELATION_INVERSES[t]) not in held}
+    named = {(d, o) for d, o, _t in held}
+    new = {r for r in alone - declared if racing & set(r[:2]) and (r[1], r[0]) not in named}
+    check("every relation is stated from both sides, or the missing side is declared",
+          bool(held) and not alone - declared - new,
+          "; ".join(" ".join(r) for r in sorted(alone - declared - new)[:4]))
+    warn("no relation of a driver still racing waits for its other side", not new,
+         "; ".join(" ".join(r) for r in sorted(new)[:4])
+         + " - ONE_SIDED_RELATIONS in data/harvest.py")
+    warn("every side declared missing is still missing", not declared - alone,
+         "; ".join(" ".join(str(v) for v in r) for r in sorted(declared - alone, key=str)[:4])
+         + " - ONE_SIDED_RELATIONS in data/harvest.py")
+
+
 @section('TIMELINE SANITY')
 def timeline_sanity():
     bad = con.execute("""SELECT full_name, born, died FROM drivers
@@ -7263,6 +7330,8 @@ def the_full_classification():
         # LV-03's two, at F1DB v2026.15.1 when they arrived; practice raised
         # when the warm-up and pre-qualifying joined it.
         ("practice", 49664), ("sprint_qualifying", 466),
+        # and at its count on arrival (PD-46)
+        ("driver_relations", 86),
     )
     for table, floor in FLOORS:
         n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]

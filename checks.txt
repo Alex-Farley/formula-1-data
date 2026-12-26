@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,196 checks: 1,190 passed, 6 warned, 0 failed.
+1,204 checks: 1,198 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -393,6 +393,14 @@ ENTRIES
   PASS  every round an entry list before 2026 names was run
   PASS  every race entry's chassis before 2026 is its entry-list block's
 
+DRIVERS WHO ARE RELATED
+  PASS  every relation F1DB states between two drivers of the register is held, and no other
+  PASS  every related driver who entered a championship race has an entry of their own
+  PASS  every parent and grandparent was born a generation or two before
+  PASS  every relation is stated from both sides, or the missing side is declared
+  PASS  no relation of a driver still racing waits for its other side
+  PASS  every side declared missing is still missing
+
 TIMELINE SANITY
   PASS  nobody died before they were born
   PASS  every driver keyed to F1DB has the dates of birth and death F1DB gives
@@ -728,6 +736,7 @@ THE FULL CLASSIFICATION
   PASS  engines holds at least the 424 rows of the last release
   PASS  practice holds at least the 49,664 rows of the last release
   PASS  sprint_qualifying holds at least the 466 rows of the last release
+  PASS  driver_relations holds at least the 86 rows of the last release
   PASS  chassis.weight_kg is filled at least 197 times, as harvest/car_specs.txt fills it
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
   PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
@@ -912,10 +921,10 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 61
+  PASS  fig:tables = 62
   PASS  fig:views = 43
-  PASS  fig:rows = 186,968
-  PASS  fig:stages = 58
+  PASS  fig:rows = 187,067
+  PASS  fig:stages = 59
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
   PASS  fig:seasons = 78
@@ -944,6 +953,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:chassis = 1,153
   PASS  fig:engines = 424
   PASS  fig:season_entrants = 1,925
+  PASS  fig:driver_relations = 86
   PASS  fig:regulation_changes = 69
   PASS  fig:innovations = 26
   PASS  fig:engine_eras = 11
@@ -1022,8 +1032,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies_explained = 30
   PASS  fig:known_gaps = 25
   PASS  fig:known_gaps_open = 18
-  PASS  fig:sourced_rows = 179,290
-  PASS  fig:yes_rows = 178,520
+  PASS  fig:sourced_rows = 179,376
+  PASS  fig:yes_rows = 178,606
   PASS  fig:yes_share = 99.6%
   PASS  fig:facts_only_rows = 770
   PASS  fig:facts_only_share = 0.4%
@@ -1108,8 +1118,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:name_f1db_accents = 4
   PASS  fig:name_f1db_other = 4
   PASS  fig:name_in_official = 444
-  PASS  fig:edition_rows = 173,263
-  PASS  fig:f1db_rows = 171,325
+  PASS  fig:edition_rows = 173,349
+  PASS  fig:f1db_rows = 171,411
   PASS  fig:meteo_rows = 1,168
   PASS  fig:fo_drivers = 118
   PASS  fig:fo_circuits = 33
