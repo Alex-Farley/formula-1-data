@@ -80,5 +80,11 @@ never sits on the merge path; the forks it invokes launch the reviewers.
 A new conformance reviewer needs the rule *and* the reason, and a "do not
 propose" section — that section is what stops it generating noise.
 
+Cite code by the name of the constant, function or test and its file, never by
+line number: a name can be grepped, and a line number moves with the next edit.
+`tests/test_conventions.py` refuses the second. State a count or a size only
+where the review needs it, since nothing checks one here; otherwise point at
+the file that holds it.
+
 A new critic should contain no project nouns at all. If you find yourself naming
 a page, a table or a component in one, it belongs in the brief instead.
