@@ -230,6 +230,24 @@ MUTATIONS = [
      "every relation is stated from both sides, or the missing side is declared",
      "UPDATE driver_relations SET relation = 'SIBLING' WHERE driver_id = "
      "(SELECT id FROM drivers WHERE f1db_id = 'jos-verstappen')"),
+    # Sauber's first season as Alfa Romeo, given to the works team: the view
+    # still has one constructor a season, and the wrong one in 2019.
+    ("a_renamed_team_given_a_season_of_the_other", "the_constructor_register",
+     "v_constructor_f1db_ids takes every F1DB race result to the constructor its race "
+     "entry is stored under",
+     "UPDATE season_entrants SET constructor_id = 'alfa-romeo' "
+     "WHERE f1db_constructor_id = 'alfa-romeo' AND year = 2019"),
+    ("an_f1db_constructor_that_is_two_in_one_season", "the_constructor_register",
+     "no season gives an F1DB constructor two constructors here, or one here two of F1DB's",
+     "UPDATE season_entrants SET constructor_id = 'sauber' "
+     "WHERE f1db_constructor_id = 'alfa-romeo' AND year = 1980"),
+    ("a_constructor_with_no_f1db_id", "the_constructor_register",
+     "every constructor has an F1DB id, or a declared reason for having none",
+     "UPDATE season_entrants SET constructor_id = NULL WHERE constructor_id = 'minardi'"),
+    ("a_circuit_under_two_f1db_circuits", "circuits_and_venues",
+     "no circuit's outlines are from two F1DB circuits",
+     "UPDATE circuit_outlines SET f1db_circuit_id = 'imola' "
+     "WHERE f1db_layout_id = 'monza-1'"),
     ("a_race_day_that_does_not_exist", "calendar",
      "every ISO race date is a well-formed day",
      f"UPDATE races SET date_iso = '2019-02-30' WHERE id = {R2019_1}"),

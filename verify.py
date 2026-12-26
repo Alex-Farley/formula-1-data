@@ -4824,6 +4824,49 @@ def the_constructor_register():
     _both |= set(_T.F1DB_CONSTRUCTORS) & set(_T.F1DB_CONSTRUCTOR_NON_MAPPING)
     check("no constructor is both admitted and aliased or excluded", not _both,
           "; ".join(sorted(_both)))
+
+    # DA-22: the key to F1DB's constructors, v_constructor_f1db_ids. It is
+    # drawn from season_entrants, so it is held here to the race entries,
+    # which are loaded from another file: each F1DB result, taken through the
+    # view, has to land on the constructor its race entry is stored under -
+    # or on none, where the entry has none.
+    _periods = [tuple(r) for r in con.execute("""SELECT f1db_constructor_id,
+        constructor_id, from_year, to_year FROM v_constructor_f1db_ids""")]
+    _by_f1db, _by_ours = _coll.defaultdict(list), _coll.defaultdict(list)
+    for _f, _o, _lo, _hi in _periods:
+        for _y in range(_lo, _hi + 1):
+            _by_f1db[_f, _y].append(_o)
+            _by_ours[_o, _y].append(_f)
+    _twice = [f"{k} in {y}: {', '.join(sorted(v))}" for by in (_by_f1db, _by_ours)
+              for (k, y), v in sorted(by.items()) if len(v) > 1]
+    check("no season gives an F1DB constructor two constructors here, or one here "
+          "two of F1DB's", bool(_periods) and not _twice, "; ".join(_twice[:4]))
+    _drv = dict(con.execute(
+        "SELECT f1db_id, id FROM drivers WHERE f1db_id IS NOT NULL").fetchall())
+    _theirs = _coll.defaultdict(set)
+    for _h in _HV.load_race_results():
+        _y = int(_h["year"])
+        _theirs[_y, int(_h["round"]), _drv.get(_h["driver_id"])].update(
+            _by_f1db.get((_h["constructor_id"], _y)) or [None])
+    _read, _wrong = 0, []
+    for _y, _r, _d, _o in con.execute("""SELECT r.year, r.round, e.driver_id,
+            e.constructor_id FROM race_entries e JOIN races r ON r.id = e.race_id"""):
+        _got = _theirs.get((_y, _r, _d))
+        if _got is None:
+            continue
+        _read += 1
+        if _o not in _got:
+            _wrong.append(f"{_y} R{_r} {_d}: stored {_o}, the view gives "
+                          f"{', '.join(sorted(map(str, _got)))}")
+    check("v_constructor_f1db_ids takes every F1DB race result to the constructor "
+          "its race entry is stored under", _read > 0 and not _wrong,
+          "; ".join(_wrong[:4]) or f"{_read} entries")
+    _keyless = _ours - {p[1] for p in _periods}
+    check("every constructor has an F1DB id, or a declared reason for having none",
+          _keyless == set(_HV.F1DB_NON_MAPPING),
+          "; ".join(sorted(_keyless ^ set(_HV.F1DB_NON_MAPPING))[:6])
+          + " - F1DB_NON_MAPPING in data/harvest.py")
+
     _base = base_country_faults(
         con.execute("SELECT id, base FROM constructors ORDER BY id").fetchall(),
         {name for _cid, name, _a3, _dem in _HV.load_f1db_countries()})
@@ -6113,6 +6156,13 @@ def circuits_and_venues():
     bad = con.execute("""SELECT COUNT(*) FROM circuit_outlines o WHERE NOT EXISTS
         (SELECT 1 FROM races r WHERE r.f1db_layout_id = o.f1db_layout_id)""").fetchone()[0]
     check("every outline was run by a race here", bad == 0, f"{bad} outlines")
+    # DA-22: what lets circuit_outlines stand as the key to F1DB's circuits,
+    # in place of a column on `circuits`. The other way round is not so:
+    # F1DB's nurburgring is more than one circuit here.
+    bad = [f"{r[0]}: {r[1]}" for r in con.execute("""SELECT circuit_id,
+        GROUP_CONCAT(DISTINCT f1db_circuit_id) FROM circuit_outlines
+        GROUP BY circuit_id HAVING COUNT(DISTINCT f1db_circuit_id) > 1""")]
+    check("no circuit's outlines are from two F1DB circuits", not bad, "; ".join(bad[:4]))
     # The wrong layout of the right circuit passes everything above: one
     # race_layouts.txt row moved from spa-francorchamps-1 to -4 built clean
     # and drew the 7 km Spa for 1955 (PR #273's review). Where the register

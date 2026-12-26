@@ -590,6 +590,11 @@ CREATE TABLE personnel (
 );
 
 -- ------------------------------------------------------- constructors
+-- There is no f1db_id here as there is on drivers, because the match is not
+-- one-to-one: F1DB gives `sauber` three ids, one of which, `alfa-romeo`, is
+-- another constructor here before 2019. v_constructor_f1db_ids gives every
+-- F1DB id a constructor has, with its seasons (DA-22).
+--
 -- Grain: one row per constructor. Key: id.
 CREATE TABLE constructors (
     id              TEXT PRIMARY KEY,
@@ -878,6 +883,14 @@ CREATE TABLE circuit_types (
     definition      TEXT NOT NULL
 );
 
+-- There is no f1db_id here as there is on drivers, because circuit_outlines
+-- already holds the match for every circuit a race has run at (DA-22):
+--
+--     SELECT DISTINCT circuit_id, f1db_circuit_id FROM circuit_outlines
+--
+-- Each of those has one F1DB id, and verify.py holds that; F1DB's
+-- `nurburgring` is more than one circuit, so the id alone does not say which.
+--
 -- Grain: one row per circuit. Key: id.
 CREATE TABLE circuits (
     id              TEXT PRIMARY KEY,
@@ -3144,6 +3157,34 @@ GROUP BY se.year, se.f1db_constructor_id
 HAVING (COUNT(DISTINCT se.chassis_ids) > 1 OR MAX(se.chassis_count) > 1)
    AND unlinked_entries > 0
 ORDER BY unlinked_entries DESC, se.year;
+
+-- Which F1DB constructor each constructor here is, and in which seasons
+-- (DA-22): the key to line the two registers up with, in either direction.
+-- One F1DB id can be two constructors here (`alfa-romeo` is `sauber` from
+-- 2019) and one constructor several F1DB ids (`virgin` is also `marussia` and
+-- `manor`), so join on the season as well as the id:
+--
+--     JOIN v_constructor_f1db_ids k ON k.f1db_constructor_id = f.constructor_id
+--      AND f.year BETWEEN k.from_year AND k.to_year
+--
+-- where f is a table of F1DB's, with the year of each row.
+--
+-- from_year and to_year are the first and last season F1DB enters that id and
+-- it is that constructor here, so a team that left and came back has the years
+-- between inside them, and a team still racing has the latest season entered,
+-- not NULL. verify.py holds the join to one row at most for a season, both
+-- ways.
+--
+-- Two kinds have no row: an F1DB constructor this register does not hold,
+-- which season_entrants lists with a NULL constructor_id; and `rob-walker`,
+-- which F1DB models as an entrant and not a constructor.
+CREATE VIEW v_constructor_f1db_ids AS
+SELECT f1db_constructor_id, constructor_id,
+       MIN(year) AS from_year, MAX(year) AS to_year
+FROM season_entrants
+WHERE constructor_id IS NOT NULL
+GROUP BY f1db_constructor_id, constructor_id
+ORDER BY constructor_id, from_year;
 
 -- What each season's rules capped or required, next to nothing else.
 CREATE VIEW v_regulation_limits AS

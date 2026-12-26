@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,205 checks: 1,199 passed, 6 warned, 0 failed.
+1,209 checks: 1,203 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -518,6 +518,9 @@ THE CONSTRUCTOR REGISTER
   PASS  every constructor that entered a non-Indianapolis race is in the register, aliased, or declared
   PASS  every constructor alias points at a team in the register
   PASS  no constructor is both admitted and aliased or excluded
+  PASS  no season gives an F1DB constructor two constructors here, or one here two of F1DB's
+  PASS  v_constructor_f1db_ids takes every F1DB race result to the constructor its race entry is stored under
+  PASS  every constructor has an F1DB id, or a declared reason for having none
   PASS  every constructor's base ends in a country the F1DB registry names
 
 THE CHASSIS REGISTER
@@ -624,6 +627,7 @@ CIRCUITS AND VENUES
   PASS  every outline lies inside its 500-unit box
   PASS  every circuit that has hosted a race has an outline
   PASS  every outline was run by a race here
+  PASS  no circuit's outlines are from two F1DB circuits
   PASS  every race's F1DB layout is the length the register says it raced, within 0.15 km
   PASS  every layout length and turn count F1DB gives differently is on the record
   PASS  no layout figure of the season being run waits to be filed
@@ -923,8 +927,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
-  PASS  fig:views = 43
-  PASS  fig:rows = 187,067
+  PASS  fig:views = 44
+  PASS  fig:rows = 187,072
   PASS  fig:stages = 59
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table

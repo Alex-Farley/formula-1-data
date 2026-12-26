@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->62<!-- /fig --> tables, <!-- fig:views -->43<!-- /fig --> views, <!-- fig:rows -->187,067<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->62<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->187,072<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -387,6 +387,10 @@ FROM v_race_classification WHERE year = 2023 AND round = 12;
 -- sprint points live in their own table, and before 1991 not every result counted
 SELECT driver, race_points, sprint_points, points, championship_points
 FROM v_driver_season_points WHERE year = 2023;
+
+-- Which F1DB constructors a constructor here is, and in which seasons
+SELECT f1db_constructor_id, from_year, to_year
+FROM v_constructor_f1db_ids WHERE constructor_id = 'sauber';
 ```
 
 ---
