@@ -476,7 +476,7 @@ THE DRIVER REGISTER
   PASS  no two drivers hold the same permanent number
   PASS  every entry number is the driver's permanent number, or the reigning champion's 1
   PASS  every number F1DB contradicts itself on is withheld and filed open
-  PASS  every driver's nationality is F1DB's, or a declared exception to the country vocabulary
+  PASS  every driver's nationality is F1DB's, or the difference is declared
   PASS  every driver declared to have raced on a second country's licence has it filed beside the nationality held
   PASS  no two register rows share a driver's full name
   PASS  no driver note opens with how the row entered the register
@@ -1050,7 +1050,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 86,997
+  PASS  fig:prose_assessment = 87,047
   PASS  fig:prose_gap_reader = 8,729
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152

@@ -4394,20 +4394,24 @@ def the_driver_register():
 
     # A driver's nationality is the one F1DB's register gives, or a declared
     # exception to the country vocabulary: Rhodesia, which F1DB has as
-    # Zimbabwe (PM-72). Compared here rather than left to the facts artefact,
-    # which only compares the drivers it rebuilds. And a driver who raced on
-    # another country's licence as well has that one filed beside it.
+    # Zimbabwe (PM-72). For a driver declared to have raced on two countries'
+    # licences F1DB may give either. Compared here rather than left to the
+    # facts artefact, which only compares the drivers it rebuilds. And the
+    # second licence is filed beside the nationality held.
     import build
     f1db = {r[0]: r for r in harvest_module().load_f1db_drivers()}
     _countries = {r[0]: r[1] for r in harvest_module().load_f1db_countries()}
     _nat = {r[0]: (r[1], r[2]) for r in con.execute(
         "SELECT id, nationality, f1db_id FROM drivers")}
+    _two = {d: {held, other} for d, held, other, _why
+            in harvest_module().NATIONALITY_READINGS}
     _off = [f"{d}: {n}, F1DB {_countries.get(f1db[f][7])}"
             for d, (n, f) in sorted(_nat.items())
             if f in f1db and n not in build.COUNTRY_EXCEPTIONS
-            and n != _countries.get(f1db[f][7])]
-    check("every driver's nationality is F1DB's, or a declared exception to the "
-          "country vocabulary", not _off, "; ".join(_off[:4]))
+            and n != _countries.get(f1db[f][7])
+            and not {n, _countries.get(f1db[f][7])} <= _two.get(d, set())]
+    check("every driver's nationality is F1DB's, or the difference is declared",
+          not _off, "; ".join(_off[:4]))
     _lic = {r[0]: tuple(r[1:]) for r in con.execute("""SELECT row_key,
         stored_value, derived_value, status FROM discrepancies
         WHERE kind = 'licence-nationality'""")}

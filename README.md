@@ -1304,8 +1304,9 @@ open, <!-- fig:discrepancies_explained -->31<!-- /fig --> explained — an exter
 figure older than the race it lacks, a championship total net of the scores
 the best-results rule dropped, an entry or a car a source counts that the race
 records hold no row for, an exclusion that explains a driver missing from a
-session sheet, or two readings of a career span that are each right about
-something — and the rest resolved — corrected,
+session sheet, a record a list counts by another rule, a driver who raced on
+two countries' licences, or two readings of a career span that are each right
+about something — and the rest resolved — corrected,
 withdrawn or not corroborated — with the outcome on the row. Each open one is
 shown on the page of the driver, team or race it is about. `./f1 gaps` prints
 them.
