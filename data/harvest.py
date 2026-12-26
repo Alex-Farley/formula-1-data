@@ -446,8 +446,9 @@ POLE_ONLY_DRIVERS = [
     ("palmer", "Jonathan Palmer", "United Kingdom", "GBR", "Later a circuit owner and broadcaster."),
     ("gugelmin", "Mauricio Gugelmin", "Brazil", "BRA", None),
     ("nakajima", "Satoru Nakajima", "Japan", "JPN", "Japan's first full-time Formula One driver."),
-    ("gachot", "Bertrand Gachot", "Belgium", "BEL",
-     "His imprisonment in 1991 freed the Jordan seat that gave Michael Schumacher his debut."),
+    ("gachot", "Bertrand Gachot", "France", "FRA",
+     "His imprisonment in 1991 freed the Jordan seat that gave Michael Schumacher his debut. "
+     "He raced on a Belgian licence through 1991 and a French one from 1992."),
     ("moreno", "Roberto Moreno", "Brazil", "BRA", None),
     ("wurz", "Alexander Wurz", "Austria", "AUT", "Twice a Le Mans winner."),
     ("de-la-rosa", "Pedro de la Rosa", "Spain", "ESP", None),
@@ -1654,6 +1655,22 @@ EXPLAINED_SPANS = [
      "then Manor Marussia. His earlier seasons as a Caterham reserve carry no "
      "round and count for neither span. An entry is not a start. "
      "Source: https://github.com/f1db/f1db, seasons/2014/entrants.yml"),
+]
+
+# A driver who raced on more than one country's licence (PM-72). The
+# `nationality` column holds one country, so it holds the one formula1.com's
+# results give, and the other licence is filed in `discrepancies` as an
+# explained row: neither country is wrong. (driver, the nationality held, the
+# other licence's country, why.)
+NATIONALITY_READINGS = [
+    ("gachot", "France", "Belgium",
+     "He raced on a Belgian licence through 1991, while carrying a French "
+     "passport, and on a French one from 1992. The register gave him as "
+     "Belgian. Formula1.com gives him as French in its standings for 1991 as "
+     "well as 1992, and F1DB's register gives France, so the one country this "
+     "column can hold is France. "
+     "Sources: https://www.formula1.com/en/results/1991/drivers, "
+     "https://en.wikipedia.org/wiki/Bertrand_Gachot"),
 ]
 
 # Where a record WK-12 added gives another figure than Wikipedia's List of

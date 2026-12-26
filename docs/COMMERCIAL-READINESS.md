@@ -732,8 +732,7 @@ each difference to be one a rule predicts: the fastest lap in a race where
 `f1.db` holds an open discrepancy with F1DB over it — the races F1DB records
 as shared and the season harvest credits to one driver; the shared drives'
 cells F1DB leaves blank; a credit F1DB does not state yet, which is NULL, not
-a 0; one declared disagreement, Bertrand Gachot's nationality
-(`PM-72`, #930); a rebuilt circuit's value where F1DB gives it otherwise
+a 0; a rebuilt circuit's value where F1DB gives it otherwise
 than the register — the length and turns F1DB gives where they differ from
 the article's, and the names, locality, type and direction from F1DB's
 register entry; and the registry's `share_alike` for this project's own

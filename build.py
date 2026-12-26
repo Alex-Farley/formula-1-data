@@ -5853,10 +5853,10 @@ def _stage_38_file_late_disagreements(b):
                           EACH_SIDE_RIGHT)
     # WK-12: a record against the figure Wikipedia's list gave on the day.
     # The record's side is read from `records` as it now stands. These,
-    # WK-14's title credits after them and AF-94's tyre readings after those
-    # are the last discrepancies writes in STAGES, so a row added here
-    # moves no existing id but those of the rows written after it in these
-    # three (the PM-30 lesson).
+    # WK-14's title credits, AF-94's tyre readings, AF-05's layout figures and
+    # PM-72's licence readings, in that order, are the last discrepancies
+    # writes in STAGES, so a row added here moves no existing id but those of
+    # the rows written after it in these five (the PM-30 lesson).
     # Filed under the holder both named, so the row is shown on that page.
     for key, table, hid, listed, why, status, note in HV.RECORDS_LIST_READINGS:
         rec = cur.execute("SELECT record, holder, value FROM records WHERE key = ?",
@@ -5924,13 +5924,19 @@ def _stage_38_file_late_disagreements(b):
                           "resolved" if agree else "open",
                           "the entry list now agrees" if agree else None)
     _file_layout_figures(cur)
+    # PM-72: a driver's other racing licence. Written after the layout
+    # figures, last of all, so it moves no existing id.
+    for did, held, other, why in HV.NATIONALITY_READINGS:
+        _file_discrepancy(cur, "licence-nationality", "drivers", did, "nationality",
+                          _full_name(cur, "drivers", did), held, other, why,
+                          "explained", "raced on two countries' licences")
 
 
 def _file_layout_figures(cur):
     """a layout's length or turns where F1DB gives another figure (AF-05)
 
-    Written after the tyre readings, last of all, so the rows move no
-    existing id. The build files what data/circuits.py declares against the
+    Written after the tyre readings, so the rows move no id but the licence
+    readings' after them. The build files what data/circuits.py declares against the
     figure the layout row holds; whether the declarations are the
     disagreements there are is verify.py's to say, from its own comparison.
     """

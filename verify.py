@@ -4392,6 +4392,35 @@ def the_driver_register():
     check("every number F1DB contradicts itself on is withheld and filed open",
           not _num_unfiled, "; ".join(_num_unfiled[:4]))
 
+    # A driver's nationality is the one F1DB's register gives, or a declared
+    # exception to the country vocabulary: Rhodesia, which F1DB has as
+    # Zimbabwe (PM-72). Compared here rather than left to the facts artefact,
+    # which only compares the drivers it rebuilds. And a driver who raced on
+    # another country's licence as well has that one filed beside it.
+    import build
+    f1db = {r[0]: r for r in harvest_module().load_f1db_drivers()}
+    _countries = {r[0]: r[1] for r in harvest_module().load_f1db_countries()}
+    _nat = {r[0]: (r[1], r[2]) for r in con.execute(
+        "SELECT id, nationality, f1db_id FROM drivers")}
+    _off = [f"{d}: {n}, F1DB {_countries.get(f1db[f][7])}"
+            for d, (n, f) in sorted(_nat.items())
+            if f in f1db and n not in build.COUNTRY_EXCEPTIONS
+            and n != _countries.get(f1db[f][7])]
+    check("every driver's nationality is F1DB's, or a declared exception to the "
+          "country vocabulary", not _off, "; ".join(_off[:4]))
+    _lic = {r[0]: tuple(r[1:]) for r in con.execute("""SELECT row_key,
+        stored_value, derived_value, status FROM discrepancies
+        WHERE kind = 'licence-nationality'""")}
+    _lic_want = {d: (held, other, "explained") for d, held, other, _why
+                 in harvest_module().NATIONALITY_READINGS}
+    _lic_bad = [f"{d}: filed {_lic.get(d)}, declared {_lic_want.get(d)}, the row "
+                f"holds {_nat.get(d, (None,))[0]}"
+                for d in sorted(set(_lic) | set(_lic_want))
+                if _lic.get(d) != _lic_want.get(d)
+                or _lic[d][0] != _nat.get(d, (None,))[0] or _lic[d][1] == _lic[d][0]]
+    check("every driver declared to have raced on a second country's licence has it "
+          "filed beside the nationality held", not _lic_bad, "; ".join(_lic_bad[:4]))
+
     _keyed, _coded, _numbered, _placed = con.execute("""SELECT COUNT(f1db_id),
         COUNT(abbreviation), COUNT(permanent_number), COUNT(place_of_birth)
         FROM drivers""").fetchone()
@@ -4517,13 +4546,14 @@ def the_driver_register():
                           WHERE e.driver_id = d.id) = ?) FROM drivers d WHERE d.id = ?""",
                      (int(sv), int(dv), d)).fetchone()[0]]
     # WK-12's readings of Wikipedia's records lists are written after them,
-    # then AF-94's tyre readings and AF-05's layout figures, so the spans end
-    # where those begin.
+    # then AF-94's tyre readings, AF-05's layout figures and PM-72's licence
+    # readings, so the spans end where those begin.
     from data import circuits as _C, seasons as _S
     _n_list = (len(harvest_module().RECORDS_LIST_READINGS)
                + len(harvest_module().RECORDS_LIST_CREDITS)
                + len(_S.TYRE_READINGS)
-               + len(_C.LAYOUT_READINGS) + len(_C.LAYOUT_FIGURES_CORRECTED))
+               + len(_C.LAYOUT_READINGS) + len(_C.LAYOUT_FIGURES_CORRECTED)
+               + len(harvest_module().NATIONALITY_READINGS))
     _top = con.execute("SELECT MAX(id) FROM discrepancies").fetchone()[0] - _n_list
     _exp_ids = sorted(r[0] for r in con.execute("""SELECT id FROM discrepancies
         WHERE status = 'explained' AND status_note = ?""", (build.EACH_SIDE_RIGHT,)))
@@ -8114,10 +8144,6 @@ def facts_artefact():
                   if c not in cols_of.get(t, ())]
     stale += [f"race_entries.{c}" for c in fa.SHARED_DRIVE_BLANKS
               if c not in cols_of["race_entries"]]
-    for (d, c) in fa.DRIVER_DIFFERENCES:
-        if c not in cols_of["drivers"] or not con.execute(
-                "SELECT 1 FROM drivers WHERE id = ?", (d,)).fetchone():
-            stale.append(f"drivers.{c} {d}")
     for t, spec in fa.RESOURCED.items():
         stale += [f"{t} {k} (left_out)" for k in spec.get("left_out", {})
                   if not con.execute(f'SELECT 1 FROM "{t}" WHERE id = ?', (k,)).fetchone()]
@@ -8470,8 +8496,6 @@ def facts_artefact():
                 notes["fastest laps F1DB does not state"] += 1
             elif theirs is None and c in decl[t]["nulled"] and (t, str(rid), c) in cells:
                 notes["values a claim cites a share-alike source for"] += 1
-            elif t == "drivers" and (rid, c) in fa.DRIVER_DIFFERENCES:
-                notes["drivers F1DB describes otherwise (declared)"] += 1
             elif t == "circuits" and (rid, c) in circuit_f1db:
                 notes["circuit values F1DB gives otherwise than the register (CR-130)"] += 1
             elif t == "source_registry" and c == "share_alike" and theirs == 0 \
@@ -8484,10 +8508,6 @@ def facts_artefact():
     check("every difference the F1DB rebuild makes from f1.db is one a rule predicts",
           not unexplained, f"{len(unexplained)}: " + "; ".join(unexplained[:5])
           if unexplained else "")
-    unused = [f"{d} {c}" for (d, c) in fa.DRIVER_DIFFERENCES
-              if not any(t == "drivers" and rid == d and col == c
-                         for t, rid, col, _, _ in diffs)]
-    check("every declared driver difference is still one", not unused, ", ".join(unused))
 
     # The crosswalk covers every grand prix the rebuilt races ran under.
     walk, bad = fa.crosswalk(con, src)

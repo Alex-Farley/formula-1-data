@@ -2470,6 +2470,7 @@ CREATE TABLE discrepancies (
                         'records-list',        -- a derived record against Wikipedia's lists
                         'entrant-tyres',       -- F1DB's tyres for an entrant against another source's
                         'layout-figure',       -- a layout's length or turns against F1DB's
+                        'licence-nationality', -- a driver's nationality against another licence he raced on
                         'jolpica-result')),    -- tools/ergast_load.py, local only
     subject         TEXT NOT NULL,
     tbl             TEXT NOT NULL,
