@@ -44,6 +44,17 @@ a discovered item joins the queue where nobody has judged it yet rather than
 above everything a person has already ranked below it `[D-36]`. `--decision`
 adds the label that keeps the loop off it.
 
+Nothing reserves that number between reading it and creating the issue, so
+two writers filing at once can take the same one: #845 and #846 were created
+five seconds apart, both as CR-74. So `new` reads the newest titles back once
+the issue exists, and where a lower-numbered issue holds the same id it
+renames its own to the next free one and says so; the id on the `#n ID` line
+is the one it kept. A read-back or a rename GitHub refuses is a warning
+and never a failed run, because the issue is filed and running `new` again
+would file it twice. What this cannot settle - a third writer taking the id
+a rename is moving to, or a workflow that files without the check - `next.py`
+warns of whenever it prints an item, while both issues are open `AF-87`.
+
 A live-data item, prefix `LV`, is the one exception: a decided title or a
 new result is what fans expect the same day, so its default is *Now*, and an
 `LV` item filed at *Now* goes to the top of it, directly under the open
@@ -177,6 +188,12 @@ ALREADY_ON_BOARD = re.compile(r"already exists in this project", re.I)
 # Seconds between two writes of one `rank` run: the spacing that placed 30
 # items without a refusal `AF-81`.
 RANK_SPACING = 10
+# How often `new` reads the newest titles back before giving up on one that
+# does not show its own issue yet, the seconds between two of those reads,
+# and how many times it will take another id `AF-87`.
+ID_READS = 3
+ID_PAUSE = 5
+ID_TRIES = 3
 # The label every flaky check's issue carries, and the record that moves one
 # to *Now*: the issue asked for a check that flakes three times to be fixed
 # `AF-106`.
@@ -466,6 +483,59 @@ def tracked(path):
     return next_py.tree().get(q, q) in tracked._files
 
 
+def newest_titles(number):
+    """({issue number: title} for the newest hundred issues, None), or (None,
+    why not). A listing without `number` predates it, so it may predate the
+    issue that took its id too: that one is read again, not believed."""
+    for k in range(ID_READS):
+        if k:
+            time.sleep(ID_PAUSE)
+        ok, err, out = gh_try("issue", "list", "--repo", REPO, "--state", "all", "--limit", "100",
+                              "--json", "number,title", out=True)
+        if not ok:
+            return None, err or "gh issue list failed"
+        try:
+            titles = {i["number"]: i["title"] for i in json.loads(out)}
+        except ValueError:
+            return None, "gh issue list gave no readable answer"
+        if number in titles:
+            return titles, None
+    return None, "the issue list does not show it yet"
+
+
+def settle_id(number, ident, title):
+    """The id the just-created issue `number` ends with: `ident`, unless a
+    lower-numbered issue holds it, and then the next free one, which the issue
+    is renamed to `AF-87`. The lower number keeps the id, so of two writers
+    that check, one moves and not both. The newest hundred issues are enough
+    to number from: `ident` was above every id in use when it was read, so
+    anything higher has been filed since."""
+    prefix = ident.split("-")[0]
+
+    def unsettled(why):
+        print(f"{why}\n#{number} is filed as {ident}, but whether another issue holds that id too is not "
+              "established; do not file it again. `next.py` warns while two open issues share one.", file=sys.stderr)
+        return ident
+
+    for _ in range(ID_TRIES):
+        titles, why = newest_titles(number)
+        if titles is None:
+            return unsettled(why)
+        held = {n: m.group(1) for n, t in titles.items() if n != number for m in [next_py.ID.match(t)] if m}
+        first = min((n for n, i in held.items() if i == ident and n < number), default=None)
+        if first is None:
+            return ident
+        used = [int(m.group(1)) for i in [ident, *held.values()]
+                for m in [re.fullmatch(rf"{prefix}-(\d+)", i)] if m]
+        free = f"{prefix}-{max(used) + 1:02d}"
+        ok, err = gh_try("issue", "edit", str(number), "--repo", REPO, "--title", f"{free}: {title}")
+        if not ok:
+            return unsettled(err or "gh issue edit failed")
+        print(f"#{number} renamed {ident} to {free}: #{first} was filed as {ident} first")
+        ident = free
+    return unsettled(f"renamed {ID_TRIES} times, and not checked since the last")
+
+
 def new(a):
     if a.prefix not in SOURCE:
         sys.exit(f"unknown prefix {a.prefix}; one of {', '.join(sorted(SOURCE))}")
@@ -485,6 +555,8 @@ def new(a):
         args += ["--label", lb]
     url = gh(*args).splitlines()[-1]
     number = int(url.rsplit("/", 1)[1])
+    # Before the status write, which can end the run.
+    ident = settle_id(number, ident, a.title)
     status = a.status or ("Now" if a.prefix in FIRST_IN_NOW else "Someday")
     set_status(number, status)
     print(f"#{number} {ident}")

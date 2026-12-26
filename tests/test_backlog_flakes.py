@@ -242,6 +242,7 @@ class Filing(unittest.TestCase):
                             body_file=None, where=None, decision=False, labels=["flaky"])
         with mock.patch.object(file_py, "gh", gh), \
                 mock.patch.object(file_py.subprocess, "run", lambda *_a, **_k: ran), \
+                mock.patch.object(file_py, "settle_id", lambda _n, ident, _t: ident), \
                 mock.patch.object(file_py, "set_status", lambda *_: None), \
                 contextlib.redirect_stdout(io.StringIO()):
             number = file_py.new(a)

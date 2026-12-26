@@ -159,7 +159,10 @@ an exit other than 0 - is the ordinary Opus fork.
 
 `--next-id PD` reads every issue, open and closed, and prints the first
 number after the highest `PD-n` in use, so a new finding continues the
-critique's own sequence and no id is reused (`file.py` calls this).
+critique's own sequence and no id is reused (`file.py` calls this). It
+reserves nothing, so two writers can still be given one number: `file.py new`
+checks for that once its issue exists, and any run that prints an item warns,
+in its footer, of an id two open issues on the board carry `AF-87`.
 
 Exit 0 with the item on stdout; 1 when there is no open item (or the named
 one is not open), with the reason on stderr; 2 when `gh` fails; 3 when
@@ -566,7 +569,22 @@ def show(row):
     print(row["body"].rstrip() + "\n")
 
 
-def footers(decisions, in_progress, unplaced, designs=()):
+def shared_ids(rows):
+    """[(id, [issue numbers, lowest first])] for each id more than one of
+    these rows carries. An issue with no id is named `#n`, which is its
+    own."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["ident"], set()).add(r["number"])
+    return sorted((ident, sorted(ns)) for ident, ns in by.items() if len(ns) > 1)
+
+
+def footers(decisions, in_progress, unplaced, designs=(), shared=()):
+    if shared:
+        print("One id on two open issues — an id names one item; the lowest number keeps it, and each other is "
+              "renamed\nwith `gh issue edit <n> --title`, to what `next.py --next-id <prefix>` prints (AF-87):")
+        for ident, numbers in shared:
+            print(f"  {ident}  " + ", ".join(f"#{n}" for n in numbers))
     if designs:
         print(f"Awaiting an approved design — {len(designs)} visual design item(s) with no `**Approved design:**` "
               "line, passed over until a person writes one; `--list <status>` marks them [design] (AF-189).")
@@ -842,14 +860,18 @@ def next_id(prefix):
     """The number after the highest in use for a prefix - on any issue, open
     or closed, and in docs/LANDED.md, whose entries predate the issues and
     run higher than the open ones for some prefixes (CD, LV, UR)."""
+    # The limit is far above the count, 876 on 2026-12-26, because the list is
+    # newest first: one that fell short would drop the oldest issues, and a
+    # prefix last used among them would have its ids handed out again.
     titles = [i["title"] for i in gh("issue", "list", "--repo", REPO, "--state", "all",
-                                     "--limit", "1000", "--json", "title")]
+                                     "--limit", "100000", "--json", "title")]
     used = [int(m.group(1)) for t in titles for m in [re.match(rf"^{prefix}-(\d+): ", t)] if m]
     # Resolved from this file, not the cwd: a miss here would hand out a
     # landed id again, so a missing archive stops rather than falls back.
     archive_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "LANDED.md")
     try:
-        archive = open(archive_path, encoding="utf-8").read()
+        with open(archive_path, encoding="utf-8") as f:
+            archive = f.read()
     except FileNotFoundError:
         sys.exit(f"{os.path.normpath(archive_path)} not found; the archive is needed to avoid reusing an id")
     used += [int(n) for n in re.findall(rf"^- \[[ x]\] `{prefix}-(\d+)`", archive, re.M)]
@@ -1077,7 +1099,7 @@ def main(argv):
         taken = {r["number"] for r in heads}
         show_companions(heads[0], ranked, skip, taken)
         show_tidy(heads[0], ranked, skip, taken, [r["ident"] for r in heads[1:]])
-    footers(decisions, in_progress, unplaced, designs)
+    footers(decisions, in_progress, unplaced, designs, shared_ids(everything))
 
 
 if __name__ == "__main__":
