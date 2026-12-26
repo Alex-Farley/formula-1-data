@@ -259,7 +259,7 @@ def before(n, now=None, sleep=time.sleep, verdicts=None, env=None, marker=None):
         print(f"PR #{n} is {state}, not open: there is nothing to merge.")
     else:
         print(f"PR #{n} is {state}: GitHub will not merge it as it stands. BLOCKED is most "
-              f"often a required check not yet green - ci-wait.sh {n}, then `lint`.")
+              f"often a required check not yet green - ci-wait.sh {n}.")
     return 1
 
 

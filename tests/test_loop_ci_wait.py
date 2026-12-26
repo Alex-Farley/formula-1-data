@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -26,13 +27,18 @@ spec.loader.exec_module(cw)
 OLD, NEW = "5a5b9cd" + "0" * 33, "33fda09" + "1" * 33
 
 
+# Written out rather than read from cw.CORE, so that a check dropped there
+# fails here.
+CHECKS = ("check (3.9)", "check (3.12)", "web", "lint")
+
+
 def runs(sha, *conclusions, status="completed"):
     return [{"name": name, "head_sha": sha, "status": status, "conclusion": c}
-            for name, c in zip(cw.CORE, conclusions)]
+            for name, c in zip(CHECKS, conclusions)]
 
 
-GREEN_OLD = runs(OLD, "success", "success", "success")
-GREEN_NEW = runs(NEW, "success", "success", "success")
+GREEN_OLD = runs(OLD, *["success"] * 4)
+GREEN_NEW = runs(NEW, *["success"] * 4)
 
 
 class Fake:
@@ -98,10 +104,10 @@ class CountsOnlyThePushedCommit(unittest.TestCase):
         # An answer that mixes in the old commit's runs, as a rollup read
         # mid-push could, counts only the runs carrying the new commit.
         fake = Fake({NEW: [GREEN_OLD + runs(NEW, "success", status="in_progress")]}, heads=(NEW,))
-        self.assertEqual(cw.states(NEW, GREEN_OLD), ["?", "?", "?"])
+        self.assertEqual(cw.states(NEW, GREEN_OLD), ["?"] * 4)
         code, said = wait(fake)
         self.assertEqual(code, 1, said)
-        self.assertIn("pending,?,?", said)
+        self.assertIn("pending,?,?,?", said)
 
     def test_green_waits_for_the_pull_request_to_name_the_commit(self):
         fake = Fake({NEW: [GREEN_NEW]}, heads=(OLD, OLD, OLD, OLD))
@@ -111,10 +117,10 @@ class CountsOnlyThePushedCommit(unittest.TestCase):
         fake = Fake({NEW: [GREEN_NEW]}, heads=(OLD, OLD, NEW))
         code, said = wait(fake)
         self.assertEqual(code, 0, said)
-        self.assertIn("core checks at 33fda09: pass,pass,pass", said)
+        self.assertIn("core checks at 33fda09: pass,pass,pass,pass", said)
 
     def test_pending_then_green(self):
-        web_queued = GREEN_NEW[:2] + runs(NEW, None, None, None, status="queued")[2:]
+        web_queued = GREEN_NEW[:2] + runs(NEW, *[None] * 4, status="queued")[2:3] + GREEN_NEW[3:]
         fake = Fake({NEW: [[], web_queued, GREEN_NEW]}, heads=(NEW,))
         self.assertEqual(wait(fake, tries=2)[0], 1)
         fake = Fake({NEW: [[], web_queued, GREEN_NEW]}, heads=(NEW,))
@@ -124,13 +130,43 @@ class CountsOnlyThePushedCommit(unittest.TestCase):
         fake = Fake({NEW: [GREEN_NEW[:2]]}, heads=(NEW,))
         code, said = wait(fake)
         self.assertEqual(code, 1, said)
-        self.assertIn("pass,pass,?", said)
+        self.assertIn("pass,pass,?,?", said)
 
     def test_a_failed_check_is_2(self):
-        fake = Fake({NEW: [runs(NEW, "success", "failure", "success")]}, heads=(NEW,))
+        fake = Fake({NEW: [runs(NEW, "success", "failure", "success", "success")]}, heads=(NEW,))
         code, said = wait(fake)
         self.assertEqual(code, 2)
-        self.assertIn("pass,fail,pass", said)
+        self.assertIn("pass,fail,pass,pass", said)
+
+
+class WaitsOnTheFourTheMergeGateNames(unittest.TestCase):
+    """CR-73: `lint` was in the merge gate and in branch protection, and not
+    in what this script waited on, so exit 0 could stand over a red lint."""
+
+    def test_lint_red_missing_or_running_is_not_a_pass(self):
+        for lint, code, word in ((runs(NEW, *["failure"] * 4)[3:], 2, "fail"),
+                                 ([], 1, "?"),
+                                 (runs(NEW, *[None] * 4, status="in_progress")[3:], 1, "pending")):
+            with self.subTest(lint=word):
+                got, said = wait(Fake({NEW: [GREEN_NEW[:3] + lint]}, heads=(NEW,)))
+                self.assertEqual(got, code, said)
+                self.assertIn(f"pass,pass,pass,{word}", said)
+
+    def test_the_skill_names_the_same_checks(self):
+        with open(os.path.join(ROOT, ".claude", "skills", "backlog-item", "SKILL.md"), encoding="utf-8") as f:
+            skill = f.read()
+        named = re.search(r"\*\*Never slides, at any pace:\*\*.*?; (`check [^;]*?)\s+green;", skill, re.S)
+        self.assertIsNotNone(named, "SKILL.md's *Never slides* no longer lists the checks")
+        self.assertEqual(sorted(re.findall(r"`([^`]+)`", named.group(1))), sorted(cw.CORE))
+
+    def test_every_check_is_a_job_of_ci_yml(self):
+        # A name no job carries would be `?` until the timeout.
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            jobs = f.read().split("\njobs:\n", 1)[1]
+        names = set(re.findall(r"^  ([\w-]+):$", jobs, re.M))
+        versions = re.search(r"python-version: \[(.*?)\]", jobs).group(1)
+        names |= {f"check ({v})" for v in re.findall(r'"([^"]+)"', versions)}
+        self.assertLessEqual(set(cw.CORE), names)
 
 
 class SettlesTheCommit(unittest.TestCase):
@@ -177,12 +213,12 @@ class OtherExits(unittest.TestCase):
         self.assertEqual(wait(fake)[0], 1)
 
     def test_duplicate_runs_of_one_name(self):
-        both = runs(NEW, "success", "success", "success") + runs(NEW, "success", status="in_progress")
-        self.assertEqual(cw.states(NEW, both), ["pending", "pass", "pass"])
-        both = runs(NEW, "success", "success", "success") + runs(NEW, "cancelled")
-        self.assertEqual(cw.states(NEW, both), ["cancel", "pass", "pass"])
-        self.assertEqual(cw.states(NEW, runs(NEW, "skipped", "neutral", "timed_out")),
-                         ["skipping", "skipping", "fail"])
+        both = GREEN_NEW + runs(NEW, "success", status="in_progress")
+        self.assertEqual(cw.states(NEW, both), ["pending", "pass", "pass", "pass"])
+        both = GREEN_NEW + runs(NEW, "cancelled")
+        self.assertEqual(cw.states(NEW, both), ["cancel", "pass", "pass", "pass"])
+        self.assertEqual(cw.states(NEW, runs(NEW, "skipped", "neutral", "timed_out", "success")),
+                         ["skipping", "skipping", "fail", "pass"])
 
 
 class Arguments(unittest.TestCase):
@@ -228,7 +264,7 @@ else:
     def test_green_on_the_pushed_commit(self):
         r = self.run_script(GREEN_NEW, NEW)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("at 33fda09: pass,pass,pass", r.stdout)
+        self.assertIn("at 33fda09: pass,pass,pass,pass", r.stdout)
 
     def test_no_credential_is_4_with_the_preflight_note(self):
         r = self.run_script(GREEN_NEW, NEW, signed_in=False)
@@ -237,9 +273,9 @@ else:
         self.assertIn("could not confirm a working credential", r.stderr)
 
     def test_failed_on_a_named_commit(self):
-        r = self.run_script(runs(OLD, "success", "failure", "success"), OLD, OLD)
+        r = self.run_script(runs(OLD, "success", "failure", "success", "success"), OLD, OLD)
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("at 5a5b9cd: pass,fail,pass", r.stdout)
+        self.assertIn("at 5a5b9cd: pass,fail,pass,pass", r.stdout)
 
 
 if __name__ == "__main__":

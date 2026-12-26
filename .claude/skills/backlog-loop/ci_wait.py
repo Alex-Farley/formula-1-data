@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wait for a pull request's three core checks, on the commit last pushed.
+"""Wait for a pull request's four required checks, on the commit last pushed.
 
     python3 ci_wait.py <PR> [<sha>]     (ci-wait.sh is how it is called)
 
@@ -27,7 +27,7 @@ WHY THIS FILE EXISTS
     pull request.
 
 EXITS, unchanged from before CR-113
-    0 all three passed; 2 one finished other than passing; 1 the wait timed
+    0 all four passed; 2 one finished other than passing; 1 the wait timed
     out (forty reads, thirty seconds apart), a pull request that cannot be
     read included; 3 no check registered and the pull request is
     CONFLICTING; 4 `gh` is absent or holds no working credential, with gh's
@@ -41,7 +41,10 @@ import subprocess
 import sys
 import time
 
-CORE = ("check (3.9)", "check (3.12)", "web")
+# The four the merge gate names (SKILL.md, *Never slides*) and `main`'s branch
+# protection requires; a test holds this to SKILL.md's list and to ci.yml's
+# jobs (CR-73). The words printed are in this order.
+CORE = ("check (3.9)", "check (3.12)", "web", "lint")
 TRIES, PAUSE = 40, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 
