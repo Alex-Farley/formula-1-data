@@ -4,7 +4,7 @@
  * scripts/api.mjs publishes the rows of f1.db to any origin, and the f1.db
  * beside it can be a local copy the timing loaders or the geometry overlay
  * have written into. So it stops before writing anything, the way
- * tools/parquet_export.py does (review of #711). Each test copies f1.db,
+ * tools/publishable.py stops the other exports (review of #711). Each test copies f1.db,
  * plants ONE thing the refusal must catch, runs the script against the copy,
  * and asserts it exits non-zero and names the table. None of them reaches
  * the writing half, so dist/ is never touched.
@@ -56,6 +56,15 @@ describe('the JSON API refuses a database it may not publish', () => {
         "UPDATE race_entries SET points = points + 1, source = 'https://api.jolpi.ca/ergast/f1/2024/results/', source_id = NULL WHERE id = (SELECT MAX(id) FROM race_entries WHERE points IS NOT NULL)",
       ),
       'race_entries',
+    )
+  })
+
+  it('a finishing position Jolpica reads otherwise, filed in discrepancies (CR-65)', () => {
+    refused(
+      planted(
+        "INSERT INTO discrepancies (key, kind, subject, tbl, row_key, field, stored_value, derived_value, assessment) VALUES ('planted', 'jolpica-result', 'x', 'race_entries', '1|x', 'finish_position', '1', '2', 'x')",
+      ),
+      'discrepancies',
     )
   })
 

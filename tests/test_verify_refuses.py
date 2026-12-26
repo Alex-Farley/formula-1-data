@@ -125,6 +125,13 @@ class TheGateRefuses(unittest.TestCase):
         self.planted("team_radio", source="fastf1")
         self.assertRefused("no team radio row was indexed from the live timing API")
 
+    # -- the table checked by kind, because its rows cite nothing (CR-65) -----
+
+    def test_a_position_read_from_jolpica_is_refused(self):
+        self.planted("discrepancies", kind="jolpica-result", tbl="race_entries",
+                     field="finish_position", derived_value="2")
+        self.assertRefused("no discrepancies row holds a position read from Jolpica")
+
     # -- ODbL geometry inside f1.db ------------------------------------------
 
     def test_a_centreline_inside_the_main_database_is_refused(self):

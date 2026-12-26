@@ -7,8 +7,12 @@ Export f1.db to JSON.
                                            keeps the key names of the original
                                            v1 file so existing consumers of
                                            that file keep working.
+
+It refuses, writing nothing, on a local copy a loader has written into: the
+refusal is tools/publishable.py, shared with the Parquet export (CR-66).
 """
 import argparse
+import importlib
 import json
 import os
 import sqlite3
@@ -16,6 +20,15 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "f1.db")
+
+
+def _tool(name):
+    """A module from tools/, imported from beside this file, as build.py and
+    verify.py do it."""
+    tools = os.path.join(HERE, "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    return importlib.import_module(name)
 
 
 def history_baseline(con):
@@ -116,6 +129,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
+    _tool("publishable").refuse_unpublishable(con, "JSON")
     meta = {r["key"]: r["value"] for r in con.execute("SELECT * FROM meta")}
 
     out = {

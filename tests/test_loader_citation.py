@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 import loader_citation as L  # noqa: E402
 import parquet_export as P  # noqa: E402
+import publishable  # noqa: E402
 
 JOLPICA = "https://api.jolpi.ca/ergast/f1/2024/results/"
 KEY = "race_id=? AND driver_id=?"
@@ -67,21 +68,21 @@ class LoaderCitation(unittest.TestCase):
             "SELECT id, source_id FROM drivers WHERE source = ?", (JOLPICA,)).fetchall(),
             [(min(before), None)])
 
-    def test_the_committed_database_passes_the_parquet_refusal(self):
-        P.refuse_unpublishable(self.con)
+    def test_the_committed_database_passes_the_refusal(self):
+        publishable.refuse_unpublishable(self.con, "Parquet")
 
-    def test_the_parquet_export_refuses_a_row_a_loader_changed(self):
+    def test_the_refusal_names_a_row_a_loader_changed(self):
         self.upsert(self.changed, "points + 1")
         with self.assertRaises(SystemExit) as e:
-            P.refuse_unpublishable(self.con)
+            publishable.refuse_unpublishable(self.con, "Parquet")
         self.assertIn("race_entries", str(e.exception.code))
 
-    def test_the_parquet_export_refuses_a_row_citing_a_source_classed_no(self):
+    def test_the_refusal_names_a_row_citing_a_source_classed_no(self):
         self.cur.execute("""UPDATE race_entries SET source_id =
                 (SELECT id FROM source_registry WHERE redistributable = 'no' LIMIT 1)
             WHERE id = (SELECT MIN(id) FROM race_entries)""")
         with self.assertRaises(SystemExit) as e:
-            P.refuse_unpublishable(self.con)
+            publishable.refuse_unpublishable(self.con, "Parquet")
         self.assertIn("race_entries", str(e.exception.code))
 
 

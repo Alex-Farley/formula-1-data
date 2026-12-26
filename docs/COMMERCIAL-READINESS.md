@@ -122,6 +122,7 @@ The reading above is a snapshot. These are the parts that survive it.
 | No row cites a `no` source | `verify.py` | a CC BY-NC or FOM citation |
 | Four FOM tables are empty | `verify.py` | committed timing data |
 | Pit stops and radio are by source | `verify.py` | a `fastf1` or `jolpica` row |
+| No `discrepancies` row holds a Jolpica position | `verify.py` | a `jolpica-result` row |
 | `f1.db` carries no ODbL geometry | `verify.py` | a merged local copy published |
 | The committed database, before rebuild | CI | any of the above, committed |
 | Only one component renders an image | `web` smoke test | an `<img>` bypassing the credit |
@@ -132,8 +133,9 @@ database in about a second. CI runs it against the **committed** `f1.db`
 before `build.py` overwrites it, which is the only moment a bad commit can be
 caught.
 
-`F1_LOCAL_TIMING=1` downgrades the FOM-owned checks to warnings for anyone
-who has deliberately loaded timing onto a local copy. The load is legitimate;
+`F1_LOCAL_TIMING=1` downgrades to warnings the checks on what a loader or the
+geometry overlay writes, for anyone who has deliberately loaded either onto a
+local copy. The load is legitimate;
 the resulting file is not theirs to publish. Never set it in CI.
 
 ---
