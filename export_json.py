@@ -9,7 +9,8 @@ Export f1.db to JSON.
                                            that file keep working.
 
 It refuses, writing nothing, on a local copy a loader has written into: the
-refusal is tools/publishable.py, shared with the Parquet export (CR-66).
+refusal is tools/publishable.py, shared with the Parquet and facts exports
+(CR-66, CR-148).
 """
 import argparse
 import importlib

@@ -9,6 +9,10 @@ Reads:   f1.db; F1DB's files in harvest/, through tools/facts_artefact.py
 Writes:  f1-facts.db (or --out), through a .tmp beside it that replaces it
          only once every check below has passed
 
+It refuses, writing nothing, on a local copy a loader or the geometry overlay
+has written into: the refusal is tools/publishable.py, shared with the JSON
+and Parquet exports (CR-148).
+
 What it writes
 --------------
 tools/facts_artefact.py declares the set - which tables, which of their rows
@@ -61,6 +65,7 @@ for _p in (ROOT, HERE):
         sys.path.insert(0, _p)
 
 import facts_artefact as fa   # noqa: E402
+from publishable import refuse_unpublishable   # noqa: E402
 
 DB = os.path.join(ROOT, "f1.db")
 OUT = os.path.join(ROOT, "f1-facts.db")
@@ -574,6 +579,7 @@ def main():
     # A refusal leaves no file at --out, not even an earlier build's, so
     # nothing after it can take a stale copy for this one.
     try:
+        refuse_unpublishable(src, "the facts artefact")
         report = write(src, tmp)
         bad = check(src, tmp)
     except BaseException:

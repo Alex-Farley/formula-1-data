@@ -7,8 +7,11 @@ schema surgery on statements small enough to read.
 """
 import os
 import re
+import shutil
 import sqlite3
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -129,6 +132,33 @@ class TheRecords(unittest.TestCase):
         import build
         with self.assertRaises(SystemExit):
             build.derive_records(None, leave_out={"most-wins"})
+
+
+class ALocalCopyIsRefused(unittest.TestCase):
+    """The refusal the exports share (tools/publishable.py) runs here too,
+    and like any refusal leaves no file at --out (CR-148)."""
+
+    def test_a_position_read_from_jolpica(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db, out = os.path.join(tmp, "f1.db"), os.path.join(tmp, "f1-facts.db")
+            shutil.copy(os.path.join(ROOT, "f1.db"), db)
+            con = sqlite3.connect(db)
+            con.execute("""INSERT INTO discrepancies (key, kind, subject,
+                tbl, row_key, field, stored_value, derived_value, assessment)
+                VALUES ('planted', 'jolpica-result', 'x', 'race_entries', '1|x',
+                        'finish_position', '1', '2', 'x')""")
+            con.commit()
+            con.close()
+            with open(out, "w") as f:
+                f.write("an earlier build's")
+            done = subprocess.run([sys.executable,
+                                   os.path.join(ROOT, "tools", "facts_export.py"),
+                                   "--db", db, "--out", out],
+                                  capture_output=True, text=True, check=False)
+            left = os.listdir(tmp)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("REFUSED: discrepancies holds", done.stderr)
+        self.assertEqual(left, ["f1.db"])
 
 
 class TheRelease(unittest.TestCase):

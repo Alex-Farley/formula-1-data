@@ -916,7 +916,7 @@ TABLE_PROVENANCE = [
 # tokens the loaders write. NULL where no row ever cites the entry.
 SOURCE_LICENCE = {
     # The official sources. Every row citing one holds a fact and nothing
-    # else - see docs/COMMERCIAL-READINESS.md, which classifies all 539.
+    # else - see docs/COMMERCIAL-READINESS.md, which classifies every one.
     1:  ("facts-only", 0, 0, "fia.com"),
     2:  ("facts-only", 0, 0, "fia.com"),
     3:  ("facts-only", 0, 0, "formula1.com"),
