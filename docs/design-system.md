@@ -1360,10 +1360,11 @@ the box open above what it concerns.
 
 **A row mark** (provisional, DA-46 #911). Where one row of a table needs a
 reason the columns cannot give, its row-header cell carries a mark after
-the name (`*` for a classification row's note, `†` for a practice-only
-driver on a session sheet). The mark is `aria-hidden` and spoken by
-`.sr-only` words instead, and the reason is a sentence in the table's own
-footer band, naming the row, so it is text that belongs to a box (kind 2).
+the name (`*` for the note on an entry, in a race's classification and in a
+driver's *Every entry*, DA-50 #939; `†` for a practice-only driver on a
+session sheet). The mark is `aria-hidden` and spoken by `.sr-only` words
+instead, and the reason is a sentence in the table's own footer band, naming
+the row, so it is text that belongs to a box (kind 2).
 The mark is in the column's `text` too, so both renderers and a copied file
 carry it.
 

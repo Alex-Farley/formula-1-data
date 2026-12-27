@@ -17,7 +17,7 @@ import { EMPTY, finished, inWords, missing, number, ordinal, points, result, spa
 import { CURRENT_SEASON_SQL } from '../lib/season.js'
 import { FOLD_NOUN, foldMore } from '../lib/table.js'
 import { byRoundText } from '../charts/spark.js'
-import { PRACTICE_SESSIONS, STARTED, carName } from './race.js'
+import { ENTRY_NOTE_MARK, PRACTICE_SESSIONS, STARTED, carName, entryNotes, hasEntryNote } from './race.js'
 import { LABELS } from '../lib/site.js'
 import { colourForEntry, colourSource, lastTeamColour } from '../lib/liveries.js'
 import { shortNames } from './season.js'
@@ -173,6 +173,12 @@ export const BY_SEASON = `
  * stand. Those rather than v_standings_final's, because the view folds a
  * second source's position into the first's row where the first has none,
  * and a source whose value is printed is behind the page.
+ *
+ * And the sources `claims` cites, which need not be the row's own (CR-112),
+ * for the published wins, poles and fastest laps that record() lists, and
+ * for an entry's note, pole and fastest lap. The register's published
+ * podiums have claims as well and are left out, because no line of this page
+ * prints them.
  */
 export const DRIVER_SOURCES = `
   SELECT s.source, s.redistributable, s.share_alike, s.attribution_required
@@ -180,7 +186,13 @@ export const DRIVER_SOURCES = `
    WHERE s.id IN (
            SELECT source_id FROM drivers WHERE id = ?1
      UNION SELECT source_id FROM driver_note_sources WHERE driver_id = ?1
+     UNION SELECT c.source_id FROM claims c
+            WHERE c.tbl = 'drivers' AND c.row_key = ?1
+              AND c.field IN ('wins_external', 'poles_external', 'fastest_laps_external')
      UNION SELECT source_id FROM race_entries WHERE driver_id = ?1
+     UNION SELECT c.source_id FROM race_entries e
+             JOIN claims c ON c.tbl = 'race_entries' AND c.row_key = e.race_id || '|' || e.driver_id
+            WHERE e.driver_id = ?1 AND c.field IN ('note', 'pole', 'fastest_lap')
      UNION SELECT r.source_id FROM races r JOIN race_entries e ON e.race_id = r.id WHERE e.driver_id = ?1
      UNION SELECT r.source_id FROM races r
             WHERE r.year = ${CURRENT_SEASON_SQL}
@@ -211,7 +223,7 @@ export const STANDINGS = `
 export const RESULTS = `
   SELECT r.year, r.round, r.name_used, r.circuit_id, c.name AS circuit,
          e.grid_text, e.grid, e.position_text, e.finish_position, e.status,
-         e.points, e.fastest_lap, e.shared_drive, e.laps_completed,
+         e.points, e.fastest_lap, e.shared_drive, e.laps_completed, e.note,
          k.id AS constructor_id, k.name AS constructor, k.country AS constructor_country, e.entrant,
          e.chassis_id, ch.name AS chassis
     FROM race_entries e
@@ -1124,10 +1136,20 @@ function colourKey(a, blocks) {
 
 const capitalise = (words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`
 
-/** "Every entry": one row per race the driver was entered for, latest first. */
+/**
+ * "Every entry": one row per race the driver was entered for, latest first.
+ * A row whose entry carries a note - a 0 in a paid place - has the
+ * classification's mark after the race's name (DA-50), and entriesFooter()
+ * under the table gives the reason.
+ */
 export const ENTRY_COLUMNS = [
   { key: 'year', rowHeader: true, label: 'Season', align: 'num', text: (year) => String(year) },
-  { key: 'name_used', rowHeader: true, label: 'Grand Prix' },
+  {
+    key: 'name_used',
+    rowHeader: true,
+    label: 'Grand Prix',
+    text: (name, row) => `${text(name)}${hasEntryNote(row) ? ` ${ENTRY_NOTE_MARK}` : ''}`,
+  },
   // The entry's own designation where no constructor is resolved (AF-68).
   { key: 'constructor', label: 'Constructor', text: (_, row) => text(carName(row)) },
   { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id) },
@@ -1141,6 +1163,10 @@ export const ENTRY_COLUMNS = [
   { key: 'laps_completed', label: 'Laps', align: 'num' },
   { key: 'points', label: 'Points', align: 'num', text: (value) => points(value) },
 ]
+
+/** The marked rows' reasons, each naming its race, or null for a career with none. */
+export const entriesFooter = (results) =>
+  entryNotes(results, (row) => `${row.year} ${row.name_used}`).join(' ') || null
 
 /**
  * The strip at the top of the page: the career as the race records count

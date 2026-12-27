@@ -5,6 +5,7 @@ import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { UNFOLDED } from '../lib/table.js'
 import { Dated, RaceDates, TimeText } from '../components/Dates.jsx'
+import EntryNoteMark from '../components/EntryNoteMark.jsx'
 import Disagreement, { DisagreementPointer, RACE_DISAGREEMENTS } from '../components/Disagreement.jsx'
 import { OutlineCard } from '../components/Outline.jsx'
 import Photographs from '../components/Photographs.jsx'
@@ -44,8 +45,6 @@ import {
   SPRINT_HEADING,
   SPRINT_QUALIFYING_HEADING,
   TIMETABLE_HEADING,
-  ENTRY_NOTE_MARK,
-  ENTRY_NOTE_SPOKEN,
   ENTRIES,
   FASTEST_LAP,
   GRID_FLAG_COLUMNS,
@@ -74,7 +73,6 @@ import {
   WEATHER_MARKS,
   carName,
   classificationFooter,
-  hasEntryNote,
   gridFlagLabel,
   gridFlagNote,
   gridFlagStory,
@@ -185,13 +183,7 @@ const classificationRenders = (year) => ({
         {row.driver_id ? <Link to={`/drivers/${row.driver_id}`}>{name ?? row.driver_id}</Link> : cell(name)}
         {row.shared_drive === 1 ? ' ' : ''}
         {row.shared_drive === 1 ? <span className="tag">{SHARED}</span> : null}
-        {hasEntryNote(row) && (
-          <>
-            {' '}
-            <span aria-hidden="true">{ENTRY_NOTE_MARK}</span>
-            <span className="sr-only">{ENTRY_NOTE_SPOKEN}</span>
-          </>
-        )}
+        <EntryNoteMark row={row} />
       </>
     ),
   },
