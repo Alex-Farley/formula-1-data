@@ -542,7 +542,7 @@ export const constructorSeasons = (bySeason, standings) =>
 /* In a weekend's order and grouped by it, as the driver page's are (VD-106). */
 export const SEASON_COLUMNS = [
   { key: 'year', rowHeader: true, label: 'Season', align: 'num', text: (year) => String(year) },
-  { key: 'entries', label: 'Entries', align: 'num' },
+  { key: 'entries', label: 'Entries', align: 'num', defines: 'Entry' },
   { key: 'drivers', label: 'Drivers', align: 'num' },
   // Counted from the race records, as the driver page's are, and declared for
   // the same reason (VD-29): a team that never won prints a column of noughts,
@@ -629,7 +629,7 @@ export const winsFooter = (wins) => {
 }
 
 export const DESIGN_COLUMNS = [
-  { key: 'name', rowHeader: true, label: 'Chassis' },
+  { key: 'name', rowHeader: true, label: 'Chassis', defines: 'Chassis' },
   { key: 'first_year', label: 'Years', align: 'num', text: (_, row) => span(row.first_year, row.last_year) },
   { key: 'engine_name', label: 'Engine' },
   { key: 'power_bhp', label: 'Power (bhp)', align: 'num' },

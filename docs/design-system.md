@@ -1128,6 +1128,14 @@ style.
     holding the heads anyway cost a nested scroller or a script. What a
     phone reader loses by it is VD-99 (#972). `smoke.mjs` (*Sticky column
     heads*) holds all three;
+  - a glossary key (`th .key`, a 24 px square) in the head of a column that
+    prints codes (`glossary`, CD-09), or that one of this database's own
+    words explains (`defines`, CD-47): its label is the word, as *Entries*,
+    *Chassis* and *Wins derived* are, or the word is what the table's rows
+    are, a discrepancy or a known gap. Both are
+    declared on the column and drawn by `glossaryKey()` in `lib/table.js` for
+    the two halves. A table fitted to its box to the pixel, as the race
+    classification is, takes the codes' key and no second one;
   - a footer band holding the source line on the left and *Copy* and *CSV*
     on the right; the static page's band holds the line alone, as the two
     buttons need a script (VD-86);

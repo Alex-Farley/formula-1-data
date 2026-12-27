@@ -318,7 +318,7 @@ export const CAR_SOURCES = `
 /* ---------------------------------------------------------------- columns */
 
 export const VARIANT_COLUMNS = [
-  { key: 'name', rowHeader: true, label: 'Chassis' },
+  { key: 'name', rowHeader: true, label: 'Chassis', defines: 'Chassis' },
   { key: 'first_year', label: LABELS.seasons, align: 'num', text: (_, row) => span(row.first_year, row.last_year) },
   { key: 'engine_name', label: 'Engine', align: 'prose' },
   { key: 'power_bhp', label: 'Power (bhp)', align: 'num' },

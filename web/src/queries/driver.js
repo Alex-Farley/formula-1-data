@@ -742,7 +742,7 @@ export function seasonRows(bySeason, standings) {
 export const SEASON_COLUMNS = [
   { key: 'year', rowHeader: true, label: 'Season', align: 'num', text: (year) => String(year) },
   { key: 'teams', label: 'Constructor', align: 'prose' },
-  { key: 'entries', label: 'Entries', align: 'num' },
+  { key: 'entries', label: 'Entries', align: 'num', defines: 'Entry' },
   // Counted from the race records, so a 0 is a true zero and a column of them
   // is a career fact worth stating once rather than a column worth scrolling
   // (VD-29). Not `teams`, `entries`, `championship_text` or `points`: the
