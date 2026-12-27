@@ -5777,7 +5777,8 @@ try {
    * interval are the right-hand columns, and at 768 on /races/2024/21 both
    * qualifying and sprint qualifying ran 112 px past their box. Read on the
    * same races, where they are held: the three-session sheet and the sprint
-   * one in 2024, and the one-time sheet of 1955 and 1997.
+   * one in 2024, and the one-time sheet of 1955 and 1997. The two races
+   * added for IX-49 bring two more three-session sheets.
    *
    * IX-49. So do the sprint's classification, read for its points at the
    * right edge, and the practice sheets, behind their disclosure, which is

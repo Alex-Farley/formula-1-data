@@ -1704,7 +1704,7 @@ tbody th:not(.prose) {
  * Time and PD-44's Grid move are both shown) ran past the content box, so
  * Points and FL scrolled out of view behind the fade. From --bp-tablet its
  * columns of words - those marked `.wraps` in queries/race.js and
- * queries/season.js - may break at a space, and between the two breakpoints
+ * queries/season.js - may break at a space or a hyphen, and between the two breakpoints
  * its cells close up from --space-6 to --space-3 a side, which is what lets
  * the auto layout fit the figures in. A figure never wraps. The auto layout
  * breaks a cell only where the row would not otherwise fit, so a table with

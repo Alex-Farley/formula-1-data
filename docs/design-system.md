@@ -1239,7 +1239,7 @@ style.
   its page's subject, and has to be read whole, fits its content box from
   `--bp-tablet` rather than scrolling behind the fade. Its columns of words
   carry `.wraps` (a column's `cellClass`, so both renderers write it), and
-  from 768 px those cells may break at a space, which the auto layout does
+  from 768 px those cells may break at a space or after a hyphen, which the auto layout does
   only where the row would not otherwise fit, and at the reference density
   such a cell keeps the reading leading, as any cell that wraps does
   (VD-95); from 768 to 1,180 px every cell of
@@ -1269,16 +1269,15 @@ style.
   every classification and qualifying sheet that shows it, on 473 races, fits
   at 768 in the static page, and in the app on every eighth of them. The
   practice sheets and the sprint's classification follow (IX-49 #944): a
-  practice sheet has the same figures
-  at its right edge and its laps after them, and a sprint has its points
-  there. Their Driver and Constructor carry `.wraps`, and the sprint's Out
+  practice sheet has the same figures at its right edge and its laps after
+  them, and a sprint has its points there. Their Driver and Constructor carry `.wraps`, and the sprint's Out
   too; a practice sheet with *≈ Distance* closes up as a qualifying sheet
   with it does. Without the class, 1,962 of the 2,284 practice sheets ran
   over at 768 in the static page, by up to 143 px, and 29 at 900; in the app
   5 of the 30 sprints did at 768, by up to 70 px. With it every practice
   sheet and sprint held on 2026-12-27 fits at 768 and 900 in both halves,
-  and at 1,024 in the static page. The season calendar is the second page (VD-116):
-  at one line its eight columns were about 1,285 px for 2026, 55 px past
+  and at 1,024 in the static page. The season calendar is the second page
+  (VD-116): at one line its eight columns were about 1,285 px for 2026, 55 px past
   the box at 1440, so *Fastest lap* was clipped behind the fade on a
   desktop. Its Grand Prix, Circuit, Winner, Constructor, Pole and Fastest
   lap carry `.wraps`; the round and the dates do not. Every season's
