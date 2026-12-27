@@ -136,16 +136,27 @@ export const sharedLine = (entries, count) =>
  *
  * `first`: on a right-aligned column the mark goes before the label, so the
  * label's right edge stays over the figures it heads, in both renderers.
+ *
+ * A column whose LABEL is the word that needs one declares
+ * `defines: '<the glossary's term>'` instead (CD-47): Entries is not Starts,
+ * and a chassis is not a car. Its mark opens the glossary on this database's
+ * own terms, all of them, because each is defined against another.
+ * tests/test_conventions.py refuses a term data/technical.py does not define.
  */
-export const glossaryKey = (column) =>
-  column.glossary
-    ? {
-        to: `/reference/glossary?category=${encodeURIComponent(column.glossary)}`,
-        name: `The abbreviations in ${column.label}, in the glossary`,
-        header: column.label,
-        first: column.align === 'num',
-      }
-    : null
+const DATABASE_TERMS = 'database'
+
+export const glossaryKey = (column) => {
+  const category = column.defines ? DATABASE_TERMS : column.glossary
+  if (!category) return null
+  return {
+    to: `/reference/glossary?category=${encodeURIComponent(category)}`,
+    name: column.defines
+      ? `What “${column.defines.toLowerCase()}” means here, in the glossary`
+      : `The abbreviations in ${column.label}, in the glossary`,
+    header: column.label,
+    first: column.align === 'num',
+  }
+}
 
 /**
  * The width the phone default applies below: the tablet breakpoint, under

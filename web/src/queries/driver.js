@@ -742,7 +742,7 @@ export function seasonRows(bySeason, standings) {
 export const SEASON_COLUMNS = [
   { key: 'year', rowHeader: true, label: 'Season', align: 'num', text: (year) => String(year) },
   { key: 'teams', label: 'Constructor', align: 'prose' },
-  { key: 'entries', label: 'Entries', align: 'num' },
+  { key: 'entries', label: 'Entries', align: 'num', defines: 'Entry' },
   // Counted from the race records, so a 0 is a true zero and a column of them
   // is a career fact worth stating once rather than a column worth scrolling
   // (VD-29). Not `teams`, `entries`, `championship_text` or `points`: the
@@ -1152,7 +1152,7 @@ export const ENTRY_COLUMNS = [
   },
   // The entry's own designation where no constructor is resolved (AF-68).
   { key: 'constructor', label: 'Constructor', text: (_, row) => text(carName(row)) },
-  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id) },
+  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id), defines: 'Chassis' },
   { key: 'grid_text', label: 'Grid', align: 'num' },
   { key: 'position_text', label: 'Result', align: 'num', text: (_, row) => result(row), glossary: 'results' },
   {

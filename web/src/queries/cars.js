@@ -77,7 +77,7 @@ export const CHASSIS = `
 export const chassisName = (name, row) => (row.landmark ? `${text(name)} ${LANDMARK}` : text(name))
 
 export const CHASSIS_COLUMNS = [
-  { key: 'name', rowHeader: true, label: 'Chassis', text: chassisName },
+  { key: 'name', rowHeader: true, label: 'Chassis', text: chassisName, defines: 'Chassis' },
   { key: 'constructor', rowHeader: true, label: 'Constructor' },
   { key: 'first_year', label: LABELS.seasons, align: 'num', text: (_, row) => span(row.first_year, row.last_year), phone: true },
   { key: 'engine_name', label: 'Engine', align: 'prose' },
@@ -86,7 +86,7 @@ export const CHASSIS_COLUMNS = [
   { key: 'weight_kg', label: 'Weight (kg)', align: 'num', optional: true },
   { key: 'races', label: 'Races', align: 'num' },
   { key: 'wins', label: 'Wins', align: 'num' },
-  { key: 'published_wins', label: 'Published wins', align: 'num' },
+  { key: 'published_wins', label: 'Published wins', align: 'num', defines: 'Published' },
 ]
 
 export const CHASSIS_FOOTER =

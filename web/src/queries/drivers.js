@@ -120,7 +120,7 @@ export const DRIVER_COLUMNS = [
     align: 'num',
     text: (_, row) => span(row.first_season, row.last_season),
   },
-  { key: 'entries', label: 'Entries', align: 'num' },
+  { key: 'entries', label: 'Entries', align: 'num', defines: 'Entry' },
   { key: 'wins', label: 'Wins', align: 'num', phone: true },
   { key: 'podiums', label: 'Podiums', align: 'num' },
   { key: 'poles', label: 'Poles', align: 'num' },

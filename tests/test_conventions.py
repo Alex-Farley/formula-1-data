@@ -588,6 +588,41 @@ class OneRuleForWhatCountsAsAStart(unittest.TestCase):
         )
 
 
+class TheDatabasesOwnWordsAreDefined(unittest.TestCase):
+    """CD-47 (#632). A column whose label is one of this database's own words
+    declares `defines: '<term>'`, and its header links to the glossary's
+    `database` category. verify.py holds the results codes to the glossary
+    because the codes are data; these terms are named only in the front end,
+    so what holds them to data/technical.py is here, read from the sources."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "data"))
+        try:
+            import technical
+        finally:
+            sys.path.pop(0)
+        self.terms = {t: d for t, category, d in technical.GLOSSARY if category == "database"}
+
+    def test_every_term_a_column_declares_is_in_the_category_its_link_opens(self):
+        declared = {}
+        folder = os.path.join(ROOT, "web", "src", "queries")
+        for name in sorted(os.listdir(folder)):
+            for term in re.findall(r"\bdefines:\s*([^,}\n]+)", read(f"web/src/queries/{name}")):
+                declared.setdefault(term.strip().strip("'\""), set()).add(name)
+        self.assertTrue(declared, "no column in web/src/queries declares `defines`")
+        self.assertEqual(
+            {t: sorted(where) for t, where in declared.items() if t not in self.terms}, {},
+            "a column's `defines` must be a term data/technical.py files under `database`, "
+            "spelled as it is there, or its header links to a page that does not define it")
+        self.assertIn("const DATABASE_TERMS = 'database'", read("web/src/lib/table.js"))
+
+    def test_start_names_the_results_the_build_does_not_count(self):
+        build = re.search(r"^STARTED = \((.*?)\)$", read("build.py"), re.M | re.S)
+        codes = set(re.findall(r"'([A-Z]+)'", build.group(1)))
+        self.assertEqual(set(re.findall(r"\b[A-Z]{2,}\b", self.terms["Start"])), codes,
+                         "the glossary's Start lists the results build.py's STARTED leaves out")
+
+
 class TheVerdictIsACommand(unittest.TestCase):
     """PM-41 (#428), PM-48 (#542), then D-40. The loop used to take a
     reviewer's verdict from the first line of its reply, and reviewers kept

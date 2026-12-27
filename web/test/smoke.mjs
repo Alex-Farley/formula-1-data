@@ -6828,8 +6828,9 @@ try {
       )
       const html = await (await fetch(`${BASE}/drivers`)).text()
       // fromColumns() gives a numeric header its alignment class, so the tag
-      // carries attributes; the word is what is being checked.
-      truthy(/<th scope="col"[^>]*>Entries<\/th>/.test(html) && !/<th scope="col"[^>]*>Races<\/th>/.test(html), 'the static register uses the same word')
+      // carries attributes, and its glossary key comes before the word
+      // (CD-47); the word is what is being checked.
+      truthy(/<th scope="col"[^>]*>(?:<a class="key"[^>]*><\/a>)?Entries<\/th>/.test(html) && !/<th scope="col"[^>]*>Races<\/th>/.test(html), 'the static register uses the same word')
       const firstStatic = html.slice(html.indexOf('<tbody>'), html.indexOf('</tr>', html.indexOf('<tbody>')))
       truthy(firstStatic.includes(top.full_name), 'the static register opens on the same driver')
       // Row for row, not only the first: the tie-break must collate as SQLite
@@ -10751,6 +10752,14 @@ try {
       'the results key arrives on the results terms alone',
     )
 
+    // Where a header that names one of this database's own words arrives (CD-47).
+    await go('/reference/glossary?category=database', 'Glossary')
+    is(
+      (await tableRows())[0],
+      count("SELECT COUNT(*) FROM glossary WHERE category = 'database'"),
+      'the entry and chassis keys arrive on this database’s own terms alone',
+    )
+
   })
 
   await section('/eras', async () => {
@@ -11732,6 +11741,30 @@ try {
         'and the static race page carries the same link, under the same header name',
       )
     }
+    // CD-47: a header that is itself one of this database's own words links to
+    // what the word means here, in both halves, and keeps its own name.
+    for (const [route, h1, label, term] of [
+      ['/drivers', 'Drivers', 'Entries', 'entry'],
+      ['/cars', 'Cars', 'Chassis', 'chassis'],
+      ['/data/quality', 'Data quality', 'Wins derived', 'derived'],
+      ['/data/quality', 'Data quality', 'Subject', 'discrepancy'],
+      ['/data/quality', 'Data quality', 'What is missing, and why', 'known gap'],
+    ]) {
+      await go(route, h1)
+      const want = { href: '/reference/glossary?category=database', name: `What “${term}” means here, in the glossary` }
+      const key = await page.evaluate((label) => {
+        const th = [...document.querySelectorAll('#root main thead th')].find((h) => h.getAttribute('aria-label') === label)
+        const a = th?.querySelector('.key')
+        return a ? { href: a.getAttribute('href'), name: a.getAttribute('aria-label') } : null
+      }, label)
+      is(JSON.stringify(key), JSON.stringify(want), `${route}: ${label} links to what “${term}” means here`)
+      const html = await (await fetch(`${BASE}${route}`)).text()
+      truthy(
+        new RegExp(`<th[^>]*aria-label="${label}"[^>]*>[^<]*<a class="key" href="${want.href.replace('?', '\\?')}" aria-label="${want.name}"`).test(html),
+        `and the static ${route} carries the same link on ${label}`,
+      )
+    }
+    await go('/races/1976/9')
     // Pos is the classification's second column: the rail comes first. A
     // retirement has no finish_position and stays below every finisher.
     const posCell = (which) =>

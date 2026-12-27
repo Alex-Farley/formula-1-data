@@ -758,6 +758,21 @@ GLOSSARY = [
     ("Overcut", "strategy", "Gaining a place by pitting after the car ahead rather than before it, and using the laps it spends in and out of the pits to get in front."),
     ("Virtual Safety Car", "safety", "A field-wide delta-time speed restriction introduced in 2015, allowing yellow-flag conditions without bunching the field."),
     ("Wind tunnel restriction", "governance", "Aerodynamic testing time allocated in inverse proportion to championship position, to compress the competitive order."),
+    # This database's own vocabulary (CD-47): ordinary words the site gives a
+    # narrower meaning, which no racing glossary would explain. A column that
+    # prints one declares it (`defines` in web/src/queries/*) and its header
+    # links here; tests/test_conventions.py holds the two together, and the
+    # result codes under Start to build.py's STARTED. The confidence tiers are
+    # not repeated: `provenance` defines them.
+    ("Entry", "database", "One driver put down for one championship race, counted once however many cars they drove in it and whether or not they took part: a driver who failed to qualify has an entry and no start. A constructor's entries are counted the same way, one for each of its drivers in each race."),
+    ("Start", "database", "An entry that got as far as the race itself. Every entry counts as one unless its result is DNQ, DNPQ, DNS, DNP or EX, so starting from the pit lane counts, and so does retiring on the first lap."),
+    ("Chassis", "database", "A design of car under its own name, the Ferrari 312T2 for one, rather than any single car built to it. A Chassis column names the design a driver was entered in. In a car's specification the word is used differently, for how that part of the car was made: an aluminium monocoque, say."),
+    ("Car", "database", "On the Cars page, one of the designs this project has written up: what it was for, what it changed and what it won. One car can take in several chassis, as the Ferrari 312T takes in everything from the 312T to the 312T5. The word keeps its ordinary meaning elsewhere on the site."),
+    ("Derived", "database", "Counted or calculated from the records this database holds, not copied from somebody else's total: a driver's derived wins are the races the results show them winning. A published figure is the other kind."),
+    ("Published", "database", "Said of a total, as a source outside this database states it: a chassis's published wins are what the car's own Wikipedia article gives. Where the derived figure differs, both are shown rather than one being changed to match the other."),
+    ("Confidence", "database", "How far a row can be trusted, given as a level on a ladder that starts at verified. It is about the evidence behind the row, not how important the row is, and each level has a definition of its own."),
+    ("Discrepancy", "database", "A value on which the evidence disagrees: two sources, say, or one source and this database's own count. What each says is kept, with a note on the difference and whether it is open, resolved or explained. The site also calls it a disagreement."),
+    ("Known gap", "database", "Something this database does not hold, or cannot yet vouch for, put on a list with what is missing and why. An open gap says what would close it, a position is a deliberate absence, such as lap times, and a closed gap stays on the list."),
 ]
 
 # year, event, detail, significance

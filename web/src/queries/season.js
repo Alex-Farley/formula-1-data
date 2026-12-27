@@ -2396,7 +2396,7 @@ export const NOT_RUN_STANDINGS = 'Not yet run: no round of this calendar has bee
 export const ENTRANT_COLUMNS = [
   { key: 'constructor', rowHeader: true, label: 'Constructor', text: (name, row) => text(name ?? row.entrant_name) },
   { key: 'entrant_name', rowHeader: true, label: 'Entered as' },
-  { key: 'chassis_names', label: 'Chassis', align: 'prose' },
+  { key: 'chassis_names', label: 'Chassis', align: 'prose', defines: 'Chassis' },
   { key: 'chassis_count', label: 'Designs', align: 'num' },
   { key: 'engine_names', label: 'Engines' },
   { key: 'tyres', label: 'Tyres' },

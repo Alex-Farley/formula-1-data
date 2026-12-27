@@ -39,7 +39,7 @@ export const CHASSIS_COVERAGE = 'SELECT * FROM v_chassis_coverage ORDER BY decad
 export const GAP_COLUMNS = [
   { key: 'field', rowHeader: true, label: 'Field' },
   { key: 'area', label: 'Area', align: 'prose' },
-  { key: 'reader', label: 'What is missing, and why', align: 'prose' },
+  { key: 'reader', label: 'What is missing, and why', align: 'prose', defines: 'Known gap' },
 ]
 
 export const MAINTAINER_NOTE = 'Maintainer\u2019s note'
@@ -176,7 +176,7 @@ export const LADDER_NOTE =
   'Only an official source — the FIA or formula1.com — carries a row to “verified”. Wikipedia and F1DB reach “reference”, which is not a criticism of either: it means something else would have to check them.'
 
 export const DISCREPANCY_COLUMNS = [
-  { key: 'subject', rowHeader: true, label: 'Subject' },
+  { key: 'subject', rowHeader: true, label: 'Subject', defines: 'Discrepancy' },
   { key: 'field', rowHeader: true, label: 'Field' },
   { key: 'stored_value', label: 'Recorded', align: 'num' },
   { key: 'derived_value', label: 'Derived', align: 'num' },
@@ -192,7 +192,9 @@ export const DISCREPANCIES_NOTE =
 
 export const RECONCILIATION_COLUMNS = [
   { key: 'full_name', rowHeader: true, label: 'Driver' },
-  { key: 'derived_wins', label: 'Wins derived', align: 'num' },
+  // One key for the pair: the glossary defines Published beside Derived, and a
+  // second key widens the table past its box at 1024 (CD-47).
+  { key: 'derived_wins', label: 'Wins derived', align: 'num', defines: 'Derived' },
   { key: 'wins_external', label: 'Wins published', align: 'num' },
   { key: 'derived_poles', label: 'Poles derived', align: 'num' },
   { key: 'poles_external', label: 'Poles published', align: 'num' },
