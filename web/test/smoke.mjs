@@ -5767,9 +5767,9 @@ try {
    * scrolled out behind the fade (242 px at 768 on /races/2024/21). Between
    * the breakpoints its columns of words break at a space and its cells close
    * up (app.css, "A table that fits its box"). Read at the three widths the
-   * band is tested at, on three races that stretch it: a reason that runs to
-   * three words in its tag, a field of shared drives, and the longest reason
-   * held. The app is the binding half - its headers carry the sort buttons
+   * band is tested at, on five races, three of them chosen to stretch it: a
+   * reason that runs to three words in its tag, a field of shared drives, and
+   * the longest reason held. The app is the binding half - its headers carry the sort buttons
    * the static table has not - and the static page is read too. A figure
    * never wraps; and a phone keeps its one-line rows.
    *
@@ -5777,7 +5777,13 @@ try {
    * interval are the right-hand columns, and at 768 on /races/2024/21 both
    * qualifying and sprint qualifying ran 112 px past their box. Read on the
    * same races, where they are held: the three-session sheet and the sprint
-   * one in 2024, and the one-time sheet of 1955 and 1997.
+   * one in 2024, and the one-time sheet of 1955 and 1997. The two races
+   * added for IX-49 bring two more three-session sheets.
+   *
+   * IX-49. So do the sprint's classification, read for its points at the
+   * right edge, and the practice sheets, behind their disclosure, which is
+   * opened to be read. /races/2023/4's sprint and /races/2012/9's Practice 1
+   * were the furthest over when the item was filed.
    *
    * VD-116. The season calendar is the rule's second page, and the one
    * table it reaches past --bp-desktop: 2026's ran 55 px past its box at
@@ -5785,12 +5791,21 @@ try {
    * and on 1953 and 1960, two of the four seasons whose calendars still
    * break a name at 1440 once they fit.
    */
-  await section('/races /seasons  (the classification, the qualifying sheets and the calendar fit their box from 768 px: IX-45, IX-48, VD-116)', async () => {
-    const readFit = ([root, name]) => {
+  await section('/races /seasons  (the classification, the session sheets, the sprint and the calendar fit their box from 768 px: IX-45, IX-48, IX-49, VD-116)', async () => {
+    const readFit = async ([root, name]) => {
       const main = document.querySelector(root)
-      const h2 = [...main.querySelectorAll('section > h2')].find((h) => h.textContent.trim().startsWith(name))
+      // The name, then nothing or the app's count: Sprint is not Sprint qualifying.
+      const h2 = [...main.querySelectorAll('section > h2')].find((h) => {
+        const said = h.textContent.trim()
+        return said.startsWith(name) && !/^\s*[a-z]/i.test(said.slice(name.length))
+      })
       const box = h2?.parentElement.querySelector('.table-scroll')
       if (!box) return null
+      // A sheet inside a closed disclosure has no width to read.
+      const sheets = box.closest('details')
+      if (sheets) sheets.open = true
+      await document.fonts.ready
+      if (box.clientWidth === 0) return null
       // A figure's cell is as tall as its row, which a wrapped name grows, so
       // it is the figure's own text that is read: a text node drawn on more
       // than one line has wrapped.
@@ -5813,7 +5828,9 @@ try {
     const plain = await noJs.newPage()
     const sheets = ['Classification', 'Qualifying']
     for (const [route, heading, more] of [
-      ['/races/2024/21', 'Paulo', ['Sprint qualifying']],
+      ['/races/2024/21', 'Paulo', ['Sprint qualifying', 'Sprint', 'Practice 1']],
+      ['/races/2023/4', 'Azerbaijan', ['Sprint', 'Practice 1']],
+      ['/races/2012/9', 'British', ['Practice 1', 'Practice 2', 'Practice 3']],
       ['/races/1955/1', 'Argentine', []],
       ['/races/1997/16', 'Japanese', []],
     ]) {
