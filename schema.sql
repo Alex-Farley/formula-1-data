@@ -1670,9 +1670,11 @@ CREATE TABLE race_entries (
     -- WHAT 'POLE' MEANS HERE, above. `source` names who established the
     -- row's FINISHING POSITION, and the pole and fastest-lap credits often
     -- come from elsewhere: harvest/poles.txt, the Wikipedia season tables,
-    -- wherever it names a driver, and F1DB where it does not. A 1 the row's
-    -- `source` did not give has a claim citing the one that did, and a 1
-    -- with no claim is the row's own source's (see `claims`).
+    -- wherever it names a driver, and F1DB where it does not; a shared
+    -- fastest lap those tables give as one name is the race's own
+    -- article's. A 1 the row's `source` did not give has a claim citing the
+    -- one that did, and a 1 with no claim is the row's own source's (see
+    -- `claims`).
     pole            INTEGER NOT NULL DEFAULT 0,
     -- The grid slot as the source states it. Almost always the same number
     -- as `grid`, but 236 entries started from the PIT LANE, which is not a
