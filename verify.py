@@ -6965,7 +6965,8 @@ def vocabulary_definitions():
 # cites is held to the data module that says where the value came from, not
 # only to the build that copied it. The columns CLAIM_EXCEPTIONS declares are
 # backed only where the row's own source does not give the value, and there
-# the set of claims is what is held, whole, to the data modules (CR-38).
+# the set of claims is what is held, whole, to the data modules (CR-38,
+# PM-55).
 # ---------------------------------------------------------------------------
 def claim_key_columns(table):
     """The columns a claim's row_key joins, in key order, or None.
@@ -7029,7 +7030,7 @@ def claims():
 
     # A claim names a column of a row. One that names no column, no row, or
     # two rows is worse than none.
-    unkeyed, nocolumn, dangling = [], [], []
+    unkeyed, nocolumn, dangling, keyed = [], [], [], {}
     for t, f in sorted(declared):
         exists = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                              "AND name=?", (t,)).fetchone()
@@ -7041,10 +7042,13 @@ def claims():
             nocolumn.append(f"{t}.{f}")
             continue
         expr = " || '|' || ".join(f'CAST(x."{c}" AS TEXT)' for c in key)
-        n = con.execute(f"""SELECT COUNT(*) FROM claims c WHERE c.tbl = ?
-            AND c.field = ?
-            AND (SELECT COUNT(*) FROM "{t}" x WHERE {expr} = c.row_key) <> 1""",
-            (t, f)).fetchone()[0]
+        # The keys are read once a table, not searched for once a claim: a
+        # joined key has no index, and race_entries is scanned for each.
+        if t not in keyed:
+            keyed[t] = Counter(k for (k,) in con.execute(f'SELECT {expr} FROM "{t}" x'))
+        n = sum(1 for (k,) in con.execute(
+            "SELECT row_key FROM claims WHERE tbl = ? AND field = ?", (t, f))
+            if keyed[t][k] != 1)
         if n:
             dangling.append(f"{t}.{f}: {n}")
             continue
@@ -7056,14 +7060,16 @@ def claims():
         two = con.execute("""SELECT COUNT(*) FROM (SELECT 1 FROM claims
             WHERE tbl = ? AND field = ? GROUP BY row_key HAVING COUNT(*) > 1)""",
             (t, f)).fetchone()[0]
-        differ = con.execute(f"""SELECT COUNT(*) FROM claims c JOIN "{t}" x
+        # CROSS JOIN is SQLite's way to fix the order: the table's rows first,
+        # each finding its claims by their key.
+        differ = con.execute(f"""SELECT COUNT(*) FROM "{t}" x CROSS JOIN claims c
             ON {expr} = c.row_key WHERE c.tbl = ? AND c.field = ?
             AND c.value_given IS NOT CAST(x."{f}" AS TEXT)""", (t, f)).fetchone()[0]
         if (t, f) in _N.CLAIM_EXCEPTIONS:
             # A value with no claim is the row's source's, so a claim citing
             # that same source is no exception. Which values must have one
             # is held below, from the data modules.
-            same = con.execute(f"""SELECT COUNT(*) FROM claims c JOIN "{t}" x
+            same = con.execute(f"""SELECT COUNT(*) FROM "{t}" x CROSS JOIN claims c
                 ON {expr} = c.row_key WHERE c.tbl = ? AND c.field = ?
                 AND c.source IS x.source""", (t, f)).fetchone()[0]
             check(f"every {t}.{f} claim is the row's value, from a source the "
@@ -7117,6 +7123,56 @@ def claims():
     check("every circuit, weekend and sprint a race row's own source does not "
           "give is a claim citing the one that does, and no other is",
           bool(want) and not off, "; ".join(off[:3]))
+
+    # PM-55. The same for the pole and fastest-lap credits, from the harvest
+    # files: the driver harvest/poles.txt names is credited by the article its
+    # row was read from, and where it names nobody F1DB credits its grid 1
+    # with pole and its fastest-lap classification's first. A credit neither
+    # gives that driver has no source at all, and fails here too. A warning
+    # under F1_LOCAL_TIMING, since a local loader re-cites the entries it
+    # changes (tools/loader_citation.py) and files no claim for the credits
+    # it left on them.
+    names = {}
+    for did, name in con.execute("SELECT id, full_name FROM drivers"):
+        names.setdefault(harvest._norm(name), set()).add(did)
+    names.update({k: {v} for k, v in harvest.DRIVER_ALIASES.items()})
+    ours = dict(con.execute(
+        "SELECT f1db_id, id FROM drivers WHERE f1db_id IS NOT NULL").fetchall())
+    given = {}
+    for h in harvest.load_poles():
+        for f, who, src in (("pole", harvest.split_names(h["pole"])[:1], h["source"]),
+                            ("fastest_lap", harvest.split_names(h["fastest_lap"]),
+                             h["fastest_lap_source"])):
+            if who:
+                given[(h["year"], h["round"], f)] = (src, set().union(
+                    *(names.get(harvest._norm(n), set()) for n in who)))
+    f1db_credits = {}
+    for f, rows in (("pole", [h for h in harvest.load_race_results() if h["grid"] == "1"]),
+                    ("fastest_lap", harvest.load_fastest_laps())):
+        for h in rows:
+            f1db_credits.setdefault((int(h["year"]), int(h["round"]), f), set()).add(
+                ours.get(h["driver_id"]))
+    for k, who in f1db_credits.items():
+        given.setdefault(k, (harvest.F1DB_SOURCE, who))
+    want, unnamed = set(), []
+    for f in ("pole", "fastest_lap"):
+        for r in con.execute(f"""SELECT r.year, r.round, e.race_id, e.driver_id, e.source
+                FROM race_entries e JOIN races r ON r.id = e.race_id
+                WHERE e.{f} = 1 ORDER BY e.id"""):
+            src, who = given.get((r["year"], r["round"], f), (None, ()))
+            if r["driver_id"] not in who:
+                unnamed.append(f"{r['year']} r{r['round']} {r['driver_id']} {f}")
+            elif src != r["source"]:
+                want.add((f"{r['race_id']}|{r['driver_id']}", f, src))
+    have = {tuple(r) for r in con.execute("""SELECT row_key, field, source FROM claims
+        WHERE tbl = 'race_entries' AND field IN ('pole', 'fastest_lap')""")}
+    off = ([f"{k} {f}: no claim citing {s}" for k, f, s in sorted(want - have)]
+           + [f"{k} {f}: a claim citing {s}" for k, f, s in sorted(have - want)]
+           + [f"{x}: no source gives it" for x in unnamed])
+    (warn if LOCAL_TIMING else check)(
+        "every pole and fastest lap a race entry's own source does not give is "
+        "a claim citing the one that does, and no other is",
+        bool(want) and not off, "; ".join(off[:3]))
 
     # The driver claims are the named figures, each citing the source its
     # module names, and the rest - the typed figures - cite F1DB's published

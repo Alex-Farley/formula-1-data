@@ -177,8 +177,8 @@ CREATE TABLE table_provenance (
 -- nothing reading them changes; verify.py holds each one to be exactly its
 -- claims, in both directions, which makes it a view of them rather than a
 -- second record - bar the driver figures no source is named for, which
--- have none and are counted, and the four `races` columns below, where only
--- the values the row's own source does not give have one. data/current.py
+-- have none and are counted, and the columns marked BY EXCEPTION below, where
+-- only the values the row's own source does not give have one. data/current.py
 -- CLAIM_FIELDS and CLAIM_EXCEPTIONS name every column a claim may back, and
 -- the build refuses any other.
 --
@@ -225,6 +225,21 @@ CREATE TABLE table_provenance (
 --
 --                            bar sprint = 0 on a completed round, which is
 --                            F1DB holding no sprint for it.
+--   race_entries.pole, fastest_lap
+--                            BY EXCEPTION (PM-55): a claim only on a 1 the
+--                            source the entry cites did not give. The entry
+--                            cites who established the finishing position; the
+--                            credits are the Wikipedia season article's, a
+--                            race's own article's for a shared fastest lap the
+--                            season's table gives as one name, and F1DB's
+--                            where the harvest of those articles names nobody.
+--                            fastest_lap_shared is its fastest_lap's source's.
+--                            So the source of every pole:
+--
+--   SELECT e.race_id, e.driver_id, COALESCE(c.source, e.source) AS pole_source
+--     FROM race_entries e LEFT JOIN claims c ON c.tbl = 'race_entries'
+--      AND c.field = 'pole' AND c.row_key = e.race_id || '|' || e.driver_id
+--    WHERE e.pole = 1;
 --
 -- Two of the five encodings docs/DERIVED-CONFIDENCE.md names are NOT here,
 -- on purpose. circuit_geometry's measured_km is OpenStreetMap's, and f1.db
@@ -1652,13 +1667,12 @@ CREATE TABLE race_entries (
     entrant         TEXT,                      -- chassis-engine as published
     grid            INTEGER,                   -- the slot the car started from
     -- Credited with pole position. Distinct from grid = 1 on purpose: see
-    -- WHAT 'POLE' MEANS HERE, above. Credited from harvest/poles.txt - the
-    -- Wikipedia season tables - whatever `source` says: `source` names who
-    -- established the row's FINISHING POSITION, and the pole and fastest-lap
-    -- flags are the one thing on a row that can come from elsewhere, bar
-    -- `note`, which `claims` cites. Field-grain sourcing is what `claims`
-    -- would carry for the flags too (docs/DERIVED-CONFIDENCE.md); until then
-    -- this is where the exception is declared.
+    -- WHAT 'POLE' MEANS HERE, above. `source` names who established the
+    -- row's FINISHING POSITION, and the pole and fastest-lap credits often
+    -- come from elsewhere: harvest/poles.txt, the Wikipedia season tables,
+    -- wherever it names a driver, and F1DB where it does not. A 1 the row's
+    -- `source` did not give has a claim citing the one that did, and a 1
+    -- with no claim is the row's own source's (see `claims`).
     pole            INTEGER NOT NULL DEFAULT 0,
     -- The grid slot as the source states it. Almost always the same number
     -- as `grid`, but 236 entries started from the PIT LANE, which is not a

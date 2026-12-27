@@ -63,6 +63,9 @@ LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on
 RACE_CLAIMS = ("every circuit, weekend and sprint a race row's own source does not "
                "give is a claim citing the one that does, and no other is")
 
+CREDIT_CLAIMS = ("every pole and fastest lap a race entry's own source does not "
+                 "give is a claim citing the one that does, and no other is")
+
 PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 
 MUTATIONS = [
@@ -331,6 +334,28 @@ MUTATIONS = [
      "every formula1.com season page is cited by its own season's rows",
      "UPDATE claims SET source = 'https://www.formula1.com/en/racing/2026' "
      "WHERE tbl = 'races' AND field = 'circuit_id' AND row_key = '2025|1'"),
+    # PM-55. A credit the entry's own source does not give, with nothing saying
+    # so; one laid at another source's door; one on a driver the row's own
+    # source credits; and a flag no harvest file gives that driver, which has
+    # no claim to be wrong.
+    ("a_pole_its_row_cannot_source_with_no_claim", "claims", CREDIT_CLAIMS,
+     "DELETE FROM claims WHERE tbl = 'race_entries' AND field = 'pole' "
+     f"AND row_key = {R2019_1} || '|hamilton'"),
+    ("a_shared_fastest_lap_citing_the_season_article", "claims", CREDIT_CLAIMS,
+     "UPDATE claims SET source = "
+     "'https://en.wikipedia.org/wiki/1960_Formula_One_season' "
+     "WHERE tbl = 'race_entries' AND field = 'fastest_lap' AND source = "
+     "'https://en.wikipedia.org/wiki/1960_Belgian_Grand_Prix'"),
+    ("a_fastest_lap_claim_nothing_calls_for", "claims", CREDIT_CLAIMS,
+     "INSERT INTO claims (tbl, row_key, field, value_given, source, source_id) "
+     f"SELECT 'race_entries', {R2019_1} || '|bottas', 'fastest_lap', '1', "
+     "'https://github.com/f1db/f1db', 10"),
+    ("a_pole_no_source_gives", "claims", CREDIT_CLAIMS,
+     f"UPDATE race_entries SET pole = 1 WHERE id = {entry(3)}"),
+    ("a_credit_claimed_on_a_row_that_has_none", "claims",
+     "every race_entries.pole claim is the row's value, from a source the row "
+     "does not cite",
+     f"UPDATE race_entries SET pole = 0 WHERE race_id = {R2019_1} AND pole = 1"),
     # The rebuild writes a race's circuit from F1DB whatever its row cites,
     # and the sprint flag only on a row citing Wikipedia, so on a 2025 round
     # the artefact would carry the article's flag as stored.

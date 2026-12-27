@@ -198,6 +198,7 @@ class _Build:
     race_for = None         # stage 16: (year, round, loader) -> races.id or None
     skipped_rounds = None   # what race_for passed over, printed in stage 44
     deferred_fastest_laps = None    # stage 17 -> 28
+    credits = None          # stages 17, 23, 28: (race id, driver, field) -> source
     per_round = None        # stage 33 -> 33b: (year, round, driver) -> chassis
 
 
@@ -2095,6 +2096,10 @@ def _stage_17_poles_and_fastest_laps(b):
             f"SHARED_FASTEST_LAPS_INSERTED names {stray}, which "
             f"SHARED_FASTEST_LAPS does not hold")
     b.deferred_fastest_laps = []
+    # Which source gave each pole and fastest-lap credit, noted where the
+    # credit is written and turned into claims once stage 28 has made the
+    # last of them (PM-55).
+    b.credits = {}
     pole_rows = HV.load_poles()
     for h in pole_rows:
         rid = race_key.get((h["year"], h["round"]))
@@ -2131,7 +2136,9 @@ def _stage_17_poles_and_fastest_laps(b):
         # where the car started is F1DB's grid, loaded later, and the two are
         # not the same fact (see WHAT 'POLE' MEANS HERE in schema.sql).
         if pole_names:
-            upsert(driver_id(pole_names[0], f"pole {h['year']} r{h['round']}"), pole=1)
+            did_ = driver_id(pole_names[0], f"pole {h['year']} r{h['round']}")
+            upsert(did_, pole=1)
+            b.credits[(rid, did_, "pole")] = h["source"]
         for nm in fl_names:
             did_ = driver_id(nm, f"fastest lap {h['year']} r{h['round']}")
             if h["shared_override"] and (h["year"], h["round"]) not in \
@@ -2139,10 +2146,12 @@ def _stage_17_poles_and_fastest_laps(b):
                     "SELECT 1 FROM race_entries WHERE race_id=? AND "
                     "driver_id=?", (rid, did_)).fetchone() is None:
                 b.deferred_fastest_laps.append(
-                    (h["year"], h["round"], rid, did_, len(fl_names)))
+                    (h["year"], h["round"], rid, did_, len(fl_names),
+                     h["fastest_lap_source"]))
                 continue
             upsert(did_, source=h["fastest_lap_source"],
                    fastest_lap=1, fastest_lap_shared=len(fl_names))
+            b.credits[(rid, did_, "fastest_lap")] = h["fastest_lap_source"]
         if h["shared_override"]:
             restored.append((h["year"], h["round"]))
     harvest_covers_every_completed_race(cur, race_key, pole_rows, "pole harvest")
@@ -2465,8 +2474,8 @@ def _stage_21_race_results(b):
                     -- yet takes this source with the position; a winner the
                     -- season harvest established keeps its own, and F1DB's
                     -- laps and points on it are the cross-checked detail.
-                    -- The pole and fastest-lap credits' provenance is
-                    -- stated on their columns in schema.sql.
+                    -- Where that leaves a pole or fastest-lap credit from
+                    -- another source, stage 28 files a claim (PM-55).
                     source          = CASE WHEN finish_position IS NULL
                                                 AND laps_completed IS NULL
                                            THEN excluded.source ELSE source END""",
@@ -2733,16 +2742,19 @@ def _stage_23_complete_the_rounds_with_a_result(b):
     # distinguishable as a pole in a race harvest/poles.txt has no row for,
     # and verify.py refuses one in any season but the current, so the
     # harvest still has to catch up.
-    cur.execute("""UPDATE race_entries SET pole = 1
+    vacant = cur.execute("""SELECT id, race_id, driver_id FROM race_entries
         WHERE grid = 1
           AND race_id IN (SELECT id FROM races WHERE status = 'completed')
           AND NOT EXISTS (SELECT 1 FROM race_entries p
                           WHERE p.race_id = race_entries.race_id AND p.pole = 1)
           AND (SELECT COUNT(*) FROM race_entries g
-               WHERE g.race_id = race_entries.race_id AND g.grid = 1) = 1""")
-    pole_filled = cur.rowcount
-    if pole_filled:
-        print(f"  calendar: {pole_filled} pole(s) credited from grid 1 where "
+               WHERE g.race_id = race_entries.race_id AND g.grid = 1) = 1
+        ORDER BY id""").fetchall()
+    for eid, rid, did in vacant:
+        cur.execute("UPDATE race_entries SET pole = 1 WHERE id = ?", (eid,))
+        b.credits[(rid, did, "pole")] = HV.F1DB_SOURCE
+    if vacant:
+        print(f"  calendar: {len(vacant)} pole(s) credited from grid 1 where "
               f"the harvest is silent")
 
     _claim_what_a_race_rows_page_does_not_hold(cur)
@@ -4191,13 +4203,14 @@ def _stage_28_race_dates_and_missing_fastest_laps(b):
     # classification had created their entries. One that still has none is
     # refused: the share names a driver this database does not hold in the
     # race, and an entry is not invented to carry it.
-    for yr_, rnd_, rid, did, n in b.deferred_fastest_laps:
+    for yr_, rnd_, rid, did, n, source in b.deferred_fastest_laps:
         if cur.execute("UPDATE race_entries SET fastest_lap=1, "
                        "fastest_lap_shared=? WHERE race_id=? AND driver_id=?",
                        (n, rid, did)).rowcount != 1:
             raise SystemExit(
                 f"shared fastest lap {yr_} r{rnd_}: {did} has no entry in the "
                 f"race after the classification load")
+        b.credits[(rid, did, "fastest_lap")] = source
 
     fl_filled = 0
     fl_no_entry = 0
@@ -4238,6 +4251,7 @@ def _stage_28_race_dates_and_missing_fastest_laps(b):
                 continue
             cur.execute("UPDATE race_entries SET fastest_lap=1, "
                         "fastest_lap_shared=? WHERE id=?", (len(hs), row[0]))
+            b.credits[(rid, did, "fastest_lap")] = HV.F1DB_SOURCE
             fl_filled += 1
 
     for yr_, rnd_, ours_, theirs_, shared_ in fl_disagreements:
@@ -4262,6 +4276,43 @@ def _stage_28_race_dates_and_missing_fastest_laps(b):
     print(f"  race dates: {iso} ISO days from F1DB; fastest laps: "
           f"{fl_filled} filled, {len(fl_disagreements)} disagreements, "
           f"{fl_no_entry} with no matching entry")
+
+    _claim_the_credits_a_rows_source_does_not_give(cur, b.credits)
+
+
+def _claim_the_credits_a_rows_source_does_not_give(cur, credits):
+    """a claim for each pole and fastest lap its entry's `source` does not give
+
+    PM-55. An entry's `source` is who established its finishing position; the
+    credits on it are the season article's, the race article's for a restored
+    share, or F1DB's where the harvest names nobody. Here, because this is
+    the stage that writes the last credit, and the stage that settles an
+    entry's `source` (21) is behind it. `credits` was filled where each flag
+    was, so a flag set somewhere that says no source stops the build.
+    CLAIM_EXCEPTIONS in data/current.py declares the two columns.
+    """
+    claimed = {"pole": 0, "fastest_lap": 0}
+    unnamed = []
+    for rid, did, source, pole, fastest_lap in cur.execute(
+            """SELECT race_id, driver_id, source, pole, fastest_lap
+                 FROM race_entries WHERE pole = 1 OR fastest_lap = 1
+                ORDER BY id""").fetchall():
+        for field, credited in (("pole", pole), ("fastest_lap", fastest_lap)):
+            if not credited:
+                continue
+            given_by = credits.get((rid, did, field))
+            if given_by is None:
+                unnamed.append(f"race {rid} {did} {field}")
+            elif given_by != source:
+                cur.execute("""INSERT INTO claims (tbl, row_key, field, value_given,
+                    source) VALUES ('race_entries', ?, ?, '1', ?)""",
+                    (f"{rid}|{did}", field, given_by))
+                claimed[field] += 1
+    if unnamed:
+        raise SystemExit("race entry credits: no source was noted for "
+                         + ", ".join(unnamed[:5]))
+    print(f"  race entries: {claimed['pole']} poles and {claimed['fastest_lap']} "
+          f"fastest laps claimed from a source other than the one the entry cites")
 
 
 def _stage_29_official_career_figures(b):

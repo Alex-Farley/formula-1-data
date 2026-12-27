@@ -442,6 +442,7 @@ to be argued over. `as_of` is kept for the one source that dates its figures.
 | `car_seasons` | yes, as `other_chassis` | what F1DB's entry lists name beyond the car's chassis; NULL is the corroboration |
 | `race_entries.note` | new, not back-filled (DA-37) | why a classified finisher inside the paid places scored nothing, citing the race's article: the note is this project's wording, on a row whose `source` is F1DB's; keyed by the natural key `ID_STABILITY` publishes, as `discrepancies` is, since the row's id is the build's to renumber |
 | `races.circuit_id`, `date_from`, `date_to`, `sprint` | new, and only by exception (CR-38) | a race row cites one page and not every column is on it: a claim where the value is from somewhere else - the calendar page, the season article, F1DB's sprint classification - and none where the row's own source gives it |
+| `race_entries.pole`, `fastest_lap` | new, and only by exception (PM-55) | an entry cites who established its finishing position: a claim on each credit somebody else gave - the season article, the race's own article for a restored share, F1DB where the harvest names nobody - and none on a 0, or where the entry's own source gives the credit |
 | `circuit_geometry` | **no** | `measured_km` is OpenStreetMap's, and `f1.db` carries no OpenStreetMap data |
 | `article_images.name_matches` | **no** | a string test of a row's own file name, not a second source |
 
@@ -449,7 +450,7 @@ The encodings stay where they were, so nothing reading them changes.
 `verify.py` holds each back-filled column to be exactly its claims in both
 directions, and holds the driver claims to exactly the figures the data
 modules name a source for, each citing that source. The four `races` columns
-are held the other way about: which values the row's own source does not give
+and the two credits are held the other way about: which values the row's own source does not give
 is worked out from the data modules, and the claims must be exactly those.
 `CLAIM_FIELDS` and `CLAIM_EXCEPTIONS` in `data/current.py` declare every column
 a claim may back, in full and by exception, and the build refuses any other.
@@ -476,11 +477,9 @@ Two things the claims deliberately do not say:
   cannot tell a family article from a single-chassis one, so the claim is
   what the column always was: the article's figure for its subject.
 
-Still ahead on this step: the pole and fastest-lap credits on `race_entries`,
-which come from the Wikipedia season tables whatever the row's `source` says,
-are the next field-grain case, and retiring the `*_external` and
-`published_*` columns onto views over `claims` is a schema change for every
-reader of them. They are `PM-55` (#620) and `PM-56` (#621).
+Still ahead on this step: retiring the `*_external` and `published_*` columns
+onto views over `claims`, which is a schema change for every reader of them.
+It is `PM-56` (#621).
 
 **A definition names the sources its rows cite** (`DA-05`). The
 `reference` definition named Wikipedia's season tables for a tier F1DB
