@@ -420,8 +420,8 @@ Second, the prose of eleven of the twelve reference tables
 | `engine_manufacturers.notes` | notes on each engine manufacturer |
 
 Every figure here is a span this build rewrites from the database
-itself: <!-- fig:prose_kb -->154 KB<!-- /fig --> between all of them, of
-which <!-- fig:prose_authored_kb -->31 KB<!-- /fig --> is the eleven tables' prose.
+itself: <!-- fig:prose_kb -->155 KB<!-- /fig --> between all of them, of
+which <!-- fig:prose_authored_kb -->32 KB<!-- /fig --> is the eleven tables' prose.
 
 The share-alike on everything else comes from Wikipedia, and
 none of Wikipedia's text is in these columns. A disagreement between two

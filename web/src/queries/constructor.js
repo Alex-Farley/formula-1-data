@@ -577,7 +577,7 @@ export const WIN_COLUMNS = [
   { key: 'name_used', rowHeader: true, label: 'Grand Prix' },
   { key: 'circuit', label: 'Circuit' },
   { key: 'driver', label: 'Driver' },
-  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id), defines: 'Chassis' },
+  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id) },
 ]
 
 /**

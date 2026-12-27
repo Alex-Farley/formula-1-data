@@ -11741,8 +11741,8 @@ try {
         'and the static race page carries the same link, under the same header name',
       )
     }
-    // CD-47: a header that is itself one of this database's own words links to
-    // what the word means here, in both halves, and keeps its own name.
+    // CD-47: a header one of this database's own words explains, for its label
+    // or for what its rows are, links to what the word means here, in both halves, and keeps its own name.
     for (const [route, h1, label, term] of [
       ['/drivers', 'Drivers', 'Entries', 'entry'],
       ['/cars', 'Cars', 'Chassis', 'chassis'],

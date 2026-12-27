@@ -1152,7 +1152,7 @@ export const ENTRY_COLUMNS = [
   },
   // The entry's own designation where no constructor is resolved (AF-68).
   { key: 'constructor', label: 'Constructor', text: (_, row) => text(carName(row)) },
-  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id), defines: 'Chassis' },
+  { key: 'chassis', label: 'Chassis', text: (name, row) => text(name ?? row.chassis_id) },
   { key: 'grid_text', label: 'Grid', align: 'num' },
   { key: 'position_text', label: 'Result', align: 'num', text: (_, row) => result(row), glossary: 'results' },
   {

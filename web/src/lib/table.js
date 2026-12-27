@@ -137,9 +137,10 @@ export const sharedLine = (entries, count) =>
  * `first`: on a right-aligned column the mark goes before the label, so the
  * label's right edge stays over the figures it heads, in both renderers.
  *
- * A column whose LABEL is the word that needs one declares
- * `defines: '<the glossary's term>'` instead (CD-47): Entries is not Starts,
- * and a chassis is not a car. Its mark opens the glossary on this database's
+ * A column declares `defines: '<the glossary's term>'` instead where its
+ * LABEL is the word that needs one - Entries is not Starts, a chassis is not
+ * a car - or where the term is what its table's rows ARE: a discrepancy, a
+ * known gap (CD-47). Its mark opens the glossary on this database's
  * own terms, all of them, because each is defined against another.
  * tests/test_conventions.py refuses a term data/technical.py does not define.
  */

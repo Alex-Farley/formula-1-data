@@ -1058,10 +1058,10 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:prose_gap_description = 21,461
   PASS  fig:prose_gap_resolution = 7,152
   PASS  fig:prose_gap_area = 1,308
-  PASS  fig:prose_kb = 154 KB
+  PASS  fig:prose_kb = 155 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 354
-  PASS  fig:prose_authored_kb = 31 KB
+  PASS  fig:prose_authored_kb = 32 KB
   PASS  fig:wp_rows = 7,479
   PASS  fig:wp_races = 1,125
   PASS  fig:wp_race_entries = 1,128
