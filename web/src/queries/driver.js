@@ -174,9 +174,9 @@ export const BY_SEASON = `
  * second source's position into the first's row where the first has none,
  * and a source whose value is printed is behind the page.
  *
- * And the sources `claims` cites for a value the row's own source did not
- * give (CR-112): the published wins, poles and fastest laps that record()
- * lists, and an entry's note, pole and fastest lap. The register's published
+ * And the sources `claims` cites, which need not be the row's own (CR-112),
+ * for the published wins, poles and fastest laps that record() lists, and
+ * for an entry's note, pole and fastest lap. The register's published
  * podiums have claims as well and are left out, because no line of this page
  * prints them.
  */

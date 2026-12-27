@@ -7226,20 +7226,26 @@ try {
     await go('/drivers/ascari', 'Alberto Ascari')
     const cite = await page.waitForSelector('#root .cite', { timeout: 20000 }).then((n) => n.textContent())
     truthy(cite.includes(`${article} (`), 'and so does the app')
-    // Every note cites a source the driver's rows already name, so its join
-    // could go unnoticed: shadow claims with a copy citing one nothing else
-    // here does, as the race page's check does.
+    // Most claims cite a source the driver's rows already name, so a field
+    // the query stopped reading could go unnoticed: for each field in turn,
+    // shadow claims with a copy citing a source nothing else on one of its
+    // drivers' pages does, as the race page's check does for its note.
     const probe = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
-    const before = new Set(probe.prepare(DRIVER_SOURCES).all('pescarolo').map((s) => s.source))
-    const elsewhere = probe.prepare('SELECT id, source FROM source_registry ORDER BY id DESC').all().find((s) => !before.has(s.source))
-    probe.exec(
-      `CREATE TEMP TABLE claims AS SELECT * FROM main.claims;
-       UPDATE temp.claims SET source_id = ${elsewhere.id} WHERE tbl = 'race_entries' AND field = 'note'`,
-    )
-    truthy(
-      probe.prepare(DRIVER_SOURCES).all('pescarolo').some((s) => s.source === elsewhere.source),
-      `DRIVER_SOURCES reads the note's own claim — "${elsewhere.source}"`,
-    )
+    const namedBy = (id) => probe.prepare(DRIVER_SOURCES).all(id).map((s) => s.source)
+    const registry = probe.prepare('SELECT id, source FROM source_registry ORDER BY id DESC').all()
+    const unread = [...new Set(claimed.map((c) => c.field))].filter((field) => {
+      const { id } = claimed.find((c) => c.field === field)
+      const before = namedBy(id)
+      const elsewhere = registry.find((s) => !before.includes(s.source))
+      probe.exec(
+        `CREATE TEMP TABLE claims AS SELECT * FROM main.claims;
+         UPDATE temp.claims SET source_id = ${elsewhere.id} WHERE field = '${field}'`,
+      )
+      const read = namedBy(id).includes(elsewhere.source)
+      probe.exec('DROP TABLE temp.claims')
+      return !read
+    })
+    is(unread.join(', '), '', "DRIVER_SOURCES reads each field's own claim")
     probe.close()
   })
 
