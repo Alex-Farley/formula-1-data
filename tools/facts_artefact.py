@@ -403,11 +403,16 @@ def claimed_cells(con):
     """{(table, row key, column)} of every value a claim cites a source the
     artefact cannot carry for: a Wikipedia figure on a row that cites
     someone else. The artefact holds those cells NULL, or F1DB's value where
-    rebuild() writes the column (from_f1db). A race's key is its id, as text:
-    a claim names it 'year|round', and rebuild() keys its rows by id."""
+    rebuild() writes the column (from_f1db). A race's key is its id, as text,
+    and so is a race entry's: a claim names them 'year|round' and
+    'race_id|driver_id', and rebuild() keys its rows by id."""
     carried = carried_sources(con)
-    race = {f"{y}|{r}": str(i) for i, y, r in con.execute("SELECT id, year, round FROM races")}
-    return {(t, race.get(k, k) if t == "races" else k, f) for t, k, f, sid in con.execute(
+    ids = {
+        "races": {f"{y}|{r}": str(i) for i, y, r in con.execute(
+            "SELECT id, year, round FROM races")},
+        "race_entries": {f"{r}|{d}": str(i) for i, r, d in con.execute(
+            "SELECT id, race_id, driver_id FROM race_entries")}}
+    return {(t, ids.get(t, {}).get(k, k), f) for t, k, f, sid in con.execute(
         "SELECT tbl, row_key, field, source_id FROM claims") if sid not in carried}
 
 
@@ -798,7 +803,8 @@ def rebuild(con):
     nulled = {(t, c) for t, d in declare(con).items() for c in d["nulled"]}
     for t, k, c in claimed_cells(con):
         if (t, c) in nulled:
-            out.setdefault(t, {}).setdefault(int(k) if t == "races" else k, {})[c] = None
+            out.setdefault(t, {}).setdefault(
+                int(k) if t in ("races", "race_entries") else k, {})[c] = None
 
     race_key = {}
     for rid, y, r, sid in con.execute("SELECT id, year, round, source_id FROM races"):

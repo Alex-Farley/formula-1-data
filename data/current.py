@@ -823,14 +823,20 @@ CLAIM_FIELDS = {
     ("race_entries", "note"): "why a finisher inside the paid places scored nothing, as the race's article states it",
 }
 
-# CR-38. The columns `claims` backs only in part: (tbl, column) -> what a
-# claim there says. A `races` row cites one page, and for some rounds that
+# CR-38, PM-55. The columns `claims` backs only in part: (tbl, column) -> what
+# a claim there says. A `races` row cites one page, and for some rounds that
 # page does not hold every column of it: formula1.com's results page gives a
 # season's winners and says nothing of the circuit, the days of the weekend
 # or the sprint. Each value here that the row's own page does not give is a
 # claim citing the source it was read from, and a value with none is the
 # row's own source's - bar a 0 in `sprint` on a completed round, which is
 # F1DB holding no sprint for it.
+#
+# A `race_entries` row cites whoever established its finishing position, and
+# the pole and fastest-lap credits on it are usually somebody else's: the
+# season article's on a row citing F1DB. A 1 there with no claim is the row's
+# own source's. A 0 is nobody's statement about the driver - the credit went
+# to somebody else, or to nobody - and never has a claim.
 #
 # Kept apart from CLAIM_FIELDS because that says more: there every value has
 # a claim. verify.py works out from the data modules which values here must
@@ -842,6 +848,8 @@ CLAIM_EXCEPTIONS = {
     ("races", "date_from"): "the first day of the weekend, from the season's announced calendar",
     ("races", "date_to"): "likewise, the last day",
     ("races", "sprint"): "1 on a completed round, from the sprint classification F1DB holds for it",
+    ("race_entries", "pole"): "1 for the driver credited with pole, from the Wikipedia season article, or from F1DB's grid 1 where the harvest of those articles credits nobody",
+    ("race_entries", "fastest_lap"): "1 for a driver credited with the fastest lap, from the Wikipedia season article, from the race's own article for a share the season's table gives as one name, or from F1DB where the harvest names nobody",
 }
 
 # Provenance for the tables that carry `confidence` and no `source` column.

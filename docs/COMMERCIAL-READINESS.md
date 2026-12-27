@@ -16,14 +16,14 @@ by the build rather than by anyone's memory.
 
     ./f1 licences
 
-Of the <!-- fig:sourced_rows -->179,376<!-- /fig --> sourced rows, <!-- fig:yes_share -->99.6%<!-- /fig --> carry a licence that permits
+Of the <!-- fig:sourced_rows -->180,828<!-- /fig --> sourced rows, <!-- fig:yes_share -->99.6%<!-- /fig --> carry a licence that permits
 redistribution outright. The remaining <!-- fig:facts_only_share -->0.4%<!-- /fig --> cite an official source as the
 **authority for a fact** and hold none of that source's prose. Nothing in the
 committed database may not be published.
 
 | Class | Rows | Share |
 |---|---:|---:|
-| `yes` — redistributable on the terms given | <!-- fig:yes_rows -->178,606<!-- /fig --> | <!-- fig:yes_share -->99.6%<!-- /fig --> |
+| `yes` — redistributable on the terms given | <!-- fig:yes_rows -->180,058<!-- /fig --> | <!-- fig:yes_share -->99.6%<!-- /fig --> |
 | `facts-only` — the facts, not the expression | <!-- fig:facts_only_rows -->770<!-- /fig --> | <!-- fig:facts_only_share -->0.4%<!-- /fig --> |
 | `no` — not redistributable | <!-- fig:no_rows -->0<!-- /fig --> | <!-- fig:no_share -->0.0%<!-- /fig --> |
 
@@ -445,7 +445,7 @@ use (§1(i)).
 
 On the pattern of [D-07] — a second file published beside `f1.db`, each
 carrying its own licence — the edition holds every sourced row that does not
-cite Wikipedia: <!-- fig:edition_rows -->173,349<!-- /fig --> of the <!-- fig:sourced_rows -->179,376<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->171,411<!-- /fig -->,
+cite Wikipedia: <!-- fig:edition_rows -->173,349<!-- /fig --> of the <!-- fig:sourced_rows -->180,828<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->171,411<!-- /fig -->,
 the <!-- fig:facts_only_rows -->770<!-- /fig --> facts-only rows, which are bare facts on the reading above and put
 nothing of FOM's or the FIA's under anyone's licence, and the <!-- fig:meteo_rows -->1,168<!-- /fig --> rows of
 race-day weather modelled through Open-Meteo, CC BY 4.0 as F1DB's are (AF-136). *Collective Database*
@@ -453,13 +453,13 @@ is ODbL's term, not CC BY-SA's; the separation works for CC BY-SA only
 because §4(b) reaches the database holding the substantial portion and no
 other.
 
-It leaves out the <!-- fig:wp_rows -->6,027<!-- /fig --> rows that cite Wikipedia:
+It leaves out the <!-- fig:wp_rows -->7,479<!-- /fig --> rows that cite Wikipedia:
 
 | Rows | Table | What they are |
 |---:|---|---|
 | <!-- fig:wp_races -->1,125<!-- /fig --> | `races` | the race register to <!-- fig:wp_last_season -->2024<!-- /fig --> |
 | <!-- fig:wp_race_entries -->1,128<!-- /fig --> | `race_entries` | the winners |
-| <!-- fig:wp_claims -->2,490<!-- /fig --> | `claims` | race, win, pole and fastest-lap totals as per-car and per-driver articles publish them, the article the *List of Formula One circuits* links for each circuit, the race articles that state why a finisher inside the paid places scored nothing (`race_entries.note`, DA-37), and the season article that gives a 2025 race its circuit (`races.circuit_id`, CR-38) |
+| <!-- fig:wp_claims -->3,942<!-- /fig --> | `claims` | race, win, pole and fastest-lap totals as per-car and per-driver articles publish them, the article the *List of Formula One circuits* links for each circuit, the race articles that state why a finisher inside the paid places scored nothing (`race_entries.note`, DA-37), the season article that gives a 2025 race its circuit (`races.circuit_id`, CR-38), and the article that credits a pole or fastest lap on an entry citing another page or source (`race_entries.pole`, `fastest_lap`, PM-55) |
 | <!-- fig:wp_drivers -->64<!-- /fig --> | `drivers` | <!-- fig:wp_drivers_seasons -->15<!-- /fig --> winners a season article introduced, and <!-- fig:wp_drivers_polesitters -->49<!-- /fig --> drivers who took pole and never won, from *List of Formula One polesitters* |
 | <!-- fig:wp_cars -->29<!-- /fig --> | `cars` | design families citing their per-car article |
 | <!-- fig:wp_regulation_limits -->16<!-- /fig --> | `regulation_limits` | limits cited to the history of the regulations |
@@ -480,7 +480,8 @@ on <!-- fig:wp_chassis_specs -->804<!-- /fig --> `chassis` rows citing F1DB (`sp
 `circuit_layouts`, whose source `table_provenance` declares for the whole
 table; the pole and fastest-lap credits, which came from the season harvest
 wherever it names one, including on rows citing F1DB for their
-classification (`schema.sql` declares it on the columns); and the seasons
+classification (each a claim where the row cites something else, counted
+the same way, since PM-55); and the seasons
 after <!-- fig:wp_last_season -->2024<!-- /fig -->, whose races cite formula1.com while the venue and pole
 harvests read those seasons' articles too — the pole and fastest-lap credits
 there are the harvest's, and so is `races.circuit_id` for a season no
@@ -564,7 +565,7 @@ an analysis, not legal advice.
 
 ### The claims: bare facts, held as a check
 
-Of the claims here, <!-- fig:wp_claims -->2,490<!-- /fig --> cite Wikipedia. Each is a value as an article publishes it, and
+Of the claims here, <!-- fig:wp_claims -->3,942<!-- /fig --> cite Wikipedia. Each is a value as an article publishes it, and
 each `claims` row is the field-grain record of a column of another table,
 which `verify.py` holds to its claims:
 
@@ -576,11 +577,13 @@ which `verify.py` holds to its claims:
 | <!-- fig:wp_claim_driver_totals -->6<!-- /fig --> | `drivers.fastest_laps_external`, `poles_external` | a career total as the driver's article publishes it | bare fact: a count |
 | <!-- fig:wp_claim_race_notes -->13<!-- /fig --> | `race_entries.note` | why a finisher inside the paid places scored nothing, in this project's words, citing the race article that states it (DA-37, after the measurement) | this project's sentence on the article's fact; it follows the claims out of the artefact |
 | <!-- fig:wp_claim_race_circuits -->24<!-- /fig --> | `races.circuit_id` | the circuit a 2025 race was held at, from that season's article, on a row citing formula1.com (CR-38, after the measurement) | bare fact, on the reading the race rows were given; the artefact writes F1DB's circuit there, as it did before the claim recorded the source |
+| <!-- fig:wp_claim_poles -->678<!-- /fig --> | `race_entries.pole` | the driver a season article credits with pole, on an entry citing F1DB or formula1.com (PM-55, after the measurement) | bare fact, on the reading the race rows were given; the artefact works the credit out from F1DB on every entry, as it did before the claim recorded the source |
+| <!-- fig:wp_claim_fastest_laps -->774<!-- /fig --> | `race_entries.fastest_lap` | the driver a season article credits with the fastest lap, on an entry citing F1DB or formula1.com, or the race's own article for a shared one the season's table gives as one name, whatever the entry cites (PM-55, after the measurement) | the same |
 
 The first four carry no prose, selection or arrangement, so on copyright
 they are bare facts on the reading the race rows were given; the race notes
-are this project's sentences, and neither they nor the race circuits were
-part of the measurement. The database-right reading is
+are this project's sentences, and neither they nor the race circuits nor the
+pole and fastest-lap credits were claims when it was made. The database-right reading is
 the race rows' too, unchanged: whether a right subsists turns on the maker
 question, and whether the infoboxes count as one database or as many does not
 settle it.
@@ -591,8 +594,9 @@ records", kept so that comparing the two proves a linkage; the database's own
 figures are `chassis.races` and `chassis.wins`, derived from `race_entries`,
 and they stay whatever is decided. The circuit articles are links out, and the
 driver totals sit beside the counts `race_entries` gives. Leaving the claims
-out of the artefact — with the columns they mirror left NULL, or in
-`races.circuit_id` holding F1DB's circuit — orphans nothing and costs the
+out of the artefact — with the columns they mirror left NULL, or, in
+`races.circuit_id` and the pole and fastest-lap credits, holding F1DB's
+value — orphans nothing and costs the
 comparison and the links. Carrying them is consistent
 with the ruling on the race rows.
 
@@ -670,10 +674,10 @@ already accepted it.
    costs above — and if so, São Paulo's key, the Mexico City name, `entrant`
    and the fastest laps where F1DB differs, one way each — or keep them as
    stored on the reading that no database right reaches them.
-2. **The claims.** Carry the <!-- fig:wp_claims -->2,490<!-- /fig --> as bare facts, or leave them out with the
+2. **The claims.** Carry the <!-- fig:wp_claims -->3,942<!-- /fig --> as bare facts, or leave them out with the
    seven columns they mirror. Nothing in the artefact depends on them either way.
-   (Put before the race notes and the race circuits were claims; the count is
-   today's and takes both in.)
+   (Put before the race notes, the race circuits and the pole and fastest-lap
+   credits were claims; the count is today's and takes them all in.)
 3. **The note sources.** Carry the <!-- fig:wp_note_sources -->55<!-- /fig --> wherever the notes they back are
    carried, or leave them out.
 
@@ -704,7 +708,7 @@ carried whole. Each is derived:
   value in it is such a claim (`circuits.article`), and keeps its other
   values with the claimed cells NULL where it is not (`drivers.poles_external`),
   or with F1DB's value in them where the rebuild writes the column from F1DB
-  (`races.circuit_id`).
+  (`races.circuit_id`, `race_entries.pole`).
 - **The rebuild.** The race rows, their winners and the drivers they
   introduced are rebuilt rather than dropped, because every other table of
   results is keyed to them; so are the circuits that cite their own article
