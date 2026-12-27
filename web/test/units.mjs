@@ -108,6 +108,7 @@ import {
   thisSeasonHeading,
   thisSeasonLine,
   ENTRY_COLUMNS,
+  entriesFooter,
 } from '../src/queries/driver.js'
 import {
   constructorsFooter,
@@ -2285,6 +2286,18 @@ describe('the queries a page and the prerenderer share', () => {
     assert.equal(entryCar(null, { constructor_id: null, constructor: null, entrant: 'Watson-Offenhauser' }), 'Watson-Offenhauser')
     assert.equal(entryCar('Lotus', { constructor_id: 'lotus', constructor: 'Lotus', entrant: 'Rob Walker' }), 'Lotus')
     assert.equal(entryCar(null, { constructor_id: null, constructor: null, entrant: null }), EMPTY)
+    // DA-50: a noted entry's race wears the classification's mark, and the
+    // footer gives each reason once, naming the races it is about.
+    const entryRace = ENTRY_COLUMNS.find((c) => c.key === 'name_used').text
+    const noted = { year: 1969, name_used: 'German Grand Prix', note: 'A Formula Two car.' }
+    assert.equal(entryRace(noted.name_used, noted), 'German Grand Prix *')
+    assert.equal(entryRace(noted.name_used, { ...noted, note: null }), 'German Grand Prix')
+    assert.equal(entriesFooter([{ ...noted, note: null }]), null)
+    assert.equal(entriesFooter([noted, { ...noted, note: null }]), '* 1969 German Grand Prix: A Formula Two car.')
+    assert.equal(
+      entriesFooter([noted, { ...noted, year: 1967, name_used: 'Dutch Grand Prix' }]),
+      '* 1969 German Grand Prix and 1967 Dutch Grand Prix: A Formula Two car.',
+    )
     // Why a constructors' table is empty: before 1958 it did not exist, and
     // on a calendar nobody has raced it has not happened yet (CD-32).
     assert.equal(noConstructorsNote(1952, false).body, 'It was not contested until 1958.')

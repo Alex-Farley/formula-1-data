@@ -719,6 +719,7 @@ import {
   DRIVER_CONSTRUCTORS,
   DRIVER_SOURCES,
   ENTRY_COLUMNS as DRIVER_ENTRY_COLUMNS,
+  entriesFooter,
   FINISHES_COLUMNS,
   FINISHES_HEADING,
   RESULTS as DRIVER_RESULTS,
@@ -1021,6 +1022,12 @@ const link = (path, label) => `<a href="${esc(href(path))}">${esc(label)}</a>`
 // read the same. A table's footer is the app's footer, printed in the same
 // band inside its box (`footer` on table() below).
 const tag = (word) => `<span class="tag">${esc(word)}</span>`
+
+/** components/EntryNoteMark.jsx: the mark on a row whose entry carries a note (DA-46), spoken as where to look. */
+const entryNoteMark = (row) =>
+  hasEntryNote(row)
+    ? ` <span aria-hidden="true">${esc(ENTRY_NOTE_MARK)}</span><span class="sr-only">${esc(ENTRY_NOTE_SPOKEN)}</span>`
+    : ''
 
 /** components/Milestones.jsx (PD-42): a race's milestones, a line each, the name a link. */
 const milestonesHtml = (rows) => {
@@ -4263,14 +4270,9 @@ const seasonsTable = (rows) =>
                 rail,
                 position_text: (_, row) =>
                   missing(row.finish_position) ? `<span class="tag tag-dnf">${esc(result(row))}</span>` : `<b>${esc(result(row))}</b>`,
-                // The mark where the row carries a note (DA-46), spoken as
-                // where to look - Race.jsx's driver cell, and classifiedName().
+                // Race.jsx's driver cell, and classifiedName().
                 driver: (name, row) =>
-                  `${driverCell(name, row)}${row.shared_drive === 1 ? ` ${tag(SHARED)}` : ''}${
-                    hasEntryNote(row)
-                      ? ` <span aria-hidden="true">${esc(ENTRY_NOTE_MARK)}</span><span class="sr-only">${esc(ENTRY_NOTE_SPOKEN)}</span>`
-                      : ''
-                  }`,
+                  `${driverCell(name, row)}${row.shared_drive === 1 ? ` ${tag(SHARED)}` : ''}${entryNoteMark(row)}`,
                 constructor: (name, row) => (row.constructor_id ? link(`constructors/${row.constructor_id}`, name) : text(carName(row))),
                 chassis: (name, row) => (row.chassis_id ? link(`cars/${row.chassis_id}`, name ?? row.chassis_id) : text(name)),
                 status: outCell,
@@ -4610,10 +4612,10 @@ const seasonsTable = (rows) =>
             : `${heading('Every entry', `${results.length.toLocaleString('en-GB')} ${results.length === 1 ? 'entry' : 'entries'}`)}${
                 fromColumns(DRIVER_ENTRY_COLUMNS, results, {
                   year: (year) => link(`seasons/${year}`, year),
-                  name_used: (name, row) => link(`races/${row.year}/${row.round}`, name),
+                  name_used: (name, row) => `${link(`races/${row.year}/${row.round}`, name)}${entryNoteMark(row)}`,
                   constructor: (name, row) => (row.constructor_id ? link(`constructors/${row.constructor_id}`, name) : text(carName(row))),
                   chassis: (name, row) => (row.chassis_id ? link(`cars/${row.chassis_id}`, name ?? row.chassis_id) : text(name)),
-                }, { fold: FOLD_NOUN.entries }) || EMPTY_STATE
+                }, { fold: FOLD_NOUN.entries, footer: entriesFooter(results) }) || EMPTY_STATE
               }`
         }
         ${disagree(careerDisagreements.all(d.full_name), 'this career')}

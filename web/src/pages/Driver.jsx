@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import EntryNoteMark from '../components/EntryNoteMark.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
 import LiveryScheme from '../components/LiveryScheme.jsx'
 import { Confidence, Fields, Note, Onward, Page, Section, Stats } from '../components/Page.jsx'
@@ -27,6 +28,7 @@ import {
   DRIVER_SOURCES,
   ENTRY_COLUMNS,
   RESULTS,
+  entriesFooter,
   SEASON_COLUMNS,
   SEASONS_FOOTER,
   SEASON_TEAMS,
@@ -118,7 +120,14 @@ const PRACTICE_APP = {
 
 const ENTRY_APP = {
   year: { render: (year) => <Link to={`/seasons/${year}`}>{year}</Link> },
-  name_used: { render: (name, row) => <Link to={`/races/${row.year}/${row.round}`}>{name}</Link> },
+  name_used: {
+    render: (name, row) => (
+      <>
+        <Link to={`/races/${row.year}/${row.round}`}>{name}</Link>
+        <EntryNoteMark row={row} />
+      </>
+    ),
+  },
   constructor: {
     // Sorts on what the cell says, so an Indianapolis 500's car is not a NULL (AF-68).
     sort: (row) => carName(row),
@@ -490,6 +499,7 @@ function DriverBody({ driver, data }) {
             direction="desc"
             page={100}
             columns={ENTRY_COLUMNS.map((column) => ({ ...column, ...ENTRY_APP[column.key] }))}
+            footer={entriesFooter(results)}
           />
         </Section>
       )}

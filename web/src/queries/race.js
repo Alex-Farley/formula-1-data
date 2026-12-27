@@ -406,27 +406,31 @@ export const outcome = (value, row) => (finished(value, row.finish_position) ? '
  * practice sheets' dagger, and the note itself is the first sentence of the
  * footer under the table, naming the driver, so a 0 inside the paid places is
  * never left unexplained. The mark is spoken as where to look, because a
- * screen reader would otherwise read "asterisk".
+ * screen reader would otherwise read "asterisk". A driver page's "Every
+ * entry" marks the same rows by the same helpers (DA-50), its Grand Prix
+ * cell carrying the mark and its footer naming the race.
  */
 export const ENTRY_NOTE_MARK = '*'
 export const ENTRY_NOTE_SPOKEN = '(see the note under the table)'
 
-/** Whether a classification row carries a note, and so the mark. */
+/** Whether an entry's row carries a note, and so the mark. */
 export const hasEntryNote = (row) => !missing(row.note)
 
 const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
 /**
- * The classification's notes, one sentence each in the table's order: the
- * drivers a note is about, then the note. Two drivers given the same reason
- * (a pair of Formula Two cars) share one sentence rather than repeating it.
+ * A table's entry notes, one sentence each in the table's order: the rows a
+ * note is about, then the note. Two rows given the same reason (a pair of
+ * Formula Two cars) share one sentence rather than repeating it. A row is
+ * named by its driver, as the classification needs; `nameOf` is for a table
+ * whose rows are something else.
  */
-export const entryNotes = (entries) => {
+export const entryNotes = (entries, nameOf = (row) => text(row.driver ?? row.driver_id)) => {
   const groups = new Map()
   for (const row of entries) {
     if (!hasEntryNote(row)) continue
     const names = groups.get(row.note) ?? []
-    names.push(text(row.driver ?? row.driver_id))
+    names.push(nameOf(row))
     groups.set(row.note, names)
   }
   return [...groups].map(([note, names]) => `${ENTRY_NOTE_MARK} ${andList(names)}: ${note}`)

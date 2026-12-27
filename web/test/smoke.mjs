@@ -7164,6 +7164,85 @@ try {
 
   })
 
+  /*
+   * DA-50. The rows a race's classification marks are the same rows a
+   * driver's "Every entry" prints, with the same 0 in a paid place, so the
+   * table marks them and its footer gives the reason, in both halves; a
+   * career with no note has neither.
+   *
+   * CR-112. A figure the page prints from a source its row does not cite is
+   * cited in claims, and the citation names that source: a published total's
+   * article on /drivers/ascari, an entry's note, pole and fastest lap.
+   */
+  await section('/drivers/pescarolo /drivers/ascari  (why a paid place paid nothing, and the claims behind the page: DA-50, CR-112)', async () => {
+    const entriesTable = () =>
+      page.evaluate((spoken) => {
+        const h2 = [...document.querySelectorAll('#root main h2')].find((h) => h.textContent.trim().startsWith('Every entry'))
+        const box = h2.closest('section')
+        const marked = [...box.querySelectorAll('tbody tr')].filter((tr) => [...tr.querySelectorAll('th .sr-only')].some((n) => n.textContent === spoken))
+        return { marked: marked.map((tr) => tr.textContent), foot: box.querySelector('.table-foot')?.textContent ?? '' }
+      }, ENTRY_NOTE_SPOKEN)
+    const { note } = db
+      .prepare(`SELECT e.note FROM race_entries e JOIN races r ON r.id = e.race_id
+                 WHERE e.driver_id = 'pescarolo' AND r.year = 1969 AND r.round = 7`)
+      .get()
+    truthy(note, "Pescarolo's fifth at the 1969 German Grand Prix carries a note")
+    const line = `* 1969 German Grand Prix: ${note}`
+    await go('/drivers/pescarolo', 'Henri Pescarolo')
+    const app = await entriesTable()
+    truthy(app.foot.includes(line), `the app's footer names the race and gives the reason — "${line}"`)
+    const html = await (await fetch(`${BASE}/drivers/pescarolo`)).text()
+    truthy(html.includes(`<div class="table-foot"><span>${line}</span></div>`), 'and so does the static page')
+    is(html.split(ENTRY_NOTE_SPOKEN).length - 1, 1, 'which marks one row')
+    const at = html.indexOf(ENTRY_NOTE_SPOKEN)
+    truthy(html.slice(html.lastIndexOf('<tr', at), at).includes('/races/1969/7"'), "and it is that race's")
+    is(app.marked.length, 1, 'the app marks one row too')
+    truthy(app.marked[0]?.startsWith('1969German Grand Prix'), `the same one — "${app.marked[0]?.slice(0, 40)}"`)
+    const plain = await (await fetch(`${BASE}/drivers/ascari`)).text()
+    is(plain.includes(ENTRY_NOTE_SPOKEN), false, 'a career with no note carries no mark')
+
+    // Every claim a driver page prints a value of, read from claims and
+    // compared with what the page's own query names, for every driver.
+    const claimed = db
+      .prepare(
+        `SELECT c.row_key AS id, c.field, s.source FROM claims c JOIN source_registry s ON s.id = c.source_id
+          WHERE c.tbl = 'drivers' AND c.field IN ('wins_external', 'poles_external', 'fastest_laps_external')
+          UNION
+         SELECT substr(c.row_key, instr(c.row_key, '|') + 1), c.field, s.source FROM claims c JOIN source_registry s ON s.id = c.source_id
+          WHERE c.tbl = 'race_entries' AND c.field IN ('note', 'pole', 'fastest_lap')`,
+      )
+      .all()
+    is([...new Set(claimed.map((c) => c.field))].length, 6, `each of the six fields has claims (${claimed.length} drivers' fields)`)
+    const behind = new Map()
+    const namedFor = (id) => {
+      if (!behind.has(id)) behind.set(id, new Set(db.prepare(DRIVER_SOURCES).all(id).map((s) => s.source)))
+      return behind.get(id)
+    }
+    const missed = claimed.filter((c) => !namedFor(c.id).has(c.source))
+    is(missed.map((c) => `${c.id} ${c.field}: ${c.source}`).join(' | '), '', 'every source a printed claim cites is one the page names')
+    const article = claimed.find((c) => c.id === 'ascari' && c.field === 'fastest_laps_external')?.source
+    truthy(article, "Ascari's published fastest laps cite an article")
+    truthy(plain.slice(plain.indexOf('<aside class="cite"')).includes(`${article} (`), `the static citation on /drivers/ascari names it — "${article}"`)
+    await go('/drivers/ascari', 'Alberto Ascari')
+    const cite = await page.waitForSelector('#root .cite', { timeout: 20000 }).then((n) => n.textContent())
+    truthy(cite.includes(`${article} (`), 'and so does the app')
+    // Every note cites a source the driver's rows already name, so its join
+    // could go unnoticed: shadow claims with a copy citing one nothing else
+    // here does, as the race page's check does.
+    const probe = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
+    const before = new Set(probe.prepare(DRIVER_SOURCES).all('pescarolo').map((s) => s.source))
+    const elsewhere = probe.prepare('SELECT id, source FROM source_registry ORDER BY id DESC').all().find((s) => !before.has(s.source))
+    probe.exec(
+      `CREATE TEMP TABLE claims AS SELECT * FROM main.claims;
+       UPDATE temp.claims SET source_id = ${elsewhere.id} WHERE tbl = 'race_entries' AND field = 'note'`,
+    )
+    truthy(
+      probe.prepare(DRIVER_SOURCES).all('pescarolo').some((s) => s.source === elsewhere.source),
+      `DRIVER_SOURCES reads the note's own claim — "${elsewhere.source}"`,
+    )
+    probe.close()
+  })
+
   await section('/drivers/<id>  (the championship dots: colour, hover and focus: CR-74)', async () => {
     // Each dot is the colour of the team that season finished with, or hollow
     // where the record holds none (AF-55), in both themes. The drivers are
