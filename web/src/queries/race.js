@@ -721,9 +721,9 @@ export const distanceMethod = (rows, laps = 1) =>
  * columns, and from 768 to 900 px they scrolled 112 px out of view on
  * /races/2024/21, in both qualifying and sprint qualifying (IX-48). So its
  * two columns of words take `WRAPS`, the classification's rule for a table
- * that fits its box. The practice sheets keep one line and are not held to
- * it (IX-49): with AF-131's distance column some run past their box at 900
- * as well as at 768, and scroll there.
+ * that fits its box. The practice sheets and the sprint's classification take
+ * it on the same columns (IX-49): a practice sheet has the same figures at its
+ * right edge and its laps after them, and a sprint has its points there.
  */
 export const qualifyingColumns = (rows) => [
   { key: 'position_text', label: 'Pos', align: 'num', glossary: 'results' },
@@ -809,12 +809,13 @@ const sessionDriver = {
   rowHeader: true,
   label: 'Driver',
   text: (name, row) => text(name ?? row.driver_id) + (row.practice_only === 1 ? ` ${PRACTICE_ONLY_MARK}` : ''),
+  cellClass: WRAPS,
 }
 
 export const practiceColumns = (rows) => [
   { key: 'position_text', label: 'Pos', align: 'num', glossary: 'results' },
   sessionDriver,
-  { key: 'constructor', label: 'Constructor' },
+  { key: 'constructor', label: 'Constructor', cellClass: WRAPS },
   { key: 'driver_number', label: 'No.', align: 'num' },
   { key: 'time', label: 'Best lap', align: 'num' },
   { key: 'gap', label: 'Gap', align: 'num' },
@@ -837,10 +838,9 @@ export const sprintQualifyingColumns = (rows) =>
   qualifyingColumns(rows).map((column) =>
     // Object.hasOwn, not a lookup: every object answers `constructor`, which
     // is also this table's column key.
-    // The session sheet's driver cell, with its † mark, keeps qualifying's
-    // `WRAPS`; practice uses the same cell at one line.
+    // The session sheet's driver cell, for its † mark.
     column.key === 'driver'
-      ? { ...sessionDriver, cellClass: column.cellClass }
+      ? sessionDriver
       : Object.hasOwn(SQ_LABELS, column.key)
         ? { ...column, label: SQ_LABELS[column.key] }
         : column,
@@ -855,11 +855,11 @@ export const SPRINT_QUALIFYING_FOOTER =
 export const SPRINT_COLUMNS = [
   rail,
   { key: 'position_text', label: 'Pos', align: 'num', glossary: 'results' },
-  { key: 'driver', rowHeader: true, label: 'Driver', text: (name, row) => text(name ?? row.driver_id) },
-  { key: 'constructor', label: 'Constructor' },
+  { key: 'driver', rowHeader: true, label: 'Driver', text: (name, row) => text(name ?? row.driver_id), cellClass: WRAPS },
+  { key: 'constructor', label: 'Constructor', cellClass: WRAPS },
   { key: 'grid', label: 'Grid', align: 'num' },
   { key: 'laps_completed', label: 'Laps', align: 'num' },
-  { key: 'status', label: 'Out', text: outcome },
+  { key: 'status', label: 'Out', text: outcome, cellClass: WRAPS },
   { key: 'gap', label: 'Gap', align: 'num' },
   { key: 'points', label: 'Points', align: 'num', text: points },
 ]

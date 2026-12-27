@@ -1267,10 +1267,17 @@ style.
   derived column on the qualifying sheet and the classification's first, on
   the races where a driver's slot was not their qualifying position; with it
   every classification and qualifying sheet that shows it, on 473 races, fits
-  at 768 in the static page, and in the app on every eighth of them. The sprint's classification and the practice
-  sheets are not yet held to it (IX-49 #944); the practice sheets carry
-  the derived column too, keep one line, and since it some run over at
-  900 as well as at 768. The season calendar is the second page (VD-116):
+  at 768 in the static page, and in the app on every eighth of them. The
+  practice sheets and the sprint's classification follow (IX-49 #944): a
+  practice sheet has the same figures
+  at its right edge and its laps after them, and a sprint has its points
+  there. Their Driver and Constructor carry `.wraps`, and the sprint's Out
+  too; a practice sheet with *≈ Distance* closes up as a qualifying sheet
+  with it does. Without the class, 1,962 of the 2,284 practice sheets ran
+  over at 768 in the static page, by up to 143 px, and 29 at 900; in the app
+  5 of the 30 sprints did at 768, by up to 70 px. With it every practice
+  sheet and sprint held on 2026-12-27 fits at 768 and 900 in both halves,
+  and at 1,024 in the static page. The season calendar is the second page (VD-116):
   at one line its eight columns were about 1,285 px for 2026, 55 px past
   the box at 1440, so *Fastest lap* was clipped behind the fade on a
   desktop. Its Grand Prix, Circuit, Winner, Constructor, Pole and Fastest
@@ -1281,10 +1288,11 @@ style.
   narrows every column of words, so 2026 has 16 of its 23 rows on two
   lines, 1954 all 9, 1953 6 of 9 and 1960 7 of 10, at 46 px a row against
   24.5. What it costs: a long name takes two lines where the table needs
-  the room, so the table is taller. `smoke.mjs` reads three races at 768, 900 and 1,024
-  in both halves, their classification and qualifying sheets, and three
+  the room, so the table is taller. `smoke.mjs` reads five races at 768,
+  900 and 1,024 in both halves, their classification and qualifying sheets, with the
+  sprint and the practice sheets on three of them, and three
   seasons' calendars at those widths and 1,440 (*the classification, the
-  qualifying sheets and the calendar fit their box*).
+  session sheets, the sprint and the calendar fit their box*).
 
 - **A value bar, and the leader in the row** (provisional, VD-110 #1332
   and VD-105 #1247). Decided on the 2026-11-13 visual critique
