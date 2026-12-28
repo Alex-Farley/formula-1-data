@@ -574,7 +574,10 @@ SOURCE_REGISTRY = [
      "under the Commons category named for it (AF-42); for a circuit, an "
      "aerial photograph in the body of the article mapped to it (VD-61); "
      "for a race, photographs filed under the Commons category named for "
-     "it (PD-64): {{fig:article_images}} references across the four. "
+     "it (PD-64); for each driver of one season, a portrait from the "
+     "driver's own article or Wikidata item, filed on Commons under the "
+     "driver's name (PD-18): {{fig:article_images}} references across the "
+     "five. "
      "Loaded by "
      "tools/wikimedia_images.py. NO IMAGE IS "
      "STORED - article_images holds a reference and its credit, and the "
@@ -897,7 +900,10 @@ TABLE_PROVENANCE = [
      "name names it; that it shows the circuit is no better established. "
      "Rows on the race route (PD-64) were filed by Commons editors under "
      "the category named for the race, and sit at 'catalogued' with the "
-     "category route's."),
+     "category route's. Rows on the driver route (PD-18) are a portrait in "
+     "the article matched to the driver on the date of birth, or on their "
+     "Wikidata item, that Commons also files under the driver's name; that "
+     "it shows the driver is not established either."),
     ("circuit_geometry", 16, 0, None),
 ]
 

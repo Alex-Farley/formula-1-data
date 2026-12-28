@@ -2297,6 +2297,7 @@ IMAGES_FILE = os.path.join(HERE, "..", "harvest", "article_images.txt")
 CIRCUIT_ARTICLES_FILE = os.path.join(HERE, "..", "harvest", "circuit_articles.txt")
 CATEGORY_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "category_images.txt")
 CIRCUIT_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "circuit_images.txt")
+DRIVER_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "driver_images.txt")
 RACE_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "race_images.txt")
 GEOMETRY_FILE = os.path.join(HERE, "..", "harvest", "circuit_geometry.txt")
 RESULTS_FILE = os.path.join(HERE, "..", "harvest", "race_results.txt")
@@ -4304,6 +4305,86 @@ def load_race_images():
     filing."""
     return _read_named(RACE_IMAGES_FILE,
                        "tools/wikimedia_images.py --route race")
+
+
+# =====================================================================
+# Driver portraits (harvest/driver_images.txt, PD-18)
+#
+# An identification portrait for the driver page, ruled on 2026-09-20: the
+# grid of one season is the pilot, before the rest of the register is taken
+# on. The rules are here, once, because the harvest applies them, the build
+# refuses a row that breaks them and verify.py checks the result by another
+# route.
+#
+# A photograph of the wrong person under a name is worse than none, so a
+# portrait needs two statements that agree: the driver's own article (or,
+# where that file cannot be used, the driver's Wikidata item) carries the
+# file, and Commons files it under a category named for the driver. Neither
+# proves what the photograph shows, so the rows sit at 'unverified'.
+# =====================================================================
+
+# The pilot: the drivers with a race entry in this season.
+DRIVER_PORTRAIT_SEASON = 2026
+
+# A photograph, in a format a browser draws. PNG is here and not on the
+# circuit route because a driver's lead image is a photograph whatever it was
+# saved as, where a circuit's PNG is a map.
+DRIVER_PORTRAIT_SUFFIX = (".jpg", ".jpeg", ".png")
+
+
+def name_words(text):
+    """A name as lower-case words, accents folded and punctuation dropped:
+    'Carlos Sainz, Jr. in 2026' is 'carlos sainz jr in 2026'."""
+    t = unicodedata.normalize("NFKD", text or "")
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    return " ".join(re.findall(r"[a-z0-9]+", t))
+
+
+def driver_name_forms(full_name, article):
+    """The names a Commons category may call a driver by: the register's,
+    without a title of honour, and the article's, without its disambiguator.
+    Where the article's carries Jr. the register's is given it too, because
+    the name without it is the father's: Commons files the two Carlos
+    Sainzes as `Carlos Sainz` and `Carlos Sainz, Jr.`"""
+    by_article = name_words(re.sub(r"\s*\([^)]*\)\s*$", "", article or ""))
+    by_register = name_words(re.sub(r"^Sir\s+", "", full_name or ""))
+    if by_article.endswith(" jr") and not by_register.endswith(" jr"):
+        by_register += " jr"
+    return sorted({by_article, by_register} - {""})
+
+
+# What may follow the name in the category's title. Anything else - a
+# driver's helmets, statues or cars - is of the driver and not a photograph
+# filed as being of them.
+_DRIVER_CATEGORY_TAIL = re.compile(r"(?: racing driver)?(?: in \d{4}| at .+)?")
+
+
+def driver_category_names(category, forms):
+    """Whether a Commons category's title is the driver's name, alone or by
+    year or event: `Category:Max Verstappen (racing driver) in 2024`."""
+    if not (category or "").startswith("Category:"):
+        return False
+    bare = name_words(category.removeprefix("Category:"))
+    return any(bare.startswith(f) and _DRIVER_CATEGORY_TAIL.fullmatch(bare[len(f):])
+               for f in forms)
+
+
+def driver_file_names(file_name, full_name):
+    """Whether the file's own name carries the driver's family name. Recorded
+    as name_matches and enforced nowhere, as on the article route: a good
+    portrait may be numbered by its photographer or named for the event."""
+    words = name_words(full_name).split()
+    return bool(words) and words[-1] in name_words(
+        (file_name or "").removeprefix("File:")).split()
+
+
+def load_driver_images():
+    """The portrait of each driver of the pilot season (PD-18): the same
+    licence obligation as load_article_images(), keyed on the driver, with
+    the article, the Wikidata item and the date of birth the driver was
+    matched on."""
+    return _read_named(DRIVER_IMAGES_FILE,
+                       "tools/wikimedia_images.py --route driver")
 
 
 def load_circuit_articles():

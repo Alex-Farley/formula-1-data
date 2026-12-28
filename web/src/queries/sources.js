@@ -56,7 +56,8 @@ export const CONSEQUENCES = [
   {
     source: 'Wikidata',
     licence: 'CC0',
-    consequence: 'No obligation at all. Used to resolve circuit identity to an OpenStreetMap relation.',
+    consequence:
+      'No obligation at all. Used to resolve circuit identity to an OpenStreetMap relation, and to match a driver to their article by date of birth.',
   },
   {
     source: 'OpenStreetMap',

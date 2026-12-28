@@ -437,5 +437,106 @@ class CircuitPhotograph(unittest.TestCase):
             ["File:Sochi Autodrom, July 10, 2018 SkySat (cropped).jpg"])
 
 
+class DriverPortrait(unittest.TestCase):
+    """The driver route in tools/wikimedia_images.py (PD-18): the driver's
+    article by date of birth, and a file Commons files under their name. The
+    categories below are ones Commons gave on 2026-12-28."""
+
+    def setUp(self):
+        self.H, _register = WI.circuit_data()
+
+    def names(self, category, full_name, article):
+        return self.H.driver_category_names(
+            category, self.H.driver_name_forms(full_name, article))
+
+    def test_a_category_named_for_the_driver_by_year_or_event(self):
+        for category, name, article in (
+                ("Category:Max Verstappen (racing driver) in 2024",
+                 "Max Verstappen", "Max Verstappen"),
+                ("Category:Andrea Kimi Antonelli in 2026",
+                 "Andrea Kimi Antonelli", "Kimi Antonelli"),
+                ("Category:Alexander Albon in 2026",
+                 "Alexander Albon", "Alex Albon"),
+                ("Category:Lewis Hamilton in 2022",
+                 "Sir Lewis Hamilton", "Lewis Hamilton"),
+                ("Category:George Russell in 2024",
+                 "George Russell", "George Russell (racing driver)"),
+                ("Category:Nico Hülkenberg in 2019",
+                 "Nico Hulkenberg", "Nico Hülkenberg"),
+                ("Category:Liam Lawson at the 2026 Australian Grand Prix",
+                 "Liam Lawson", "Liam Lawson")):
+            self.assertTrue(self.names(category, name, article), category)
+
+    def test_a_category_of_something_else_does_not_name_the_driver(self):
+        for category in ("Category:2024 Dutch Grand Prix",
+                         "Category:Max Verstappen's helmets",
+                         "Category:Max Verstappen fans in 2024",
+                         "Category:Jos Verstappen in 2000",
+                         "Max Verstappen in 2024"):
+            self.assertFalse(self.names(category, "Max Verstappen",
+                                        "Max Verstappen"), category)
+
+    def test_the_father_is_not_the_son(self):
+        self.assertTrue(self.names("Category:Carlos Sainz, Jr. in 2026",
+                                   "Carlos Sainz", "Carlos Sainz Jr."))
+        self.assertFalse(self.names("Category:Carlos Sainz in 2019",
+                                    "Carlos Sainz", "Carlos Sainz Jr."))
+
+    def test_the_article_is_the_one_born_that_day_with_that_name(self):
+        drivers = [("sainz", "Carlos Sainz", "1994-09-01")]
+        people = {"Q1": ("Carlos Sainz Sr.", {"1962-04-12"}),
+                  "Q2": ("Carlos Sainz Jr.", {"1994-09-01"}),
+                  "Q3": ("Somebody Else", {"1994-09-01"})}
+        found, log = WI.match_drivers(drivers, people, self.H)
+        self.assertEqual(found, {"sainz": ("Carlos Sainz Jr.", "Q2")})
+        self.assertEqual(log, [])
+
+    def test_no_article_or_two_is_refused_with_the_reason(self):
+        drivers = [("sainz", "Carlos Sainz", "1994-09-01")]
+        found, log = WI.match_drivers(drivers, {}, self.H)
+        self.assertEqual((found, len(log)), ({}, 1))
+        self.assertIn("no article", log[0])
+        twice = {"Q2": ("Carlos Sainz Jr.", {"1994-09-01"}),
+                 "Q4": ("Carlos Sainz (footballer)", {"1994-09-01"})}
+        found, log = WI.match_drivers(drivers, twice, self.H)
+        self.assertEqual((found, len(log)), ({}, 1))
+        self.assertIn("2 articles", log[0])
+
+    def test_a_year_alone_is_not_a_date_of_birth(self):
+        def born(time, precision, rank="normal"):
+            return {"rank": rank, "mainsnak": {"datavalue": {"value": {
+                "time": time, "precision": precision}}}}
+        self.assertEqual(WI.birth_dates({"claims": {"P569": [
+            born("+1997-09-30T00:00:00Z", 11),
+            born("+1997-01-01T00:00:00Z", 9),
+            born("+1990-01-01T00:00:00Z", 11, "deprecated")]}}),
+            {"1997-09-30"})
+
+    def test_a_portrait_is_refused_for_its_format_its_mark_or_its_filing(self):
+        forms = self.H.driver_name_forms("Max Verstappen", "Max Verstappen")
+        filed = ["Category:2024 Dutch Grand Prix",
+                 "Category:Max Verstappen (racing driver) in 2024"]
+        self.assertEqual(
+            WI.portrait_refusal("File:STP 3973.jpg", filed, forms, self.H),
+            ("Category:Max Verstappen (racing driver) in 2024", None))
+        for file_name, categories in (("File:Signature.svg", filed),
+                                      ("File:Max (c) Team.jpg", filed),
+                                      ("File:STP 3973.jpg", filed[:1]),
+                                      ("File:STP 3973.jpg", [])):
+            category, why = WI.portrait_refusal(file_name, categories, forms,
+                                                self.H)
+            self.assertIsNone(category)
+            self.assertIn(file_name, why)
+
+    def test_the_family_name_in_the_file_name_is_a_word_of_it(self):
+        self.assertTrue(self.H.driver_file_names(
+            "File:Alonso-68 (24710447098).jpg", "Fernando Alonso"))
+        self.assertTrue(self.H.driver_file_names(
+            "File:Sergio Pérez 2019 (cropped).jpg", "Sergio Perez"))
+        self.assertFalse(self.H.driver_file_names(
+            "File:KingsLeonSilverstne040724 (28 of 112).jpg",
+            "George Russell"))
+
+
 if __name__ == "__main__":
     unittest.main()

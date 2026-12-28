@@ -1157,6 +1157,8 @@ a critique has to argue against.
   open as `PD-18`, after `PD-16` and `PD-19`. — `PD`, `VD`, `UR`
   **Checked 2026-09-13:** `PD-28`'s season page keeps to this — no portrait,
   the season's figures lead.
+  **2026-12-28:** `PD-18` drew the identification portrait on the pages of the
+  2026 grid, the pilot; the hero stays declined.
 
 - **Changing `race_entries`' grain to (race, driver, car).** The known loss
   from one row per driver per race was measured: two positions in 27,482 rows
