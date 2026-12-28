@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,219 checks: 1,213 passed, 6 warned, 0 failed.
+1,225 checks: 1,219 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -441,6 +441,7 @@ QUALIFYING FORMATS: THE PERIODS AGAINST THE SHEETS
   PASS  every season with a sprint has a sprint qualifying period
   PASS  known_gaps declares the qualifying formats before 1996
   PASS  known_gaps declares the unread 107% column exactly while a period holds NULL
+  PASS  regulation_limits holds a 107% rule for every season rule_107 is set in
 
 TIE BREAKS: THE RULE AGAINST THE FINAL TABLES
   PASS  the tie-break periods tile from the first with no hole or overlap
@@ -556,6 +557,7 @@ THE CHASSIS REGISTER
   PASS  1950's grid counts the Indianapolis builders among its constructors
   PASS  no season shows more than twice as many engine makers as constructors
   PASS  no classified finisher fell below the season's classification threshold
+  PASS  known_gaps declares the seasons no classification threshold was read for
 
 PRACTICE AND SPRINT QUALIFYING (LV-03)
   PASS  every practice row cites F1DB
@@ -935,7 +937,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 188,568
+  PASS  fig:rows = 188,581
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -972,7 +974,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:safety_milestones = 26
   PASS  fig:eras = 10
   PASS  fig:points_systems = 10
-  PASS  fig:qualifying_formats = 19
+  PASS  fig:qualifying_formats = 22
   PASS  fig:personnel = 32
   PASS  fig:records = 144
   PASS  fig:glossary = 64
@@ -1043,25 +1045,25 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies = 209
   PASS  fig:discrepancies_open = 109
   PASS  fig:discrepancies_explained = 31
-  PASS  fig:known_gaps = 25
-  PASS  fig:known_gaps_open = 18
-  PASS  fig:sourced_rows = 180,828
+  PASS  fig:known_gaps = 26
+  PASS  fig:known_gaps_open = 19
+  PASS  fig:sourced_rows = 180,839
   PASS  fig:yes_rows = 180,058
   PASS  fig:yes_share = 99.6%
-  PASS  fig:facts_only_rows = 770
+  PASS  fig:facts_only_rows = 781
   PASS  fig:facts_only_share = 0.4%
   PASS  fig:no_rows = 0
-  PASS  fig:facts_only_formula1 = 657
-  PASS  fig:facts_only_fia = 113
+  PASS  fig:facts_only_formula1 = 652
+  PASS  fig:facts_only_fia = 129
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 87,371
-  PASS  fig:prose_gap_reader = 8,729
-  PASS  fig:prose_gap_description = 21,461
-  PASS  fig:prose_gap_resolution = 7,152
-  PASS  fig:prose_gap_area = 1,308
-  PASS  fig:prose_kb = 155 KB
+  PASS  fig:prose_gap_reader = 9,068
+  PASS  fig:prose_gap_description = 21,896
+  PASS  fig:prose_gap_resolution = 7,262
+  PASS  fig:prose_gap_area = 1,329
+  PASS  fig:prose_kb = 156 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 354
   PASS  fig:prose_authored_kb = 32 KB
@@ -1133,7 +1135,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:name_f1db_accents = 4
   PASS  fig:name_f1db_other = 4
   PASS  fig:name_in_official = 444
-  PASS  fig:edition_rows = 173,349
+  PASS  fig:edition_rows = 173,360
   PASS  fig:f1db_rows = 171,411
   PASS  fig:meteo_rows = 1,168
   PASS  fig:fo_drivers = 118
@@ -1144,8 +1146,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_races = 71
   PASS  fig:fo_race_entries = 36
   PASS  fig:fo_regulation_changes = 69
-  PASS  fig:fo_regulation_limits = 29
-  PASS  fig:fo_qualifying_formats = 19
+  PASS  fig:fo_regulation_limits = 37
+  PASS  fig:fo_qualifying_formats = 22
   PASS  fig:fo_tie_breaks = 3
   PASS  fig:fo_sessions = 115
   PASS  fig:fo_claims = 56
@@ -1333,6 +1335,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  known_gaps.reader (id 25) is what the counts say
   PASS  known_gaps.description (id 25) is what the counts say
   PASS  known_gaps.resolution (id 25) is what the counts say
+  PASS  known_gaps.area (id 26) is what the counts say
+  PASS  known_gaps.reader (id 26) is what the counts say
+  PASS  known_gaps.description (id 26) is what the counts say
+  PASS  known_gaps.resolution (id 26) is what the counts say
   PASS  no figure token survived into the database
   PASS  every figure computed is stated in some prose
 

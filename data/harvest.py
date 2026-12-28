@@ -967,28 +967,25 @@ KNOWN_GAPS = [
      "article gives one pattern, with exceptions it places by decade but "
      "not by year, so it cannot bound a period, and no row "
      "was written for any part of the span. The FIA's Sporting Regulations "
-     "read for this table begin with 2009.",
+     "read for this table begin with 1997.",
      "Closes when a source that states the format season by season - the "
      "FIA's yearbooks or its Sporting Regulations for those years - is read "
      "for 1950 to 1995 and each span is written as a row."),
     (19, "qualifying-107-before-2009", "qualifying_formats.rule_107",
-     "whether the 107% rule applied, 1996 to 2008 and at two rounds of 2016",
+     "whether the 107% rule applied in 1996 and 1999",
      "open",
-     "For the qualifying formats from 1996 to 2008, and for the first two "
-     "rounds of 2016, this database does not say whether a driver outside "
-     "107 per cent of the fastest time could be kept off the grid: the "
-     "column is empty rather than guessed.",
-     "WK-01 (#186). rule_107 is read only from the FIA Sporting Regulations, "
-     "and the earliest issue read is 2009's: the 2009 and 2010 issues set "
-     "no 107% limit, and every issue read from 2011 does. The periods before "
-     "2009 are dated by Formula 1's history of qualifying formats, which "
-     "does not mention the rule, and so are the two 2016 rounds run to the "
-     "elimination format, because the March 2016 issue that set it out was "
-     "not found; the 20 April issue read for the rest of 2016 postdates "
-     "them. Those rows hold NULL.",
-     "Closes when the Sporting Regulations for 1996 to 2008, and the 2016 "
-     "issue in force at the first two rounds, are read and each row's "
-     "rule_107 is set from them."),
+     "For 1996 and 1999 this database does not say whether a driver outside "
+     "107 per cent of the pole position time could be kept off the grid: the "
+     "column is empty rather than guessed. The seasons either side of 1999 "
+     "had the rule.",
+     "WK-01 (#186), narrowed by WK-07 (#642). rule_107 is read only from the "
+     "FIA Sporting Regulations. The issues of 1997, 1998 and 2000 to 2002 set "
+     "the limit, those of 2003 to 2010 do not, and every issue read from 2011 "
+     "does. No issue of 1996 or 1999 was found, on fia.com or in the Internet "
+     "Archive's copies of it. Those two periods rest on Formula 1's history "
+     "of qualifying formats, which does not mention the rule, and hold NULL.",
+     "Closes when the Sporting Regulations for 1996 and 1999 are read and "
+     "each row's rule_107 is set from them."),
 
     (20, "circuit-article-sudschleife", "circuits.article",
      "which Wikipedia article describes the Nurburgring Sudschleife",
@@ -1057,8 +1054,10 @@ KNOWN_GAPS = [
      "still have decided.",
      "AF-137 (#1143). tie_breaks is read only from the FIA's Sporting "
      "Regulations, and the earliest issue read is 2009's, whose Article 7.2 "
-     "counts first places, then second places, and so on. No issue before "
-     "2009 was read, so no row covers the seasons before it.",
+     "counts first places, then second places, and so on. The issues of "
+     "1997, 1998 and 2000 to 2008 have since been found, for the weekend's "
+     "limits (WK-07, #642), and were not read for this article, so no row "
+     "covers the seasons before 2009.",
      "Closes when the Sporting Regulations for the seasons before 2009 are "
      "read and each span of them is written as a row."),
     (23, "pit-stop-not-listed", "pit_stops.stop_number",
@@ -1174,6 +1173,24 @@ KNOWN_GAPS = [
      "publishes a chronology for some constructors, which tools/f1db_fetch.py "
      "does not read; it is the first place to look. A constructor F1DB gives "
      "no chronology is not thereby shown to have had one identity."),
+    (26, "weekend-limits-before-1997", "regulation_limits",
+     "the weekend's limits before 1997 and in 1999",
+     "open",
+     "The rules for a race weekend - how much of the distance a car must "
+     "cover to be classified, and the 107 per cent limit in qualifying - are "
+     "given here from 1997, with 1999 missing. 1997 is where the reading "
+     "starts, not where either rule did. The number of tyre sets a driver "
+     "may use starts at 2005, because the rules read before that counted "
+     "single tyres.",
+     "WK-07 (#642). The limits are read only from the FIA's Sporting "
+     "Regulations, season by season. No issue before 1997's and none for "
+     "1999 was found, on fia.com, on the FIA's older document server, in its "
+     "historic database (whose Formula One section holds only Technical "
+     "Regulations) or in the Internet Archive's copies of fia.com. Secondary accounts date the 107% "
+     "rule from 1996; no FIA text read here does.",
+     "Closes when the Sporting Regulations for 1999, and for the seasons "
+     "before 1997, are read in the FIA's own text and each limit's span is "
+     "extended or a row is added."),
 ]
 
 # known_gaps.races_affected, measured rather than typed (DA-16, #210).

@@ -749,7 +749,7 @@ SOURCE_PATTERNS = [
     (1,  r"^https://www\.fia\.com/", "any FIA page"),
     (1,  r"^https://argent\.fia\.com/",
      "the FIA's older document server, which still serves the Sporting "
-     "Regulations issues from 2009 to 2013 that qualifying_formats reads"),
+     "Regulations issues from 2007 to 2013 that qualifying_formats reads"),
     (3,  r"^https://www\.formula1\.com/", "all of formula1.com; entries 4-7 are its sections"),
     # Both titles: a season's article is '<year> Formula One season' to 1980
     # and '<year> Formula One World Championship' from 1981, and each is
@@ -795,6 +795,14 @@ SOURCE_PATTERNS = [
     # first.
     (17, r"^https://en\.wikipedia\.org/w/index\.php\?title=[^&]+&oldid=\d+$",
      "the revision of a circuit's own article its circuits row was read against"),
+    # A document the FIA published on its own site and has since taken down,
+    # at the Internet Archive's dated copy of that address (WK-07, #642). The
+    # address after the date has to be the FIA's: the archive is where the
+    # document is read, not whose it is, and a copy of any other site's page
+    # stays unresolved. Last, so no id above moves.
+    (1, r"^https://web\.archive\.org/web/\d{14}/http://www3?\.fia\.com/",
+     "a page of the FIA's own site as the Internet Archive holds it: the "
+     "Sporting Regulations issues fia.com no longer serves"),
 ]
 
 # ------------------------------------------------------------------ claims

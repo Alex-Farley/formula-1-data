@@ -163,8 +163,9 @@ SAFETY = [
 # `source` holds one document, and a span can rest on more than one. The
 # weekend rows are the case: each was read in every season's own Sporting
 # Regulations across its span, the row stores the first of those issues, and
-# the rest are named in `_SPORT` below and by article in the row's note. The
-# first issue alone does not state the later years.
+# the rest are named in `_SPORT`, `_SPORT_EARLIER` and `_SPORT_ARCHIVED` below
+# and by article in the row's note. The first issue alone does not state the
+# later years.
 #
 # from_year, to_year, field, value, unit, note, confidence, source
 # ---------------------------------------------------------------------
@@ -184,15 +185,13 @@ _FIN = {
     2026: "https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_d_financial_-_f1_teams_-_iss_07_-_2026-06-25.pdf",
 }
 
-# The FIA Sporting Regulations, read for the weekend's limits: the last issue
-# of each season the FIA's own archive holds, from 2018, where that archive
-# begins, to the current 2026 issue. Every year inside a weekend row's span was
-# read in that season's own issue, so a span is a run of issues that agree,
-# not a value carried across years nobody read. 2018 is where the reading
-# starts, not where any of these rules did; the seasons before it are WK-07
-# (#642). The 2025 rows came first; their review caught a first cut that
-# cited 30.5 for the tyre allocation and merged the stewards' separate power
-# into the 107% rule.
+# The FIA Sporting Regulations, read for the weekend's limits. Every year
+# inside a weekend row's span was read in that season's own issue, so a span is
+# a run of issues that agree, not a value carried across years nobody read.
+# `_SPORT` is the last issue of each season the FIA's own archive page lists,
+# from 2018, where that page begins, to the current 2026 issue. The 2025 rows
+# came first; their review caught a first cut that cited 30.5 for the tyre
+# allocation and merged the stewards' separate power into the 107% rule.
 _SPORT = {
     2018: "https://www.fia.com/sites/default/files/1-2018_sporting_regulations_2018-07-17.pdf",
     2019: "https://www.fia.com/sites/default/files/2019_sporting_regulations_-_2019-03-12.pdf",
@@ -203,6 +202,46 @@ _SPORT = {
     2024: "https://www.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf",
     2025: "https://www.fia.com/system/files/documents/fia_2025_formula_1_sporting_regulations_-_issue_5_-_2025-04-30.pdf",
     2026: "https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_08_-_2026-08-05_7.pdf",
+}
+
+# The issues before 2018, which that page does not list (WK-07, #642). Each is
+# the issue named, not necessarily the season's last.
+#
+# `_SPORT_EARLIER` the FIA still serves, from fia.com or from its older
+# document server.
+_SPORT_EARLIER = {
+    2007: "https://argent.fia.com/web/fia-public.nsf/1754DB4574B7A2C0C1257329003642F0/$FILE/2007-F1-SPORTING_REG_13-07-2007.pdf",
+    2008: "https://argent.fia.com/web/fia-public.nsf/475632E46002BEDAC125744F004312F4/$FILE/F1.SPORTING.REGULATIONS.19-05-2008.pdf",
+    2009: "https://argent.fia.com/web/fia-public.nsf/0F0F8C66C7F4661DC125753C0056E87E/$FILE/1-2009%20F1%20SPORTING%20REGULATIONS%2012-12-2008.pdf",
+    2010: "https://argent.fia.com/web/fia-public.nsf/65EE8F15945D0941C12576C7005308AE/$FILE/1-2010%20SPORTING%20REGULATIONS%2023-06-2010.pdf",
+    2011: "https://argent.fia.com/web/fia-public.nsf/9A195FD4A47DA4E1C12577F8004AA63E/$FILE/1-2011%20SPORTING%20REGULATIONS%2010-12-2010.pdf",
+    2012: "https://argent.fia.com/web/fia-public.nsf/FE4C9612DB18AD8BC125797B00344B65/$FILE/1-2012%20SPORTING%20REGULATIONS%2007-12-2011.pdf",
+    2013: "https://argent.fia.com/web/fia-public.nsf/25823CA4432F6548C1257A85005177ED/$FILE/2013%20SPORTING%20REGULATIONS.pdf",
+    2014: "https://www.fia.com/sites/default/files/regulation/file/1-2014%20SPORTING%20REGULATIONS%202014-02-28.pdf",
+    2015: "https://www.fia.com/sites/default/files/regulation/file/2015%20SPORTING%20REGULATIONS%202014-12-03.pdf",
+    2016: "https://www.fia.com/file/40714/download/14519",
+    2017: "https://www.fia.com/file/54256/download/18381",
+}
+# `_SPORT_ARCHIVED` the FIA published on fia.com and has since taken down, read
+# in the Internet Archive's copy of the FIA's own page; a copy on anybody
+# else's site is not read. The key is the season, or the season and the issue
+# where the season has two because qualifying changed inside it. 2002 is the
+# French text: no capture found of the English file holds it. No capture found
+# holds a 1999 issue - the page's address is archived with 1998's text and
+# with 2000's - nor one before 1997's, so those seasons are holes: known_gaps
+# #26.
+_SPORT_ARCHIVED = {
+    1997: "https://web.archive.org/web/19970510190234/http://www.fia.com/regle/reg_spt/f197a.htm",
+    1998: "https://web.archive.org/web/19980214231818/http://www3.fia.com/regle/reg_spt/F1spt-a.htm",
+    2000: "https://web.archive.org/web/20001205154600/http://www.fia.com/regle/reg_spt/F1spt-a.htm",
+    2001: "https://web.archive.org/web/20020124214337/http://www.fia.com/regle/REG_SPT/F1-Reglement-Sportif-a.pdf",
+    2002: "https://web.archive.org/web/20030318054725/http://www.fia.com/Reglements-sportifs/2002%20F1%20R%E8glement%20Sportif.pdf",
+    2003: "https://web.archive.org/web/20030403070115/http://www.fia.com/Regle/REG_SPT/2003%20F1%20Sporting%20Regulations%2019-03-2003.pdf",
+    2004: "https://web.archive.org/web/20050119232202/http://www.fia.com/resources/documents/1195189551__F1_Sport_Reg_a.pdf",
+    (2005, "15 December 2004"): "https://web.archive.org/web/20050111092503/http://www.fia.com/resources/documents/1929919630__2005F1SportingRegulations_a.pdf",
+    (2005, "25 May 2005"): "https://web.archive.org/web/20051003225655/http://www.fia.com/resources/documents/1929919630__2005F1SportingRegulations_a.pdf",
+    2006: "https://web.archive.org/web/20051126132851/http://www.fia.com/resources/documents/548514743__2006_F1_SPORTING_REGULATIONS.pdf",
+    (2016, "11 March 2016"): "https://web.archive.org/web/20160316052942/http://www.fia.com/file/39240/download?token=OMe7pg3R",
 }
 
 # The FIA Technical Regulations, read for the minimum weight in Article 4.1,
@@ -320,33 +359,37 @@ REGULATION_LIMITS = [
      "Added for each Competition above 24, before Indexation (Article "
      "D4.1.2, issue 07).", "reference", _FIN[2026]),
 
-    # The weekend's limits, from the Sporting Regulations, 2018 to 2026. A
+    # The weekend's limits, from the Sporting Regulations, 1997 to 2026. A
     # "Competition" is the FIA's word for a Grand Prix weekend; until the 2022
     # issue it was "Event". A span runs while the issues read agree on the
     # figure and cites the first of them; a note names what the later issues
     # added around it. 2026 is a row of its own for each limit, as it is for
     # the cost cap: the 2026 rules were rewritten as Section B of a single
     # rulebook, so a figure there is not the earlier one restated.
-    (2018, 2025, "tyre_sets_dry_per_competition", 13.0, "sets",
-     "Per driver per Event (Article 24.2(a) of the 2018 to 2021 issues) and "
-     "per Competition (Article 30.2(a) from 2022), where no sprint is "
+    (2014, 2025, "tyre_sets_dry_per_competition", 13.0, "sets",
+     "Per driver per Event (Article 25.2(a) of the 2014 and 2015 issues, "
+     "24.2(a) of the 2016 to 2021 issues) and per Competition (Article 30.2(a) from 2022), where no sprint is "
      "scheduled and no additional tyres are made available. The later "
      "issues add "
      "the exceptions: twelve where sprint qualifying (from 2022 a sprint "
      "session) is scheduled, from 2021; twelve where additional tyres are "
      "made available under Article 30.1(a)(iii), from 2022; eleven where an "
      "Alternative Tyre Allocation is scheduled, in the 2023 issue only.",
-     "reference", _SPORT[2018]),
+     "reference", _SPORT_EARLIER[2014]),
     (2026, 2026, "tyre_sets_dry_per_competition", 13.0, "sets",
      "Per driver at a Standard Format Competition; twelve at an Alternative "
      "Format Competition (one with a sprint) and twelve at a Standard Format "
      "Competition with In-Competition Tyre Testing (Article B6.3.4).",
      "reference", _SPORT[2026]),
-    (2018, 2023, "tyre_sets_intermediate_per_competition", 4.0, "sets",
-     "Per driver per Event (Article 24.2(a) of the 2018 to 2021 issues) and "
-     "per Competition (Article 30.2(a) of the 2022 and 2023 issues), at "
-     "every format. The 2024 issue raised it to five.",
-     "reference", _SPORT[2018]),
+    (2005, 2023, "tyre_sets_intermediate_per_competition", 4.0, "sets",
+     "Per driver per Event (Article 74(a) in 2005, 75(a) in 2006, 25.3 in "
+     "2007, 25.2 from 2008 to 2015, 24.2(a) from 2016 to 2021) and per "
+     "Competition (Article 30.2(a) of the 2022 and 2023 issues), at every "
+     "format. The 2005 to 2009 issues call this tyre the wet-weather tyre, "
+     "beside a separate extreme-weather one. The 2012 to 2017 issues add one "
+     "set where the first or second practice session is declared wet. The "
+     "2024 issue raised the limit to five.",
+     "reference", _SPORT_ARCHIVED[2005, "15 December 2004"]),
     (2024, 2025, "tyre_sets_intermediate_per_competition", 5.0, "sets",
      "Per driver per Competition (Article 30.2(a)); the 2025 issue restates "
      "it.", "reference", _SPORT[2024]),
@@ -355,11 +398,11 @@ REGULATION_LIMITS = [
      "Alternative Format Competition one additional set is made available "
      "to a driver who used intermediates in a wet FP1 or Sprint Qualifying, "
      "or in the Sprint (Article B6.3.9b).", "reference", _SPORT[2026]),
-    (2018, 2023, "tyre_sets_wet_per_competition", 3.0, "sets",
-     "Per driver per Event (Article 24.2(a) of the 2018 to 2021 issues) and "
-     "per Competition (Article 30.2(a) of the 2022 and 2023 issues), at "
-     "every format. The 2024 issue cut it to two.",
-     "reference", _SPORT[2018]),
+    (2005, 2023, "tyre_sets_wet_per_competition", 3.0, "sets",
+     "Per driver per Event and per Competition, in the same articles as the "
+     "intermediate limit, at every format. The 2005 to 2009 issues call this "
+     "tyre the extreme-weather tyre. The 2024 issue cut it to two.",
+     "reference", _SPORT_ARCHIVED[2005, "15 December 2004"]),
     (2024, 2025, "tyre_sets_wet_per_competition", 2.0, "sets",
      "Per driver per Competition (Article 30.2(a)). The 2025 issue makes it "
      "three at Monaco; the 2024 issue has no exception.",
@@ -368,12 +411,13 @@ REGULATION_LIMITS = [
      "Per driver per Competition at every format, Monaco included: the 2026 "
      "issue carries no Monaco exception (Article B6.3.4).",
      "reference", _SPORT[2026]),
-    (2018, 2025, "classification_min_distance_pct", 90.0, "%",
+    (2000, 2025, "classification_min_distance_pct", 90.0, "%",
      "A car that has covered less than 90% of the winner's laps, rounded "
-     "down to whole laps, is not classified: Article 45.2 of the 2018 to "
-     "2020 issues; 55.2 for the race and 54.2 for sprint qualifying in "
+     "down to whole laps, is not classified: Article 168 of the 2000 to 2002 "
+     "issues, 166 in 2003, 178 in 2004, 159 in 2005 and 2006; 45.2 from 2007 "
+     "to 2020, but 46.2 in 2015; 55.2 for the race and 54.2 for sprint qualifying in "
      "2021; 62.2 for the race and 61.2 for the sprint from 2022.",
-     "reference", _SPORT[2018]),
+     "reference", _SPORT_ARCHIVED[2000]),
     (2026, 2026, "classification_min_distance_pct", 90.0, "%",
      "The same rule for the Race (Article B2.5.5b) and the Sprint (Article "
      "B2.3.5b).", "reference", _SPORT[2026]),
@@ -420,6 +464,52 @@ REGULATION_LIMITS = [
      "the 2023 issue calls it the minimum mass (Articles 2.4 and 4.1 of the "
      "2023 Technical Regulations, issue 7, 31 August 2023).",
      "reference", _TECH[2023]),
+
+    # The weekend's limits as the issues before 2018 set them, where they do
+    # not run on into a row above (WK-07, #642). At the end for the same
+    # reason: no row's id moves.
+    (2005, 2005, "tyre_sets_dry_per_competition", 4.0, "sets",
+     "Per driver per Event (Article 74(a)), in the season when one set had to "
+     "last qualifying and the race. The issues read before 2005 count single "
+     "tyres instead of sets, and limit wet-weather tyres without an "
+     "intermediate, so no row is written from them.",
+     "reference", _SPORT_ARCHIVED[2005, "15 December 2004"]),
+    (2006, 2006, "tyre_sets_dry_per_competition", 7.0, "sets",
+     "Per driver per Event (Article 75(a)).",
+     "reference", _SPORT_ARCHIVED[2006]),
+    (2007, 2009, "tyre_sets_dry_per_competition", 14.0, "sets",
+     "Per driver per Event (Article 25.3 in 2007, 25.2 in 2008 and 2009).",
+     "reference", _SPORT_EARLIER[2007]),
+    (2010, 2013, "tyre_sets_dry_per_competition", 11.0, "sets",
+     "Per driver per Event, six of the prime specification and five of the "
+     "option (Article 25.2). The 2012 and 2013 issues allow one set more "
+     "where the tyre supplier recommends it.",
+     "reference", _SPORT_EARLIER[2010]),
+    (1997, 1998, "classification_min_distance_pct", 90.0, "%",
+     "A car that has covered less than 90% of the winner's laps, rounded "
+     "down to whole laps, is not classified (Article 171 of both issues). No "
+     "1999 issue was found, so the row stops at 1998.",
+     "reference", _SPORT_ARCHIVED[1997]),
+    (1997, 1998, "qualifying_107_pct", 107.0, "%",
+     "A driver whose best qualifying lap was more than 107% of the pole "
+     "position time could not take part in the race, unless the stewards "
+     "accepted exceptional circumstances (Article 134 of both issues). No "
+     "1999 issue was found, so the row stops at 1998.",
+     "reference", _SPORT_ARCHIVED[1997]),
+    (2000, 2002, "qualifying_107_pct", 107.0, "%",
+     "The same limit against the pole position time, which now barred the "
+     "driver from the warm-up as well as the race; in exceptional "
+     "circumstances the stewards could still admit the car (Article 131 of "
+     "all three issues). The issues read from 2003 to 2010 have no 107% "
+     "limit.", "reference", _SPORT_ARCHIVED[2000]),
+    (2011, 2017, "qualifying_107_pct", 107.0, "%",
+     "The limit's return, now measured against the fastest time in Q1: a "
+     "driver outside it there could not take part in the race, though in "
+     "exceptional circumstances the stewards could admit the car. From 2012 "
+     "it also caught a driver who set no time. Article 36.3 in 2011, 36.1 "
+     "from 2012 to 2015, 35.1 in 2016 and 2017. None of these issues lifts "
+     "it on a wet track, as the 2018 issue does.",
+     "reference", _SPORT_EARLIER[2011]),
 ]
 
 
@@ -503,28 +593,30 @@ SPRINT_POINTS = [
 # only the running order for the second, so it is not counted; only the 2005
 # aggregate counts two.
 #
-# `rule_107` is 1 where the Sporting Regulations set a 107% limit on the
-# first qualifying part (Q1, or SQ1 for the sprint) for that grid, and 0 where
-# the issue read has none. What the limit cost a driver changed: to 2022 the
+# `rule_107` is 1 where the Sporting Regulations set a 107% limit for that
+# grid, and 0 where the issue read has none. To 2002 it was 107% of the pole
+# position time; since 2011, of the fastest time in the first qualifying part
+# (Q1, or SQ1 for the sprint). What it cost a driver changed: to 2022 the
 # start was barred unless the stewards admitted the car (the 2022 issue also
 # leaves the driver unclassified); from 2023 the bar on starting is gone, the
 # driver is unclassified and the stewards decide whether they take part. The
 # notes and regulation_limits' `qualifying_107_pct` rows say which. It is
-# read only from the FIA's text, so a period dated by any other source holds
+# read only from the FIA's text, so a period read in any other source holds
 # NULL - not established - and known_gaps #19 says so.
 #
-# Sources. From 2009 every row was read in each season's own Sporting
-# Regulations, a span being a run of issues that agree; the row cites the
-# first and its note names the articles. The issues from 2018 are `_SPORT`
-# above. fia.com still serves earlier issues, though its archive page does not
-# list them; the ones read are `_SPORT_EARLIER`, and each is the issue named,
-# not necessarily the season's last - the format did not change within any of
-# those seasons. Before 2009, and for the two elimination-format rounds of
-# 2016, the source is Formula 1's own history of qualifying formats
-# (formula1.com, facts-only), which dates every change from 1996 to 2016 but
-# says nothing about the 107% rule. The return to the knockout at the 2016
-# Chinese Grand Prix is dated by the FIA's announcement of 11 April 2016
-# (`_FIA_2016_CHINA`); the 20 April issue that row cites is the rule text.
+# Sources. Every row but 1996's and 1999's was read in each season's own
+# Sporting Regulations, a span being a run of issues that agree; the row cites
+# the first and its note names the articles. The issues are `_SPORT`,
+# `_SPORT_EARLIER` and `_SPORT_ARCHIVED` above. No issue of 1996 or 1999 was
+# found, and for those two the source is Formula 1's own history of qualifying
+# formats (formula1.com, facts-only), which dates every change from 1996 to
+# 2016 but says nothing about the 107% rule. Two things in the FIA's rows rest
+# on it as well: that the change inside 2005 came at the European Grand Prix,
+# four days after the 25 May issue that row cites, and what the notes from
+# 2003 to 2008 say of the fuel a car qualified on. The return to the
+# knockout at the 2016 Chinese Grand Prix is dated by the FIA's announcement
+# of 11 April 2016 (`_FIA_2016_CHINA`); the 20 April issue that row cites is
+# the rule text.
 # Nothing before 1996: the history describes those years without dating any
 # period of them, and known_gaps #18 holds the span.
 _F1_QUALI = ("https://www.formula1.com/en/latest/article/"
@@ -532,46 +624,53 @@ _F1_QUALI = ("https://www.formula1.com/en/latest/article/"
              "1oh1hemlnZ4x9rt2nff8vn")
 _FIA_2016_CHINA = ("https://www.fia.com/news/"
                    "qualifying-officially-reverts-previous-format-chinese-gp")
-_SPORT_EARLIER = {
-    2009: "https://argent.fia.com/web/fia-public.nsf/0F0F8C66C7F4661DC125753C0056E87E/$FILE/1-2009%20F1%20SPORTING%20REGULATIONS%2012-12-2008.pdf",
-    2010: "https://argent.fia.com/web/fia-public.nsf/65EE8F15945D0941C12576C7005308AE/$FILE/1-2010%20SPORTING%20REGULATIONS%2023-06-2010.pdf",
-    2011: "https://argent.fia.com/web/fia-public.nsf/9A195FD4A47DA4E1C12577F8004AA63E/$FILE/1-2011%20SPORTING%20REGULATIONS%2010-12-2010.pdf",
-    2012: "https://argent.fia.com/web/fia-public.nsf/FE4C9612DB18AD8BC125797B00344B65/$FILE/1-2012%20SPORTING%20REGULATIONS%2007-12-2011.pdf",
-    2013: "https://argent.fia.com/web/fia-public.nsf/25823CA4432F6548C1257A85005177ED/$FILE/2013%20SPORTING%20REGULATIONS.pdf",
-    2014: "https://www.fia.com/sites/default/files/regulation/file/1-2014%20SPORTING%20REGULATIONS%202014-02-28.pdf",
-    2015: "https://www.fia.com/sites/default/files/regulation/file/2015%20SPORTING%20REGULATIONS%202014-12-03.pdf",
-    2016: "https://www.fia.com/file/40714/download/14519",
-    2017: "https://www.fia.com/file/54256/download/18381",
-}
 
 # session, from_year, from_round, to_year, format, sessions, rule_107, note, source
 QUALIFYING_FORMATS = [
-    ("race", 1996, 1, 2002, "single session", 1, None,
+    ("race", 1996, 1, 1996, "single session", 1, None,
      "One hour on the day before the race, each driver limited to twelve "
      "laps, his best time setting the grid. It replaced a grid taken from "
      "the better of two sessions on consecutive days.", _F1_QUALI),
-    ("race", 2003, 1, 2003, "single lap", 1, None,
+    ("race", 1997, 1, 1998, "single session", 1, 1,
+     "The same hour and the same twelve laps, a thirteenth cancelling every "
+     "time the driver had set (Article 120). One whose best lap was more "
+     "than 107% of the pole position time could not race unless the stewards "
+     "admitted the car (Article 134).", _SPORT_ARCHIVED[1997]),
+    ("race", 1999, 1, 1999, "single session", 1, None,
+     "The same single hour. The 1999 Sporting Regulations were not found, so "
+     "whether they set a 107% limit is not recorded.", _F1_QUALI),
+    ("race", 2000, 1, 2002, "single session", 1, 1,
+     "The hour and the twelve laps again (Article 116), and a 107% limit "
+     "against the pole position time that now barred a driver from the "
+     "warm-up too, unless the stewards admitted the car (Article 131).",
+     _SPORT_ARCHIVED[2000]),
+    ("race", 2003, 1, 2003, "single lap", 1, 0,
      "Each driver ran alone for one timed lap on the day before the race, "
      "carrying the fuel he would start with, and that lap set the grid. A "
      "single-lap session the previous day, run in championship order, set "
-     "only the order of the second, slowest first.", _F1_QUALI),
-    ("race", 2004, 1, 2004, "single lap", 1, None,
+     "only the order of the second, slowest first (Articles 114 and 127). "
+     "The issue sets no 107% limit.", _SPORT_ARCHIVED[2003]),
+    ("race", 2004, 1, 2004, "single lap", 1, 0,
      "Both single-lap sessions moved to the day before the race. The first, "
      "run in the order of the previous race's finish, again set only the "
-     "running order of the second, whose lap set the grid.", _F1_QUALI),
-    ("race", 2005, 1, 2005, "single lap, aggregate", 2, None,
+     "running order of the second, whose lap set the grid (Articles 119 and "
+     "141).", _SPORT_ARCHIVED[2004]),
+    ("race", 2005, 1, 2005, "single lap, aggregate", 2, 0,
      "The grid was the sum of two single laps: one the day before the race "
-     "on low fuel, and one on race morning with the fuel for the start.",
-     _F1_QUALI),
-    ("race", 2005, 7, 2005, "single lap", 1, None,
+     "on low fuel, and one on race morning with the fuel for the start "
+     "(Articles 113 and 129 of the 15 December 2004 issue).",
+     _SPORT_ARCHIVED[2005, "15 December 2004"]),
+    ("race", 2005, 7, 2005, "single lap", 1, 0,
      "From the seventh round, the European Grand Prix, the race-morning lap "
-     "was dropped: one lap each on race fuel the day before, in the order of "
-     "the previous race's finish.", _F1_QUALI),
-    ("race", 2006, 1, 2008, "knockout", 1, None,
+     "was dropped: one lap each on race fuel the day before, the previous "
+     "race's winner running last (Articles 113 and 129 of the 25 May 2005 "
+     "issue).", _SPORT_ARCHIVED[2005, "25 May 2005"]),
+    ("race", 2006, 1, 2008, "knockout", 1, 0,
      "One session in three parts: the slowest cars are eliminated at the end "
      "of the first and second, and the ten left set the top of the grid in "
-     "the third. The last ten ran on their starting fuel; from 2008 none "
-     "could be added after the session.", _F1_QUALI),
+     "the third (Articles 115 and 130 in 2006, 33.1 and 36.2 from 2007). The "
+     "last ten ran on their starting fuel; from 2008 none could be added "
+     "after the session.", _SPORT_ARCHIVED[2006]),
     ("race", 2009, 1, 2010, "knockout", 1, 0,
      "One hour on the day before the race: Q1 of 20 minutes, Q2 of 15 and "
      "Q3 of 10, with seven cars eliminated after each of the first two for "
@@ -583,12 +682,13 @@ QUALIFYING_FORMATS = [
      "admitted the car (Article 36.3 in 2011; 36.1 from 2012, which adds a "
      "driver who set no time). From 2014 the parts ran 18, 15 and 12 "
      "minutes.", _SPORT_EARLIER[2011]),
-    ("race", 2016, 1, 2016, "knockout, elimination", 1, None,
+    ("race", 2016, 1, 2016, "knockout, elimination", 1, 1,
      "Used at the first two rounds only. Of 22 cars, 15 went through to "
      "the second part and eight to the third, but cars dropped out one at a "
      "time within each part: after an opening five minutes or more, one "
-     "every 90 seconds, the slowest then running.",
-     _F1_QUALI),
+     "every 90 seconds, the slowest then running (Article 33.1 of the 11 "
+     "March 2016 issue, whose Article 35.1 keeps the 107% limit).",
+     _SPORT_ARCHIVED[2016, "11 March 2016"]),
     ("race", 2016, 3, 2017, "knockout", 1, 1,
      "The 2015 knockout returned from the Chinese Grand Prix, as the FIA "
      "announced on 11 April 2016: Article 33.1 of the 20 April issue, "
