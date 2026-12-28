@@ -388,16 +388,18 @@ REGULATION_LIMITS = [
      "2007, 25.2 from 2008 to 2015, 24.2(a) from 2016 to 2021) and per "
      "Competition (Article 30.2(a) of the 2022 and 2023 issues), at every "
      "format. The 2005 to 2009 issues call this tyre the wet-weather tyre, "
-     "beside a separate extreme-weather one. Every issue from 2012 adds one "
+     "beside a separate extreme-weather one. The 2012 to 2023 issues add one "
      "set where the first or second practice session is declared wet: for "
      "all drivers to 2017, and from 2018 for those who used intermediates in "
-     "either. From 2017 there is also one for all drivers where the third is "
-     "judged likely to be wet, and from 2021 weekends with a sprint have "
+     "either. From 2017, where neither is but the third is judged likely to "
+     "be, every driver gets one; from 2021 weekends with a sprint have "
      "conditions of their own. The 2024 issue raised the limit to five.",
      "reference", _SPORT_ARCHIVED[2005, "15 December 2004"]),
     (2024, 2025, "tyre_sets_intermediate_per_competition", 5.0, "sets",
      "Per driver per Competition (Article 30.2(a)); the 2025 issue restates "
-     "it.", "reference", _SPORT[2024]),
+     "it. Only a weekend with a sprint can add a set, one at most, for a "
+     "driver who used intermediates in a wet P1 or sprint qualifying, or in "
+     "the sprint (Article 30.5(f)).", "reference", _SPORT[2024]),
     (2026, 2026, "tyre_sets_intermediate_per_competition", 5.0, "sets",
      "Per driver per Competition at every format (Article B6.3.4). At an "
      "Alternative Format Competition one additional set is made available "

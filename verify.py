@@ -5372,11 +5372,11 @@ def the_chassis_register():
           pct and under == 0, f"{under} classified below the threshold in {len(pct)} span(s)")
     # The rule is read season by season, so a season no issue was found for is a
     # hole, and the holes are declared (WK-07). The gap names which: those before
-    # 1997, and 1999. Read up to the last season with a row, so a new season's
-    # first race does not stop a refresh.
+    # 1997, and 1999. The season being run is read only if it has a row, so a new
+    # season's first race does not stop a refresh.
     covered = {y for _, y0, y1 in pct for y in range(y0, y1 + 1)}
     holes = [y for (y,) in con.execute("SELECT year FROM seasons WHERE year <= ?",
-                                       (max(covered, default=0),)) if y not in covered]
+                                       (max([run - 1, *covered]),)) if y not in covered]
     undeclared = [y for y in holes if y >= 1997 and y != 1999]
     check("known_gaps declares the seasons no classification threshold was read for",
           con.execute("""SELECT COUNT(*) FROM known_gaps WHERE field = 'regulation_limits'
