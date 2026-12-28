@@ -748,7 +748,8 @@ CHASSIS_DISAGREEMENTS = [
 # (STARTED in build.py), won or took pole in, together. The row is filed on the
 # one chassis named here. Races are held to starts, not entries, since an
 # article that leaves out a race the car did not start is right to. No
-# published win total is below the records' today.
+# published win total is below the records' today; one that a single chassis
+# exceeds alone cannot be declared, since build.py refuses it as a bad link.
 #
 # The articles were read on 2026-12-28, at the revisions cited, bar the Matra
 # MS10's table, which is as harvest/chassis_rounds.txt holds it.

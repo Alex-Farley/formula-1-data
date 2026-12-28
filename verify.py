@@ -5233,7 +5233,7 @@ def the_chassis_register():
           "; ".join(_bad[:4]))
     print(f"  [info] {len(_want)} published race, win and pole totals are below the race "
           f"records' and filed; {_above} are above them, which a family's article, a race "
-          f"entered and not started or an entry with no chassis allows")
+          f"entered and not started or an entry with no chassis can explain; not read one by one")
 
     # A car and the chassis it covers hold some of the same figures, reached by
     # different routes. Where both are present they must agree.
