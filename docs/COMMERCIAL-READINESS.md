@@ -68,7 +68,7 @@ The prose columns in the right-hand column are **written for this project**,
 not taken from FOM or the FIA — `ATTRIBUTION.md` records regulations, safety,
 technical and glossary text as "written for this project from general
 knowledge", and the `qualifying_formats` notes are written for it from the
-regulations and the history they cite. They carry a separate obligation, from Wikipedia and not from
+regulations and from formula1.com's history of the formats. They carry a separate obligation, from Wikipedia and not from
 these sources, and are the subject of the prose pass rather than this one.
 The `tie_breaks` rules are written for it from the regulations too, but the
 prose pass has not read them, so `tools/facts_artefact.py` leaves them out

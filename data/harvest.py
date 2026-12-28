@@ -1179,7 +1179,7 @@ KNOWN_GAPS = [
      "The rules for a race weekend - how much of the distance a car must "
      "cover to be classified, and the 107 per cent limit in qualifying - are "
      "given here from 1997, with 1999 missing. 1997 is where the reading "
-     "starts, not where either rule did. The number of tyre sets a driver "
+     "starts; when either rule began is not established here. The number of tyre sets a driver "
      "may use starts at 2005, because the rules read before that counted "
      "single tyres.",
      "WK-07 (#642). The limits are read only from the FIA's Sporting "

@@ -369,9 +369,11 @@ REGULATION_LIMITS = [
     (2014, 2025, "tyre_sets_dry_per_competition", 13.0, "sets",
      "Per driver per Event (Article 25.2(a) of the 2014 and 2015 issues, "
      "24.2(a) of the 2016 to 2021 issues) and per Competition (Article 30.2(a) from 2022), where no sprint is "
-     "scheduled and no additional tyres are made available. The later "
-     "issues add "
-     "the exceptions: twelve where sprint qualifying (from 2022 a sprint "
+     "scheduled and no additional tyres are made available. The 2014 and "
+     "2015 issues, like the two before them, allow one set more where the "
+     "tyre supplier recommends it. Throughout, two sets of an extra "
+     "specification may also be given out for evaluation. The later "
+     "issues add the exceptions: twelve where sprint qualifying (from 2022 a sprint "
      "session) is scheduled, from 2021; twelve where additional tyres are "
      "made available under Article 30.1(a)(iii), from 2022; eleven where an "
      "Alternative Tyre Allocation is scheduled, in the 2023 issue only.",
@@ -386,9 +388,12 @@ REGULATION_LIMITS = [
      "2007, 25.2 from 2008 to 2015, 24.2(a) from 2016 to 2021) and per "
      "Competition (Article 30.2(a) of the 2022 and 2023 issues), at every "
      "format. The 2005 to 2009 issues call this tyre the wet-weather tyre, "
-     "beside a separate extreme-weather one. The 2012 to 2017 issues add one "
-     "set where the first or second practice session is declared wet. The "
-     "2024 issue raised the limit to five.",
+     "beside a separate extreme-weather one. Every issue from 2012 adds one "
+     "set where the first or second practice session is declared wet: for "
+     "all drivers to 2017, and from 2018 for those who used intermediates in "
+     "either. From 2017 there is also one for all drivers where the third is "
+     "judged likely to be wet, and from 2021 weekends with a sprint have "
+     "conditions of their own. The 2024 issue raised the limit to five.",
      "reference", _SPORT_ARCHIVED[2005, "15 December 2004"]),
     (2024, 2025, "tyre_sets_intermediate_per_competition", 5.0, "sets",
      "Per driver per Competition (Article 30.2(a)); the 2025 issue restates "
