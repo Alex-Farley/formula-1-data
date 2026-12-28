@@ -49,6 +49,8 @@ as the API gives it and never assembled here. Every one is fetched once
 before it is written: an address that does not answer 200 with an image is
 left empty and logged, and a page with no `thumb_url` builds the
 `Special:FilePath` address as it always did (web/src/lib/commons.js).
+The driver route asks at data/harvest.py DRIVER_PORTRAIT_WIDTH instead of
+THUMB_WIDTH, here and in the size below, because a portrait is drawn small.
 
 `--thumbs` refreshes that one column in the committed files and changes
 nothing else: no file is chosen afresh and no credit is re-read, so the rows
@@ -351,7 +353,8 @@ COLUMNS = ["article", "file_name", "repository", "licence", "licence_url",
            "artist", "credit", "description_url", "thumb_url", "width",
            "height", "name_matches"]
 
-# The width asked of the API for `thumb_url`, `width` and `height` - asked,
+# The width asked of the API for `thumb_url`, `width` and `height` on every
+# route but the driver's (data/harvest.py DRIVER_PORTRAIT_WIDTH) - asked,
 # not served: the address it answers with is the 960px thumbnail. The
 # front end asks for no more than this from the stored address and builds a
 # Special:FilePath one for anything wider (THUMB_WIDTH in web/src/lib/commons.js,

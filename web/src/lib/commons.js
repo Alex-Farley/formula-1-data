@@ -9,8 +9,8 @@
  */
 
 /**
- * The width the harvest asked the API for, and so the widest a stored
- * `thumb_url` can stand in for. THUMB_WIDTH in tools/wikimedia_images.py,
+ * The width the harvest asked the API for on every route but the driver's,
+ * and so the widest a stored `thumb_url` there can stand in for. THUMB_WIDTH in tools/wikimedia_images.py,
  * which must agree.
  */
 export const THUMB_WIDTH = 800

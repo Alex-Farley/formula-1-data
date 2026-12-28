@@ -7106,10 +7106,12 @@ try {
       return {
         full: Math.abs(box(sentence).width - box(figure).width) < 1,
         below: box(caption).top >= box(sentence).bottom,
+        // Under a sentence, not beside a picture, so with no gutter to one.
+        flush: getComputedStyle(caption).paddingLeft === '0px',
         whole: caption.scrollWidth <= caption.clientWidth && box(caption).bottom <= box(figure).bottom + 0.5,
       }
     })
-    truthy(failed.full && failed.below && failed.whole, `a portrait that did not arrive says so across the block, its credit whole under it (${JSON.stringify(failed)})`)
+    truthy(failed.full && failed.below && failed.flush && failed.whole, `a portrait that did not arrive says so across the block, its credit whole under it (${JSON.stringify(failed)})`)
     await offline.close()
     await page.setViewportSize(before)
     const header = /<header>([\s\S]*?)<\/header>/.exec(await (await fetch(`${BASE}/drivers/hamilton`)).text())?.[1] ?? ''
