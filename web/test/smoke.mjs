@@ -111,6 +111,8 @@ import {
   seasonTile,
   teamsBySeason,
   thisSeasonHeading,
+  PORTRAIT as DRIVER_PORTRAIT,
+  portraitAlt,
 } from '../src/queries/driver.js'
 import { lastTeamColour } from '../src/lib/liveries.js'
 import { handoverWords } from '../src/lib/handover.js'
@@ -7042,6 +7044,85 @@ try {
     }
   })
 
+  await section('/drivers/hamilton /drivers/fangio  (the portrait beside the heading: PD-18)', async () => {
+    const portrait = db.prepare(DRIVER_PORTRAIT).all('hamilton').filter(canShow)
+    is(portrait.length, 1, 'Hamilton has a portrait to show')
+    const name = one("SELECT full_name FROM drivers WHERE id = 'hamilton'")
+    await go('/drivers/hamilton', 'Hamilton')
+    // Measured on each side of the breakpoint: beside the heading from 768,
+    // at the header's foot below it, and never larger than the 120 px it is there
+    // to be. The credit is read for clipping at the narrowest, because the
+    // figure hides what overflows it and the credit is owed.
+    const before = page.viewportSize()
+    for (const [width, beside] of [
+      [1280, true],
+      [768, true],
+      [400, false],
+      [320, false],
+    ]) {
+      await page.setViewportSize({ width, height: 900 })
+      const drawn = await page.$$eval('#root main figure.photo', (figures) =>
+        figures.map((figure) => {
+          const header = figure.closest('header')
+          const box = (n) => n.getBoundingClientRect()
+          const img = figure.querySelector('img')
+          const caption = figure.querySelector('figcaption')
+          return {
+            inHeader: Boolean(header),
+            alt: img.alt,
+            caption: caption.textContent,
+            width: box(img).width,
+            beside: header ? box(figure).left >= box(header.querySelector('h1')).right : null,
+            under: header ? box(figure).top >= box(header.querySelector('.livery-band')).bottom : null,
+            clipped: caption.scrollWidth > caption.clientWidth || box(caption).bottom > box(figure).bottom + 0.5,
+          }
+        }),
+      )
+      is(drawn.length, 1, `at ${width} the app draws one photograph`)
+      const [shown] = drawn
+      if (!shown || !portrait[0]) continue
+      truthy(shown.inHeader && (beside ? shown.beside : shown.under), `at ${width} it stands ${beside ? 'beside the heading' : 'at the foot of the header'}`)
+      truthy(shown.width >= 90 && shown.width <= 120, `at ${width} it is a thumbnail (${Math.round(shown.width)} px)`)
+      truthy(!shown.clipped, `at ${width} its credit is whole`)
+      is(shown.alt, portraitAlt(name), `at ${width} its alt names the driver, not the file`)
+      truthy(
+        shown.caption.includes(attribution(portrait[0])) &&
+          shown.caption.includes(portrait[0].licence.trim()) &&
+          shown.caption.includes(fileTitle(portrait[0].file_name)),
+        `at ${width} its caption names the file, the photographer and the licence`,
+      )
+    }
+    // The photograph that does not arrive: the sentence takes its place and
+    // the credit is still whole, at the width where the two share a grid.
+    const offline = await browser.newContext({ viewport: { width: 320, height: 900 } })
+    const refused = await offline.newPage()
+    await refused.route(/(thumb|upload|commons)\.wikimedia\.org/, (route) => route.abort())
+    await refused.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'domcontentloaded' })
+    await refused.waitForSelector("#root main figure.photo[data-state='failed']", { timeout: 30000 })
+    const failed = await refused.$eval('#root main figure.photo', (figure) => {
+      const box = (n) => n.getBoundingClientRect()
+      const sentence = figure.querySelector('.photo-failed')
+      const caption = figure.querySelector('figcaption')
+      return {
+        full: Math.abs(box(sentence).width - box(figure).width) < 1,
+        below: box(caption).top >= box(sentence).bottom,
+        // Under a sentence, not beside a picture, so with no gutter to one.
+        flush: getComputedStyle(caption).paddingLeft === '0px',
+        whole: caption.scrollWidth <= caption.clientWidth && box(caption).bottom <= box(figure).bottom + 0.5,
+      }
+    })
+    truthy(failed.full && failed.below && failed.flush && failed.whole, `a portrait that did not arrive says so across the block, its credit whole under it (${JSON.stringify(failed)})`)
+    await offline.close()
+    await page.setViewportSize(before)
+    const header = /<header>([\s\S]*?)<\/header>/.exec(await (await fetch(`${BASE}/drivers/hamilton`)).text())?.[1] ?? ''
+    truthy(header.includes('<div class="page-photo page-portrait"><figure class="photo">'), 'the static page draws it in the header too')
+    // A driver outside the pilot, which is most of the register: no portrait,
+    // and no frame where one would be.
+    is(db.prepare(DRIVER_PORTRAIT).all('fangio').length, 0, 'Fangio has no portrait')
+    await go('/drivers/fangio', 'Fangio')
+    is(await page.$$eval('#root main figure.photo, #root main .page-photo', (n) => n.length), 0, 'and his page draws none, and no empty frame')
+  })
+
   await section('/drivers/senna', async () => {
     await go('/drivers/senna', 'Ayrton Senna')
     const senna = await tableRows()
@@ -13267,6 +13348,20 @@ try {
         trace,
       })
     }
+    // PD-18: a driver's portrait, in the header and with no subject line, as
+    // the circuit's photograph is. Every driver page is read, not only the
+    // pilot's: one with no portrait must draw none.
+    const driverName = db.prepare('SELECT full_name FROM drivers WHERE id = ?')
+    const driverPages = dirsIn('drivers')
+    atLeast(driverPages.length, 800, 'driver pages read from dist')
+    for (const id of driverPages) {
+      const name = driverName.get(id)?.full_name
+      if (name === undefined) continue
+      surfaces.push({
+        at: `drivers/${id}`,
+        strips: [{ query: DRIVER_PORTRAIT, args: [id], subject: null, alt: () => portraitAlt(name), checks: false }],
+      })
+    }
 
     const prepared = new Map()
     const broken = []
@@ -13289,6 +13384,7 @@ try {
     let strips = 0
     let disclosed = 0
     let circuitsReached = 0
+    let driversReached = 0
     let traced = 0
     for (const surface of surfaces) {
       const { at } = surface
@@ -13330,6 +13426,7 @@ try {
       expected.forEach(({ row, subject, altFor, checks, traceFor }, at_) => {
         reached += 1
         if (at.startsWith('circuits/')) circuitsReached += 1
+        if (at.startsWith('drivers/')) driversReached += 1
         const figure = drawn[at_]
         const caption = unescaped(/<figcaption>([\s\S]*?)<\/figcaption>/.exec(figure)?.[1]?.replace(/<[^>]+>/g, '') ?? '')
         const alt = unescaped(/<img [^>]*alt="([^"]*)"/.exec(figure)?.[1] ?? '')
@@ -13362,7 +13459,7 @@ try {
       })
     }
     if (broken.length === 0) {
-      pass(`all ${reached} photograph(s) on ${strips} constructor, season, race and circuit pages carry their credit, their subject and an alt that names it, ${disclosed} of them behind a disclosure`)
+      pass(`all ${reached} photograph(s) on ${strips} constructor, season, race, circuit and driver pages carry their credit, their subject and an alt that names it, ${disclosed} of them behind a disclosure`)
       atLeast(linkedSubjects, 1, 'static captions linked to their one car')
       atLeast(textSubjects, 1, 'static captions of an article covering several chassis, left as text')
     } else {
@@ -13378,6 +13475,13 @@ try {
       .filter((row) => canShow(row) && circuitPages.includes(row.circuit_id))
     atLeast(circuitRows.length, 1, 'circuit photographs to check')
     is(circuitsReached, circuitRows.length, 'every circuit photograph was reached on its static page')
+    // The drivers' half on its own count, for the same reason (PD-18).
+    const portraits = db
+      .prepare("SELECT * FROM article_images WHERE route = 'driver'")
+      .all()
+      .filter((row) => canShow(row) && driverPages.includes(row.driver_id))
+    atLeast(portraits.length, 1, 'driver portraits to check')
+    is(driversReached, portraits.length, 'every driver portrait was reached on its static page')
     const placings = one('SELECT COUNT(*) FROM circuit_outlines WHERE photo_file IS NOT NULL')
     atLeast(placings, 1, 'a circuit photograph with an outline placed on it (AF-177)')
     is(traced, placings, 'every placed outline was checked on its static page')

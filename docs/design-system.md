@@ -356,7 +356,7 @@ neither: `anywhere` there split "2017" into "201" and "7". The width sweep
 in `smoke.mjs` (*Every route fits its width*, AF-101) fails a box that a
 string runs past.
 
-### Page header (core) — built (VD-79, VD-81)
+### Page header (core) — built (VD-79, VD-81); provisional: the weather line (AF-142 #1148), the livery ribbon (VD-115 #1337), the driver's portrait (PD-18 #267)
 
 - **Job:** say what this page is, and how to move along a sequence.
 - **Parts:** eyebrow, h1, lede, stepper; on a race page, the weather line
@@ -438,6 +438,21 @@ string runs past.
       site chose named as its own, as the band's `bandWords()` names one. Colour stays
       identity beside a name (§2 *Colour*): every plate's name is in the
       runs and in its tooltip.
+  - The **driver's portrait** (provisional, PD-18 #267) tells a reader they
+    have the right driver, and is never a hero. It is the circuit
+    photograph's block (`.page-photo`) drawn smaller, `.page-portrait`:
+    - From 768, two columns beside the heading, the picture 120 px of them
+      and the credit under it at the columns' width; below 768, 96 px at the
+      foot of the header with the credit beside it, so a phone gives it the
+      picture's height and no more. No frame in either.
+    - It is written after the livery band, which it stands to the right of,
+      so the order it is read in is the order it is drawn in (§8, test 4).
+    - Drawn by `CommonsImage` in the app and `photograph()` in
+      `prerender.js`, from `PORTRAIT` in `queries/driver.js`, with the credit
+      whole and an alt that names the driver (`portraitAlt`). It fails closed
+      like every Commons file.
+    - **Most drivers have none**, and their header is drawn exactly as it was:
+      no frame, no silhouette, no line saying so. The 2026 grid is the pilot.
 - **Widths:** the header column: 7 columns from 1180 beside the slot, the
   full width where the slot is empty or below 1180. The lede is at the
   measure.

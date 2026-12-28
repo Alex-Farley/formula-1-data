@@ -7540,6 +7540,8 @@ def the_full_classification():
         # it already held; 2026 round 7's one row moved to round 14 with the
         # name, its category being Madrid's race.
         ("article_images", "race_id", 3916, "harvest/race_images.txt"),
+        # PD-18's: `driver_id` is filled only on the driver route.
+        ("article_images", "driver_id", 25, "harvest/driver_images.txt"),
         ("circuits", "article", 79, "harvest/circuit_articles.txt"),
         # AF-140's, at the count it arrived with: every F1DB stop but one
         # (1994 r10, where F1DB gives no time) carries its pit-lane time,
@@ -8788,7 +8790,8 @@ def illustration_and_geometry():
         # and the File namespace instead and records 'commons'. The pairing is
         # also a CHECK in schema.sql; this is where a loosened schema shows.
         local = con.execute("""SELECT COUNT(*) FROM article_images
-            WHERE NOT ((route IN ('article', 'circuit') AND repository = 'shared')
+            WHERE NOT ((route IN ('article', 'circuit', 'driver')
+                        AND repository = 'shared')
                     OR (route IN ('category', 'race') AND repository = 'commons'))"""
                             ).fetchone()[0]
         check("every linked image is on Wikimedia Commons, not a local upload",
@@ -8859,7 +8862,7 @@ def illustration_and_geometry():
         misaddressed, nthumb = [], 0
         for key, file_name, url in con.execute(
                 """SELECT COALESCE(article, chassis_id, circuit_id,
-                                   'race ' || race_id), file_name,
+                                   driver_id, 'race ' || race_id), file_name,
                           thumb_url
                    FROM article_images WHERE thumb_url IS NOT NULL"""):
             nthumb += 1
@@ -9009,6 +9012,75 @@ def illustration_and_geometry():
               not off_race,
               "; ".join(off_race[:3]) if off_race
               else f"{nrace} photographs of {nraces} races")
+
+        # The driver route (PD-18). The harvest and the build hold a portrait
+        # to the register's name and the article's; this holds it to a third,
+        # F1DB's own id for the driver, every word of which the Commons
+        # category must carry - so `carlos-sainz-jr` is not answered by his
+        # father's category. Up to its year or event the title may hold the
+        # driver's names and nothing more, which leaves out their helmets,
+        # and an event must open on its year. The pilot is one season's drivers, a face is
+        # nobody else's, and the rung is the one that claims nothing about
+        # what the photograph shows.
+        misfiled, faces = [], {}
+        for r in con.execute("""SELECT i.driver_id, i.file_name, i.category,
+                    i.confidence, i.name_matches, i.artist, i.credit,
+                    i.thumb_url, i.width, d.full_name, d.f1db_id,
+                    EXISTS (SELECT 1 FROM race_entries e
+                              JOIN races r ON r.id = e.race_id
+                             WHERE e.driver_id = i.driver_id
+                               AND r.year = ?) AS raced
+                FROM article_images i LEFT JOIN drivers d ON d.id = i.driver_id
+                WHERE i.route = 'driver'""", (H.DRIVER_PORTRAIT_SEASON,)):
+            did, f = r["driver_id"], r["file_name"]
+            faces.setdefault(f, []).append(did)
+            title = H.name_words(
+                (r["category"] or "").removeprefix("Category:")).split()
+            words = set(title)
+            wanted = set((r["f1db_id"] or "").split("-")) - {""}
+            family = H.name_words(r["full_name"]).split()[-1:]
+            cut = next((i for i, w in enumerate(title) if w in ("in", "at")),
+                       len(title))
+            extra = (set(title[:cut]) - wanted - {"racing", "driver"}
+                     - set(H.name_words(r["full_name"]).split()))
+            tail = [w for w in title[cut + 1:] if w != "the"]
+            asked = re.search(r"/(\d+)px-[^/]*$", r["thumb_url"] or "")
+            if not wanted:
+                misfiled.append(f"{did}: no F1DB id to hold its category to")
+            elif not wanted <= words:
+                misfiled.append(f"{did}: {r['category']} is not named for "
+                                f"{r['f1db_id']}")
+            elif extra or (cut < len(title) and not (
+                    tail and re.fullmatch(r"\d{4}", tail[0]))):
+                misfiled.append(f"{did}: {r['category']} is of more than "
+                                f"the driver")
+            elif max(r["width"] or 0, int(asked.group(1)) if asked else 0
+                     ) > H.DRIVER_PORTRAIT_WIDTH:
+                misfiled.append(f"{did}: {f} is stored wider than "
+                                f"{H.DRIVER_PORTRAIT_WIDTH} px")
+            elif not r["raced"]:
+                misfiled.append(f"{did}: no race entry in "
+                                f"{H.DRIVER_PORTRAIT_SEASON}")
+            elif not f.lower().endswith(H.DRIVER_PORTRAIT_SUFFIX):
+                misfiled.append(f"{did}: {f} is not a JPEG")
+            elif H.CIRCUIT_PHOTOGRAPH_MARKED.search(f):
+                misfiled.append(f"{did}: {f} carries a copyright mark")
+            elif any(H.CREDIT_PERMISSION.search(r[c] or "")
+                     for c in ("artist", "credit")):
+                misfiled.append(f"{did}: {f} is credited on somebody else's "
+                                f"permission")
+            elif r["name_matches"] != int(bool(set(family)
+                    & set(H.name_words(f.removeprefix("File:")).split()))):
+                misfiled.append(f"{did}: name_matches {r['name_matches']} "
+                                f"for {f}")
+            elif r["confidence"] != "unverified":
+                misfiled.append(f"{did}: held at {r['confidence']}")
+        misfiled += [f"{f} is the portrait of {' and '.join(ds)}"
+                     for f, ds in faces.items() if len(ds) > 1]
+        check("every driver portrait is filed on Commons under that driver's "
+              "name, of a driver of the pilot season, at 'unverified'",
+              not misfiled, "; ".join(misfiled[:3]) if misfiled
+              else f"{sum(map(len, faces.values()))} drivers")
 
         # The two routes make different claims and sit on different rungs.
         # An article-route row at 'catalogued' would blur exactly the line

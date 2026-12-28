@@ -8,8 +8,9 @@ database, with the attribution needed to display it.
     python3 tools/wikimedia_images.py --route category   # ~700 requests
     python3 tools/wikimedia_images.py --route circuit    # ~30 requests
     python3 tools/wikimedia_images.py --route race       # ~1,000 requests
-    python3 tools/wikimedia_images.py --thumbs      # thumb_url only, all four files
-    python3 tools/wikimedia_images.py --sizes       # width and height only, all four
+    python3 tools/wikimedia_images.py --route driver     # ~20 requests
+    python3 tools/wikimedia_images.py --thumbs      # thumb_url only, all five files
+    python3 tools/wikimedia_images.py --sizes       # width and height only, all five
     python3 tools/wikimedia_images.py --links       # the credits a link's text stood in
 
 Reads:   harvest/car_specs.txt      the articles the spec harvest accepted
@@ -22,8 +23,10 @@ harvest/category_images.log instead. The circuit route (VD-61, at the end
 of this docstring) reads harvest/circuit_articles.txt and writes
 harvest/circuit_images.txt and harvest/circuit_images.log. The race route
 (PD-64, at the end of this docstring) reads the completed races from f1.db
-and writes harvest/race_images.txt and harvest/race_images.log. No route
-writes another's files.
+and writes harvest/race_images.txt and harvest/race_images.log. The driver
+route (PD-18, at the end of this docstring) reads the season's drivers from
+f1.db and writes harvest/driver_images.txt and harvest/driver_images.log.
+No route writes another's files.
 
 No image is downloaded and none is stored. What is stored is a *reference*
 and its attribution: which file an article leads with, who took it, and
@@ -46,8 +49,10 @@ as the API gives it and never assembled here. Every one is fetched once
 before it is written: an address that does not answer 200 with an image is
 left empty and logged, and a page with no `thumb_url` builds the
 `Special:FilePath` address as it always did (web/src/lib/commons.js).
+The driver route asks at data/harvest.py DRIVER_PORTRAIT_WIDTH instead of
+THUMB_WIDTH, here and in the size below, because a portrait is drawn small.
 
-`--thumbs` refreshes that one column in both committed files and changes
+`--thumbs` refreshes that one column in the committed files and changes
 nothing else: no file is chosen afresh and no credit is re-read, so the rows
 stay the rows the dated run above chose, and the note it adds to the header
 says when the addresses were last fetched.
@@ -281,6 +286,35 @@ file name names the car, and a race photograph is of a race: filed under
 the driver, the circuit or an archive's reference number
 (`Grand Prix te Zandvoort, Bestanddeelnr 920-3789.jpg`), with no name a
 test could hold it to.
+
+The driver route, for the driver page
+-------------------------------------
+`--route driver` takes one portrait of each driver with a race entry in
+data/harvest.py DRIVER_PORTRAIT_SEASON, the pilot the maintainer ruled on
+2026-09-20. A photograph of the wrong person under a name is worse than
+none, so nothing here is found by searching for a name:
+
+  a. **The article is matched on the date of birth.** Every article the
+     season's own article links is read for its Wikidata item, and the one
+     whose date of birth is the register's, to the day, and whose title
+     carries the driver's family name is the driver's. Two such articles
+     are refused rather than chosen between.
+  b. **The file is the article's lead image.** Where that is refused below,
+     the images Wikidata's item gives for the person (P18) are tried in the
+     item's order; Lewis Hamilton's lead image was under the Open Government
+     Licence on the first run, which is not on the FREE list.
+     The thumbnail is asked for at DRIVER_PORTRAIT_WIDTH, not THUMB_WIDTH,
+     because the page draws it at 120 px.
+  c. **Commons files it under the driver.** One of the file's own
+     categories is the driver's name, alone or by year or event
+     (data/harvest.py driver_category_names). That category is stored on the
+     row, so the statement can be read back.
+
+Checks 1 to 3 apply unchanged, asked of en.wikipedia.org like the article
+route, so `repository` is `shared`; so do the refusals of a file whose name
+is not a JPEG's or carries a copyright mark, and of a credit claiming
+somebody else's permission. The rows enter at `unverified`. `name_matches` records whether
+the file's name carries the family name and is enforced nowhere.
 """
 import argparse
 import html
@@ -319,7 +353,8 @@ COLUMNS = ["article", "file_name", "repository", "licence", "licence_url",
            "artist", "credit", "description_url", "thumb_url", "width",
            "height", "name_matches"]
 
-# The width asked of the API for `thumb_url`, `width` and `height` - asked,
+# The width asked of the API for `thumb_url`, `width` and `height` on every
+# route but the driver's (data/harvest.py DRIVER_PORTRAIT_WIDTH) - asked,
 # not served: the address it answers with is the 960px thumbnail. The
 # front end asks for no more than this from the stored address and builds a
 # Special:FilePath one for anything wider (THUMB_WIDTH in web/src/lib/commons.js,
@@ -723,8 +758,9 @@ def drawn_size(ii):
     return (tw, th)
 
 
-def file_info(files, log, endpoint=API):
-    """'File:...' -> dict of repository, licence and attribution.
+def file_info(files, log, endpoint=API, width=THUMB_WIDTH):
+    """'File:...' -> dict of repository, licence and attribution, with the
+    thumbnail at `width`: the driver route's is narrower than the others'.
 
     `host` and `namespace` are what the category route's check 1 reads: the
     wiki that answered, and where the page sits on it.
@@ -734,7 +770,7 @@ def file_info(files, log, endpoint=API):
     for n, batch in enumerate(batches(files), 1):
         print(f"  file metadata, batch {n}: {len(batch)} files", flush=True)
         d = api(action="query", prop="imageinfo",
-                iiprop="url|size|extmetadata", iiurlwidth=str(THUMB_WIDTH),
+                iiprop="url|size|extmetadata", iiurlwidth=str(width),
                 titles="|".join(batch), endpoint=endpoint)
         for p in d.get("query", {}).get("pages", []) or []:
             name = title_key(p.get("title"))
@@ -828,7 +864,8 @@ def admit(article, file_name, meta, chassis_ids, log, route="article"):
     # The race route keeps several files a race and so meets Commons' odd
     # fields far more often than one lead image does: a credit claiming
     # somebody else's permission is a grant in doubt (CREDIT_PERMISSION).
-    if route == "race":
+    # A driver's portrait is a photograph of a person, and is held to it too.
+    if route in ("race", "driver"):
         if any(H.CREDIT_PERMISSION.search(meta[f] or "")
                for f in ("artist", "credit")):
             log.append(f"{article}\tREFUSED\t{file_name} is credited as "
@@ -1573,6 +1610,217 @@ def main_race(args):
     print(f"wrote {out}")
 
 
+# --------------------------------------------------------- the driver route
+
+DRIVER_COLUMNS = ["driver_id", "article", "wikidata_id", "born", "category",
+                  "file_name", "repository", "licence", "licence_url",
+                  "artist", "credit", "description_url", "thumb_url", "width",
+                  "height", "name_matches"]
+
+WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+
+
+def read_season_drivers(db, season):
+    """(id, full name, date of birth) of every driver with a race entry in
+    the season, from the last build."""
+    if not os.path.exists(db):
+        raise SystemExit(f"{db} is missing. Run python3 build.py first.")
+    con = sqlite3.connect(db)
+    try:
+        return con.execute("""SELECT DISTINCT d.id, d.full_name, d.born
+            FROM race_entries e JOIN races r ON r.id = e.race_id
+            JOIN drivers d ON d.id = e.driver_id
+            WHERE r.year = ? ORDER BY d.id""", (season,)).fetchall()
+    finally:
+        con.close()
+
+
+def linked_items(title):
+    """Wikidata item -> article title, for every article `title` links."""
+    items, cont = {}, {}
+    while True:
+        d = api(action="query", generator="links", titles=title,
+                gplnamespace="0", gpllimit="max", redirects="1",
+                prop="pageprops", ppprop="wikibase_item", **cont)
+        for p in d.get("query", {}).get("pages", []) or []:
+            item = (p.get("pageprops") or {}).get("wikibase_item")
+            if item:
+                items[item] = p["title"]
+        if "continue" not in d:
+            return items
+        cont = d["continue"]
+
+
+def item_statements(entity, prop):
+    """The values an item states for a property, best rank first and in the
+    item's own order within a rank; a deprecated one is not a statement."""
+    ranked = {"preferred": [], "normal": []}
+    for s in (entity.get("claims") or {}).get(prop, []):
+        value = (s.get("mainsnak", {}).get("datavalue") or {}).get("value")
+        if value is not None and s.get("rank") in ranked:
+            ranked[s["rank"]].append(value)
+    return ranked["preferred"] + ranked["normal"]
+
+
+def birth_dates(entity):
+    """The dates of birth an item gives to the day, as ISO dates. Precision
+    11 is a day; a year alone is stored as its 1 January and says nothing."""
+    return {v["time"].lstrip("+")[:10] for v in item_statements(entity, "P569")
+            if v.get("precision") == 11}
+
+
+def match_drivers(drivers, people, H):
+    """driver id -> (article, item), matched on the date of birth and the
+    family name, and the refusals. `people` is item -> (article, dates)."""
+    found, log = {}, []
+    for did, name, born in drivers:
+        family = H.name_words(name).split()[-1]
+        hits = sorted((article, item) for item, (article, dates) in people.items()
+                      if born in dates
+                      and family in H.name_words(article).split())
+        if len(hits) == 1:
+            found[did] = hits[0]
+        else:
+            log.append(f"{did}\tREFUSED\t"
+                       + (f"{len(hits)} articles have the date of birth "
+                          f"{born} and the family name: "
+                          + ", ".join(a for a, _i in hits) if hits
+                          else f"no article the season links has the date of "
+                               f"birth {born} and the family name"))
+    return found, log
+
+
+def file_categories(files):
+    """'File:...' -> the visible Commons categories it is filed under."""
+    found = {}
+    for n, batch in enumerate(batches(files), 1):
+        print(f"  file categories, batch {n}: {len(batch)} files", flush=True)
+        cont = {}
+        while True:
+            d = api(action="query", prop="categories", cllimit="max",
+                    clshow="!hidden", titles="|".join(batch),
+                    endpoint=COMMONS_API, **cont)
+            for p in d.get("query", {}).get("pages", []) or []:
+                found.setdefault(title_key(p.get("title")), []).extend(
+                    c["title"] for c in p.get("categories") or [])
+            if "continue" not in d:
+                break
+            cont = d["continue"]
+    return found
+
+
+def portrait_refusal(file_name, categories, forms, H):
+    """(the category that names the driver, None), or (None, why not)."""
+    if not file_name.lower().endswith(H.DRIVER_PORTRAIT_SUFFIX):
+        return None, f"{file_name} is not a JPEG"
+    if H.CIRCUIT_PHOTOGRAPH_MARKED.search(file_name):
+        return None, f"{file_name} carries a copyright mark in its name"
+    named = sorted(c for c in categories if H.driver_category_names(c, forms))
+    if not named:
+        return None, (f"Commons files {file_name} under no category named "
+                      f"for the driver")
+    return named[0], None
+
+
+def main_driver(args):
+    H, _register = circuit_data()
+    season = H.DRIVER_PORTRAIT_SEASON
+    drivers = read_season_drivers(args.db, season)
+    if args.only:
+        needle = args.only.lower()
+        drivers = [d for d in drivers if needle in d[0]
+                   or needle in d[1].lower()]
+    if args.limit:
+        drivers = drivers[:args.limit]
+    if not drivers:
+        raise SystemExit("no drivers selected")
+    print(f"{len(drivers)} drivers with a race entry in {season}", flush=True)
+
+    linked = linked_items(f"{season} Formula One World Championship")
+    print(f"{len(linked)} articles linked from the season's", flush=True)
+    entities = {}
+    for n, batch in enumerate(batches(sorted(linked)), 1):
+        print(f"  Wikidata items, batch {n}: {len(batch)}", flush=True)
+        entities.update(api(endpoint=WIKIDATA_API, action="wbgetentities",
+                            ids="|".join(batch), props="claims"
+                            ).get("entities") or {})
+    people = {q: (linked[q], birth_dates(e)) for q, e in entities.items()
+              if q in linked}
+    matched, log = match_drivers(drivers, people, H)
+
+    leads, _bare = lead_images(sorted({a for a, _q in matched.values()}), log)
+    plan = {}
+    for did, (article, item) in matched.items():
+        files = [leads.get(article)] + [
+            title_key("File:" + f)
+            for f in item_statements(entities[item], "P18")]
+        plan[did] = list(dict.fromkeys(f for f in files if f))
+        if not plan[did]:
+            log.append(f"{did}\tREFUSED\tneither {article} nor {item} "
+                       f"carries an image")
+    wanted = sorted({f for fs in plan.values() for f in fs})
+    info = file_info(wanted, log, width=H.DRIVER_PORTRAIT_WIDTH)
+    filed = file_categories(wanted)
+
+    rows = []
+    for did, name, born in drivers:
+        if not plan.get(did):
+            continue
+        article, item = matched[did]
+        forms = H.driver_name_forms(name, article)
+        for f in plan[did]:
+            category, why = portrait_refusal(f, filed.get(f, ()), forms, H)
+            if why:
+                log.append(f"{did}\tREFUSED\t{why}")
+                continue
+            row = admit(did, f, info.get(f), "", log, route="driver")
+            if row:
+                row.update(driver_id=did, article=article, wikidata_id=item,
+                           born=born, category=category,
+                           name_matches=int(H.driver_file_names(f, name)))
+                rows.append(row)
+                break
+    thumb_log = check_thumbs(rows, "driver_id")
+
+    out = os.path.join(HARVEST, "driver_images.txt")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("# Generated by tools/wikimedia_images.py --route driver on "
+                 + time.strftime("%Y-%m-%d") + ". Do not edit by hand.\n")
+        fh.write(f"# Source: the lead image of the article of each driver "
+                 f"with a race entry in {season}, or an image their Wikidata "
+                 f"item gives, filed on Commons under the driver's name.\n")
+        fh.write("# The article is matched on the date of birth, which "
+                 "Wikidata (CC0) states and the build compares with the "
+                 "register's.\n")
+        fh.write("# Files are on Wikimedia Commons and each carries its OWN "
+                 "licence - see the licence column.\n")
+        fh.write("# No image is stored here or in the database. These are "
+                 "references and their attribution.\n")
+        fh.write("# " + "|".join(DRIVER_COLUMNS) + "\n")
+        for r in rows:
+            fh.write("|".join("" if r[c] is None else str(r[c])
+                              for c in DRIVER_COLUMNS) + "\n")
+
+    with open(os.path.join(HARVEST, "driver_images.log"), "w",
+              encoding="utf-8") as fh:
+        fh.write("# Every driver of the season, each file refused on the way, "
+                 "and why.\n")
+        for line in sorted(log):
+            fh.write(line + "\n")
+        for r in rows:
+            fh.write(f"{r['driver_id']}\tACCEPTED\t{r['file_name']}\t"
+                     f"{r['licence']}\n")
+        if thumb_log:
+            fh.write(NO_THUMB_NOTE)
+            for line in sorted(thumb_log):
+                fh.write(line + "\n")
+
+    print(f"\naccepted {len(rows)} of {len(drivers)} drivers")
+    print(f"file name carries the family name: "
+          f"{sum(r['name_matches'] for r in rows)} of {len(rows)}")
+    print(f"wrote {out}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--limit", type=int, default=0,
@@ -1580,26 +1828,29 @@ def main():
     ap.add_argument("--only", default=None,
                     help="only articles containing this substring")
     ap.add_argument("--route",
-                    choices=("article", "category", "circuit", "race"),
+                    choices=("article", "category", "circuit", "race",
+                             "driver"),
                     default="article",
                     help="article (the default), a Commons category for "
                          "each chassis with no article, the aerial "
-                         "photograph of each mapped circuit, or the Commons "
-                         "category of each completed race")
+                         "photograph of each mapped circuit, the Commons "
+                         "category of each completed race, or the portrait "
+                         "of each driver of the pilot season")
     ap.add_argument("--db", default=os.path.join(ROOT, "f1.db"),
-                    help="the database the race route reads its races from")
+                    help="the database the race route reads its races from "
+                         "and the driver route its drivers")
     ap.add_argument("--thumbs", action="store_true",
-                    help="refresh thumb_url in the four committed files and "
+                    help="refresh thumb_url in the five committed files and "
                          "nothing else")
     ap.add_argument("--sizes", action="store_true",
-                    help="refresh width and height in the four committed "
+                    help="refresh width and height in the five committed "
                          "files and nothing else")
     ap.add_argument("--credits", action="store_true",
-                    help="re-read artist and credit in the four committed "
+                    help="re-read artist and credit in the five committed "
                          "files through the credit rule, offline, and "
                          "nothing else")
     ap.add_argument("--links", action="store_true",
-                    help="re-fetch artist and credit where the four "
+                    help="re-fetch artist and credit where the five "
                          "committed files hold a link's text that names "
                          "nothing ('[2]', 'here'), and nothing else")
     args = ap.parse_args()
@@ -1617,6 +1868,8 @@ def main():
         return main_circuit(args)
     if args.route == "race":
         return main_race(args)
+    if args.route == "driver":
+        return main_driver(args)
 
     articles = read_articles()
     if args.only:
@@ -1722,12 +1975,21 @@ LINKS_NOTE = ("# artist and credit of the rows naming a link's text and not "
               "its address last re-fetched by tools/wikimedia_images.py "
               "--links on ")
 
-# The four committed files: name, the column a row is keyed on, the columns
-# this tool writes, and the API that answers for the route's files.
-COMMITTED = (("article_images.txt", "article", COLUMNS, API),
-             ("category_images.txt", "chassis_id", CAT_COLUMNS, COMMONS_API),
-             ("circuit_images.txt", "circuit_id", CIRCUIT_COLUMNS, API),
-             ("race_images.txt", "category", RACE_COLUMNS, COMMONS_API))
+def portrait_width():
+    """data/harvest.py DRIVER_PORTRAIT_WIDTH."""
+    return circuit_data()[0].DRIVER_PORTRAIT_WIDTH
+
+
+# The five committed files: name, the column a row is keyed on, the columns
+# this tool writes, the API that answers for the route's files, and the
+# width its thumbnails are asked for at.
+COMMITTED = (("article_images.txt", "article", COLUMNS, API, THUMB_WIDTH),
+             ("category_images.txt", "chassis_id", CAT_COLUMNS, COMMONS_API,
+              THUMB_WIDTH),
+             ("circuit_images.txt", "circuit_id", CIRCUIT_COLUMNS, API, THUMB_WIDTH),
+             ("race_images.txt", "category", RACE_COLUMNS, COMMONS_API, THUMB_WIDTH),
+             ("driver_images.txt", "driver_id", DRIVER_COLUMNS, API,
+              portrait_width()))
 
 
 def read_committed(name, columns, own_note):
@@ -1781,17 +2043,17 @@ def write_committed(name, columns, notes, rows, note):
 
 
 def main_thumbs():
-    """Refill thumb_url in the four committed files, and change nothing else.
+    """Refill thumb_url in the five committed files, and change nothing else.
 
     Each file is read by its column header, the way data/harvest.py reads it,
     and written back line for line: the rows, their order and their credits
     are the dated run's. Only the column and a dated note in the header move.
     """
-    for name, key, columns, endpoint in COMMITTED:
+    for name, key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, THUMBS_NOTE)
         print(f"{name}: {len(rows)} rows", flush=True)
         info = file_info(sorted({r["file_name"] for r in rows}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         for r in rows:
             r["thumb_url"] = (info.get(title_key(r["file_name"])) or {}
                               ).get("thumb_url")
@@ -1801,18 +2063,18 @@ def main_thumbs():
 
 
 def main_sizes():
-    """Refill width and height in the four committed files through
+    """Refill width and height in the five committed files through
     drawn_size(), and change nothing else (PM-54).
 
     Read and written back as main_thumbs() does them. A file the API no
     longer answers for keeps the size it has and is named: dropping it is
     choosing, which is a full run's to do.
     """
-    for name, key, columns, endpoint in COMMITTED:
+    for name, key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, SIZES_NOTE)
         print(f"{name}: {len(rows)} rows", flush=True)
         info = file_info(sorted({r["file_name"] for r in rows}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         changed, unanswered = 0, []
         for r in rows:
             meta = info.get(title_key(r["file_name"])) or {}
@@ -1831,7 +2093,7 @@ def main_sizes():
 
 
 def main_credits():
-    """Re-read artist and credit in the four committed files through the
+    """Re-read artist and credit in the five committed files through the
     credit rule admit() applies (data/harvest.py clean_credit), and change
     nothing else. Nothing is fetched: the rule reads the two fields as
     Commons answered them, which is what the files hold, so this is the
@@ -1840,7 +2102,7 @@ def main_credits():
     that is choosing - and stops the pass instead, for a full run of its
     route."""
     H, _register = circuit_data()
-    for name, _key, columns, _endpoint in COMMITTED:
+    for name, _key, columns, _endpoint, _width in COMMITTED:
         notes, rows = read_committed(name, columns, CREDITS_NOTE)
         changed, nobody = 0, []
         for r in rows:
@@ -1862,7 +2124,7 @@ def main_credits():
 
 
 def main_links():
-    """Re-fetch artist and credit for the rows of the four committed files
+    """Re-fetch artist and credit for the rows of the five committed files
     where either field is a link's text that names nothing - "[2]", "here" -
     which plain() kept before it took the link's address (CR-71), put them
     through the credit rule admit() applies, and change nothing else. Only
@@ -1871,7 +2133,7 @@ def main_links():
     has and is named; a row the rule would leave naming nobody stops the
     pass, as main_credits() does."""
     H, _register = circuit_data()
-    for name, _key, columns, endpoint in COMMITTED:
+    for name, _key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, LINKS_NOTE)
         held = [r for r in rows
                 if LINK_TEXT_NAMES_NOTHING.match(r["artist"] or "")
@@ -1880,7 +2142,7 @@ def main_links():
             print(f"{name}: no row holds a link's text alone", flush=True)
             continue
         info = file_info(sorted({r["file_name"] for r in held}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         changed, nobody = 0, []
         for r in held:
             meta = info.get(title_key(r["file_name"]))

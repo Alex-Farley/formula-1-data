@@ -516,6 +516,10 @@ class Figures:
         return n(self.one("SELECT COUNT(DISTINCT race_id) FROM article_images "
                           "WHERE route = 'race'"))
 
+    # The driver route (PD-18): one portrait a driver.
+    def images_driver(self):
+        return n(self.count("article_images", "route = 'driver'"))
+
     def circuits_with_article(self):
         return n(self.count("circuits", "article IS NOT NULL"))
 

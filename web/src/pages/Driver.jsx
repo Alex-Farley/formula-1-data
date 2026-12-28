@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import EntryNoteMark from '../components/EntryNoteMark.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
 import LiveryScheme from '../components/LiveryScheme.jsx'
+import CommonsImage from '../components/CommonsImage.jsx'
 import { Confidence, Fields, Note, Onward, Page, Section, Stats } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
@@ -15,6 +16,7 @@ import { ByRoundSpark } from '../charts/Spark.jsx'
 import { byRoundText } from '../charts/spark.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { FIGHT_QUERIES, currentTitle, fightCitation, fightLine, mergeSources } from '../queries/season.js'
+import { PORTRAIT_WIDTH, canShow } from '../lib/commons.js'
 import { EMPTY, missing, points as fmtPoints, result } from '../lib/format.js'
 import { EYEBROWS, ENTRIES_NOTE, LABELS, NAMES } from '../lib/site.js'
 import { FOLD_NOUN } from '../lib/table.js'
@@ -53,6 +55,8 @@ import {
   roundsRun,
   FINISHES_COLUMNS,
   FINISHES_HEADING,
+  PORTRAIT,
+  portraitAlt,
   finishesFigure,
   thisSeasonFigureNote,
   thisSeasonFooter,
@@ -277,6 +281,7 @@ export default function Driver() {
     runnersUp: [TITLE_RUNNERS_UP, [id]],
     sources: [DRIVER_SOURCES, [id]],
     practice: [DRIVER_PRACTICE, [id]],
+    portrait: [PORTRAIT, [id]],
     // AF-132: where a contender stands in the title fight being run.
     ...FIGHT_QUERIES,
   })
@@ -356,6 +361,9 @@ function DriverBody({ driver, data }) {
   // Where this driver stands in the title fight of the season being run
   // (AF-132): queries/season.js's line, which the static page prints too.
   const title = currentTitle((key) => rows(data, key))
+  // The portrait beside the heading (PD-18), or nothing at all: most of the
+  // register has none, and the page is drawn as it was without one.
+  const portrait = rows(data, 'portrait').find(canShow) ?? null
   const fight = practiceOnly ? null : fightLine(title, 'drivers', driver.id)
 
   return (
@@ -370,7 +378,21 @@ function DriverBody({ driver, data }) {
           : rows(data, 'sources')
       }
       aside={
-        <LiveryScheme colour={teamColour} note={driverBandNote(lastTeam, teamColour)} />
+        <>
+          <LiveryScheme colour={teamColour} note={driverBandNote(lastTeam, teamColour)} />
+          {portrait && (
+            <div className="page-photo page-portrait">
+              {/* No `unchecked` mark: it says the file's name does not name
+                  the subject, and here Commons' own filing does. */}
+              <CommonsImage
+                image={portrait}
+                width={PORTRAIT_WIDTH}
+                alt={portraitAlt(driver.full_name)}
+                showCheck={false}
+              />
+            </div>
+          )}
+        </>
       }
     >
       {practiceOnly && (

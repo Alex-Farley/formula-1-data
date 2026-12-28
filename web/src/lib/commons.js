@@ -9,11 +9,22 @@
  */
 
 /**
- * The width the harvest asked the API for, and so the widest a stored
- * `thumb_url` can stand in for. THUMB_WIDTH in tools/wikimedia_images.py,
+ * The width the harvest asked the API for on every route but the driver's,
+ * and so the widest a stored `thumb_url` there can stand in for. THUMB_WIDTH in tools/wikimedia_images.py,
  * which must agree.
  */
 export const THUMB_WIDTH = 800
+
+/**
+ * The same, for a driver's portrait (PD-18): the `driver` route is asked for
+ * at this width because the page draws it at 120 px, and at the other
+ * routes' a phone fetched a picture eight times the width of its box.
+ * DRIVER_PORTRAIT_WIDTH in data/harvest.py, which must agree.
+ */
+export const PORTRAIT_WIDTH = 330
+
+/** The widest a row's stored address can stand in for. */
+const storedWidth = (image) => (image?.route === 'driver' ? PORTRAIT_WIDTH : THUMB_WIDTH)
 
 /**
  * A thumbnail URL for a row of `article_images`.
@@ -33,7 +44,7 @@ export const THUMB_WIDTH = 800
  * gives it or it is not used, and this stays the one place that decides.
  */
 export function thumbUrl(image, width = THUMB_WIDTH, { direct = true } = {}) {
-  const stored = direct && width <= THUMB_WIDTH ? String(image?.thumb_url ?? '').trim() : ''
+  const stored = direct && width <= storedWidth(image) ? String(image?.thumb_url ?? '').trim() : ''
   if (stored) return stored
   const bare = String(image?.file_name ?? '')
     .replace(/^File:/, '')

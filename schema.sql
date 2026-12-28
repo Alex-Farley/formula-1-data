@@ -1268,19 +1268,30 @@ CREATE TABLE chassis (
 -- several rows on one subject - a race keeps up to RACE_PHOTOGRAPHS_KEPT -
 -- so `race_id` is not UNIQUE and the pair with the file is.
 --
--- Grain: one row per photograph and the article, chassis, circuit or race
--- it is filed under. Key: route, article, chassis_id, circuit_id,
--- race_id, file_name.
+-- A fifth route (PD-18) is a driver's: one identification portrait, for the
+-- drivers with a race entry in the pilot season (data/harvest.py
+-- DRIVER_PORTRAIT_SEASON). The file is the lead image of the driver's own
+-- article, matched on the date of birth, or an image their Wikidata item
+-- gives; and Commons files it under a category named for the driver, which
+-- `category` holds. harvest/driver_images.txt names the article and the item
+-- for each. Two statements that agree, and still neither says what the
+-- photograph shows, so the rung is the article route's, 'unverified'.
+--
+-- Grain: one row per photograph and the article, chassis, circuit, race or
+-- driver it is filed under. Key: route, article, chassis_id, circuit_id,
+-- race_id, driver_id, file_name.
 CREATE TABLE article_images (
     route           TEXT NOT NULL DEFAULT 'article'
-                    CHECK (route IN ('article', 'category', 'circuit', 'race')),
+                    CHECK (route IN ('article', 'category', 'circuit', 'race',
+                                     'driver')),
     article         TEXT UNIQUE,               -- joins chassis.article; the article route's key
     chassis_id      TEXT UNIQUE REFERENCES chassis(id), -- the category route's key
     circuit_id      TEXT UNIQUE REFERENCES circuits(id), -- the circuit route's key
     race_id         INTEGER REFERENCES races(id), -- the race route's key; several rows each
-    category        TEXT,                      -- 'Category:...' on Commons, category and race routes
+    driver_id       TEXT UNIQUE REFERENCES drivers(id), -- the driver route's key
+    category        TEXT,                      -- 'Category:...' on Commons: category, race and driver routes
     file_name       TEXT NOT NULL,             -- 'File:...' as Commons spells it
-    -- 'shared' on the article and circuit routes. A file hosted locally on
+    -- 'shared' on the article, circuit and driver routes. A file hosted locally on
     -- en.wikipedia.org is local BECAUSE it is non-free; linking one would be
     -- a licence violation.
     --
@@ -1301,7 +1312,9 @@ CREATE TABLE article_images (
     description_url TEXT NOT NULL,             -- the Commons file page
     -- The pixels' own address, as the API gave it when asked for 800 px
     -- (VD-23): the 960px thumbnail, since Commons rounds up to the widths it
-    -- serves, or the original where that is narrower. One request where
+    -- serves, or the original where that is narrower. A driver's portrait
+    -- is asked for at 330 instead (PD-18), a width Commons serves as it is:
+    -- the page draws it at 120 px. One request where
     -- Special:FilePath takes three, two of them redirects.
     -- NULL where the harvest could not fetch it; a page then builds the
     -- Special:FilePath address. verify.py checks it names this row's file
@@ -1313,17 +1326,20 @@ CREATE TABLE article_images (
     confidence      TEXT NOT NULL DEFAULT 'unverified' REFERENCES provenance(confidence),
     -- Exactly one key per route, and each route's repository with it.
     CHECK ((route = 'article' AND article IS NOT NULL AND chassis_id IS NULL
-            AND circuit_id IS NULL AND race_id IS NULL AND category IS NULL
-            AND repository = 'shared')
+            AND circuit_id IS NULL AND race_id IS NULL AND driver_id IS NULL
+            AND category IS NULL AND repository = 'shared')
         OR (route = 'category' AND article IS NULL AND chassis_id IS NOT NULL
-            AND circuit_id IS NULL AND race_id IS NULL
+            AND circuit_id IS NULL AND race_id IS NULL AND driver_id IS NULL
             AND category IS NOT NULL AND repository = 'commons')
         OR (route = 'circuit' AND article IS NULL AND chassis_id IS NULL
-            AND circuit_id IS NOT NULL AND race_id IS NULL
+            AND circuit_id IS NOT NULL AND race_id IS NULL AND driver_id IS NULL
             AND category IS NULL AND repository = 'shared')
         OR (route = 'race' AND article IS NULL AND chassis_id IS NULL
-            AND circuit_id IS NULL AND race_id IS NOT NULL
-            AND category IS NOT NULL AND repository = 'commons')),
+            AND circuit_id IS NULL AND race_id IS NOT NULL AND driver_id IS NULL
+            AND category IS NOT NULL AND repository = 'commons')
+        OR (route = 'driver' AND article IS NULL AND chassis_id IS NULL
+            AND circuit_id IS NULL AND race_id IS NULL AND driver_id IS NOT NULL
+            AND category IS NOT NULL AND repository = 'shared')),
     -- A race's photographs, each once. NULL race_id on the other routes is
     -- distinct under UNIQUE, so this binds the race route alone.
     UNIQUE (race_id, file_name)

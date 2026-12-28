@@ -5806,6 +5806,71 @@ def _stage_36c_race_weather(b):
           f"{len(modelled)} modelled ({stale_m} passed over)")
 
 
+def _stage_36d_driver_portraits(b):
+    """the portrait of each driver of the pilot season"""
+    cur = b.cur
+
+    # --- the driver route: an identification portrait (PD-18)
+    #
+    # Keyed on the driver, at 'unverified', the article route's rung. The
+    # harvest's checks run again here: the article was matched on the date of
+    # birth, so the date it was matched on must still be the register's; the
+    # Commons category must name the driver, as the register or the article
+    # spells them; and the file must be a photograph on Commons, freely
+    # licensed, with somebody to credit. A row that fails either of the first
+    # two is passed over and named here, not shown on a match that no longer
+    # holds; verify.py's floor on driver_id then fails and says which harvest
+    # to rerun.
+    register = {did: (name, born) for did, name, born in
+                cur.execute("SELECT id, full_name, born FROM drivers")}
+    kept, stale = 0, []
+    for im in HV.load_driver_images():
+        did = im.get("driver_id")
+        name, born = register.get(did, (None, None))
+        if (name is None or not born or im.get("born") != born
+                or not HV.driver_category_names(
+                    im.get("category"),
+                    HV.driver_name_forms(name, im.get("article")))):
+            stale.append(did)
+            continue
+        f = im.get("file_name") or ""
+        where = f"driver_images: {did}"
+        if not f.lower().endswith(HV.DRIVER_PORTRAIT_SUFFIX):
+            raise SystemExit(f"{where}'s {f} is not a JPEG.")
+        if HV.CIRCUIT_PHOTOGRAPH_MARKED.search(f):
+            raise SystemExit(f"{where}'s {f} carries a copyright mark in its "
+                             f"name.")
+        if im.get("repository") != "shared":
+            raise SystemExit(f"{where} points at a file hosted "
+                             f"{im.get('repository')!r}, not Wikimedia "
+                             f"Commons.")
+        if not im.get("licence"):
+            raise SystemExit(f"{where} states no licence for {f}.")
+        if not (im.get("artist") or im.get("credit")):
+            raise SystemExit(f"{where} names no author for {f}.")
+        if any(HV.CREDIT_PERMISSION.search(im.get(c) or "")
+               for c in ("artist", "credit")):
+            raise SystemExit(f"{where}'s {f} is credited as uploaded on "
+                             f"somebody else's permission.")
+        if not im.get("description_url"):
+            raise SystemExit(f"{where} has no description page for {f}.")
+        cur.execute("""INSERT INTO article_images (route, driver_id,
+            category, file_name, repository, licence, licence_url, artist,
+            credit, description_url, thumb_url, width, height, name_matches,
+            confidence)
+            VALUES ('driver',?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (did, im["category"], f, im["repository"], im["licence"],
+             im.get("licence_url"), im.get("artist"), im.get("credit"),
+             im["description_url"], im.get("thumb_url") or None,
+             int(im["width"]) if im.get("width") else None,
+             int(im["height"]) if im.get("height") else None,
+             int(HV.driver_file_names(f, name)), "unverified"))
+        kept += 1
+    print(f"  driver portraits: {kept} at 'unverified'; {len(stale)} passed "
+          f"over, their date of birth or category no longer the driver's"
+          + (f" ({', '.join(map(str, stale))})" if stale else ""))
+
+
 def _stage_37_link_entries_to_cars(b):
     """link race entries to the curated car that scored them"""
     cur = b.cur
@@ -6770,6 +6835,7 @@ STAGES = [
     _stage_36a_related_drivers,
     _stage_36b_race_photographs,
     _stage_36c_race_weather,
+    _stage_36d_driver_portraits,
     _stage_37_link_entries_to_cars,
     _stage_38_file_late_disagreements,
     _stage_39_chassis_and_car_counts,

@@ -91,7 +91,7 @@ import {
 // file emits HTML - but the question it answers, "who is credited and may this
 // be shown at all", has exactly one answer on this site, and it is imported
 // here for the same reason the cars gallery had to stop writing its own.
-import { attribution, canShow, categoryUrl, fileLinkName, fileTitle, photoAlt, thumbUrl } from '../src/lib/commons.js'
+import { PORTRAIT_WIDTH, attribution, canShow, categoryUrl, fileLinkName, fileTitle, photoAlt, thumbUrl } from '../src/lib/commons.js'
 import {
   ABOUT,
   ABOUT_LEDE,
@@ -718,6 +718,8 @@ import {
   DRIVER,
   DRIVER_CONSTRUCTORS,
   DRIVER_SOURCES,
+  PORTRAIT,
+  portraitAlt,
   ENTRY_COLUMNS as DRIVER_ENTRY_COLUMNS,
   entriesFooter,
   FINISHES_COLUMNS,
@@ -3319,13 +3321,16 @@ const structure = (body, tail = '') => {
   // the two halves would put the same two links in different places.
   // The circuit's photograph is the header's too (VD-62), for the same
   // reason: Circuit.jsx passes it as <Page aside>. Its wrapper closes on the
-  // figure's own </figure>, which a photograph holds exactly one of.
+  // figure's own </figure>, which a photograph holds exactly one of. A
+  // driver's portrait is the same block, drawn smaller, and comes after the
+  // livery band: it stands to the band's right, and what is on the right is
+  // read second (PD-18).
   // The eyebrow and the livery band are the header's as well (VD-79): Page
   // draws the one above the h1 and takes the other as its aside, as it takes
   // a constructor's livery ribbon in the band's place (VD-115). So is a
   // race's weather line (AF-142), which Race.jsx passes in its aside too.
   const head = body.match(
-    /^\s*(<p class="eyebrow">[\s\S]*?<\/p>\s*)?(<h1\b[\s\S]*?<\/h1>)(\s*<p class="lede">[\s\S]*?<\/p>)?(\s*<div class="race-weather">[\s\S]*?<\/div>)?(\s*<nav class="stepper"[\s\S]*?<\/nav>)?(\s*<div class="page-photo">[\s\S]*?<\/figure>\s*<\/div>)?(\s*<p class="livery-band">[\s\S]*?<\/p>|\s*<div class="livery-ribbon[ "][\s\S]*?<p class="livery-ribbon-credit">[\s\S]*?<\/p><\/div>)?/,
+    /^\s*(<p class="eyebrow">[\s\S]*?<\/p>\s*)?(<h1\b[\s\S]*?<\/h1>)(\s*<p class="lede">[\s\S]*?<\/p>)?(\s*<div class="race-weather">[\s\S]*?<\/div>)?(\s*<nav class="stepper"[\s\S]*?<\/nav>)?(\s*<div class="page-photo">[\s\S]*?<\/figure>\s*<\/div>)?(\s*<p class="livery-band">[\s\S]*?<\/p>|\s*<div class="livery-ribbon[ "][\s\S]*?<p class="livery-ribbon-credit">[\s\S]*?<\/p><\/div>)?(\s*<div class="page-photo page-portrait">[\s\S]*?<\/figure>\s*<\/div>)?/,
   )
   if (!head) die('prerender: a page body that does not open on an h1')
   return `<article class="page"><header>${head.slice(1).map((part) => part?.trim() ?? '').join('')}</header>${sectioned(
@@ -4515,6 +4520,8 @@ const seasonsTable = (rows) =>
           team: lastTeam.constructor,
         })
       : null
+    // The portrait beside the heading (PD-18), as Driver.jsx picks it.
+    const portrait = all(PORTRAIT, d.id).find(canShow) ?? null
     // The championship chart that leads the page (VD-73): Driver.jsx's
     // figure, from queries/driver.js, in the slot after the tiles. A Friday
     // driver has no championship season to draw, and no tiles to follow.
@@ -4568,6 +4575,7 @@ const seasonsTable = (rows) =>
       body: `
         ${opening({ eyebrow: EYEBROWS.driver(d.nationality, d.born), title: NAMES.driver(d.full_name).headline, lede: lede(d, derived, constructors, practice) })}
         ${liveryBand(teamColour, driverBandNote(lastTeam, teamColour))}
+        ${portrait ? `<div class="page-photo page-portrait">${photograph(portrait, PORTRAIT_WIDTH, null, portraitAlt(d.full_name), false)}</div>` : ''}
         ${practiceOnly ? noteBox(PRACTICE_ONLY_NOTICE.head, PRACTICE_ONLY_NOTICE.body) : ''}
         ${
           practiceOnly

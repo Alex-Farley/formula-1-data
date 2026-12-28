@@ -160,6 +160,24 @@ export const BY_SEASON = `
 `
 
 /**
+ * The driver's portrait (PD-18), where they have one: the `driver` route of
+ * article_images, which holds the drivers of one season, the pilot.
+ * `driver_id` is UNIQUE there, so this is one row or none, and a driver with
+ * none draws the page exactly as before.
+ */
+export const PORTRAIT = `
+  SELECT i.* FROM article_images i
+   WHERE i.route = 'driver' AND i.driver_id = ?
+`
+
+/**
+ * What the portrait is OF, for its alt (AX-13). The figure carries no subject
+ * line - it stands beside the heading that names the driver - so the alt is
+ * the one place this is said, and both renderers say it from here.
+ */
+export const portraitAlt = (name) => `Portrait of ${name}`
+
+/**
  * The registry entries behind the rows this page prints, for the citation's
  * second sentence (CD-08; site.js's behindThisPage says what it reads): the
  * driver's own row, the article the row's note was checked against where

@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->62<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->188,541<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->62<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->188,568<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -51,7 +51,7 @@ here is a number the build checked.
 | `f1_compat.json` | JSON in the *original* v1 key layout, so anything already consuming that file keeps working. |
 | `schema.sql` | The schema, commented. Served at `lapledger.org/schema.sql`, so a downloader can read what the tables mean. The same notes are inside `f1.db`, a row for each table and column, as `data_dictionary` — with what one row of each table is — and so in the JSON and Parquet exports too. |
 | `checks.txt` | What `verify.py` said of this `f1.db`: every check by name, with whether it held, and what it found where it did not. `make all` writes it, and CI fails when the committed copy is stale. Served at `lapledger.org/checks.txt`. |
-| `build.py` | Rebuilds `f1.db` and `f1-geometry.db` from the data modules. Idempotent, and byte-for-byte reproducible. <!-- fig:stages -->59<!-- /fig --> named stages; `STAGES` is the schedule. |
+| `build.py` | Rebuilds `f1.db` and `f1-geometry.db` from the data modules. Idempotent, and byte-for-byte reproducible. <!-- fig:stages -->60<!-- /fig --> named stages; `STAGES` is the schedule. |
 | `verify.py` | Integrity, cross-tabulation and sanity checks on the DATA. Exit code 1 on failure. |
 | `tests/` | Unit tests for the CODE — name matching, lap-closure arithmetic — plus `test_conventions.py`, the reviewer checklists' mechanical items as tests, and `test_verify_refuses.py`, the licence gate shown refusing each thing it exists to refuse. `make test`, stdlib only. |
 | `ruff.toml`, `web/biome.jsonc` | The linters CI runs on the Python and the front end, and every rule left out with its reason. `make lint`. Neither is a dependency of the build. |
@@ -79,6 +79,7 @@ here is a number the build checked.
 | `harvest/circuit_articles.txt`, `.log` | The Wikipedia article that describes each circuit, off the List of Formula One circuits and matched on country, seasons and races held, never on the name; every row and circuit not matched, and why. **Generated** by `tools/circuit_articles.py`. Loaded into `circuits.article` and `circuits.article_section`; `verify.py` checks it against the register. |
 | `harvest/circuit_images.txt`, `.log` | The aerial photograph of each circuit whose article carries one, and its licence; every mapped circuit refused, and why. **Generated** by `tools/wikimedia_images.py --route circuit`. |
 | `harvest/race_images.txt`, `.log` | Up to twelve photographs of each completed race from the Commons category named for it, and their licences; every race and file refused, and why. **Generated** by `tools/wikimedia_images.py --route race`. |
+| `harvest/driver_images.txt`, `.log` | The portrait of each driver with a race entry in 2026, the article and Wikidata item it was reached by, and its licence; every file refused, and why. **Generated** by `tools/wikimedia_images.py --route driver`. |
 | `harvest/race_weather_reported.txt`, `race_weather_modelled.txt`, and their `.log`s | Each race's weather twice over: the `Weather` line of its Wikipedia article's infobox, and ERA5's reanalysis of its day at the circuit through Open-Meteo, labelled modelled; every race with neither, and why. **Generated** by `tools/race_weather.py`. |
 | `tools/f1db_fetch.py` | Pulls the registers, the classification, qualifying, practice, standings and pit stops from F1DB (CC BY 4.0) into the generated harvest files. Needs network; not part of the build. |
 | `tools/wikispec_fetch.py` | Harvests chassis specifications from the `{{Racing car}}` infobox on each car's article, refusing any page that disagrees with the register. Needs network; not part of the build. |
@@ -926,6 +927,20 @@ race. The claim is the category route's — a Commons editor filed the file
 there — and so is the rung, `catalogued`. The race page shows them first,
 under a heading that says they are of that race, and the cars after them
 under one that says what they are.
+
+**A fifth route, for drivers.** A driver's page identifies its driver with one
+portrait, and the drivers with a race entry in 2026 are the
+pilot: <!-- fig:images_driver -->25<!-- /fig --> of them carry one. A photograph of
+the wrong person is worse than none, so `tools/wikimedia_images.py --route
+driver` searches for no name. It reads the articles the 2026 season's own
+article links, takes the one whose Wikidata item gives the register's date of
+birth and whose title carries the family name, and takes that article's lead
+image, or, where that is refused, an image the Wikidata item gives. The file
+stands only if Commons also files it under a category named for the driver
+(`Category:Oscar Piastri in 2026`), which the row stores and `verify.py` holds
+to F1DB's id for the driver. The same licence and attribution checks apply.
+Neither statement says what the photograph shows, so the rows sit at
+`unverified`. Every other driver's page is drawn without one.
 
 **What a credit says.** A page credits a photograph's artist, or its credit
 field where there is no artist, and every route's harvest reads the two

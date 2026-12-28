@@ -244,6 +244,17 @@ claims it was uploaded on somebody else's permission, and one whose only
 credit is Commons' own boilerplate ("Own work"), which names nobody. The category's title is a fact
 about where Commons files things; nothing of Commons' text is copied.
 
+A fifth (`route = 'driver'`) covers drivers: one portrait of each driver with
+a race entry in 2026, the lead image of the driver's Wikipedia article or,
+where that file is refused, an image the driver's
+[Wikidata](https://www.wikidata.org/) item (CC0) gives. The article is matched
+on the date of birth Wikidata states, and the file is taken only where Commons
+also files it under a category named for the driver. The same rules hold,
+asked of en.wikipedia.org as the article route's are, with the race route's
+refusals of a marked file name and of somebody else's permission. A licence to
+the photograph is not a licence from the person in it: the portraits identify
+the driver whose record the page is, and are not used to endorse anything.
+
 There is **no single licence** covering these files. Across the <!-- fig:images -->623<!-- /fig --> article rows there are
 sixteen distinct licence strings — CC BY-SA at 1.0, 2.0, 2.5, 3.0 and 4.0,
 CC BY at 2.0, 2.5, 3.0 and 4.0, CC0, public domain, and national variants such
@@ -325,7 +336,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->188,541<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->188,568<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -559,8 +570,8 @@ the two drift apart.
 > centrelines, published separately as `f1-geometry.db`, are © OpenStreetMap
 > contributors, licensed under
 > [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); their relation
-> ids come from [Wikidata](https://www.wikidata.org/) (CC0). <!-- credit:article_images -->Car, circuit and
-> race photographs are hosted on Wikimedia Commons<!-- /credit -->, and each carries its own
+> ids come from [Wikidata](https://www.wikidata.org/) (CC0). <!-- credit:article_images -->Car, circuit,
+> race and driver photographs are hosted on Wikimedia Commons<!-- /credit -->, and each carries its own
 > licence and credit, recorded per file in `article_images`. <!-- credit:drivers,constructors,season_entries,sessions,standings,claims -->Current-season
 > data, and the other driver and constructor records, are from formula1.com<!-- /credit -->.
 > <!-- credit:regulation_limits -->The other regulation limits are from the FIA's regulations<!-- /credit -->.

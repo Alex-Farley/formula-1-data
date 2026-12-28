@@ -3680,6 +3680,65 @@ figure.photo figcaption a {
   }
 }
 
+/* The driver's portrait (PD-18): the same block, for telling the reader they
+   have the right driver, so it is a thumbnail and never a hero. On a phone it
+   closes the header with its credit beside it, which costs the page the
+   picture's height and no more; from --bp-tablet it stands beside the
+   heading, two columns for the credit and 120 px of them the picture. No
+   frame: a card round a thumbnail is a second box in the header. Most
+   drivers have none, and nothing here holds a place for one. */
+.page-portrait {
+  max-width: var(--measure);
+}
+
+.page-portrait figure.photo {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr); /* the portrait at 96 px, its credit in the rest (PD-18) */
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The photograph that did not arrive: the sentence takes the whole block, not
+   the 96 px the picture would have had. */
+.page-portrait figure.photo[data-state='failed'] {
+  display: block;
+}
+
+.page-portrait figure.photo img {
+  border-radius: var(--radius);
+}
+
+.page-portrait figure.photo figcaption {
+  padding: 0 0 0 var(--space-6);
+  border-top: 0;
+  font-size: var(--size-2);
+  line-height: 1.45;
+}
+
+.page-portrait figure.photo[data-state='failed'] figcaption {
+  padding: var(--space-3) 0 0;
+}
+
+@media (width >= 768px) {
+  .page > header:has(> .page-portrait),
+  .page:has(> .slot) > header:has(> .page-portrait) {
+    grid-template-columns: minmax(0, 1fr) var(--span-2);
+  }
+
+  .page-portrait figure.photo {
+    display: block;
+  }
+
+  .page-portrait figure.photo img {
+    width: 7.5rem; /* 120 px, the most an identification portrait takes (PD-18) */
+  }
+
+  .page-portrait figure.photo figcaption {
+    padding: var(--space-3) 0 0;
+  }
+}
+
 /* ------------------------------------------------------- circuit outlines */
 
 /* F1DB's drawing of a layout (lib/outline.js): the current ink at a constant
