@@ -3024,6 +3024,15 @@ MARKUP = re.compile(r"<\s*/?\s*[A-Za-z][A-Za-z0-9]*(\s[^<>]*)?/?\s*>|<!--"
 # local copy - and verify.py exempts a value that parses as JSON.
 WIKILINK = re.compile(r"\[\[|\]\]")
 
+# A template Commons could not fill in, printed instead of a value (CR-81):
+# a parameter nobody gave it, "{{{photographer}}}", or its complaint about
+# one it does not know, "Error in template * unknown parameter name". A
+# "}}}" alone counts too: it is the end of one, or of raw wikitext's nested
+# templates, and is no more a value. The credit rule (clean_credit below) reads a field holding either as naming
+# nobody, and verify.py holds every text column to it, a value that parses
+# as JSON exempt as it is from WIKILINK: "}}}" closes a nested object there.
+TEMPLATE_RESIDUE = re.compile(r"\{\{\{|\}\}\}|\bError in template\b", re.I)
+
 
 def page_title(title):
     """A Wikipedia article's title in the one spelling the harvests use.
@@ -4232,6 +4241,16 @@ def credit_without_link_residue(text):
     return " ".join(WIKILINK.sub(" ", text).split()) or None
 
 
+def credit_without_template_residue(text):
+    """A credit field, or None where it holds a template Commons could not
+    fill in (TEMPLATE_RESIDUE, CR-81). The whole field goes, not the broken
+    part: Commons answered these with the file page's description table -
+    "Description ... This file has no description ... Author
+    {{{photographer}}} Error in template ..." - and what is left of one names
+    the file and its date, not who took it."""
+    return None if text and TEMPLATE_RESIDUE.search(text) else text
+
+
 def credit_names_somebody(text):
     """Does a credit field, shown alone, name a person or a source? A bare
     URL does: a link is an acceptable CC BY credit (CR-70)."""
@@ -4240,17 +4259,21 @@ def credit_names_somebody(text):
                 and not CREDIT_UNKNOWN.match(text)
                 and not CREDIT_REFERENCE.match(text)
                 and not CREDIT_NOBODY.match(text)
+                and not TEMPLATE_RESIDUE.search(text)
                 and not CREDIT_LICENCE.search(text))
 
 
 def clean_credit(artist, credit):
     """(artist, credit) as every route's harvest stores them, given the two
-    fields as Commons answered them: an unpaired wikitext link bracket
-    removed, a licence paragraph cut to the name, boilerplate read as empty,
-    and the unknown-author value read as empty where the credit names
-    somebody. A field no rule touches comes back as it went in, so a stored
-    row is its own image under this function, which is what build.py and
-    verify.py hold it to."""
+    fields as Commons answered them: a field holding an unfilled template
+    read as empty, an unpaired wikitext link bracket removed, a licence
+    paragraph cut to the name, boilerplate read as empty, and the
+    unknown-author value read as empty where the credit names somebody. A
+    field no rule touches comes back as it went in, so a stored row is its
+    own image under this function, which is what build.py and verify.py hold
+    it to."""
+    artist = credit_without_template_residue(artist)
+    credit = credit_without_template_residue(credit)
     artist = credit_without_licence(credit_without_link_residue(artist))
     credit = credit_without_licence(credit_without_link_residue(credit))
     if artist and CREDIT_BOILERPLATE.match(artist):

@@ -5247,10 +5247,13 @@ def the_chassis_register():
     # held to it without being named here. LIKE narrows; the pattern decides.
     # A wikitext link's bracket a harvest left unpaired (CR-76) is printed
     # the same way - "Petronas E10Aramco]] branding" - and is the second
-    # check, in the same walk. A value that parses as JSON is exempt from
-    # that one: "]]" is JSON's own syntax for a nested array.
-    marked, linked = [], []
+    # check, in the same walk; a template Commons could not fill in (CR-81),
+    # "Author {{{photographer}}} Error in template", is the third. A value
+    # that parses as JSON is exempt from those two: "]]" and "}}}" are JSON's
+    # own syntax for a nested array and a nested object.
+    marked, linked, unfilled = [], [], []
     _mk, _wl = harvest_module().MARKUP, harvest_module().WIKILINK
+    _tr = harvest_module().TEMPLATE_RESIDUE
 
     def _is_json(v):
         try:
@@ -5265,15 +5268,22 @@ def the_chassis_register():
             for (v,) in con.execute(
                     f"""SELECT "{c}" FROM "{t}" WHERE typeof("{c}") = 'text'
                          AND ("{c}" LIKE '%<%' OR "{c}" LIKE '%&%;%'
-                              OR "{c}" LIKE '%[[%' OR "{c}" LIKE '%]]%')"""):
+                              OR "{c}" LIKE '%[[%' OR "{c}" LIKE '%]]%'
+                              OR "{c}" LIKE ? OR "{c}" LIKE ?
+                              OR "{c}" LIKE ?)""",
+                    ("%{{{%", "%}}}%", "%error in template%")):
                 if _mk.search(v):
                     marked.append(f"{t}.{c}: {v[:50]!r}")
                 if _wl.search(v) and not _is_json(v):
                     linked.append(f"{t}.{c}: {v[:50]!r}")
+                if _tr.search(v) and not _is_json(v):
+                    unfilled.append(f"{t}.{c}: {v[:50]!r}")
     check("no text column holds markup", not marked,
           f"{len(marked)}: " + "; ".join(marked[:4]))
     check("no text column holds a wiki link's bracket", not linked,
           f"{len(linked)}: " + "; ".join(linked[:4]))
+    check("no text column holds a template left unfilled", not unfilled,
+          f"{len(unfilled)}: " + "; ".join(unfilled[:4]))
     # A chassis field that lists several items parts them one way, "; "
     # (CD-60). An infobox parts them with a list template or with a <br>,
     # and the harvest kept the space, comma or semicolon beside the <br>, so

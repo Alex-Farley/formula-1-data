@@ -256,6 +256,30 @@ class TheCreditIsAName(unittest.TestCase):
              "http://proxy.handle.net/x"))
         self.assertEqual(H.clean_credit("[[ ]]", "Corsa"), (None, "Corsa"))
 
+    def test_an_unfilled_template_names_nobody(self):
+        # The credit Commons answered for eleven photographs of the 2026
+        # British Grand Prix (CR-81).
+        unfilled = ("Description Aston Martin F1 Car (55382810627).jpg This "
+                    "file has no description , and may be lacking other "
+                    "information. Please provide a meaningful description of "
+                    "this file. Date 4 July 2026 Source [{{{flickr_url}}} "
+                    "Flickr] Author {{{photographer}}} Error in template * "
+                    'unknown parameter name ( Template:Flickr ): "1"')
+        self.assertEqual(H.clean_credit("Jason Puddephatt", unfilled),
+                         ("Jason Puddephatt", None))
+        # It is no source either, so an unknown author is not dropped for it,
+        # and with no artist there is nobody left to credit.
+        self.assertFalse(H.credit_names_somebody(unfilled))
+        self.assertEqual(H.clean_credit("Unknown author", unfilled),
+                         ("Unknown author", None))
+        self.assertEqual(H.clean_credit(None, unfilled), (None, None))
+        # Either sign alone is enough, in either field.
+        for text in ("{{{photographer}}}",
+                     "Flickr Error in template * unknown parameter name"):
+            self.assertEqual(H.clean_credit(text, "Corsa"), (None, "Corsa"))
+        # A filled template's own braces are not one.
+        self.assertEqual(H.clean_credit("A {{B}}", None), ("A {{B}}", None))
+
     def test_the_harvest_applies_it(self):
         meta = {"host": WI.COMMONS_HOST, "namespace": 6, "repository": "local",
                 "licence": "Public domain", "licence_url": None,
