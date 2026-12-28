@@ -21,6 +21,7 @@ import io
 import os
 import sys
 import tempfile
+import unicodedata
 import unittest
 from unittest import mock
 
@@ -409,6 +410,37 @@ class OnePageOneRow(unittest.TestCase):
 
     def test_two_pages_are_two_rows(self):
         self.assertEqual(len(self.load("Toro Rosso STR2", "Toro Rosso STR3")), 2)
+
+
+class OneDesignerSpelling(unittest.TestCase):
+    """A designer the articles spell two ways is held one way (CR-83)."""
+
+    SPELLINGS = {"Loic Bigois": ("Loïc Bigois", "his own article")}
+
+    def held(self, *designers):
+        rows = [{"article": str(n), "designers": d}
+                for n, d in enumerate(designers)]
+        return [r["designers"]
+                for r in HV.one_designer_spelling(rows, self.SPELLINGS)]
+
+    def test_the_name_is_corrected_and_the_rest_left(self):
+        self.assertEqual(
+            self.held("Kazuo Sakurahara; Loic Bigois (Head of Aerodynamics)",
+                      "Loïc Bigois", "Loic Bigoisson", None),
+            ["Kazuo Sakurahara; Loïc Bigois (Head of Aerodynamics)",
+             "Loïc Bigois", "Loic Bigoisson", None])
+
+    def test_a_spelling_no_article_uses_stops_the_build(self):
+        with self.assertRaisesRegex(SystemExit, "no car article names Loic"):
+            self.held("Loïc Bigois", None)
+
+    def test_each_declared_spelling_differs_by_an_accent_or_a_hyphen(self):
+        def bare(name):
+            return "".join(ch for ch in unicodedata.normalize("NFKD", name).casefold()
+                           if ch.isalnum())
+        for wrong, (right, _why) in HV.DESIGNER_SPELLINGS.items():
+            self.assertNotEqual(wrong, right)
+            self.assertEqual(bare(wrong), bare(right))
 
 
 class CareerFigures(unittest.TestCase):
