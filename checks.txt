@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,226 checks: 1,220 passed, 6 warned, 0 failed.
+1,227 checks: 1,221 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -250,7 +250,7 @@ EXTERNAL FIGURES VS THE RACE RECORDS
   PASS  every stored figure explained as older equals the race records on the day it was read
   PASS  every corrected stored figure holds its correction, with the typed one on the record
   PASS  every race result a second source classifies otherwise is filed on its race, as stored, and every career row pointing at a race finds it
-  WARN  no open discrepancies awaiting an official check — 109 open - see the discrepancies table
+  WARN  no open discrepancies awaiting an official check — 116 open - see the discrepancies table
   PASS  every recorded disagreement the site shows can be shown beside the fact it is about
   PASS  F1DB's career totals are from the release the harvest was read from
   PASS  headline career records match the official figures: typed for a retired driver, F1DB's published total for one still racing
@@ -543,6 +543,7 @@ THE CHASSIS REGISTER
   PASS  a linked chassis was entered in that season
   PASS  every linked chassis is in an entry list for that season, and for that constructor where one is known
   PASS  no chassis has more derived wins than its article publishes
+  PASS  every race or pole total a car article publishes below the race records' count for its chassis is filed carrying both
   PASS  the curated and harvested engine capacities agree
   PASS  no regulation limit is stored as a car's own figure
   PASS  no harvested power note names a power without a number
@@ -938,7 +939,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 188,581
+  PASS  fig:rows = 188,598
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1043,13 +1044,13 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:drivers_with_external = 233
   PASS  fig:external_comparisons = 392
   PASS  fig:external_differences = 4
-  PASS  fig:discrepancies = 209
-  PASS  fig:discrepancies_open = 109
+  PASS  fig:discrepancies = 227
+  PASS  fig:discrepancies_open = 116
   PASS  fig:discrepancies_explained = 31
   PASS  fig:known_gaps = 26
   PASS  fig:known_gaps_open = 19
-  PASS  fig:sourced_rows = 180,839
-  PASS  fig:yes_rows = 180,058
+  PASS  fig:sourced_rows = 180,838
+  PASS  fig:yes_rows = 180,057
   PASS  fig:yes_share = 99.6%
   PASS  fig:facts_only_rows = 781
   PASS  fig:facts_only_share = 0.4%
@@ -1059,20 +1060,20 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
-  PASS  fig:prose_assessment = 87,371
+  PASS  fig:prose_assessment = 92,989
   PASS  fig:prose_gap_reader = 9,089
   PASS  fig:prose_gap_description = 21,896
   PASS  fig:prose_gap_resolution = 7,262
   PASS  fig:prose_gap_area = 1,329
-  PASS  fig:prose_kb = 156 KB
+  PASS  fig:prose_kb = 161 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 354
   PASS  fig:prose_authored_kb = 32 KB
-  PASS  fig:wp_rows = 7,479
+  PASS  fig:wp_rows = 7,478
   PASS  fig:wp_races = 1,125
   PASS  fig:wp_race_entries = 1,128
   PASS  fig:wp_race_rows = 2,253
-  PASS  fig:wp_claims = 3,942
+  PASS  fig:wp_claims = 3,941
   PASS  fig:wp_drivers = 64
   PASS  fig:wp_circuits = 47
   PASS  fig:wp_drivers_seasons = 15
@@ -1103,7 +1104,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:wp_dependent_rows = 126,299
   PASS  fig:wp_chassis_specs = 804
   PASS  fig:wp_layouts = 79
-  PASS  fig:wp_claim_car_totals = 2,365
+  PASS  fig:wp_claim_car_totals = 2,364
   PASS  fig:wp_claim_circuit_articles = 79
   PASS  fig:wp_claim_circuit_sections = 3
   PASS  fig:wp_claim_driver_totals = 6
@@ -1111,8 +1112,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:wp_claim_race_circuits = 24
   PASS  fig:wp_claim_poles = 678
   PASS  fig:wp_claim_fastest_laps = 774
-  PASS  fig:wp_claim_cars = 794
-  PASS  fig:wp_claim_car_articles = 657
+  PASS  fig:wp_claim_cars = 793
+  PASS  fig:wp_claim_car_articles = 656
   PASS  fig:wp_notes_original = 55
   PASS  fig:wp_races_circuit_f1db = 1,125
   PASS  fig:pole_credits = 1,172

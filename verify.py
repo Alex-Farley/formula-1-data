@@ -2236,6 +2236,12 @@ def external_figures_vs_the_race_records():
             if not con.execute("SELECT 1 FROM cars WHERE id=? AND full_name=?",
                                (row_key, subject)).fetchone():
                 unresolved.append(f"#{did} '{subject}' is not the name of car {row_key!r}")
+        # And for the rows filed against a chassis it covers, by that
+        # chassis's id (DA-38).
+        elif tbl == "chassis":
+            if not con.execute("SELECT 1 FROM chassis WHERE id=? AND full_name=?",
+                               (row_key, subject)).fetchone():
+                unresolved.append(f"#{did} '{subject}' is not the name of chassis {row_key!r}")
         # A circuit's page asks for the rows filed against its layouts, by
         # the circuit's id at the head of the row key (AF-05), and the
         # subject is the circuit's name and the layout's.
@@ -4562,14 +4568,16 @@ def the_driver_register():
                           WHERE e.driver_id = d.id) = ?) FROM drivers d WHERE d.id = ?""",
                      (int(sv), int(dv), d)).fetchone()[0]]
     # WK-12's readings of Wikipedia's records lists are written after them,
-    # then AF-94's tyre readings, AF-05's layout figures and PM-72's licence
-    # readings, so the spans end where those begin.
+    # then AF-94's tyre readings, AF-05's layout figures, PM-72's licence
+    # readings and DA-38's published figures, so the spans end where those
+    # begin.
     from data import circuits as _C, seasons as _S
     _n_list = (len(harvest_module().RECORDS_LIST_READINGS)
                + len(harvest_module().RECORDS_LIST_CREDITS)
                + len(_S.TYRE_READINGS)
                + len(_C.LAYOUT_READINGS) + len(_C.LAYOUT_FIGURES_CORRECTED)
-               + len(harvest_module().NATIONALITY_READINGS))
+               + len(harvest_module().NATIONALITY_READINGS)
+               + len(cars_module().PUBLISHED_BELOW_RECORDS))
     _top = con.execute("SELECT MAX(id) FROM discrepancies").fetchone()[0] - _n_list
     _exp_ids = sorted(r[0] for r in con.execute("""SELECT id FROM discrepancies
         WHERE status = 'explained' AND status_note = ?""", (build.EACH_SIDE_RIGHT,)))
@@ -5184,6 +5192,48 @@ def the_chassis_register():
           AND wins = published_wins""").fetchone()[0]
     print(f"  [info] {cmp_} chassis have both a derived and a published win "
           f"count; {exact} agree exactly")
+
+    # A published total above the records' may be a wider subject's, and is
+    # counted; one below what is linked to the article's chassis is a
+    # disagreement whatever the subject (DA-38). Every one is a row carrying
+    # both figures, on one chassis of the article, and no other row stands.
+    # Counted here entry by entry, not through the build's query; only the
+    # rule for a start is shared.
+    import build
+    _day = harvest_module().car_specs_read_on()
+    _of = {r[0]: r[1:] for r in con.execute("""SELECT id, article, published_races,
+        published_poles FROM chassis WHERE article IS NOT NULL""")}
+    _seen = {}
+    for ch, race, began, pole in con.execute(f"""SELECT e.chassis_id, e.race_id, {build.STARTED},
+            e.pole FROM race_entries e JOIN races r ON r.id = e.race_id
+            WHERE e.chassis_id IS NOT NULL AND r.date_iso <= ?""", (_day,)):
+        if ch in _of:
+            at = _seen.setdefault(_of[ch][0], (set(), set()))
+            if began:
+                at[0].add(race)
+            if pole:
+                at[1].add(race)
+    _want, _above = {}, 0
+    for article, races, poles in sorted(set(_of.values()), key=str):
+        for field, given, linked in zip(("published_races", "published_poles"),
+                                        (races, poles), _seen.get(article, ((), ()))):
+            if given is not None and given < len(linked):
+                _want[(article, field)] = (str(given), str(len(linked)))
+            _above += given is not None and given > len(linked)
+    _got = {}
+    for ch, field, sv, dv in con.execute("""SELECT row_key, field, stored_value,
+            derived_value FROM discrepancies WHERE kind = 'published-figure'"""):
+        _got.setdefault((_of.get(ch, (ch,))[0], field), []).append((sv, dv))
+    _bad = [f"{a} {f}: {_want.get((a, f), 'not below the records')}, filed "
+            f"{_got.get((a, f), 'nowhere')}"
+            for a, f in sorted(set(_want) | set(_got))
+            if _got.get((a, f)) != [_want.get((a, f))]]
+    check("every race or pole total a car article publishes below the race records' "
+          "count for its chassis is filed carrying both", bool(_want) and not _bad,
+          "; ".join(_bad[:4]))
+    print(f"  [info] {len(_want)} published race and pole totals are below the race "
+          f"records' and filed; {_above} are above them, which a family's article "
+          f"or an entry with no chassis allows")
 
     # A car and the chassis it covers hold some of the same figures, reached by
     # different routes. Where both are present they must agree.

@@ -726,6 +726,136 @@ CHASSIS_DISAGREEMENTS = [
 ]
 
 
+# ---------------------------------------------------------------------
+# Where a chassis's Wikipedia article publishes fewer races or poles than the
+# race records link to the chassis the article is read for (DA-38).
+#
+# chassis.published_* is the career of the article's subject, and that subject
+# can be wider than the register's chassis: a family with variants registered
+# apart, races outside the championship, entries this database cannot tie to
+# one chassis. So a published figure ABOVE the records' count contradicts
+# nothing, and none is filed. One BELOW it has no such reading: the article
+# gives its subject fewer races than are already counted for part of it. Each
+# is declared here with what the article itself shows, and build.py files it
+# in `discrepancies`. The build refuses one that is not declared, a
+# declaration nothing bears out, and one whose figures have moved.
+#
+# The comparison is by article, because every chassis read from one carries
+# its one figure: the records' side is the distinct races its chassis started
+# (STARTED in build.py) or took pole in, together. The row is filed on the one
+# chassis named here. Races are held to starts, not entries, since an article
+# that leaves out a race the car did not start is right to. No published win
+# total is below the records'; build.py refuses one outright.
+#
+# The articles were read on 2026-12-28, at the revisions cited, bar the Matra
+# MS10's table, which is as harvest/chassis_rounds.txt holds it.
+#
+#   chassis_id, field, published, the records' count, status, note, assessment
+# ---------------------------------------------------------------------
+_OWN_TABLE = "the article's own results agree with the records"
+_OTHER_CAR = "the article is about another car"
+_WIKI = "Source: https://en.wikipedia.org/w/index.php?oldid="
+PUBLISHED_BELOW_RECORDS = [
+    ("alpine-a521", "published_races", 21, 22, "resolved", _OWN_TABLE,
+     "The article's infobox gives 21 races. Its results table has both "
+     "drivers classified or retired in all 22 rounds of 2021, as the race "
+     "records do. " + _WIKI + "1387253080"),
+    ("bar-007", "published_races", 18, 34, "open", _OTHER_CAR,
+     "F1DB's chassis register gives BAR's car of 2005, the 007, the name BAR "
+     "006, so the BAR 006's article is read for both cars, and the records' 34 "
+     "are the two cars' starts together: 18 in 2004 and 16 in 2005. The "
+     "article describes the 006 alone, last raced at the 2004 Brazilian Grand "
+     "Prix, so its 18 is right for that car and is not a figure for the 007. "
+     + _WIKI + "1391551061"),
+    ("bar-007", "published_poles", 1, 2, "open", _OTHER_CAR,
+     "F1DB's chassis register gives BAR's car of 2005, the 007, the name BAR "
+     "006, so the BAR 006's article is read for both cars. Its one pole is "
+     "Jenson Button's at the 2004 San Marino Grand Prix, in the 006; the "
+     "records' second is his at the 2005 Canadian Grand Prix, in the 007, whose "
+     "races the article does not cover. " + _WIKI + "1391551061"),
+    ("brm-p48-57", "published_races", 7, 18, "open", _OTHER_CAR,
+     "The BRM P48's article is read for the P48 and the P48/57, and the "
+     "records' 18 are the two cars' starts together: seven in 1960, and 11 in "
+     "1961 and 1962. The article describes the P48 as raced in 1960 and "
+     "replaced by the P48/57 the following year, so its 7 is right "
+     "for the P48 and is not a figure for the P48/57. " + _WIKI + "1393212633"),
+    ("cooper-t45", "published_races", 17, 18, "resolved", _OWN_TABLE,
+     "The article's infobox gives 17 races. Its results table has a T45 "
+     "starting 18: nine in 1958, five in 1959, three in 1960 and one in 1961, "
+     "as the race records do. " + _WIKI + "1387250514"),
+    ("ferrari-500", "published_races", 19, 21, "open", "sources differ",
+     "The article's results table bears out its 19. The records add two. At "
+     "the 1954 Belgian Grand Prix the article puts Jacques Swaters in a "
+     "Ferrari 625, where F1DB's entry list gives Ecurie Francorchamps the 500 "
+     "alone; and the article has no row for the 1957 Argentine Grand Prix, "
+     "where F1DB's gives Scuderia Centro Sud, Alejandro de Tomaso's entrant, "
+     "a 500 with the 625's engine. The records follow the entry lists. "
+     + _WIKI + "1387246863"),
+    ("lola-lc89b", "published_races", 16, 17, "resolved", _OWN_TABLE,
+     "The article covers the LC89 and the LC89B, and its infobox gives 16 "
+     "races. Its results table has the LC89 starting 15 in 1989 and the LC89B "
+     "two in 1990, 17 together, as the race records do. " + _WIKI
+     + "1387249511"),
+    ("lotus-93t", "published_races", 7, 8, "resolved", _OWN_TABLE,
+     "The article's infobox gives 7 races, the number Elio de Angelis started "
+     "in the car. Its results table has an eighth, Nigel Mansell's at the 1983 "
+     "German Grand Prix, as the race records do. " + _WIKI + "1387249070"),
+    ("matra-ms7", "published_races", 4, 5, "open", "sources differ",
+     "The article's results table bears out its 4. The records' fifth is the "
+     "1968 Spanish Grand Prix, where Jean-Pierre Beltoise finished fifth: "
+     "F1DB's entry list gives his entrant, Matra Sports, the MS7 with the "
+     "Ford engine that season, and the table in the Matra MS10's article has "
+     "him in an MS10. The records follow the entry list. " + _WIKI
+     + "1387251709"),
+    ("minardi-ps04", "published_races", 0, 18, "open", _OTHER_CAR,
+     "The article is about a car that never raced, the Arrows A23 that Minardi "
+     "tested in 2003 as the PS04, and says the team contested 2004 with the "
+     "PS04B, a separate design. F1DB enters the team's 2004 car as the PS04, "
+     "and the register read this article for it by the name. So the 0 is "
+     "right for the car the article describes, and the 18 for the car that "
+     "raced. " + _WIKI + "1387248954"),
+    ("shadow-dn3b", "published_races", 14, 16, "resolved", _OWN_TABLE,
+     "The article covers the DN3 and the DN3B, and its infobox gives 14 "
+     "races, the DN3's in 1974. Its results table has the DN3B starting two "
+     "more in 1975, 16 together, as the race records do. " + _WIKI
+     + "1387250212"),
+    ("tyrrell-009", "published_races", 17, 18, "resolved", _OWN_TABLE,
+     "The article's infobox gives 17 races. Its results table has a 009 "
+     "starting 18, all 15 of 1979 and the first three of 1980, as the race "
+     "records do. " + _WIKI + "1387252372"),
+    ("tyrrell-014", "published_races", 13, 15, "resolved", _OWN_TABLE,
+     "The article's infobox gives 13 races. Its results table has a 014 "
+     "starting 15, ten in 1985 and five in 1986, as the race records do. "
+     + _WIKI + "1387250631"),
+    ("brabham-bt26a", "published_poles", 5, 6, "open", "sources differ",
+     "The article covers the BT26 and the BT26A. Its infobox gives 5 poles and "
+     "its results table marks four: Jochen Rindt's in France and Canada in "
+     "1968 and Jacky Ickx's in Germany and Canada in 1969. The records' other "
+     "two are Jack Brabham's, at the 1969 South African and Mexican Grands "
+     "Prix, which the table does not mark. " + _WIKI + "1387251092"),
+    ("brm-p160", "published_poles", 0, 1, "resolved", _OWN_TABLE,
+     "The article's infobox gives no poles. Its results table marks Jo "
+     "Siffert's at the 1971 Austrian Grand Prix, as the race records do, and "
+     "Clay Regazzoni's at the 1973 Argentine Grand Prix, a pole the records "
+     "hold without saying which chassis took it. " + _WIKI + "1387249305"),
+    ("ligier-js11", "published_poles", 6, 7, "resolved", _OWN_TABLE,
+     "The article covers the JS11 and the JS11/15, and its infobox gives 6 "
+     "poles. Its text says the JS11 took seven in its career, as the race "
+     "records do: four in 1979 and three in 1980. " + _WIKI + "1387247201"),
+    ("lotus-18", "published_poles", 0, 4, "resolved", _OWN_TABLE,
+     "The article's infobox gives no poles. Its results table marks the four "
+     "of 1960 the race records do - Stirling Moss's in Monaco, the Netherlands "
+     "and the United States and John Surtees's in Portugal - and Moss's at the "
+     "1961 Monaco Grand Prix, a pole the records hold without saying which "
+     "chassis took it. " + _WIKI + "1387246821"),
+    ("lotus-25", "published_poles", 14, 17, "resolved", _OWN_TABLE,
+     "The article's infobox gives 14 poles, the same figure as its wins. Its "
+     "results table marks the 17 the race records do, and Jim Clark's at the "
+     "1964 United States Grand Prix, a pole the records hold without saying "
+     "which chassis took it. " + _WIKI + "1387246609"),
+]
+
+
 def seasons_complete(car_id, from_year, to_year, corroborated=None):
     """True when every year of the car's life is linked, so the derived win
     count must EQUAL the published one rather than merely not exceed it.

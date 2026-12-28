@@ -549,6 +549,21 @@ def first(box, keys):
     return None
 
 
+# Templates that work a figure out when the page is rendered. The wikitext
+# holds the sum and not its answer: `{{sum|{{F1cstat|ALP|poles}}|0}}` read as
+# its last parameter gave the Alpine A526 no poles where its page showed one
+# (DA-38).
+COMPUTED = re.compile(r"\{\{\s*(?:(?:sum|f1[a-z]*stat)\s*[|}]|#\w+:)", re.I)
+
+
+def career(raw):
+    """A published career figure, or None where the page does not state one."""
+    if raw is None or COMPUTED.search(raw):
+        return None
+    m = re.match(r"^\s*(\d+)", strip(raw) or "")
+    return int(m.group(1)) if m else None
+
+
 def number(box, keys, unit):
     """Pull a figure in `unit` out of an infobox value.
 
@@ -1019,9 +1034,7 @@ def main():
         for col, keys, unit in NUM_FIELDS:
             row[col] = number(box, keys, unit)
         for col, keys in CAREER_FIELDS:
-            v = strip(first(box, keys))
-            m = re.match(r"^\s*(\d+)", v or "")
-            row[col] = int(m.group(1)) if m else None
+            row[col] = career(first(box, keys))
 
         # The single `track` field, where the page has no separate ends.
         if (not first(box, ["front track"]) and not first(box, ["rear track"])

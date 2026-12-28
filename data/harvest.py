@@ -3069,6 +3069,21 @@ def load_car_specs():
     return rows
 
 
+def car_specs_read_on():
+    """The ISO day the car articles were read, from the harvest's header.
+
+    An article read in mid-season gives a car's figures to that day, so the
+    records it is compared with are counted to it too (DA-38).
+    """
+    with open(SPECS_FILE, encoding="utf-8") as f:
+        head = f.readline()
+    m = re.search(r" on (\d{4}-\d{2}-\d{2})\.", head)
+    if m is None:
+        raise SystemExit(f"harvest/car_specs.txt: its first line names no day "
+                         f"it was read: {head.strip()!r}")
+    return m.group(1)
+
+
 def load_chassis_rounds():
     """The car articles' results tables, a row per driver per round
     (tools/wikichassis_fetch.py, PM-09)."""

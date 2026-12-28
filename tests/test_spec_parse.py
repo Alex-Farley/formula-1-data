@@ -2,8 +2,9 @@
 """
 How tools/wikispec_fetch.py reads an infobox's single `track` field and its
 list templates, tested directly (PM-68), its footnotes (CR-76), which
-`Category` it admits (PM-75), which `power` it drops (AF-67), and which
-chassis a regulation limit is taken from (DA-47).
+`Category` it admits (PM-75), which `power` it drops (AF-67), which chassis a
+regulation limit is taken from (DA-47), and which career figures a page
+states (DA-38).
 
 WHY THIS FILE EXISTS
     The parse runs only against the live API, and the committed harvest shows
@@ -408,6 +409,21 @@ class OnePageOneRow(unittest.TestCase):
 
     def test_two_pages_are_two_rows(self):
         self.assertEqual(len(self.load("Toro Rosso STR2", "Toro Rosso STR3")), 2)
+
+
+class CareerFigures(unittest.TestCase):
+    """A count the page works out as it renders is not one its wikitext
+    states (DA-38)."""
+
+    def test_a_typed_figure_is_read(self):
+        for raw, want in (("22", 22), (" 0", 0), ("40 (39 starts)", 40),
+                          ("{{nowrap|16}}", 16), ("<b>5</b><ref>x</ref>", 5)):
+            self.assertEqual(WS.career(raw), want, raw)
+
+    def test_a_computed_figure_is_not_established(self):
+        for raw in ("{{sum|{{F1cstat|ALP|poles}}|0}}", "{{F1stat|HAM|wins}}",
+                    "{{Sum|1|0}}", "{{#expr:3+4}}", "", None, "TBD"):
+            self.assertIsNone(WS.career(raw), raw)
 
 
 class CategoryGate(unittest.TestCase):

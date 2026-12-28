@@ -182,18 +182,26 @@ export const specificationFields = (facts) => ({
 /**
  * Open disagreements filed against the curated car behind a page, found as
  * CAR finds the car - so the chassis address of a car that is one chassis
- * shows the same rows as the car's own. By the row's key, the car's id,
- * rather than its free-text subject; verify.py holds every open `cars` row's
- * key to a car and its subject to that car's name. Args: [the address's id].
+ * shows the same rows as the car's own - and those filed against a chassis
+ * the page covers, found as VARIANTS finds them: a total the chassis's
+ * article publishes below the race records' (DA-38). By the row's key, the
+ * car's or the chassis's id, rather than its free-text subject; verify.py
+ * holds every open `cars` or `chassis` row's key to its row and its subject
+ * to that row's name. Args: [the address's id].
  */
 export const CAR_DISAGREEMENTS = `
   SELECT d.id, d.field, d.status, d.status_note, d.assessment, d.stored_value, d.derived_value
     FROM discrepancies d
-   WHERE d.tbl = 'cars'
-     AND d.row_key = (SELECT id FROM cars
-                       WHERE id = (SELECT car_id FROM chassis WHERE id = ?1) OR id = ?1
-                       LIMIT 1)
-     AND d.status = 'open'
+   WHERE d.status = 'open'
+     AND ((d.tbl = 'cars'
+           AND d.row_key = (SELECT id FROM cars
+                             WHERE id = (SELECT car_id FROM chassis WHERE id = ?1) OR id = ?1
+                             LIMIT 1))
+       OR (d.tbl = 'chassis'
+           AND d.row_key IN (SELECT ch.id FROM chassis ch
+                              WHERE ch.id = ?1
+                                 OR (ch.car_id = ?1
+                                     AND NOT EXISTS (SELECT 1 FROM chassis x WHERE x.id = ?1)))))
    ORDER BY d.id
 `
 
