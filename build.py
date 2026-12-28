@@ -1118,7 +1118,8 @@ def _stage_10_chassis_and_engines(b):
     # family article from a single-chassis one (variants with no article of
     # their own), so it does not try. What the claim adds is the column's
     # source: an F1DB row carrying Wikipedia's figures, which the row's own
-    # source_id cannot say.
+    # source_id cannot say. Only a figure below the records' own count is a
+    # disagreement, and _file_published_below_records files it (DA-38).
     for field in ("races", "wins", "poles"):
         cur.execute(f"""INSERT INTO claims (tbl, row_key, field, value_given,
             source) SELECT 'chassis', id, 'published_{field}',
@@ -5979,10 +5980,11 @@ def _stage_38_file_late_disagreements(b):
                           EACH_SIDE_RIGHT)
     # WK-12: a record against the figure Wikipedia's list gave on the day.
     # The record's side is read from `records` as it now stands. These,
-    # WK-14's title credits, AF-94's tyre readings, AF-05's layout figures and
-    # PM-72's licence readings, in that order, are the last discrepancies
-    # writes in STAGES, so a row added here moves no existing id but those of
-    # the rows written after it in these five (the PM-30 lesson).
+    # WK-14's title credits, AF-94's tyre readings, AF-05's layout figures,
+    # PM-72's licence readings and DA-38's published figures, in that order,
+    # are the last discrepancies writes in STAGES, so a row added here moves
+    # no existing id but those of the rows written after it in these six (the
+    # PM-30 lesson).
     # Filed under the holder both named, so the row is shown on that page.
     for key, table, hid, listed, why, status, note in HV.RECORDS_LIST_READINGS:
         rec = cur.execute("SELECT record, holder, value FROM records WHERE key = ?",
@@ -6051,18 +6053,87 @@ def _stage_38_file_late_disagreements(b):
                           "the entry list now agrees" if agree else None)
     _file_layout_figures(cur)
     # PM-72: a driver's other racing licence. Written after the layout
-    # figures, last of all, so it moves no existing id.
+    # figures, so it moves no id but the published figures' after it.
     for did, held, other, why in HV.NATIONALITY_READINGS:
         _file_discrepancy(cur, "licence-nationality", "drivers", did, "nationality",
                           _full_name(cur, "drivers", did), held, other, why,
                           "explained", "raced on two countries' licences")
+    # DA-38: a car article's figure below the records' count. Written after
+    # the licence readings, last of all, so it moves no existing id.
+    _file_published_below_records(cur)
+
+
+def _file_published_below_records(cur):
+    """File every race, win and pole total a car article publishes that is below
+    what the race records link to the chassis read from it (DA-38).
+
+    data/cars.py, above PUBLISHED_BELOW_RECORDS, says why only below. Counted
+    by article, over every chassis that names it, and only to the day the
+    articles were read, so a race run since is never the difference and a
+    refresh's new race cannot make one. Reading the articles again can: one
+    not yet brought up to date after a race weekend is below the records until
+    it is, and stops the build until it is declared or read again."""
+    declared = {}
+    for ch_id, field, published, counted, status, note, why in CR.PUBLISHED_BELOW_RECORDS:
+        if field not in ("published_races", "published_wins", "published_poles"):
+            raise SystemExit(f"PUBLISHED_BELOW_RECORDS: {ch_id} {field!r} is not a "
+                             f"figure compared")
+        row = cur.execute("SELECT article, full_name FROM chassis WHERE id = ?",
+                          (ch_id,)).fetchone()
+        if row is None or row[0] is None:
+            raise SystemExit(f"PUBLISHED_BELOW_RECORDS: {ch_id} is no chassis read "
+                             f"from an article")
+        if (row[0], field) in declared:
+            raise SystemExit(f"PUBLISHED_BELOW_RECORDS declares {row[0]} {field} twice")
+        declared[(row[0], field)] = (ch_id, row[1], (published, counted), status, note, why)
+    found = {}
+    for article, kinds, races, wins, poles, started, won, on_pole in cur.execute(f"""
+            WITH linked AS (
+                SELECT c.article,
+                       COUNT(DISTINCT CASE WHEN {STARTED} THEN e.race_id END) AS started,
+                       COUNT(DISTINCT CASE WHEN e.finish_position = 1 THEN e.race_id END) AS won,
+                       COUNT(DISTINCT CASE WHEN e.pole = 1 THEN e.race_id END) AS on_pole
+                  FROM chassis c JOIN race_entries e ON e.chassis_id = c.id
+                  JOIN races r ON r.id = e.race_id
+                 WHERE c.article IS NOT NULL AND r.date_iso <= ?
+                 GROUP BY c.article)
+            SELECT c.article, COUNT(DISTINCT COALESCE(c.published_races, 'none') || '|'
+                                          || COALESCE(c.published_wins, 'none') || '|'
+                                          || COALESCE(c.published_poles, 'none')),
+                   MAX(c.published_races), MAX(c.published_wins), MAX(c.published_poles),
+                   l.started, l.won, l.on_pole
+              FROM chassis c JOIN linked l ON l.article = c.article
+             GROUP BY c.article""", (HV.car_specs_read_on(),)).fetchall():
+        if kinds != 1:
+            raise SystemExit(f"the chassis read from {article!r} carry different "
+                             f"published figures; an article gives one")
+        for field, published, counted in (("published_races", races, started),
+                                          ("published_wins", wins, won),
+                                          ("published_poles", poles, on_pole)):
+            if published is not None and published < counted:
+                found[(article, field)] = (published, counted)
+    bad = [f"{a} {f} {found[(a, f)][0]} against {found[(a, f)][1]}, undeclared"
+           for a, f in sorted(set(found) - set(declared))]
+    bad += [f"{a} {f} declared, and no longer below the records"
+            for a, f in sorted(set(declared) - set(found))]
+    bad += [f"{a} {f} declared as {declared[(a, f)][2]}, now {found[(a, f)]}"
+            for a, f in sorted(set(declared) & set(found))
+            if declared[(a, f)][2] != found[(a, f)]]
+    if bad:
+        raise SystemExit("a car article publishes fewer than the race records link to "
+                         "its chassis: " + "; ".join(bad)
+                         + ". Settle each in data/cars.py PUBLISHED_BELOW_RECORDS.")
+    for (_article, field), (ch_id, name, (published, counted), status, note, why) in \
+            declared.items():
+        _file_discrepancy(cur, "published-figure", "chassis", ch_id, field, name,
+                          str(published), str(counted), why, status, note)
 
 
 def _file_layout_figures(cur):
     """a layout's length or turns where F1DB gives another figure (AF-05)
 
     Written after the tyre readings, so the rows move no id but the licence
-    readings' after them. The build files what data/circuits.py declares against the
+    readings' and the published figures' after them. The build files what data/circuits.py declares against the
     figure the layout row holds; whether the declarations are the
     disagreements there are is verify.py's to say, from its own comparison.
     """

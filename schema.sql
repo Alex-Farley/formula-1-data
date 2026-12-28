@@ -1214,9 +1214,15 @@ CREATE TABLE chassis (
     -- published career figures off the same article. Not specifications:
     -- these are the numbers the database derives from its own race records,
     -- and comparing the two is what proves a linkage rather than assuming it.
-    published_races INTEGER,
-    published_wins  INTEGER,
-    published_poles INTEGER,
+    -- One above the records' count is not filed as a disagreement: the
+    -- article's subject may be a family, it may count races entered and not
+    -- started or races outside the championship, and not every entry is
+    -- linked to a chassis here. One below the count of races its chassis
+    -- started, won or took pole in is a `discrepancies` row of kind
+    -- 'published-figure' (DA-38).
+    published_races INTEGER,                   -- the article's subject's, not only this chassis's
+    published_wins  INTEGER,                   -- likewise: the wins of the article's subject
+    published_poles INTEGER,                   -- likewise: the poles of the article's subject
     -- derived at build time from race_entries, never stored by hand
     races           INTEGER NOT NULL DEFAULT 0,
     wins            INTEGER NOT NULL DEFAULT 0,
@@ -2504,6 +2510,7 @@ CREATE TABLE discrepancies (
                         'entrant-tyres',       -- F1DB's tyres for an entrant against another source's
                         'layout-figure',       -- a layout's length or turns against F1DB's
                         'licence-nationality', -- a driver's nationality against another licence he raced on
+                        'published-figure',    -- a car article's total below the records' for its chassis
                         'jolpica-result')),    -- tools/ergast_load.py, local only
     subject         TEXT NOT NULL,
     tbl             TEXT NOT NULL,

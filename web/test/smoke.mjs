@@ -9673,6 +9673,10 @@ try {
       }
       return out
     }
+    const readingsInApp = () =>
+      page.$$eval('#root main .disagreement-pair', (nodes) =>
+        nodes.map((p) => [...p.querySelectorAll('span')].filter((s) => !s.classList.contains('disagreement-vs')).map((s) => s.textContent).join('/')),
+      )
     const pairs = (html) =>
       [...html.matchAll(/disagreement-pair num"><span>([^<]*)<\/span><span class="disagreement-vs">against<\/span><span>([^<]*)<\/span>/g)]
         .map((m) => `${unescaped(m[1])}/${unescaped(m[2])}`)
@@ -9681,9 +9685,10 @@ try {
       const want = db
         .prepare(
           `SELECT stored_value || '/' || derived_value AS pair FROM discrepancies
-            WHERE tbl = 'cars' AND row_key = ? AND status = 'open' ORDER BY id`,
+            WHERE status = 'open'
+              AND ((tbl = 'cars' AND row_key = ?) OR (tbl = 'chassis' AND row_key = ?)) ORDER BY id`,
         )
-        .all(car)
+        .all(car, chassis)
         .map((r) => r.pair)
       const own = await (await fetch(`${BASE}/cars/${car}`)).text()
       // A car that shares its id with its chassis has the one address.
@@ -9709,12 +9714,43 @@ try {
       for (const label of Object.keys(served)) {
         if (app[label] !== served[label]) wrong.push(`/cars/${car} ${label}: app \u201c${app[label]}\u201d, static \u201c${served[label]}\u201d`)
       }
-      const appPairs = await page.$$eval('#root main .disagreement-pair', (nodes) =>
-        nodes.map((p) => [...p.querySelectorAll('span')].filter((s) => !s.classList.contains('disagreement-vs')).map((s) => s.textContent).join('/')),
-      )
+      const appPairs = await readingsInApp()
       if (appPairs.join(',') !== want.join(',')) wrong.push(`/cars/${car}: app readings ${appPairs}, recorded ${want}`)
     }
     is(wrong.join('; '), '', `all ${copies.length} print the same figures in both halves, with every recorded reading beside them`)
+    // DA-38: an open disagreement filed against any other chassis is on that
+    // chassis's page in both halves, and on its design's where the design's
+    // address covers the variants together. With no design behind it, the
+    // chassis's own rows are all the page shows.
+    const filed = db
+      .prepare(
+        `SELECT d.row_key AS id, ch.car_id AS design,
+                EXISTS (SELECT 1 FROM chassis x WHERE x.id = ch.car_id) AS owned,
+                d.stored_value || '/' || d.derived_value AS pair
+           FROM discrepancies d JOIN chassis ch ON ch.id = d.row_key
+          WHERE d.tbl = 'chassis' AND d.status = 'open' ORDER BY d.id`,
+      )
+      .all()
+      .filter((r) => !copies.some((c) => c.chassis === r.id))
+    atLeast(filed.length, 1, 'some chassis that is not a whole curated car has an open disagreement')
+    const addresses = new Map()
+    for (const { id, design, owned, pair } of filed) {
+      for (const at of design && !owned ? [id, design] : [id]) {
+        const entry = addresses.get(at) ?? { want: [], alone: !design }
+        entry.want.push(pair)
+        addresses.set(at, entry)
+      }
+    }
+    const unshown = []
+    for (const [at, { want, alone }] of addresses) {
+      const served = pairs(await (await fetch(`${BASE}/cars/${at}`)).text())
+      await go(`/cars/${at}`)
+      for (const [half, shown] of [['static', served], ['app', await readingsInApp()]]) {
+        const ok = alone ? shown.join(',') === want.join(',') : want.every((pair) => shown.includes(pair))
+        if (!ok) unshown.push(`/cars/${at}: ${half} readings ${shown}, recorded ${want}`)
+      }
+    }
+    is(unshown.join('; '), '', `and the ${addresses.size} pages of other chassis with one show it in both halves`)
   })
 
   await section('/cars/mclaren-mp4-4', async () => {

@@ -57,6 +57,8 @@ def entry(position):
 
 # (test name, section, the check that must fail, the SQL that breaks it).
 # The section is a verify.py function name, as `verify.py --list` prints it.
+PUBLISHED_CHECK = ("every race, win or pole total a car article publishes below the race "
+                   "records' count for its chassis is filed carrying both")
 LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on the "
                 "record")
 
@@ -305,6 +307,27 @@ MUTATIONS = [
      "the record",
      "UPDATE circuit_layouts SET turns = 19 "
      "WHERE circuit_id = 'spa' AND layout_key = 'old'"),
+    # DA-38. A published total moved below the records' with no row; a filed
+    # one whose figure moved; and one filed where the article is not below.
+    ("a_published_total_below_the_records_not_filed", "the_chassis_register",
+     PUBLISHED_CHECK,
+     "UPDATE chassis SET published_races = 1 WHERE id = 'mclaren-mp4-4'"),
+    # 15 is above either MP4/2's own wins, 12 and 6, and below the two together.
+    ("a_published_win_total_below_a_familys_wins", "the_chassis_register",
+     PUBLISHED_CHECK,
+     "UPDATE chassis SET published_wins = 15 WHERE article = 'McLaren MP4/2'"),
+    ("a_filed_published_total_whose_record_moved", "the_chassis_register",
+     PUBLISHED_CHECK,
+     "UPDATE discrepancies SET derived_value = '6' "
+     "WHERE kind = 'published-figure' AND row_key = 'matra-ms7'"),
+    ("a_published_total_filed_and_not_below", "the_chassis_register",
+     PUBLISHED_CHECK,
+     "UPDATE chassis SET published_poles = 6 WHERE article = 'Brabham BT26'"),
+    ("a_chassis_disagreement_under_another_name",
+     "external_figures_vs_the_race_records",
+     "every recorded disagreement the site shows can be shown beside the fact it is about",
+     "UPDATE discrepancies SET subject = 'Matra MS8' "
+     "WHERE kind = 'published-figure' AND row_key = 'matra-ms7'"),
     # CR-38. A race value its row's page does not give, and nothing saying so;
     # one said to be the wrong source's; and one the row no longer holds.
     ("a_circuit_its_row_cannot_source_with_no_claim", "claims", RACE_CLAIMS,
