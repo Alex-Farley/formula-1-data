@@ -133,20 +133,6 @@ ENTRY_SOURCE_LIST = "https://www.formula1.com/"
 ENTRY_SOURCE = {"ryo-hirakawa": "https://github.com/f1db/f1db",
                 "rafael-camara": "https://github.com/f1db/f1db"}
 
-TEAM_PERSONNEL_2026 = [
-    ("mercedes", "Toto Wolff", "James Allison"),
-    ("ferrari", "Frédéric Vasseur", "Loïc Serra / Enrico Gualtieri"),
-    ("mclaren", "Andrea Stella", "Peter Prodromou / Neil Houldey"),
-    ("red-bull", "Laurent Mekies", "Pierre Waché"),
-    ("racing-bulls", "Alan Permane", "Tim Goss"),
-    ("alpine", "Flavio Briatore (Executive Advisor), Steve Nielsen (Managing Director)", "David Sanchez"),
-    ("haas", "Ayao Komatsu", "Andrea De Zordo"),
-    ("audi", "Mattia Binotto", "James Key"),
-    ("williams", "James Vowles", "Pat Fry"),
-    ("aston-martin", "Adrian Newey", "Enrico Cardile"),
-    ("cadillac", "Marcin Budkowski", "Nick Chester"),
-]
-
 # round, gp_name, country, city, circuit_id, dates, sprint, status
 # `dates` is the weekend as formula1.com writes it; build.py reads it into
 # races.date_from and races.date_to and refuses one it cannot read.
