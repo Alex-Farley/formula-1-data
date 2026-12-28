@@ -845,9 +845,10 @@ def admit(article, file_name, meta, chassis_ids, log, route="article"):
                    f"and names no author")
         return None
     # The credit fields as every route stores them (data/harvest.py
-    # clean_credit, CR-70): Commons' own boilerplate ("Own work") read as
-    # empty, a licence paragraph in the author field cut to the name, and
-    # the unknown-author value read as empty where the credit names the
+    # clean_credit, CR-70): Commons' own boilerplate ("Own work") and a
+    # template it could not fill in read as empty, a stray wikitext link
+    # bracket removed, a licence paragraph cut to the name, and the
+    # unknown-author value read as empty where the credit names the
     # source. The build and verify.py refuse a row with nobody to credit
     # whatever its licence asks, and the page fails closed on one, so a file
     # left naming nobody is refused here rather than written for the build

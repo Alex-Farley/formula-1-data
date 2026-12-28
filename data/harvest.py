@@ -3026,8 +3026,9 @@ WIKILINK = re.compile(r"\[\[|\]\]")
 
 # A template Commons could not fill in, printed instead of a value (CR-81):
 # a parameter nobody gave it, "{{{photographer}}}", or its complaint about
-# one it does not know, "Error in template * unknown parameter name". The
-# credit rule (clean_credit below) reads a field holding either as naming
+# one it does not know, "Error in template * unknown parameter name". A
+# "}}}" alone counts too: it is the end of one, or of raw wikitext's nested
+# templates, and is no more a value. The credit rule (clean_credit below) reads a field holding either as naming
 # nobody, and verify.py holds every text column to it, a value that parses
 # as JSON exempt as it is from WIKILINK: "}}}" closes a nested object there.
 TEMPLATE_RESIDUE = re.compile(r"\{\{\{|\}\}\}|\bError in template\b", re.I)
@@ -4266,10 +4267,11 @@ def clean_credit(artist, credit):
     """(artist, credit) as every route's harvest stores them, given the two
     fields as Commons answered them: a field holding an unfilled template
     read as empty, an unpaired wikitext link bracket removed, a licence
-    paragraph cut to the name, boilerplate read as empty, and the unknown-author value read as empty where the credit names
-    somebody. A field no rule touches comes back as it went in, so a stored
-    row is its own image under this function, which is what build.py and
-    verify.py hold it to."""
+    paragraph cut to the name, boilerplate read as empty, and the
+    unknown-author value read as empty where the credit names somebody. A
+    field no rule touches comes back as it went in, so a stored row is its
+    own image under this function, which is what build.py and verify.py hold
+    it to."""
     artist = credit_without_template_residue(artist)
     credit = credit_without_template_residue(credit)
     artist = credit_without_licence(credit_without_link_residue(artist))
