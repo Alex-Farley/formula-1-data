@@ -57,7 +57,7 @@ def entry(position):
 
 # (test name, section, the check that must fail, the SQL that breaks it).
 # The section is a verify.py function name, as `verify.py --list` prints it.
-PUBLISHED_CHECK = ("every race or pole total a car article publishes below the race "
+PUBLISHED_CHECK = ("every race, win or pole total a car article publishes below the race "
                    "records' count for its chassis is filed carrying both")
 LAYOUT_CHECK = ("every layout length and turn count F1DB gives differently is on the "
                 "record")
@@ -312,6 +312,10 @@ MUTATIONS = [
     ("a_published_total_below_the_records_not_filed", "the_chassis_register",
      PUBLISHED_CHECK,
      "UPDATE chassis SET published_races = 1 WHERE id = 'mclaren-mp4-4'"),
+    # 15 is above either MP4/2's own wins, 12 and 6, and below the two together.
+    ("a_published_win_total_below_a_familys_wins", "the_chassis_register",
+     PUBLISHED_CHECK,
+     "UPDATE chassis SET published_wins = 15 WHERE article = 'McLaren MP4/2'"),
     ("a_filed_published_total_whose_record_moved", "the_chassis_register",
      PUBLISHED_CHECK,
      "UPDATE discrepancies SET derived_value = '6' "

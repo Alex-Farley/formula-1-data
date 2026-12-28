@@ -1214,10 +1214,12 @@ CREATE TABLE chassis (
     -- published career figures off the same article. Not specifications:
     -- these are the numbers the database derives from its own race records,
     -- and comparing the two is what proves a linkage rather than assuming it.
-    -- One above the records' count is no disagreement: the article's subject
-    -- may be a family, and its races not all championship ones or all linked
-    -- to a chassis here. One below it is, and is a `discrepancies` row of
-    -- kind 'published-figure' (DA-38).
+    -- One above the records' count is not filed as a disagreement: the
+    -- article's subject may be a family, it may count races entered and not
+    -- started or races outside the championship, and not every entry is
+    -- linked to a chassis here. One below the count of races its chassis
+    -- started, won or took pole in is a `discrepancies` row of kind
+    -- 'published-figure' (DA-38).
     published_races INTEGER,                   -- the article's subject's, not only this chassis's
     published_wins  INTEGER,                   -- likewise: the wins of the article's subject
     published_poles INTEGER,                   -- likewise: the poles of the article's subject

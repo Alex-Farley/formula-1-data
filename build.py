@@ -6064,16 +6064,18 @@ def _stage_38_file_late_disagreements(b):
 
 
 def _file_published_below_records(cur):
-    """File every race and pole total a car article publishes that is below
+    """File every race, win and pole total a car article publishes that is below
     what the race records link to the chassis read from it (DA-38).
 
     data/cars.py, above PUBLISHED_BELOW_RECORDS, says why only below. Counted
     by article, over every chassis that names it, and only to the day the
     articles were read, so a race run since is never the difference and a
-    refresh cannot make one."""
+    refresh's new race cannot make one. Reading the articles again can: one
+    not yet brought up to date after a race weekend is below the records until
+    it is, and stops the build until it is declared or read again."""
     declared = {}
     for ch_id, field, published, counted, status, note, why in CR.PUBLISHED_BELOW_RECORDS:
-        if field not in ("published_races", "published_poles"):
+        if field not in ("published_races", "published_wins", "published_poles"):
             raise SystemExit(f"PUBLISHED_BELOW_RECORDS: {ch_id} {field!r} is not a "
                              f"figure compared")
         row = cur.execute("SELECT article, full_name FROM chassis WHERE id = ?",
@@ -6085,24 +6087,28 @@ def _file_published_below_records(cur):
             raise SystemExit(f"PUBLISHED_BELOW_RECORDS declares {row[0]} {field} twice")
         declared[(row[0], field)] = (ch_id, row[1], (published, counted), status, note, why)
     found = {}
-    for article, kinds, races, poles, started, on_pole in cur.execute(f"""
+    for article, kinds, races, wins, poles, started, won, on_pole in cur.execute(f"""
             WITH linked AS (
                 SELECT c.article,
                        COUNT(DISTINCT CASE WHEN {STARTED} THEN e.race_id END) AS started,
+                       COUNT(DISTINCT CASE WHEN e.finish_position = 1 THEN e.race_id END) AS won,
                        COUNT(DISTINCT CASE WHEN e.pole = 1 THEN e.race_id END) AS on_pole
                   FROM chassis c JOIN race_entries e ON e.chassis_id = c.id
                   JOIN races r ON r.id = e.race_id
                  WHERE c.article IS NOT NULL AND r.date_iso <= ?
                  GROUP BY c.article)
             SELECT c.article, COUNT(DISTINCT COALESCE(c.published_races, 'none') || '|'
+                                          || COALESCE(c.published_wins, 'none') || '|'
                                           || COALESCE(c.published_poles, 'none')),
-                   MAX(c.published_races), MAX(c.published_poles), l.started, l.on_pole
+                   MAX(c.published_races), MAX(c.published_wins), MAX(c.published_poles),
+                   l.started, l.won, l.on_pole
               FROM chassis c JOIN linked l ON l.article = c.article
              GROUP BY c.article""", (HV.car_specs_read_on(),)).fetchall():
         if kinds != 1:
             raise SystemExit(f"the chassis read from {article!r} carry different "
                              f"published figures; an article gives one")
         for field, published, counted in (("published_races", races, started),
+                                          ("published_wins", wins, won),
                                           ("published_poles", poles, on_pole)):
             if published is not None and published < counted:
                 found[(article, field)] = (published, counted)

@@ -417,12 +417,16 @@ class CareerFigures(unittest.TestCase):
 
     def test_a_typed_figure_is_read(self):
         for raw, want in (("22", 22), (" 0", 0), ("40 (39 starts)", 40),
-                          ("{{nowrap|16}}", 16), ("<b>5</b><ref>x</ref>", 5)):
+                          ("{{nowrap|16}}", 16), ("<b>5</b><ref>x</ref>", 5),
+                          ("0<!-- {{F1cstat|ALP|poles}} -->", 0),
+                          ("22<ref>{{F1stat|HAM|wins}}</ref>", 22)):
             self.assertEqual(WS.career(raw), want, raw)
 
     def test_a_computed_figure_is_not_established(self):
         for raw in ("{{sum|{{F1cstat|ALP|poles}}|0}}", "{{F1stat|HAM|wins}}",
-                    "{{Sum|1|0}}", "{{#expr:3+4}}", "", None, "TBD"):
+                    "{{Sum|1|0}}", "{{#expr:3+4}}",
+                    # read as its last parameter, 4039
+                    "40{{#tag:ref|39 starts}}", "", None, "TBD"):
             self.assertIsNone(WS.career(raw), raw)
 
 

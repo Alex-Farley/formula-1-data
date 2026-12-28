@@ -234,7 +234,9 @@ function CarBody({ id, chassis, variants, data }) {
       </Section>
 
       {/* Where the car's two rows give a figure differently, both readings,
-          beside the figure shown from one of them (IA-28). */}
+          beside the figure shown from one of them (IA-28); and where its
+          article publishes fewer races, wins or poles than the race records
+          count, both of those (DA-38). */}
       <Disagreement rows={rows(data, 'disagreements')} what="this car" />
 
       {winsDiffer && (

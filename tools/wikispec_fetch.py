@@ -557,8 +557,11 @@ COMPUTED = re.compile(r"\{\{\s*(?:(?:sum|f1[a-z]*stat)\s*[|}]|#\w+:)", re.I)
 
 
 def career(raw):
-    """A published career figure, or None where the page does not state one."""
-    if raw is None or COMPUTED.search(raw):
+    """A published career figure, or None where the page does not state one.
+
+    A template in a comment or a <ref> is not the figure, so both go first."""
+    raw = re.sub(r"<!--.*?-->|<ref[^>]*/>|<ref.*?</ref>", "", raw or "", flags=re.S | re.I)
+    if COMPUTED.search(raw):
         return None
     m = re.match(r"^\s*(\d+)", strip(raw) or "")
     return int(m.group(1)) if m else None

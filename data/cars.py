@@ -727,25 +727,28 @@ CHASSIS_DISAGREEMENTS = [
 
 
 # ---------------------------------------------------------------------
-# Where a chassis's Wikipedia article publishes fewer races or poles than the
-# race records link to the chassis the article is read for (DA-38).
+# Where a chassis's Wikipedia article publishes fewer races, wins or poles than
+# the race records link to the chassis the article is read for (DA-38).
 #
 # chassis.published_* is the career of the article's subject, and that subject
 # can be wider than the register's chassis: a family with variants registered
 # apart, races outside the championship, entries this database cannot tie to
-# one chassis. So a published figure ABOVE the records' count contradicts
-# nothing, and none is filed. One BELOW it has no such reading: the article
-# gives its subject fewer races than are already counted for part of it. Each
+# one chassis. And many articles count races entered, where the records' side
+# here is races started. So a published figure ABOVE the records' count is not
+# by itself a disagreement, and none is filed; they have not been read one by
+# one, and some may be miscounts (the RAM 03's 15, against 14 races entered).
+# One BELOW it has no such reading: the article gives its subject fewer races
+# than are already counted for part of it. Each
 # is declared here with what the article itself shows, and build.py files it
 # in `discrepancies`. The build refuses one that is not declared, a
 # declaration nothing bears out, and one whose figures have moved.
 #
 # The comparison is by article, because every chassis read from one carries
 # its one figure: the records' side is the distinct races its chassis started
-# (STARTED in build.py) or took pole in, together. The row is filed on the one
-# chassis named here. Races are held to starts, not entries, since an article
-# that leaves out a race the car did not start is right to. No published win
-# total is below the records'; build.py refuses one outright.
+# (STARTED in build.py), won or took pole in, together. The row is filed on the
+# one chassis named here. Races are held to starts, not entries, since an
+# article that leaves out a race the car did not start is right to. No
+# published win total is below the records' today.
 #
 # The articles were read on 2026-12-28, at the revisions cited, bar the Matra
 # MS10's table, which is as harvest/chassis_rounds.txt holds it.
@@ -766,19 +769,22 @@ PUBLISHED_BELOW_RECORDS = [
      "are the two cars' starts together: 18 in 2004 and 16 in 2005. The "
      "article describes the 006 alone, last raced at the 2004 Brazilian Grand "
      "Prix, so its 18 is right for that car and is not a figure for the 007. "
+     "What is open is the 007's own published figure. "
      + _WIKI + "1391551061"),
     ("bar-007", "published_poles", 1, 2, "open", _OTHER_CAR,
      "F1DB's chassis register gives BAR's car of 2005, the 007, the name BAR "
      "006, so the BAR 006's article is read for both cars. Its one pole is "
      "Jenson Button's at the 2004 San Marino Grand Prix, in the 006; the "
      "records' second is his at the 2005 Canadian Grand Prix, in the 007, whose "
-     "races the article does not cover. " + _WIKI + "1391551061"),
+     "races the article does not cover. What is open is the 007's own "
+     "published figure. " + _WIKI + "1391551061"),
     ("brm-p48-57", "published_races", 7, 18, "open", _OTHER_CAR,
      "The BRM P48's article is read for the P48 and the P48/57, and the "
      "records' 18 are the two cars' starts together: seven in 1960, and 11 in "
      "1961 and 1962. The article describes the P48 as raced in 1960 and "
      "replaced by the P48/57 the following year, so its 7 is right "
-     "for the P48 and is not a figure for the P48/57. " + _WIKI + "1393212633"),
+     "for the P48 and is not a figure for the P48/57. What is open is the "
+     "P48/57's own published figure. " + _WIKI + "1393212633"),
     ("cooper-t45", "published_races", 17, 18, "resolved", _OWN_TABLE,
      "The article's infobox gives 17 races. Its results table has a T45 "
      "starting 18: nine in 1958, five in 1959, three in 1960 and one in 1961, "
@@ -813,7 +819,8 @@ PUBLISHED_BELOW_RECORDS = [
      "PS04B, a separate design. F1DB enters the team's 2004 car as the PS04, "
      "and the register read this article for it by the name. So the 0 is "
      "right for the car the article describes, and the 18 for the car that "
-     "raced. " + _WIKI + "1387248954"),
+     "raced. What is open is that car's own published figure. " + _WIKI
+     + "1387248954"),
     ("shadow-dn3b", "published_races", 14, 16, "resolved", _OWN_TABLE,
      "The article covers the DN3 and the DN3B, and its infobox gives 14 "
      "races, the DN3's in 1974. Its results table has the DN3B starting two "

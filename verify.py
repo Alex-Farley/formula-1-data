@@ -5193,30 +5193,30 @@ def the_chassis_register():
     print(f"  [info] {cmp_} chassis have both a derived and a published win "
           f"count; {exact} agree exactly")
 
-    # A published total above the records' may be a wider subject's, and is
-    # counted; one below what is linked to the article's chassis is a
-    # disagreement whatever the subject (DA-38). Every one is a row carrying
+    # A published total above the records' may be a wider subject's, or count
+    # races entered and not started, and is only counted; one below what is
+    # linked to the article's chassis is a disagreement whatever the subject
+    # (DA-38). Every one is a row carrying
     # both figures, on one chassis of the article, and no other row stands.
     # Counted here entry by entry, not through the build's query; only the
     # rule for a start is shared.
     import build
     _day = harvest_module().car_specs_read_on()
     _of = {r[0]: r[1:] for r in con.execute("""SELECT id, article, published_races,
-        published_poles FROM chassis WHERE article IS NOT NULL""")}
+        published_wins, published_poles FROM chassis WHERE article IS NOT NULL""")}
     _seen = {}
-    for ch, race, began, pole in con.execute(f"""SELECT e.chassis_id, e.race_id, {build.STARTED},
-            e.pole FROM race_entries e JOIN races r ON r.id = e.race_id
+    for ch, race, *did in con.execute(f"""SELECT e.chassis_id, e.race_id, {build.STARTED},
+            e.finish_position = 1, e.pole FROM race_entries e JOIN races r ON r.id = e.race_id
             WHERE e.chassis_id IS NOT NULL AND r.date_iso <= ?""", (_day,)):
         if ch in _of:
-            at = _seen.setdefault(_of[ch][0], (set(), set()))
-            if began:
-                at[0].add(race)
-            if pole:
-                at[1].add(race)
+            at = _seen.setdefault(_of[ch][0], (set(), set(), set()))
+            for races_of, yes in zip(at, did):
+                if yes:
+                    races_of.add(race)
     _want, _above = {}, 0
-    for article, races, poles in sorted(set(_of.values()), key=str):
-        for field, given, linked in zip(("published_races", "published_poles"),
-                                        (races, poles), _seen.get(article, ((), ()))):
+    for article, *totals in sorted(set(_of.values()), key=str):
+        for field, given, linked in zip(("published_races", "published_wins", "published_poles"),
+                                        totals, _seen.get(article, ((), (), ()))):
             if given is not None and given < len(linked):
                 _want[(article, field)] = (str(given), str(len(linked)))
             _above += given is not None and given > len(linked)
@@ -5228,12 +5228,12 @@ def the_chassis_register():
             f"{_got.get((a, f), 'nowhere')}"
             for a, f in sorted(set(_want) | set(_got))
             if _got.get((a, f)) != [_want.get((a, f))]]
-    check("every race or pole total a car article publishes below the race records' "
+    check("every race, win or pole total a car article publishes below the race records' "
           "count for its chassis is filed carrying both", bool(_want) and not _bad,
           "; ".join(_bad[:4]))
-    print(f"  [info] {len(_want)} published race and pole totals are below the race "
-          f"records' and filed; {_above} are above them, which a family's article "
-          f"or an entry with no chassis allows")
+    print(f"  [info] {len(_want)} published race, win and pole totals are below the race "
+          f"records' and filed; {_above} are above them, which a family's article, a race "
+          f"entered and not started or an entry with no chassis allows")
 
     # A car and the chassis it covers hold some of the same figures, reached by
     # different routes. Where both are present they must agree.
