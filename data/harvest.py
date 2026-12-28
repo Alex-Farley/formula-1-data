@@ -4326,10 +4326,16 @@ def load_race_images():
 # The pilot: the drivers with a race entry in this season.
 DRIVER_PORTRAIT_SEASON = 2026
 
-# A photograph, in a format a browser draws. PNG is here and not on the
-# circuit route because a driver's lead image is a photograph whatever it was
-# saved as, where a circuit's PNG is a map.
-DRIVER_PORTRAIT_SUFFIX = (".jpg", ".jpeg", ".png")
+# JPEGs only, as on the circuit and race routes, for weight: a photograph
+# saved as a PNG stays one at every width Commons serves, and the first run's
+# was 6.3 MB at the width the other routes ask for.
+DRIVER_PORTRAIT_SUFFIX = (".jpg", ".jpeg")
+
+# The width asked of the API for a portrait's thumb_url, one of the widths
+# Commons serves. The page draws it at 120 px and less, so this is enough for
+# a screen of two pixels to the point and more; the other routes' 800 is not
+# a thumbnail's. PORTRAIT_WIDTH in web/src/lib/commons.js must agree.
+DRIVER_PORTRAIT_WIDTH = 330
 
 
 def name_words(text):
@@ -4353,10 +4359,11 @@ def driver_name_forms(full_name, article):
     return sorted({by_article, by_register} - {""})
 
 
-# What may follow the name in the category's title. Anything else - a
-# driver's helmets, statues or cars - is of the driver and not a photograph
-# filed as being of them.
-_DRIVER_CATEGORY_TAIL = re.compile(r"(?: racing driver)?(?: in \d{4}| at .+)?")
+# What may follow the name in the category's title: a year, or an event that
+# carries one. Anything else - a driver's helmets, statues or cars, or the
+# driver at a waxworks - is not a photograph filed as being of them.
+_DRIVER_CATEGORY_TAIL = re.compile(
+    r"(?: racing driver)?(?: in \d{4}| at the \d{4} .+)?")
 
 
 def driver_category_names(category, forms):

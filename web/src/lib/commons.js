@@ -16,6 +16,17 @@
 export const THUMB_WIDTH = 800
 
 /**
+ * The same, for a driver's portrait (PD-18): the `driver` route is asked for
+ * at this width because the page draws it at 120 px, and at the other
+ * routes' a phone fetched a picture eight times the width of its box.
+ * DRIVER_PORTRAIT_WIDTH in data/harvest.py, which must agree.
+ */
+export const PORTRAIT_WIDTH = 330
+
+/** The widest a row's stored address can stand in for. */
+const storedWidth = (image) => (image?.route === 'driver' ? PORTRAIT_WIDTH : THUMB_WIDTH)
+
+/**
  * A thumbnail URL for a row of `article_images`.
  *
  * The row's `thumb_url` where it has one and the width asked is within it
@@ -33,7 +44,7 @@ export const THUMB_WIDTH = 800
  * gives it or it is not used, and this stays the one place that decides.
  */
 export function thumbUrl(image, width = THUMB_WIDTH, { direct = true } = {}) {
-  const stored = direct && width <= THUMB_WIDTH ? String(image?.thumb_url ?? '').trim() : ''
+  const stored = direct && width <= storedWidth(image) ? String(image?.thumb_url ?? '').trim() : ''
   if (stored) return stored
   const bare = String(image?.file_name ?? '')
     .replace(/^File:/, '')

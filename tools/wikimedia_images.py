@@ -301,6 +301,8 @@ none, so nothing here is found by searching for a name:
      the images Wikidata's item gives for the person (P18) are tried in the
      item's order; Lewis Hamilton's lead image was under the Open Government
      Licence on the first run, which is not on the FREE list.
+     The thumbnail is asked for at DRIVER_PORTRAIT_WIDTH, not THUMB_WIDTH,
+     because the page draws it at 120 px.
   c. **Commons files it under the driver.** One of the file's own
      categories is the driver's name, alone or by year or event
      (data/harvest.py driver_category_names). That category is stored on the
@@ -308,8 +310,8 @@ none, so nothing here is found by searching for a name:
 
 Checks 1 to 3 apply unchanged, asked of en.wikipedia.org like the article
 route, so `repository` is `shared`; so do the refusals of a file whose name
-carries a copyright mark and of a credit claiming somebody else's
-permission. The rows enter at `unverified`. `name_matches` records whether
+is not a JPEG's or carries a copyright mark, and of a credit claiming
+somebody else's permission. The rows enter at `unverified`. `name_matches` records whether
 the file's name carries the family name and is enforced nowhere.
 """
 import argparse
@@ -753,8 +755,9 @@ def drawn_size(ii):
     return (tw, th)
 
 
-def file_info(files, log, endpoint=API):
-    """'File:...' -> dict of repository, licence and attribution.
+def file_info(files, log, endpoint=API, width=THUMB_WIDTH):
+    """'File:...' -> dict of repository, licence and attribution, with the
+    thumbnail at `width`: the driver route's is narrower than the others'.
 
     `host` and `namespace` are what the category route's check 1 reads: the
     wiki that answered, and where the page sits on it.
@@ -764,7 +767,7 @@ def file_info(files, log, endpoint=API):
     for n, batch in enumerate(batches(files), 1):
         print(f"  file metadata, batch {n}: {len(batch)} files", flush=True)
         d = api(action="query", prop="imageinfo",
-                iiprop="url|size|extmetadata", iiurlwidth=str(THUMB_WIDTH),
+                iiprop="url|size|extmetadata", iiurlwidth=str(width),
                 titles="|".join(batch), endpoint=endpoint)
         for p in d.get("query", {}).get("pages", []) or []:
             name = title_key(p.get("title"))
@@ -1706,7 +1709,7 @@ def file_categories(files):
 def portrait_refusal(file_name, categories, forms, H):
     """(the category that names the driver, None), or (None, why not)."""
     if not file_name.lower().endswith(H.DRIVER_PORTRAIT_SUFFIX):
-        return None, f"{file_name} is not a JPEG or a PNG"
+        return None, f"{file_name} is not a JPEG"
     if H.CIRCUIT_PHOTOGRAPH_MARKED.search(file_name):
         return None, f"{file_name} carries a copyright mark in its name"
     named = sorted(c for c in categories if H.driver_category_names(c, forms))
@@ -1753,7 +1756,7 @@ def main_driver(args):
             log.append(f"{did}\tREFUSED\tneither {article} nor {item} "
                        f"carries an image")
     wanted = sorted({f for fs in plan.values() for f in fs})
-    info = file_info(wanted, log)
+    info = file_info(wanted, log, width=H.DRIVER_PORTRAIT_WIDTH)
     filed = file_categories(wanted)
 
     rows = []
@@ -1969,13 +1972,21 @@ LINKS_NOTE = ("# artist and credit of the rows naming a link's text and not "
               "its address last re-fetched by tools/wikimedia_images.py "
               "--links on ")
 
+def portrait_width():
+    """data/harvest.py DRIVER_PORTRAIT_WIDTH."""
+    return circuit_data()[0].DRIVER_PORTRAIT_WIDTH
+
+
 # The five committed files: name, the column a row is keyed on, the columns
-# this tool writes, and the API that answers for the route's files.
-COMMITTED = (("article_images.txt", "article", COLUMNS, API),
-             ("category_images.txt", "chassis_id", CAT_COLUMNS, COMMONS_API),
-             ("circuit_images.txt", "circuit_id", CIRCUIT_COLUMNS, API),
-             ("race_images.txt", "category", RACE_COLUMNS, COMMONS_API),
-             ("driver_images.txt", "driver_id", DRIVER_COLUMNS, API))
+# this tool writes, the API that answers for the route's files, and the
+# width its thumbnails are asked for at.
+COMMITTED = (("article_images.txt", "article", COLUMNS, API, THUMB_WIDTH),
+             ("category_images.txt", "chassis_id", CAT_COLUMNS, COMMONS_API,
+              THUMB_WIDTH),
+             ("circuit_images.txt", "circuit_id", CIRCUIT_COLUMNS, API, THUMB_WIDTH),
+             ("race_images.txt", "category", RACE_COLUMNS, COMMONS_API, THUMB_WIDTH),
+             ("driver_images.txt", "driver_id", DRIVER_COLUMNS, API,
+              portrait_width()))
 
 
 def read_committed(name, columns, own_note):
@@ -2035,11 +2046,11 @@ def main_thumbs():
     and written back line for line: the rows, their order and their credits
     are the dated run's. Only the column and a dated note in the header move.
     """
-    for name, key, columns, endpoint in COMMITTED:
+    for name, key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, THUMBS_NOTE)
         print(f"{name}: {len(rows)} rows", flush=True)
         info = file_info(sorted({r["file_name"] for r in rows}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         for r in rows:
             r["thumb_url"] = (info.get(title_key(r["file_name"])) or {}
                               ).get("thumb_url")
@@ -2056,11 +2067,11 @@ def main_sizes():
     longer answers for keeps the size it has and is named: dropping it is
     choosing, which is a full run's to do.
     """
-    for name, key, columns, endpoint in COMMITTED:
+    for name, key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, SIZES_NOTE)
         print(f"{name}: {len(rows)} rows", flush=True)
         info = file_info(sorted({r["file_name"] for r in rows}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         changed, unanswered = 0, []
         for r in rows:
             meta = info.get(title_key(r["file_name"])) or {}
@@ -2088,7 +2099,7 @@ def main_credits():
     that is choosing - and stops the pass instead, for a full run of its
     route."""
     H, _register = circuit_data()
-    for name, _key, columns, _endpoint in COMMITTED:
+    for name, _key, columns, _endpoint, _width in COMMITTED:
         notes, rows = read_committed(name, columns, CREDITS_NOTE)
         changed, nobody = 0, []
         for r in rows:
@@ -2119,7 +2130,7 @@ def main_links():
     has and is named; a row the rule would leave naming nobody stops the
     pass, as main_credits() does."""
     H, _register = circuit_data()
-    for name, _key, columns, endpoint in COMMITTED:
+    for name, _key, columns, endpoint, width in COMMITTED:
         notes, rows = read_committed(name, columns, LINKS_NOTE)
         held = [r for r in rows
                 if LINK_TEXT_NAMES_NOTHING.match(r["artist"] or "")
@@ -2128,7 +2139,7 @@ def main_links():
             print(f"{name}: no row holds a link's text alone", flush=True)
             continue
         info = file_info(sorted({r["file_name"] for r in held}), [],
-                         endpoint=endpoint)
+                         endpoint=endpoint, width=width)
         changed, nobody = 0, []
         for r in held:
             meta = info.get(title_key(r["file_name"]))

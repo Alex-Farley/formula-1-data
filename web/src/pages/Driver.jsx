@@ -16,9 +16,9 @@ import { ByRoundSpark } from '../charts/Spark.jsx'
 import { byRoundText } from '../charts/spark.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { FIGHT_QUERIES, currentTitle, fightCitation, fightLine, mergeSources } from '../queries/season.js'
-import { canShow } from '../lib/commons.js'
+import { PORTRAIT_WIDTH, canShow } from '../lib/commons.js'
 import { EMPTY, missing, points as fmtPoints, result } from '../lib/format.js'
-import { EYEBROWS, ENTRIES_NOTE, LABELS, NAMES, PHOTOGRAPH_WIDTH } from '../lib/site.js'
+import { EYEBROWS, ENTRIES_NOTE, LABELS, NAMES } from '../lib/site.js'
 import { FOLD_NOUN } from '../lib/table.js'
 import { carName } from '../queries/race.js'
 import { colourForEntry, colourSource, driverBandNote, lastTeamColour } from '../lib/liveries.js'
@@ -386,7 +386,7 @@ function DriverBody({ driver, data }) {
                   the subject, and here Commons' own filing does. */}
               <CommonsImage
                 image={portrait}
-                width={PHOTOGRAPH_WIDTH}
+                width={PORTRAIT_WIDTH}
                 alt={portraitAlt(driver.full_name)}
                 showCheck={false}
               />

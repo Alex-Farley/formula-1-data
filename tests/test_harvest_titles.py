@@ -471,6 +471,7 @@ class DriverPortrait(unittest.TestCase):
         for category in ("Category:2024 Dutch Grand Prix",
                          "Category:Max Verstappen's helmets",
                          "Category:Max Verstappen fans in 2024",
+                         "Category:Max Verstappen at Madame Tussauds",
                          "Category:Jos Verstappen in 2000",
                          "Max Verstappen in 2024"):
             self.assertFalse(self.names(category, "Max Verstappen",
@@ -520,6 +521,7 @@ class DriverPortrait(unittest.TestCase):
             WI.portrait_refusal("File:STP 3973.jpg", filed, forms, self.H),
             ("Category:Max Verstappen (racing driver) in 2024", None))
         for file_name, categories in (("File:Signature.svg", filed),
+                                      ("File:Max.png", filed),
                                       ("File:Max (c) Team.jpg", filed),
                                       ("File:STP 3973.jpg", filed[:1]),
                                       ("File:STP 3973.jpg", [])):

@@ -300,7 +300,7 @@ import {
   roundStates,
   timelineName,
 } from '../src/lib/outline.js'
-import { THUMB_WIDTH, attribution, canShow, fileLinkName, fileTitle, thumbUrl } from '../src/lib/commons.js'
+import { PORTRAIT_WIDTH, THUMB_WIDTH, attribution, canShow, fileLinkName, fileTitle, thumbUrl } from '../src/lib/commons.js'
 import { GRACE_DAYS, LATE_NOTE, lateDays, lateLine, lateNotice, lateRaces, raceDay, readerDay } from '../src/lib/refresh.js'
 import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
 import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS } from '../src/queries/sessions.js'
@@ -3124,6 +3124,13 @@ describe('thumbUrl and fileTitle: the stored address, or one built from the file
     assert.equal(thumbUrl({ file_name: 'File:X.jpg', thumb_url: null }, 600), `${built}600`)
     assert.equal(thumbUrl({ file_name: 'File:X.jpg', thumb_url: ' ' }, 600), `${built}600`)
     assert.equal(thumbUrl({ file_name: 'File:X.jpg', thumb_url: stored }, 600, { direct: false }), `${built}600`)
+  })
+  it('takes a portrait\'s stored address only up to the narrower width it was fetched at (PD-18)', () => {
+    const portrait = { route: 'driver', file_name: 'File:X.jpg', thumb_url: stored.replace('960px', '330px') }
+    assert.equal(thumbUrl(portrait, PORTRAIT_WIDTH), portrait.thumb_url)
+    assert.equal(thumbUrl(portrait, 600), 'https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg?width=600')
+    const python = readFileSync(new URL('../../data/harvest.py', import.meta.url), 'utf8')
+    assert.equal(PORTRAIT_WIDTH, Number(/^DRIVER_PORTRAIT_WIDTH = (\d+)$/m.exec(python)?.[1]), 'and data/harvest.py asks for the same')
   })
   it('is null for no file name rather than a URL to nothing', () => {
     assert.equal(thumbUrl({ file_name: '' }), null)

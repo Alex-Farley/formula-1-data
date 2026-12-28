@@ -91,7 +91,7 @@ import {
 // file emits HTML - but the question it answers, "who is credited and may this
 // be shown at all", has exactly one answer on this site, and it is imported
 // here for the same reason the cars gallery had to stop writing its own.
-import { attribution, canShow, categoryUrl, fileLinkName, fileTitle, photoAlt, thumbUrl } from '../src/lib/commons.js'
+import { PORTRAIT_WIDTH, attribution, canShow, categoryUrl, fileLinkName, fileTitle, photoAlt, thumbUrl } from '../src/lib/commons.js'
 import {
   ABOUT,
   ABOUT_LEDE,
@@ -4575,7 +4575,7 @@ const seasonsTable = (rows) =>
       body: `
         ${opening({ eyebrow: EYEBROWS.driver(d.nationality, d.born), title: NAMES.driver(d.full_name).headline, lede: lede(d, derived, constructors, practice) })}
         ${liveryBand(teamColour, driverBandNote(lastTeam, teamColour))}
-        ${portrait ? `<div class="page-photo page-portrait">${photograph(portrait, PHOTOGRAPH_WIDTH, null, portraitAlt(d.full_name), false)}</div>` : ''}
+        ${portrait ? `<div class="page-photo page-portrait">${photograph(portrait, PORTRAIT_WIDTH, null, portraitAlt(d.full_name), false)}</div>` : ''}
         ${practiceOnly ? noteBox(PRACTICE_ONLY_NOTICE.head, PRACTICE_ONLY_NOTICE.body) : ''}
         ${
           practiceOnly

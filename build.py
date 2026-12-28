@@ -5815,11 +5815,12 @@ def _stage_36d_driver_portraits(b):
     # Keyed on the driver, at 'unverified', the article route's rung. The
     # harvest's checks run again here: the article was matched on the date of
     # birth, so the date it was matched on must still be the register's; the
-    # Commons category must still name the driver; and the file must be a
-    # photograph on Commons, freely licensed, with somebody to credit. A row
-    # whose driver's date or name has since been corrected is passed over and
-    # named here, not shown on a match that no longer holds; verify.py's
-    # floor on driver_id then fails and says which harvest to rerun.
+    # Commons category must name the driver, as the register or the article
+    # spells them; and the file must be a photograph on Commons, freely
+    # licensed, with somebody to credit. A row that fails either of the first
+    # two is passed over and named here, not shown on a match that no longer
+    # holds; verify.py's floor on driver_id then fails and says which harvest
+    # to rerun.
     register = {did: (name, born) for did, name, born in
                 cur.execute("SELECT id, full_name, born FROM drivers")}
     kept, stale = 0, []
@@ -5835,7 +5836,7 @@ def _stage_36d_driver_portraits(b):
         f = im.get("file_name") or ""
         where = f"driver_images: {did}"
         if not f.lower().endswith(HV.DRIVER_PORTRAIT_SUFFIX):
-            raise SystemExit(f"{where}'s {f} is not a JPEG or a PNG.")
+            raise SystemExit(f"{where}'s {f} is not a JPEG.")
         if HV.CIRCUIT_PHOTOGRAPH_MARKED.search(f):
             raise SystemExit(f"{where}'s {f} carries a copyright mark in its "
                              f"name.")
@@ -5865,8 +5866,8 @@ def _stage_36d_driver_portraits(b):
              int(im["height"]) if im.get("height") else None,
              int(HV.driver_file_names(f, name)), "unverified"))
         kept += 1
-    print(f"  driver portraits: {kept} at 'unverified'; {len(stale)} whose "
-          f"name or date of birth has changed since the harvest"
+    print(f"  driver portraits: {kept} at 'unverified'; {len(stale)} passed "
+          f"over, their date of birth or category no longer the driver's"
           + (f" ({', '.join(map(str, stale))})" if stale else ""))
 
 

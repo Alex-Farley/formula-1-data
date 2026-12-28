@@ -9017,13 +9017,15 @@ def illustration_and_geometry():
         # to the register's name and the article's; this holds it to a third,
         # F1DB's own id for the driver, every word of which the Commons
         # category must carry - so `carlos-sainz-jr` is not answered by his
-        # father's category. The pilot is one season's drivers, a face is
+        # father's category. Up to its year or event the title may hold the
+        # driver's names and nothing more, which leaves out their helmets,
+        # and an event must open on its year. The pilot is one season's drivers, a face is
         # nobody else's, and the rung is the one that claims nothing about
         # what the photograph shows.
         misfiled, faces = [], {}
         for r in con.execute("""SELECT i.driver_id, i.file_name, i.category,
                     i.confidence, i.name_matches, i.artist, i.credit,
-                    d.full_name, d.f1db_id,
+                    i.thumb_url, i.width, d.full_name, d.f1db_id,
                     EXISTS (SELECT 1 FROM race_entries e
                               JOIN races r ON r.id = e.race_id
                              WHERE e.driver_id = i.driver_id
@@ -9032,19 +9034,35 @@ def illustration_and_geometry():
                 WHERE i.route = 'driver'""", (H.DRIVER_PORTRAIT_SEASON,)):
             did, f = r["driver_id"], r["file_name"]
             faces.setdefault(f, []).append(did)
-            words = set(H.name_words(r["category"]).split())
+            title = H.name_words(
+                (r["category"] or "").removeprefix("Category:")).split()
+            words = set(title)
             wanted = set((r["f1db_id"] or "").split("-")) - {""}
             family = H.name_words(r["full_name"]).split()[-1:]
+            cut = next((i for i, w in enumerate(title) if w in ("in", "at")),
+                       len(title))
+            extra = (set(title[:cut]) - wanted - {"racing", "driver"}
+                     - set(H.name_words(r["full_name"]).split()))
+            tail = [w for w in title[cut + 1:] if w != "the"]
+            asked = re.search(r"/(\d+)px-[^/]*$", r["thumb_url"] or "")
             if not wanted:
                 misfiled.append(f"{did}: no F1DB id to hold its category to")
             elif not wanted <= words:
                 misfiled.append(f"{did}: {r['category']} is not named for "
                                 f"{r['f1db_id']}")
+            elif extra or (cut < len(title) and not (
+                    tail and re.fullmatch(r"\d{4}", tail[0]))):
+                misfiled.append(f"{did}: {r['category']} is of more than "
+                                f"the driver")
+            elif max(r["width"] or 0, int(asked.group(1)) if asked else 0
+                     ) > H.DRIVER_PORTRAIT_WIDTH:
+                misfiled.append(f"{did}: {f} is stored wider than "
+                                f"{H.DRIVER_PORTRAIT_WIDTH} px")
             elif not r["raced"]:
                 misfiled.append(f"{did}: no race entry in "
                                 f"{H.DRIVER_PORTRAIT_SEASON}")
             elif not f.lower().endswith(H.DRIVER_PORTRAIT_SUFFIX):
-                misfiled.append(f"{did}: {f} is not a JPEG or a PNG")
+                misfiled.append(f"{did}: {f} is not a JPEG")
             elif H.CIRCUIT_PHOTOGRAPH_MARKED.search(f):
                 misfiled.append(f"{did}: {f} carries a copyright mark")
             elif any(H.CREDIT_PERMISSION.search(r[c] or "")

@@ -7092,6 +7092,25 @@ try {
         `at ${width} its caption names the file, the photographer and the licence`,
       )
     }
+    // The photograph that does not arrive: the sentence takes its place and
+    // the credit is still whole, at the width where the two share a grid.
+    const offline = await browser.newContext({ viewport: { width: 320, height: 900 } })
+    const refused = await offline.newPage()
+    await refused.route(/(thumb|upload|commons)\.wikimedia\.org/, (route) => route.abort())
+    await refused.goto(`${BASE}/drivers/hamilton`, { waitUntil: 'domcontentloaded' })
+    await refused.waitForSelector("#root main figure.photo[data-state='failed']", { timeout: 30000 })
+    const failed = await refused.$eval('#root main figure.photo', (figure) => {
+      const box = (n) => n.getBoundingClientRect()
+      const sentence = figure.querySelector('.photo-failed')
+      const caption = figure.querySelector('figcaption')
+      return {
+        full: Math.abs(box(sentence).width - box(figure).width) < 1,
+        below: box(caption).top >= box(sentence).bottom,
+        whole: caption.scrollWidth <= caption.clientWidth && box(caption).bottom <= box(figure).bottom + 0.5,
+      }
+    })
+    truthy(failed.full && failed.below && failed.whole, `a portrait that did not arrive says so across the block, its credit whole under it (${JSON.stringify(failed)})`)
+    await offline.close()
     await page.setViewportSize(before)
     const header = /<header>([\s\S]*?)<\/header>/.exec(await (await fetch(`${BASE}/drivers/hamilton`)).text())?.[1] ?? ''
     truthy(header.includes('<div class="page-photo page-portrait"><figure class="photo">'), 'the static page draws it in the header too')
