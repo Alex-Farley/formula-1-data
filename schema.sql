@@ -2018,7 +2018,8 @@ CREATE TABLE points_systems (
 -- NULL `to_year` is the period still running. `sessions` counts the timed
 -- sessions whose times went into the grid, not the sessions run (a knockout
 -- is one session in three parts). `rule_107` is 1 where the FIA Sporting
--- Regulations set a 107% limit on the first part's times for that grid and 0
+-- Regulations set a 107% limit for that grid - of the pole position time to
+-- 2002, of the first part's fastest from 2011 - and 0
 -- where the issue read sets none; what the limit cost a driver changed in
 -- 2023, when the bar on starting the race went and an unclassified driver's
 -- participation was left to the stewards, and regulation_limits holds that.

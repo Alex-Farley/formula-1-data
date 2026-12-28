@@ -645,8 +645,11 @@ class Figures:
                     classes.setdefault(d, cls)
 
         def klass(value):
-            m = re.match(r"https?://([^/]+)", str(value).strip())
-            key = (m.group(1) if m else str(value).strip()).lower()
+            # An archived page is its publisher's, as verify.py reads it.
+            text = re.sub(r"^https?://web\.archive\.org/web/\d{14}/(?=https?://)",
+                          "", str(value).strip())
+            m = re.match(r"https?://([^/]+)", text)
+            key = (m.group(1) if m else text).lower()
             if key in classes:
                 return key
             return next((d for d in classes if key.endswith("." + d)), None)

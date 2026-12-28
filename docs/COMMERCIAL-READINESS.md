@@ -16,7 +16,7 @@ by the build rather than by anyone's memory.
 
     ./f1 licences
 
-Of the <!-- fig:sourced_rows -->180,828<!-- /fig --> sourced rows, <!-- fig:yes_share -->99.6%<!-- /fig --> carry a licence that permits
+Of the <!-- fig:sourced_rows -->180,839<!-- /fig --> sourced rows, <!-- fig:yes_share -->99.6%<!-- /fig --> carry a licence that permits
 redistribution outright. The remaining <!-- fig:facts_only_share -->0.4%<!-- /fig --> cite an official source as the
 **authority for a fact** and hold none of that source's prose. Nothing in the
 committed database may not be published.
@@ -24,14 +24,14 @@ committed database may not be published.
 | Class | Rows | Share |
 |---|---:|---:|
 | `yes` — redistributable on the terms given | <!-- fig:yes_rows -->180,058<!-- /fig --> | <!-- fig:yes_share -->99.6%<!-- /fig --> |
-| `facts-only` — the facts, not the expression | <!-- fig:facts_only_rows -->770<!-- /fig --> | <!-- fig:facts_only_share -->0.4%<!-- /fig --> |
+| `facts-only` — the facts, not the expression | <!-- fig:facts_only_rows -->781<!-- /fig --> | <!-- fig:facts_only_share -->0.4%<!-- /fig --> |
 | `no` — not redistributable | <!-- fig:no_rows -->0<!-- /fig --> | <!-- fig:no_share -->0.0%<!-- /fig --> |
 
 ---
 
 ## What was read
 
-In this database, <!-- fig:facts_only_rows -->770<!-- /fig --> rows cite `formula1.com` (<!-- fig:facts_only_formula1 -->657<!-- /fig -->) or `fia.com` (<!-- fig:facts_only_fia -->113<!-- /fig -->), the two sources whose
+In this database, <!-- fig:facts_only_rows -->781<!-- /fig --> rows cite `formula1.com` (<!-- fig:facts_only_formula1 -->652<!-- /fig -->) or `fia.com` (<!-- fig:facts_only_fia -->129<!-- /fig -->), the two sources whose
 licences are "FOM copyright; no reuse licence" and "FIA copyright; published
 for reference, not redistribution". Every one was examined and classified as
 either
@@ -40,7 +40,7 @@ either
   copyrightable, and restating one is not redistribution; or
 - **(b) text following the source's expression** — rewrite.
 
-**All <!-- fig:facts_only_rows -->770<!-- /fig --> are (a). None is (b).** The breakdown, across <!-- fig:facts_only_tables -->14<!-- /fig --> tables — every
+**All <!-- fig:facts_only_rows -->781<!-- /fig --> are (a). None is (b).** The breakdown, across <!-- fig:facts_only_tables -->14<!-- /fig --> tables — every
 figure here is a span `tools/readme_figures.py` writes from the database and
 `verify.py` checks. Two guards hold the list to the database: the writer
 refuses to run while a facts-only row sits in a table not listed here, and
@@ -57,8 +57,8 @@ fails — so a row nobody has read cannot be counted as read:
 | `races` | <!-- fig:fo_races -->71<!-- /fig --> | formula1.com | 2025–27 calendar | — |
 | `race_entries` | <!-- fig:fo_race_entries -->36<!-- /fig --> | formula1.com | 2025–26 race winners | — |
 | `regulation_changes` | <!-- fig:fo_regulation_changes -->69<!-- /fig --> | fia.com | year, category | `detail`, `impact` |
-| `regulation_limits` | <!-- fig:fo_regulation_limits -->29<!-- /fig --> | fia.com | numeric limits | `note` |
-| `qualifying_formats` | <!-- fig:fo_qualifying_formats -->19<!-- /fig --> | fia.com, formula1.com | how each grid was set from 1996: the period, format, sessions counted and whether a 107% limit applied | `note` |
+| `regulation_limits` | <!-- fig:fo_regulation_limits -->37<!-- /fig --> | fia.com | numeric limits | `note` |
+| `qualifying_formats` | <!-- fig:fo_qualifying_formats -->22<!-- /fig --> | fia.com, formula1.com | how each grid was set from 1996: the period, format, sessions counted and whether a 107% limit applied | `note` |
 | `tie_breaks` | <!-- fig:fo_tie_breaks -->3<!-- /fig --> | fia.com | how a tie on points was settled from 2009: the period, the article and what was counted | `rule` |
 | `sessions` | <!-- fig:fo_sessions -->115<!-- /fig --> | formula1.com | 2026 session start times (UTC) and circuit zone | — |
 | `season_entries` | <!-- fig:fo_season_entries -->23<!-- /fig --> | formula1.com | the <!-- fig:current_entries_year -->2026<!-- /fig --> entry list as declared: each driver's team, car and power unit by name, number, and race or reserve seat | — |
@@ -68,7 +68,7 @@ The prose columns in the right-hand column are **written for this project**,
 not taken from FOM or the FIA — `ATTRIBUTION.md` records regulations, safety,
 technical and glossary text as "written for this project from general
 knowledge", and the `qualifying_formats` notes are written for it from the
-regulations and the history they cite. They carry a separate obligation, from Wikipedia and not from
+regulations and from formula1.com's history of the formats. They carry a separate obligation, from Wikipedia and not from
 these sources, and are the subject of the prose pass rather than this one.
 The `tie_breaks` rules are written for it from the regulations too, but the
 prose pass has not read them, so `tools/facts_artefact.py` leaves them out
@@ -285,7 +285,7 @@ below, which was written for that decision and is kept as what it rests on
 
 - The <!-- fig:wp_race_rows -->2,253<!-- /fig --> race rows that cite a Wikipedia season article — <!-- fig:wp_races -->1,125<!-- /fig --> of
   `races` and <!-- fig:wp_race_entries -->1,128<!-- /fig --> of `race_entries` — are **bare facts**, on the same reading
-  *What was read* gives the <!-- fig:facts_only_formula1 -->657<!-- /fig --> formula1.com rows: results, dates and
+  *What was read* gives the <!-- fig:facts_only_formula1 -->652<!-- /fig --> formula1.com rows: results, dates and
   positions are not the expression CC BY-SA protects. The ruling's count was
   wider than these two tables: it took in every other row citing Wikipedia
   outside `claims` and `driver_note_sources` — <!-- fig:wp_drivers -->64<!-- /fig --> of `drivers`, <!-- fig:wp_cars -->29<!-- /fig --> of
@@ -445,8 +445,8 @@ use (§1(i)).
 
 On the pattern of [D-07] — a second file published beside `f1.db`, each
 carrying its own licence — the edition holds every sourced row that does not
-cite Wikipedia: <!-- fig:edition_rows -->173,349<!-- /fig --> of the <!-- fig:sourced_rows -->180,828<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->171,411<!-- /fig -->,
-the <!-- fig:facts_only_rows -->770<!-- /fig --> facts-only rows, which are bare facts on the reading above and put
+cite Wikipedia: <!-- fig:edition_rows -->173,360<!-- /fig --> of the <!-- fig:sourced_rows -->180,839<!-- /fig -->. That is F1DB's <!-- fig:f1db_rows -->171,411<!-- /fig -->,
+the <!-- fig:facts_only_rows -->781<!-- /fig --> facts-only rows, which are bare facts on the reading above and put
 nothing of FOM's or the FIA's under anyone's licence, and the <!-- fig:meteo_rows -->1,168<!-- /fig --> rows of
 race-day weather modelled through Open-Meteo, CC BY 4.0 as F1DB's are (AF-136). *Collective Database*
 is ODbL's term, not CC BY-SA's; the separation works for CC BY-SA only

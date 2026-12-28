@@ -3987,7 +3987,9 @@ def qualifying_formats_periods():
     # rule_107 is read only from the FIA's Sporting Regulations: it is set on
     # every row citing an fia.com document and NULL on every other, which is
     # the span known_gaps #19 declares.
-    fia = re.compile(r"https?://([a-z]+\.)?fia\.com/")
+    # The FIA's own copy, or the Internet Archive's of the FIA's own address.
+    fia = re.compile(r"(https://web\.archive\.org/web/\d{14}/)?"
+                     r"https?://([a-z0-9]+\.)?fia\.com/")
     bad = [f"#{r['id']} {r['from_year']} r{r['from_round']}" for r in rows
            if (r["rule_107"] is not None) != bool(fia.match(r["source"]))]
     check("rule_107 is set exactly on the qualifying periods read from the FIA's regulations",
@@ -4016,6 +4018,16 @@ def qualifying_formats_periods():
     check("known_gaps declares the unread 107% column exactly while a period holds NULL",
           con.execute("""SELECT COUNT(*) FROM known_gaps WHERE field = 'qualifying_formats.rule_107'
               AND key = 'qualifying-107-before-2009' AND state = 'open'""").fetchone()[0] == int(unread))
+    # The two tables read the 107% rule from the same issues, so a season one
+    # of them has is a season the other has too, up to the last issue read: a
+    # qualifying period still running reaches past it.
+    limited = {y for a, b in con.execute("""SELECT from_year, to_year FROM regulation_limits
+                   WHERE field = 'qualifying_107_pct'""") for y in range(a, b + 1)}
+    ruled = {y for (y,) in con.execute("SELECT DISTINCT year FROM races WHERE year >= 1996")
+             for p in (period(y, 1),) if p is not None and p["rule_107"] == 1}
+    missing = sorted(y for y in ruled - limited if y <= max(limited, default=0))
+    check("regulation_limits holds a 107% rule for every season rule_107 is set in",
+          bool(limited) and not missing, ", ".join(str(y) for y in missing))
 
 
 @section('TIE BREAKS: THE RULE AGAINST THE FINAL TABLES')
@@ -5358,6 +5370,19 @@ def the_chassis_register():
             (y0, y1, value)).fetchone()[0]
     check("no classified finisher fell below the season's classification threshold",
           pct and under == 0, f"{under} classified below the threshold in {len(pct)} span(s)")
+    # The rule is read season by season, so a season no issue was found for is a
+    # hole, and the holes are declared (WK-07). The gap names which: those before
+    # 1997, and 1999. The season being run is read only if it has a row, so a new
+    # season's first race does not stop a refresh.
+    covered = {y for _, y0, y1 in pct for y in range(y0, y1 + 1)}
+    holes = [y for (y,) in con.execute("SELECT year FROM seasons WHERE year <= ?",
+                                       (max([run - 1, *covered]),)) if y not in covered]
+    undeclared = [y for y in holes if y >= 1997 and y != 1999]
+    check("known_gaps declares the seasons no classification threshold was read for",
+          con.execute("""SELECT COUNT(*) FROM known_gaps WHERE field = 'regulation_limits'
+              AND key = 'weekend-limits-before-1997' AND state = 'open'""").fetchone()[0]
+          == int(bool(holes)) and not undeclared,
+          f"{len(holes)} season(s) without one" + (f", undeclared: {undeclared}" if undeclared else ""))
     nlim = con.execute("SELECT COUNT(*) FROM regulation_limits").fetchone()[0]
     print(f"  [info] {nlim} regulation limits recorded, covering "
           + ", ".join(str(r[0]) for r in con.execute(
@@ -7835,6 +7860,11 @@ def redistribution():
     def resolve(value):
         """The licence class a row's `source` falls under, or None."""
         text = str(value).strip()
+        # A page read at the Internet Archive is the property of whoever
+        # published it, so the archived address decides the class and the
+        # archive's own host never does: an archived copy of a `no` source is
+        # forbidden, and of an unregistered one unclassified (WK-07).
+        text = re.sub(r"^https?://web\.archive\.org/web/\d{14}/(?=https?://)", "", text)
         host = re.match(r"https?://([^/]+)", text)
         key = host.group(1).lower() if host else text.lower()
         if key in classes:

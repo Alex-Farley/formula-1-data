@@ -873,15 +873,15 @@ regulation_limits	25	note	original	auto	original	3	0.00	Glossary of economics	13
 regulation_limits	26	note	original	auto	original	3	0.00	Glossary of economics	1374409652			a7f0206af9d9
 regulation_limits	27	note	original	auto	original	2	0.00	Salary cap	1376029446			2faf66e3928d
 regulation_limits	28	note	original	auto	original	2	0.00	Salary cap	1376029446			966341eb7967
-regulation_limits	29	note	original	auto	original	3	0.00	2024 Formula One World Championship	1376189329			bdae606d0a90
+regulation_limits	29	note	original	auto	original	3	0.00	Formula One regulations	1393543424			c223e648ff99
 regulation_limits	30	note	original	auto	original	3	0.00	History of Formula One	1371272002			5852b5c006be
-regulation_limits	31	note	original	auto	original	4	0.03	Formula One	1375827499			75ef20d9e35f
-regulation_limits	32	note	original	auto	original	2	0.00	Formula One regulations	1361067310			f70be8ecccd2
+regulation_limits	31	note	original	auto	original	4	0.01	Formula One	1393604530			4b8392391f0f
+regulation_limits	32	note	original	auto	original	3	0.00	Formula One regulations	1393543424			c07c1ba12ad4
 regulation_limits	33	note	original	auto	original	3	0.00	Formula One regulations	1361067310			cf7b77d19316
-regulation_limits	34	note	original	auto	original	4	0.03	Formula One	1375827499			15f19a840a4c
+regulation_limits	34	note	original	auto	original	3	0.00	Formula One regulations	1393543424			b22336982dce
 regulation_limits	35	note	original	auto	original	2	0.00	Formula One regulations	1361067310			f604f0127eb2
 regulation_limits	36	note	original	auto	original	2	0.00	Formula One regulations	1361067310			b5d2f547ed76
-regulation_limits	37	note	original	auto	original	4	0.02	Formula One regulations	1361067310			40feac80ec40
+regulation_limits	37	note	original	auto	original	4	0.01	Formula One regulations	1393543424			9c3f6db6c830
 regulation_limits	38	note	original	auto	original	3	0.00	Formula One regulations	1361067310			ad30bed2dfb1
 regulation_limits	39	note	original	auto	original	4	0.02	Formula One	1375827499			091a5890889e
 regulation_limits	40	note	original	auto	original	4	0.01	2024–25 NBA season	1371555174			94a4991af83a
@@ -890,25 +890,36 @@ regulation_limits	42	note	original	read	paraphrased	5	0.07	Formula One car	13805
 regulation_limits	43	note	original	auto	original	4	0.03	2026 Formula One World Championship	1381043133			a566d6079283
 regulation_limits	44	note	original	auto	original	3	0.00	History of Formula One regulations	1382577650			0a19a1497d9c
 regulation_limits	45	note	original	auto	original	3	0.00	2026 Formula One World Championship	1389068695			be2c58b7d04d
+regulation_limits	46	note	original	auto	original	3	0.00	Formula One regulations	1393543424			4e760886a2d2
+regulation_limits	47	note	original	auto	original	2	0.00	2024 Formula One World Championship	1393367673			de2001fa2353
+regulation_limits	48	note	original	auto	original	4	0.08	Formula One	1393604530			eeb9b451b074
+regulation_limits	49	note	original	auto	original	3	0.00	Formula One	1393604530			2fcacb2f2164
+regulation_limits	50	note	original	auto	original	4	0.03	Formula One regulations	1393543424			50d4dc87024b
+regulation_limits	51	note	original	auto	original	4	0.02	Formula One	1393604530			4e17fd85a51d
+regulation_limits	52	note	original	auto	original	4	0.02	2026 FIA F4 World Cup	1393541007			cf4d978e3364
+regulation_limits	53	note	original	read	paraphrased	5	0.03	Formula One	1393604530	the fastest time in q1	stock: the shared words are a stock phrase of English or of the sport	4f922cd28f36
 qualifying_formats	1	note	original	auto	original	4	0.03	Formula One race weekend	1376657454			853b01a75fc2
-qualifying_formats	2	note	original	auto	original	4	0.02	2024 Formula One World Championship	1376189329			035955ae3534
-qualifying_formats	3	note	original	auto	original	4	0.03	2024 Formula One World Championship	1376189329			567b27454679
-qualifying_formats	4	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			660d297c3d98
-qualifying_formats	5	note	original	auto	original	4	0.07	History of Formula One	1371272002			4e1d4804854f
-qualifying_formats	6	note	original	read	paraphrased	5	0.07	Formula One	1375827499	eliminated at the end of	stock: the shared words are a stock phrase of English or of the sport	0ae6d037bcc7
-qualifying_formats	7	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			683e3fb8e0ff
-qualifying_formats	8	note	original	read	paraphrased	5	0.04	Formula One	1375827499	than 107 of the fastest	stock: the shared words are a stock phrase of English or of the sport	8139117aad65
-qualifying_formats	9	note	original	auto	original	4	0.02	Formula One race weekend	1376657454			2ffb2f25812f
-qualifying_formats	10	note	original	auto	original	4	0.03	Lando Norris	1377007316			8854ee94576c
-qualifying_formats	11	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			268a43ac857c
-qualifying_formats	12	note	original	auto	original	4	0.02	Formula One race weekend	1376657454			1c3b8e4238de
-qualifying_formats	13	note	original	auto	original	3	0.00	Lando Norris	1377007316			969bec5097ed
-qualifying_formats	14	note	original	auto	original	3	0.00	Lando Norris	1377007316			660181925d10
-qualifying_formats	15	note	original	auto	original	4	0.05	Formula One race weekend	1376657454			76d0abcbfb81
-qualifying_formats	16	note	original	auto	original	4	0.03	Formula One race weekend	1376657454			1a61679a0b49
-qualifying_formats	17	note	original	auto	original	4	0.04	Formula One race weekend	1376657454			6e2f4a33dac6
-qualifying_formats	18	note	original	auto	original	4	0.06	Lando Norris	1377007316			2e2fd6a8a6fb
-qualifying_formats	19	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			323d7e15f998
+qualifying_formats	2	note	original	auto	original	4	0.03	Formula One race weekend	1388145061			4422d08a1de8
+qualifying_formats	3	note	original	auto	original	2	0.00	2026 Formula One World Championship	1393699454			c0bf06748876
+qualifying_formats	4	note	original	auto	original	3	0.00	Formula One race weekend	1388145061			00326ba5c2f6
+qualifying_formats	5	note	original	auto	original	4	0.02	2024 Formula One World Championship	1393367673			a7cf4424a6ca
+qualifying_formats	6	note	original	auto	original	4	0.03	2024 Formula One World Championship	1393367673			1d3f7a15b10d
+qualifying_formats	7	note	original	auto	original	3	0.00	Formula One race weekend	1388145061			7d3deac0773c
+qualifying_formats	8	note	original	auto	original	4	0.03	History of Formula One	1386217835			136d06501af5
+qualifying_formats	9	note	original	read	paraphrased	5	0.05	Formula One	1393604530	eliminated at the end of	stock: the shared words are a stock phrase of English or of the sport	c010ecc9fd35
+qualifying_formats	10	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			683e3fb8e0ff
+qualifying_formats	11	note	original	read	paraphrased	5	0.04	Formula One	1375827499	than 107 of the fastest	stock: the shared words are a stock phrase of English or of the sport	8139117aad65
+qualifying_formats	12	note	original	auto	original	4	0.02	Formula One race weekend	1388145061			84f266c8d052
+qualifying_formats	13	note	original	auto	original	4	0.03	Lando Norris	1377007316			8854ee94576c
+qualifying_formats	14	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			268a43ac857c
+qualifying_formats	15	note	original	auto	original	4	0.02	Formula One race weekend	1376657454			1c3b8e4238de
+qualifying_formats	16	note	original	auto	original	3	0.00	Lando Norris	1377007316			969bec5097ed
+qualifying_formats	17	note	original	auto	original	3	0.00	Lando Norris	1377007316			660181925d10
+qualifying_formats	18	note	original	auto	original	4	0.05	Formula One race weekend	1376657454			76d0abcbfb81
+qualifying_formats	19	note	original	auto	original	4	0.03	Formula One race weekend	1376657454			1a61679a0b49
+qualifying_formats	20	note	original	auto	original	4	0.04	Formula One race weekend	1376657454			6e2f4a33dac6
+qualifying_formats	21	note	original	auto	original	4	0.06	Lando Norris	1377007316			2e2fd6a8a6fb
+qualifying_formats	22	note	original	auto	original	3	0.00	Formula One race weekend	1376657454			323d7e15f998
 personnel	allison	significance	original	auto	original	3	0.00	Mike Elliott (Formula One)	1375373775			7c3fec79cff8
 personnel	barnard	significance	original	auto	original	4	0.08	John Barnard	1363695614			b7dd156b5883
 personnel	binotto	significance	original	auto	original	2	0.00	Mattia Binotto	1372219343			29fa1b616dcf
