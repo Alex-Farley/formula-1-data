@@ -311,11 +311,14 @@ import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS } from '../src/queries/sessions.js
 import { seasonCalendar, subscribeUrl } from '../src/lib/calendar.js'
 import { currentBuild, entryId, feedEntries, feedTimeline, raceEntry } from '../src/lib/changes.js'
 import {
+  DECADE_DRAWN,
   LEADERS_DRAWN,
   asOfOf,
   cardComparator,
   cardExtras,
   cardFigure,
+  decadeLeaders,
+  decadeNote,
   familyAnchor,
   headlineRecords,
   recordLead,
@@ -3031,6 +3034,28 @@ describe('the queries a page and the prerenderer share', () => {
     assert.deepEqual(leadersDrawn(tied, 'wins').map((r) => r.id), [...Array(17).keys()])
     assert.match(leadersDrawnLine(17), /^The 17 with the most/)
     assert.equal(leadersDrawn(board([3, 2, 1]), 'wins').length, 3)
+  })
+
+  it("draws a decade's leaders to twelve, keeps a tie at the cut whole, and says which it did (CR-100)", () => {
+    const board = (decade, wins) => wins.map((w, i) => ({ decade, driver_id: `${decade}-${i}`, wins: w }))
+    const rows = [
+      // Eleventh to thirteenth level, and nobody behind them.
+      ...board(2020, [68, 22, 14, 10, 9, 8, 7, 6, 4, 3, 1, 1, 1]),
+      // Twelfth to fourteenth level, with two behind.
+      ...board(1980, [39, 20, 20, 15, 8, 7, 7, 5, 5, 5, 4, 3, 3, 3, 2, 2]),
+      ...board(1960, [25, 14, 11, 11, 6, 5, 4, 4, 3, 3, 3, 2, 1, 1]),
+      ...board(2030, [1]),
+    ]
+    const drawn = (decade) => decadeLeaders(rows, decade).map((r) => r.driver_id)
+    const first = (decade, n) => [...Array(n).keys()].map((i) => `${decade}-${i}`)
+    assert.deepEqual(drawn('2020'), first(2020, 13))
+    assert.match(decadeNote(rows, '2020'), / Every driver with a win in the 2020s is here\.$/)
+    assert.deepEqual(drawn('1980'), first(1980, 14))
+    assert.match(decadeNote(rows, '1980'), / The 14 drivers with the most: those level with the twelfth are all here\.$/)
+    assert.deepEqual(drawn('1960'), first(1960, DECADE_DRAWN))
+    assert.match(decadeNote(rows, '1960'), / The twelve drivers with the most\.$/)
+    assert.deepEqual(drawn('2030'), first(2030, 1))
+    assert.match(decadeNote(rows, '2030'), / Every driver with a win in the 2030s is here\.$/)
   })
 
   it("marks a leaderboard's holder, every one of a shared record, and nothing on an empty board (VD-94)", () => {

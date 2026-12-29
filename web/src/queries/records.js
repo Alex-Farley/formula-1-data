@@ -123,7 +123,12 @@ export const CONSTRUCTOR_WINS = `
 
 export const TITLES = `SELECT * FROM v_title_count`
 
-export const DECADES = `SELECT * FROM v_wins_by_decade`
+// Level drivers by name, as CONSTRUCTOR_WINS lists level teams: the view
+// orders by wins alone and leaves a tie to the engine, and the two halves are
+// read by two of them (CR-100).
+export const DECADES = `
+  SELECT * FROM v_wins_by_decade ORDER BY decade, wins DESC, full_name, driver_id
+`
 
 export const POLE_TO_WIN = `SELECT * FROM v_pole_to_win ORDER BY year`
 
@@ -371,15 +376,16 @@ export const CONSTRUCTORS_HEADING = 'Constructors'
 export const LEADERS_DRAWN = 15
 
 /**
- * The rows a leaderboard draws: the first LEADERS_DRAWN, and every row level
- * with the last of them on `key`. A cut through a tie keeps some of the teams
- * on nine wins and drops the others, and calls what is left the ones with the
- * most (VD-68 review); a tie at the cut is kept whole instead.
+ * The rows a leaderboard draws: the first `limit`, LEADERS_DRAWN unless the
+ * figure says otherwise, and every row level with the last of them on `key`.
+ * A cut through a tie keeps some of the teams on nine wins and drops the
+ * others, and calls what is left the ones with the most (VD-68 review); a tie
+ * at the cut is kept whole instead.
  */
-export function leadersDrawn(rows, key) {
-  if (rows.length <= LEADERS_DRAWN) return rows
-  const last = rows[LEADERS_DRAWN - 1][key]
-  let n = LEADERS_DRAWN
+export function leadersDrawn(rows, key, limit = LEADERS_DRAWN) {
+  if (rows.length <= limit) return rows
+  const last = rows[limit - 1][key]
+  let n = limit
   while (n < rows.length && rows[n][key] === last) n += 1
   return rows.slice(0, n)
 }
@@ -527,10 +533,20 @@ export const decadeCount = (decades) => `${decades.length} decades`
 export const decadeOptions = (rows) => [...new Set(rows.map((d) => d.decade))].sort((a, b) => b - a)
 /** The decade the page opens on, and the one a page with no script shows: the latest. */
 export const latestDecade = (rows) => String(Math.max(...rows.map((d) => d.decade)))
-/** One decade's leaders, as many as the figure draws, in the view's order. */
-export const decadeLeaders = (rows, decade) => rows.filter((d) => String(d.decade) === decade).slice(0, 12)
+export const DECADE_DRAWN = 12
+const inDecade = (rows, decade) => rows.filter((d) => String(d.decade) === decade)
+/** One decade's leaders: the first DECADE_DRAWN, a tie at the cut kept whole (CR-100). */
+export const decadeLeaders = (rows, decade) => leadersDrawn(inDecade(rows, decade), 'wins', DECADE_DRAWN)
 export const decadeFigureTitle = (decade) => `Most wins, the ${decade}s`
 export const DECADE_NOTE = 'A decade is the ten seasons whose year begins with it; the 2020s are still running.'
+/** The figure's note: what a decade is, and how much of this one is drawn. */
+export function decadeNote(rows, decade) {
+  const drawn = decadeLeaders(rows, decade).length
+  if (drawn === inDecade(rows, decade).length) return `${DECADE_NOTE} Every driver with a win in the ${decade}s is here.`
+  return drawn > DECADE_DRAWN
+    ? `${DECADE_NOTE} The ${drawn} drivers with the most: those level with the twelfth are all here.`
+    : `${DECADE_NOTE} The twelve drivers with the most.`
+}
 export const DECADE_COLUMNS = [
   { key: 'full_name', label: 'Driver', rowHeader: true },
   { key: 'wins', label: 'Wins', align: 'num' },

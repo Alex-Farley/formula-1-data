@@ -778,7 +778,6 @@ import {
   CONSTRUCTORS_HEADING,
   DECADES,
   DECADE_COLUMNS,
-  DECADE_NOTE,
   DECADE_TITLE,
   DERIVATION,
   DRIVER_POLES,
@@ -812,6 +811,7 @@ import {
   decadeCount,
   decadeFigureTitle,
   decadeLeaders,
+  decadeNote,
   decadeOptions,
   familiesLead,
   headlineRecords,
@@ -5552,7 +5552,7 @@ page({
         decadeFigureTitle(decade),
         figure(
           decadeFigureTitle(decade),
-          DECADE_NOTE,
+          decadeNote(decades, decade),
           fromColumns(DECADE_COLUMNS, decadeLeaders(decades, decade), driverLink, { unfolded: UNFOLDED.figure }),
         ),
       )}

@@ -21,7 +21,6 @@ import {
   CONSTRUCTORS_HEADING,
   DECADES,
   DECADE_COLUMNS,
-  DECADE_NOTE,
   DECADE_TITLE,
   DERIVATION,
   DRIVER_POLES,
@@ -54,6 +53,7 @@ import {
   decadeCount,
   decadeFigureTitle,
   decadeLeaders,
+  decadeNote,
   decadeOptions as decadesOf,
   familiesLead,
   headlineRecords,
@@ -450,7 +450,7 @@ function Body({ data }) {
         </div>
         {/* The decade the chips chose, named over its figure. */}
         <FigurePart title={decadeFigureTitle(decade)}>
-          <Figure note={DECADE_NOTE} table={{ rows: decadeRows, columns: withApp(DECADE_COLUMNS, { full_name: driverLink }) }}>
+          <Figure note={decadeNote(decades, decade)} table={{ rows: decadeRows, columns: withApp(DECADE_COLUMNS, { full_name: driverLink }) }}>
             <BarChart
               data={markLeaders(decadeRows.map((d) => ({ key: d.driver_id, label: d.full_name, value: d.wins })))}
               label={`Drivers with the most wins in the ${decade}s`}
