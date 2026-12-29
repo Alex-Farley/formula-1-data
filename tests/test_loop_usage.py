@@ -650,10 +650,15 @@ class TheForkLines(unittest.TestCase):
     LATER = dt.datetime(2026, 10, 14, 23, 30, tzinfo=UTC)  # after the 21:59 reset
     NEXT = "Current session: 12% used · resets Oct 15, 3:30am (Europe/London)\n"
 
-    def fork(self, argv, reply, now=NOW, lines=(), written=0):
-        """fork_main with /usage answering `reply` and progress.sh exiting
-        `written`; (printed, progress.sh command)."""
-        with mock.patch.object(lu.subprocess, "run", side_effect=[reply, mock.Mock(returncode=written)]) as run, \
+    def fork(self, argv, reply, now=NOW, lines=(), written=0, effort="high"):
+        """fork_main with /usage answering `reply`, progress.sh exiting
+        `written` and CLAUDE_EFFORT as `effort`, unset where None;
+        (printed, progress.sh command)."""
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_EFFORT"}
+        if effort is not None:
+            env["CLAUDE_EFFORT"] = effort
+        with mock.patch.dict(lu.os.environ, env, clear=True), \
+                mock.patch.object(lu.subprocess, "run", side_effect=[reply, mock.Mock(returncode=written)]) as run, \
                 mock.patch.object(lu, "read_log", return_value=list(lines)), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(lu.fork_main(argv, now, "claude", "unused"), 1 if written else 0)
@@ -666,10 +671,22 @@ class TheForkLines(unittest.TestCase):
 
     def test_the_start_line(self):
         printed, cmd = self.fork(["--start", "AF-1", "--size", "S", "--implementer", "sonnet"], usage_json())
-        self.assertEqual(printed, "AF-1 usage start: size S, implementer sonnet, "
+        self.assertEqual(printed, "AF-1 usage start: size S, implementer sonnet, effort high, "
                                   "session 25% resets 2026-10-14T21:59+00:00; "
                                   "week 15% resets 2026-10-19T13:59+00:00")
         self.assertEqual(cmd[-2:], ["AF-1", printed.split(" ", 1)[1]])
+
+    def test_the_start_line_names_the_forks_effort_and_never_guesses_it(self):
+        """AF-37. Whatever it says, the end line still pairs with it."""
+        for level, said in (("medium", "medium"), (None, "not stated"), ("", "not stated"),
+                            ("high; week 1%", "not stated")):
+            with self.subTest(level=level):
+                start, _ = self.fork(["--start", "AF-1", "--size", "S", "--implementer", "sonnet"],
+                                     usage_json(25), effort=level)
+                self.assertIn(f"implementer sonnet, effort {said}, session 25% ", start)
+                end, _ = self.fork(["--end", "AF-1", "MERGED", "--size", "S", "--implementer", "sonnet"],
+                                   usage_json(41), lines=["12:00:00 " + start])
+                self.assertIn("cost 16 points; week from 15% ", end)
 
     def test_within_one_window_the_cost_is_the_difference(self):
         printed, _ = self.fork(["--end", "AF-1", "MERGED", "--size", "S", "--implementer", "sonnet"],
@@ -707,7 +724,7 @@ class TheForkLines(unittest.TestCase):
         week_only = "Current week (all models): 15% used · resets Oct 19, 2:59pm (Europe/London)\n"
         printed, _ = self.fork(["--start", "AF-1", "--size", "XS", "--implementer", "opus"],
                                usage_json(text=week_only))
-        self.assertEqual(printed, "AF-1 usage start: size XS, implementer opus, session unreadable "
+        self.assertEqual(printed, "AF-1 usage start: size XS, implementer opus, effort high, session unreadable "
                                   "(no session line, as a window just rolled over shows); "
                                   "week 15% resets 2026-10-19T13:59+00:00")
         printed, _ = self.fork(["--end", "AF-1", "STOP", "--size", "XS", "--implementer", "opus"],

@@ -3,12 +3,12 @@ name: backlog-item-sonnet
 description: The backlog-item procedure run on Sonnet, for the AF-144 trial - one XS or S item that names no protected path. Invoked only by the backlog-loop driver when `next.py --implementer` says sonnet; never chosen by hand.
 argument-hint: "<balanced | thorough> <ITEM-ID> --max-size S [--skip A,B]"
 context: fork
-# Live in a fork, unlike `effort`: probed 2026-10-27 by the per-model usage
+# Live in a fork: probed 2026-10-27 by the per-model usage
 # a headless session reports, an Opus session's fork of a skill naming
 # sonnet ran on Sonnet and one naming nothing ran on Opus. D-60.
 model: sonnet
-# Kept for the reason backlog-item keeps it: probed and apparently inert,
-# and deleting it would drop the fork's effort if it is live. D-35.
+# Live too, and the same level as backlog-item's, so the trial compares
+# models and not efforts. D-35.
 effort: high
 ---
 

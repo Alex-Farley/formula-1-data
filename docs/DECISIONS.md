@@ -1394,7 +1394,8 @@ asked to quote the sentence naming its model:
 
 B against C is the result: **the key is live in a fork**, and an Opus
 session's fork of a skill naming Sonnet is charged as Sonnet. It says nothing
-about `effort:`, whose open probe is still the behavioural one `[D-35]` names.
+about `effort:`, which was probed on its own on 2026-12-29 and is live too
+`[D-35]`.
 
 **The route, then, is a second skill, not a second process.** The item
 expected `supervise.py` to start a Sonnet session for a small head, because a
@@ -1965,7 +1966,64 @@ reads a path wherever it appears in a body and looks for no marker, which is
 what lets an item filed through the form, where the heading comes from the
 field label, group exactly as well.
 
-### D-35 · A skill's frontmatter does not set a fork's effort either — 2026-09-16
+### D-35 · A skill's `effort:` sets its fork's effort — 2026-09-16, settled 2026-12-29 (`AF-37`, #352)
+**The key is live, and the 2026-09-16 reading below it was wrong or has
+stopped being true.** Probed on Claude Code 2.1.357 with throwaway
+`context: fork` skills, identical but for the key, each started by its own
+headless Opus session: one Bash call printing `CLAUDE_EFFORT`, the level
+Claude Code gives a command's environment, then one counting problem solved
+by reasoning alone. Every run got the count right (2,621).
+
+| Skill's `effort:` | Session | Fork's shell read | Thinking tokens, each run |
+|---|---|---|---|
+| none | default | medium | 198, 497, 505 |
+| `low` | default | low | 174, 242, 426 |
+| `high` | default | high | 223, 606, 646 |
+| `max` | default | max | 1,527, 5,845, 5,964 |
+| `banana` | default | medium | 557 |
+| `high` | `CLAUDE_CODE_EFFORT_LEVEL=medium` | medium | 500 |
+| none | `CLAUDE_CODE_EFFORT_LEVEL=medium` | medium | 189 |
+
+The tokens are the behavioural half this entry asked for. They are the whole
+run's, the parent's one Skill call included, and that call was the same in
+every run but for the skill's name. Every `max` run spent more than three
+times the thinking tokens of any `low` run, or of any with no key. `low` and
+`high` overlap on a task this small, so the figures show that the key reaches
+the model, not what one step of it is worth. A level that does not exist is
+ignored without a word, as probe B found.
+
+**The loop has been running on it.** Claude Code writes the effort into each
+transcript line. In all 122 `backlog-item` and `backlog-item-sonnet` forks
+whose transcripts this machine still held, 2026-11-30 to 2026-12-29, the
+session ran at medium and the fork at high. The line this entry kept for want
+of evidence is what holds the implementer at `high`; deleting it would have
+dropped it to medium in silence.
+
+**`CLAUDE_CODE_EFFORT_LEVEL` beats every key, the reviewers' included.** An
+agent whose file says `effort: high` read medium under the variable, and high
+under `--effort medium`. So the experiment as first written, a session
+started with the variable at `medium`, would have lowered the data-integrity,
+licence and security reviewers with the implementer, and weakened the review
+it was measured by. The loop is never started with it set; the key in the
+skill is the lever.
+
+**The control for a run at medium**, remeasured because the reviewers and the
+models have changed since the one below: the twenty loop pull requests merged
+from #1626 to #1662, the refresh's own left out, all implemented at `high`.
+**7 of 20 failed a first pass** (#1627, #1630, #1645, #1648, #1651, #1654,
+#1658), and there were **12 FAIL rounds**, a round being one head reviewed,
+by one reviewer or two. **Size decides most of it**: 2 of 14 at XS or S, 5 of
+6 at M or L, so a comparison is made within a size band. The ten S items with
+an exact figure cost 3 to 29 points of the session window, median 14.
+`loop_usage.py --start` now writes the fork's effort into its `progress.log`
+line, so a later run can be told from this one.
+
+Whether to run the implementer at `medium` is `AF-205` (#1663), a person's
+call: `CLAUDE.md` lists it as rejected and has to change with it.
+
+*What follows is the entry as it stood, kept for its probes and its first
+control.*
+
 `backlog-item/SKILL.md` carries `effort: high`, and the fork is both the
 longest-running context in the loop and its implementer, so effort costs more
 there than anywhere else. The obvious experiment is to run an item at
@@ -2058,8 +2116,8 @@ item cannot tell 6 in 10 from 5 in 10, so it is several or it is nothing.
 
 *2026-10-27:* the `model:` key, one key over again, **is** live in a fork,
 established by per-model billing rather than by the fork's metadata
-`[D-60]`. That does not carry over to `effort:`: the behavioural probe
-above is still the one that would settle it.
+`[D-60]`. That did not carry over to `effort:`, which waited for the
+behavioural probe above until 2026-12-29.
 
 ### D-42 · The loop runs from the repository, not from an account — 2026-09-25
 Until this the loop's manager was whichever interactive session typed
