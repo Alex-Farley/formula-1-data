@@ -3106,7 +3106,7 @@ def one_designer_spelling(rows, spellings=None):
     for row in rows:
         held = row["designers"]
         for wrong, (right, _why) in spellings.items() if held else ():
-            held, n = re.subn(rf"(?<!\w){re.escape(wrong)}(?!\w)", right, held)
+            held, n = re.subn(rf"(?<![\w-]){re.escape(wrong)}(?![\w-])", right, held)
             if n:
                 used.add(wrong)
         out.append({**row, "designers": held})

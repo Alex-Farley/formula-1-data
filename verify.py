@@ -5351,12 +5351,17 @@ def the_chassis_register():
           f"{len(parted)}: " + "; ".join(parted[:4]))
     # Loic Bigois on one car and Loïc Bigois on the rest is one man to a
     # reader and two to a query (CR-83). Names are compared with accents,
-    # case and punctuation set aside; a role in brackets is not the name.
+    # case and punctuation set aside. A role in brackets is not the name: it is
+    # taken off from the inside out, "(Chief Designer (chassis))", and one the
+    # page never closed runs to the end of its item.
     spelt = {}
     for (held,) in con.execute(
             "SELECT designers FROM chassis WHERE designers IS NOT NULL "
             "UNION ALL SELECT designers FROM cars WHERE designers IS NOT NULL"):
-        for name in re.split(r"[;,]", re.sub(r"\([^()]*\)", "", held)):
+        nested = 1
+        while nested:
+            held, nested = re.subn(r"\([^()]*\)", "", held)
+        for name in re.split(r"[;,]", re.sub(r"\([^;]*", "", held)):
             name = " ".join(name.split())
             key = "".join(ch for ch in unicodedata.normalize("NFKD", name).casefold()
                           if ch.isalnum())

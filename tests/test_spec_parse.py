@@ -426,9 +426,9 @@ class OneDesignerSpelling(unittest.TestCase):
     def test_the_name_is_corrected_and_the_rest_left(self):
         self.assertEqual(
             self.held("Kazuo Sakurahara; Loic Bigois (Head of Aerodynamics)",
-                      "Loïc Bigois", "Loic Bigoisson", None),
+                      "Loïc Bigois", "Loic Bigoisson; Loic Bigois-Roux", None),
             ["Kazuo Sakurahara; Loïc Bigois (Head of Aerodynamics)",
-             "Loïc Bigois", "Loic Bigoisson", None])
+             "Loïc Bigois", "Loic Bigoisson; Loic Bigois-Roux", None])
 
     def test_a_spelling_no_article_uses_stops_the_build(self):
         with self.assertRaisesRegex(SystemExit, "no car article names Loic"):
