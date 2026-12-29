@@ -185,9 +185,12 @@ export const SEASON_LEAD = `
  * and the SQL are, which is the part of the sentence this page is about and
  * the part that is still true; IN_THIS_TAB carries the whole of it, including
  * what does leave, on /data, where every page's footer links (IA-31).
+ *
+ * It opened on the number of seasons, typed, until SD-44: a count in words is
+ * right only until the next season is registered.
  */
 export const LEDE =
-  'Seventy-seven seasons of results, grids, championship tables and pit stops — from ' +
+  'Results, grids, championship tables and pit stops, season by season — from ' +
   'Silverstone in May 1950 to the calendar still to be run. Search it, sort it, or write your own ' +
   'SQL. It all runs in this tab, so it is quick, and nothing you search for is sent as you type it.'
 

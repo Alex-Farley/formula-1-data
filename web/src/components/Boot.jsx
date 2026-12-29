@@ -229,7 +229,7 @@ export default function Boot({ children }) {
           {quiet ? '' : phrase}
         </p>
         <p>
-          Seventy-seven seasons are arriving as one database file. It downloads once, then it stays
+          Every season since 1950 is arriving as one database file. It downloads once, then it stays
           in your browser, and later visits open straight away.
         </p>
         {bar}
