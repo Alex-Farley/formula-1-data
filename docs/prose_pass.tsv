@@ -789,6 +789,12 @@ regulation_changes	66	detail	original	read	paraphrased	5	0.03	Formula One race w
 regulation_changes	67	detail	original	auto	original	2	0.00	2027 Formula One World Championship	1389220127			2ee4dcf14ed1
 regulation_changes	68	detail	original	auto	original	3	0.00	Formula One race weekend	1388145061			9d8bf2164eb0
 regulation_changes	69	detail	original	auto	original	4	0.03	Formula One	1388302908			dc6f81a75ee8
+regulation_changes	70	detail	original	auto	original	3	0.00	Formula One regulations	1393543424			af7f505535c8
+regulation_changes	71	detail	original	auto	original	2	0.00	IndyCar Series	1387119161			95e2f9be31bc
+regulation_changes	72	detail	original	auto	original	2	0.00	Energy policy of India	1393113551			dc33f34bcda7
+regulation_changes	73	detail	original	auto	original	3	0.00	Formula One regulations	1393543424			22100e29f4df
+regulation_changes	74	detail	original	auto	original	3	0.00	Formula One regulations	1393543424			77f350b659d3
+regulation_changes	75	detail	original	auto	original	3	0.00	Formula One regulations	1393543424			69171f85293f
 regulation_changes	1	impact	original	auto	original	2	0.00	Formula One	1375827499			a811022d3c8f
 regulation_changes	2	impact	original	auto	original	2	0.00	List of Formula One points systems	1377014701			fb1a0825d725
 regulation_changes	3	impact	original	auto	original	3	0.00	History of Formula One	1386217835			4962088cd27b
@@ -845,6 +851,7 @@ regulation_changes	62	impact	original	auto	original	2	0.00	Formula One	138830290
 regulation_changes	63	impact	original	auto	original	3	0.00	Formula One regulations	1389018007			cbb899fdcd3e
 regulation_changes	64	impact	original	auto	original	4	0.07	Formula One regulations	1389018007			d7638ec0dc85
 regulation_changes	66	impact	original	auto	original	3	0.00	2027 Formula One World Championship	1389220127			dd9f9bc83116
+regulation_changes	70	impact	original	auto	original	4	0.17	Formula One engines	1393412963			6cf63df5a7e4
 regulation_limits	1	note	original	auto	original	3	0.00	History of Formula One regulations	1376593940			15565598f047
 regulation_limits	2	note	original	read	paraphrased	4	0.25	Formula One engines	1377015801		figures: the shared words are figures: a points scale, a capacity, a power output	a512debcba6c
 regulation_limits	3	note	original	auto	original	2	0.00	History of Formula One regulations	1376593940			d45c30ab5fe4

@@ -943,7 +943,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 62
   PASS  fig:views = 44
-  PASS  fig:rows = 188,598
+  PASS  fig:rows = 188,604
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -974,7 +974,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:engines = 424
   PASS  fig:season_entrants = 1,925
   PASS  fig:driver_relations = 86
-  PASS  fig:regulation_changes = 69
+  PASS  fig:regulation_changes = 75
   PASS  fig:innovations = 26
   PASS  fig:engine_eras = 11
   PASS  fig:safety_milestones = 26
@@ -1053,14 +1053,14 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies_explained = 31
   PASS  fig:known_gaps = 26
   PASS  fig:known_gaps_open = 19
-  PASS  fig:sourced_rows = 180,838
+  PASS  fig:sourced_rows = 180,844
   PASS  fig:yes_rows = 180,057
   PASS  fig:yes_share = 99.6%
-  PASS  fig:facts_only_rows = 781
+  PASS  fig:facts_only_rows = 787
   PASS  fig:facts_only_share = 0.4%
   PASS  fig:no_rows = 0
   PASS  fig:facts_only_formula1 = 652
-  PASS  fig:facts_only_fia = 129
+  PASS  fig:facts_only_fia = 135
   PASS  fig:facts_only_tables = 14
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
@@ -1141,7 +1141,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:name_f1db_accents = 4
   PASS  fig:name_f1db_other = 4
   PASS  fig:name_in_official = 444
-  PASS  fig:edition_rows = 173,360
+  PASS  fig:edition_rows = 173,366
   PASS  fig:f1db_rows = 171,411
   PASS  fig:meteo_rows = 1,168
   PASS  fig:fo_drivers = 118
@@ -1151,7 +1151,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_constructors = 55
   PASS  fig:fo_races = 71
   PASS  fig:fo_race_entries = 36
-  PASS  fig:fo_regulation_changes = 69
+  PASS  fig:fo_regulation_changes = 75
   PASS  fig:fo_regulation_limits = 37
   PASS  fig:fo_qualifying_formats = 22
   PASS  fig:fo_tie_breaks = 3
