@@ -8,9 +8,10 @@ import { headTags } from './scripts/icons.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-// SITE_BASE is the one place a deploy path is configured, and three things
-// read it: vite (which rewrites asset URLs), the router's basename, and
-// scripts/prerender.js (which writes canonical URLs and the sitemap). It has
+// SITE_BASE is the one place a deploy path is configured. It is read here, by
+// vite (which rewrites asset URLs) and through it the router's basename, and
+// by three scripts: prerender.js (canonical URLs and the sitemap), api.mjs
+// (the API's own addresses) and prepare-assets.js (the web app manifest). It has
 // to be absolute rather than the './' this used to be: prerendering puts real
 // files at /drivers/hamilton/index.html, and a relative asset URL there would
 // resolve to /drivers/hamilton/assets/... and 404 on every deep link.

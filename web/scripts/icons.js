@@ -104,10 +104,12 @@ export const pngOfRectangles = (width, height, background, rectangles) => {
  * Refuses a file it would misdraw rather than drawing part of it.
  */
 export function rectanglesOf(svg) {
-  const drawn = svg.replace(/<!--[\s\S]*?-->/g, '')
-  const other = [...drawn.matchAll(/<([a-z][\w-]*)/gi)].map((m) => m[1]).filter((name) => name !== 'svg' && name !== 'rect')
-  if (other.length > 0) throw new Error(`icons: the mark holds <${other[0]}>, and only <rect> is drawn`)
-  return [...drawn.matchAll(/<rect\b([^>]*)>/g)].map(([, text]) => {
+  // Comments and opening tags in one pass, so a tag inside a comment is not
+  // read as one; a comment is the match with no tag name.
+  const tags = [...svg.matchAll(/<!--[\s\S]*?-->|<([a-z][\w-]*)([^>]*)>/gi)].filter(([, name]) => name && name !== 'svg')
+  const other = tags.find(([, name]) => name !== 'rect')
+  if (other) throw new Error(`icons: the mark holds <${other[1]}>, and only <rect> is drawn`)
+  return tags.map(([, , text]) => {
     const attrs = Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
     const { x = '0', y = '0', width, height, fill, ...rest } = attrs
     const extra = Object.keys(rest)

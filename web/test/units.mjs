@@ -7994,12 +7994,14 @@ describe('the home-screen icons, drawn from web/icons/mark.svg (AF-95)', () => {
       [...markup.matchAll(/<rect\b([^>]*?)\/?>/g)]
         .map(([, attrs]) => {
           const get = (name) => new RegExp(`(?:^|\\s)${name}=["']([^"']*)`).exec(attrs)?.[1]
-          return { x: get('x') ?? '0', y: get('y') ?? '0', width: get('width'), accent: /c81028|--accent/.test(get('fill')) }
+          const fill = { '#c81028': 'accent', 'var(--accent)': 'accent', '#fff': 'plain', '#ffffff': 'plain', 'var(--panel)': 'plain' }[get('fill')]
+          return { x: get('x') ?? '0', y: get('y') ?? '0', width: get('width'), height: get('height'), fill }
         })
-        .filter((r) => r.width === '8')
+        .filter((r) => r.width !== '32')
     const source = cellsOf(read('icons', 'mark.svg'))
     assert.equal(source.length, 8)
-    assert.equal(source.filter((r) => r.accent).length, 1)
+    assert.equal(source.filter((r) => r.fill === 'accent').length, 1)
+    assert.equal(source.filter((r) => r.fill === 'plain').length, 7)
     const tab = decodeURIComponent(/<link rel="icon" href="data:image\/svg\+xml,([^"]*)"/.exec(read('index.html'))[1])
     const logo = (text, from) => text.slice(text.indexOf('<svg', text.indexOf(from)), text.indexOf('</svg>', text.indexOf(from)))
     assert.deepEqual(cellsOf(tab), source, 'the tab icon in index.html')
@@ -8010,6 +8012,7 @@ describe('the home-screen icons, drawn from web/icons/mark.svg (AF-95)', () => {
   it('a mark it cannot draw is refused, not drawn in part', () => {
     const rect = '<rect width="8" height="8" fill="#ffffff"/>'
     assert.equal(rectanglesOf(`<svg>${rect}</svg>`).length, 1)
+    assert.equal(rectanglesOf(`<svg><!-- <circle r="4"/> ${rect} -->${rect}</svg>`).length, 1, 'a tag in a comment is not one')
     assert.throws(() => rectanglesOf(`<svg>${rect}<circle r="4"/></svg>`), /<circle>/)
     assert.throws(() => rectanglesOf('<svg><rect width="8" height="8" rx="3" fill="#ffffff"/></svg>'), /rx/)
     assert.throws(() => rectanglesOf('<svg><rect width="8" height="8" fill="#fff"/></svg>'), /#rrggbb/)
