@@ -179,6 +179,7 @@ import { EXAMPLES } from '../src/lib/questions.js'
 import {
   CONSTRUCTOR_WINS,
   CONSTRUCTORS_HEADING,
+  DECADE_TITLE,
   DRIVER_POLES,
   CONSTRUCTOR_WINS_FIGURE,
   DRIVER_POLES_FIGURE,
@@ -10124,6 +10125,37 @@ try {
     )
     is(championLinks, count('SELECT COUNT(*) FROM v_title_count'), 'every champion links the driver')
 
+    // CR-100: a decade's figure draws its first twelve and everyone level
+    // with the twelfth, level drivers by name. Every decade, against the race
+    // entries themselves ranked in SQL rather than the page's own cut.
+    {
+      const ranked = db
+        .prepare(
+          `SELECT decade, full_name, wins FROM (
+             SELECT (r.year / 10) * 10 AS decade, d.full_name, COUNT(*) AS wins,
+                    RANK() OVER (PARTITION BY (r.year / 10) * 10 ORDER BY COUNT(*) DESC) AS place
+               FROM race_entries e JOIN races r ON r.id = e.race_id JOIN drivers d ON d.id = e.driver_id
+              WHERE e.finish_position = 1
+              GROUP BY (r.year / 10) * 10, d.id)
+            WHERE place <= 12
+            ORDER BY decade, wins DESC, full_name`,
+        )
+        .all()
+      const wrong = []
+      const all = [...new Set(ranked.map((r) => r.decade))]
+      for (const decade of all) {
+        await page.locator('#decades').getByRole('button', { name: `${decade}s`, exact: true }).click()
+        await page.waitForFunction((d) => document.querySelector('#decades h3')?.textContent.includes(`${d}s`), decade)
+        const rows = await page.$$eval('#decades figure.figure tbody tr', (trs) =>
+          trs.map((tr) => [...tr.children].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).join(' ')),
+        )
+        const expected = ranked.filter((r) => r.decade === decade).map((r) => `${r.full_name} ${r.wins}`)
+        if (rows.join(' | ') !== expected.join(' | ')) wrong.push(`${decade}s: “${rows.join(' | ')}”, expected “${expected.join(' | ')}”`)
+      }
+      atLeast(all.length, 8, 'the decade figure is read for every decade')
+      is(wrong.join('; '), '', 'and each holds its first twelve and everyone level with the twelfth, level drivers by name')
+    }
+
     // AX-28: the three leaderboard tables in one section were all named for
     // it; a screen reader's table list has to be able to tell them apart.
     const captions = await page.$$eval('#root main table caption', (nodes) => nodes.map((n) => n.textContent.trim()))
@@ -14414,9 +14446,10 @@ try {
       }
 
       // The app's table under the same heading, or its first table that is not
-      // a chart's own. The sort arrow is markup, not part of a header.
-      const appTable = (heading, tab = page) =>
-        tab.evaluate((heading) => {
+      // a chart's own; `figure` asks for the chart's own instead. The sort
+      // arrow is markup, not part of a header.
+      const appTable = (heading, { tab = page, figure = false } = {}) =>
+        tab.evaluate(({ heading, figure }) => {
           const main = document.querySelector('#root main')
           const clean = (node) => node.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim()
           let scope = main
@@ -14429,7 +14462,7 @@ try {
               h2s.find((h) => clean(h).startsWith(heading))
             scope = h2?.closest('section') ?? h2?.parentElement ?? null
           }
-          const wrap = [...(scope?.querySelectorAll('.table-wrap') ?? [])].find((n) => !n.closest('figure.figure'))
+          const wrap = [...(scope?.querySelectorAll('.table-wrap') ?? [])].find((n) => Boolean(n.closest('figure.figure')) === figure)
           const table = wrap?.querySelector('table')
           if (!table) return null
           return {
@@ -14442,7 +14475,7 @@ try {
             // The whole table's count, shown or paged away.
             total: Number(wrap.dataset.rows),
           }
-        }, heading ?? null)
+        }, { heading: heading ?? null, figure })
 
       // `prefix`: the static table is a declared leading slice of the app's,
       // as /races says in its lede ("the 200 most recently run"); every other
@@ -14452,13 +14485,16 @@ try {
       // table whose cells follow the calendar - the register's ages (AF-193)
       // - so the comparison is of the static half's day (STATIC_NOW) and does
       // not depend on the day it runs. UTC, so the reader's day is that day.
-      const same = async (route, h1, heading, { prefix = false, clock = null } = {}) => {
+      //
+      // `figure`: the heading's table is a chart's own, under *The numbers
+      // behind this chart* in the app.
+      const same = async (route, h1, heading, { prefix = false, clock = null, figure = false } = {}) => {
         const html = await (await fetch(`${BASE}${route}`)).text()
         const served = staticTable(html, heading)
         let app = null
         if (clock === null) {
           await go(route, h1)
-          app = await appTable(heading)
+          app = await appTable(heading, { figure })
         } else {
           const at = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', timezoneId: 'UTC' })
           await at.clock.setFixedTime(clock)
@@ -14466,7 +14502,7 @@ try {
           await tab.goto(`${BASE}${route}`, { waitUntil: 'domcontentloaded' })
           await tab.waitForFunction(() => !document.getElementById('prerendered'), null, { timeout: 60000 })
           await tab.waitForSelector('#root main .table-wrap', { timeout: 20000 })
-          app = await appTable(heading, tab)
+          app = await appTable(heading, { tab, figure })
           await at.close()
         }
         const where = heading ? `${route} “${heading}”` : route
@@ -14521,6 +14557,9 @@ try {
       // VD-87: the two tables after the families, which the static page left out.
       await same('/records', 'Records', 'Champions')
       await same('/records', 'Records', 'Grand slams')
+      // CR-100: the latest decade's leaders, whose cut and order both halves
+      // take from queries/records.js and read through two SQLites.
+      await same('/records', 'Records', DECADE_TITLE, { figure: true })
 
       // Rung two: the seasons list, a season's calendar and its two standings
       // tables - headed by the shared rule, so the check asks for the heading
