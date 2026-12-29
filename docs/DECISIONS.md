@@ -1980,11 +1980,14 @@ Eight replacements were scored against the cliff. *Live* is the snapshot of
 with its own statuses and ranks. *September* is the 168 items open on
 2026-09-16, rebuilt from the issues' opening and closing dates, with the
 bodies as they read now. A closed issue keeps neither its status nor its
-rank, so that queue is scored as one band with no adjacency point, and its
-figures compare with each other and not with `[D-34]`'s. *Landed* is the 78
+rank, so that queue is scored as one band with no adjacency point, and with
+the five items a label keeps `--group` from scoring left in; its figures
+compare with each other and not with `[D-34]`'s. *Landed* is the 78
 companions that merged beside a head in one pull request (the first it closes
 is read as the head), all-`XS` batches left out: how many of them the rule
-proposes for that head, and how many proposals it makes to do it.
+proposes for that head, and how many proposals it makes to do it, from the
+queue of that day rebuilt and scored the same way as September's. Neither is
+what `next.py` itself would have printed on the day.
 
 | Rule | Live: mean, none, largest | September: mean, none, largest | Landed: found, proposed |
 |---|---|---|---|
@@ -2016,8 +2019,11 @@ and not what it would have found.
 
 **What it does not do is recover the pairs `[D-34]` named.** `AF-07` with
 `AF-08` shared only `prerender.js`, and `IX-29` with `VD-42` only `app.css`:
-one file each, which more than twelve items named, and no rule in the table
-proposes the first. The 10 % cliff proposes the second, at the price of 44.
+one file each, which more than twelve items named. In the rebuilt September
+queue, which gives no adjacency point, no rule in the table proposes the
+first and only the 10 % cliff proposes the second, at the price of 44. Ranked
+beside each other, the log rule would propose both and the square root the
+first; the chosen rule proposes neither even then.
 Three files as hot as September's `build.py`, `prerender.js` and `app.css`
 come to 1.6 points of the 3 needed, so they want both one-point hints beside
 them; three files a dozen items name are a theme on their own. A

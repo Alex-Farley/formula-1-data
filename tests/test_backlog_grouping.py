@@ -56,8 +56,8 @@ PHOTO = "web/src/lib/photo.js"
 #   `/drivers`          VD-33 AX-13 PM-24 CD-50 CD-51 +40    45  hot
 #
 # The forty are CROWD, below: a hot signal is one a great part of the queue
-# names, as build.py is on the live one, and it scores a tenth of a point or
-# two rather than nothing `[D-71]`. Each companion below still crosses the
+# names, as build.py is on the live one, and it scores about a quarter of a
+# point or less rather than nothing `[D-71]`. Each companion below still crosses the
 # threshold on one signal alone, so no test here can pass on a different
 # signal than the one it names.
 QUEUE = [
@@ -451,10 +451,12 @@ class FallingWeight(unittest.TestCase):
         self.assertIsNone(self.proposed(["/one", "/two"], [4, 9]))
 
     def test_a_threshold_met_exactly_is_met(self):
-        # 12/7 + 12/14 + 12/28 is 3.
-        self.assertEqual(self.proposed(
-            ["web/src/pages/one.jsx", "web/src/pages/two.jsx", "web/src/pages/six.jsx"],
-            [7, 14, 28])[0], 3)
+        # Two files and a route: 12/9 + 12/12 + 8/12 is 3, and in floats it
+        # comes to 2.9999999999999996, which is what the Fraction is for.
+        found = self.proposed(["web/src/pages/one.jsx", "web/src/pages/two.jsx", "/one"],
+                              [9, 12, 12])
+        self.assertIsNotNone(found)
+        self.assertEqual(found[0], 3)
 
     def test_the_reasons_name_the_rarest_file_first_and_say_what_is_hot(self):
         why = self.proposed(["web/src/pages/a.jsx", "web/src/pages/b.jsx"], [9, 3])[1]
