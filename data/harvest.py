@@ -1678,9 +1678,9 @@ EXPLAINED_SPANS = [
 # `nationality` column holds one country, so it holds the one formula1.com's
 # results give, and the other licence is filed in `discrepancies` as an
 # explained row: neither country is wrong. verify.py holds a driver's country
-# to F1DB's, bar build.py's COUNTRY_EXCEPTIONS, and for a driver here F1DB may
-# give either of the two. (driver, the nationality held, the other licence's
-# country, why.)
+# to F1DB's, bar the exceptions build.py's COUNTRY_EXCEPTIONS declares for
+# drivers.nationality, and for a driver here F1DB may give either of the two.
+# (driver, the nationality held, the other licence's country, why.)
 NATIONALITY_READINGS = [
     ("gachot", "France", "Belgium",
      "He raced on a Belgian licence through 1991, while carrying a French "

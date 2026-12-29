@@ -4426,7 +4426,8 @@ def the_driver_register():
             in harvest_module().NATIONALITY_READINGS}
     _off = [f"{d}: {n}, F1DB {_countries.get(f1db[f][7])}"
             for d, (n, f) in sorted(_nat.items())
-            if f in f1db and n not in build.COUNTRY_EXCEPTIONS
+            if f in f1db
+            and n not in build.COUNTRY_EXCEPTIONS.get(("drivers", "nationality"), {})
             and n != _countries.get(f1db[f][7])
             and not {n, _countries.get(f1db[f][7])} <= _two.get(d, set())]
     check("every driver's nationality is F1DB's, or the difference is declared",
