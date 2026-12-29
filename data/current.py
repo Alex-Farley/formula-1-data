@@ -1216,8 +1216,8 @@ ID_STABILITY = {
     # `constructor_id` on every drivers' one, `engine_id` on every drivers' row
     # because a driver has no engine, and `position_text` on a handful - so
     # this is a key to join with `IS`, SQLite's null-safe comparison, and not
-    # with `=`, which would drop most of the table in silence. The README
-    # marks all four.
+    # with `=`, which would drop most of the table in silence. The build
+    # marks all four `?` in `meta.id_stability_keys`, from the rows (DA-53).
     # `after_round` was the third until DA-01 filled it on every row. After
     # v2.24 (DA-31) `as_of` left the key and the table, and the two things it
     # told apart are the two columns that replaced it: `basis`, a season's

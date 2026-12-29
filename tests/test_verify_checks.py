@@ -68,6 +68,9 @@ RACE_CLAIMS = ("every circuit, weekend and sprint a race row's own source does n
 CREDIT_CLAIMS = ("every pole and fastest lap a race entry's own source does not "
                  "give is a claim citing the one that does, and no other is")
 
+KEY_MARKS = ("meta.id_stability_keys marks `?` on each key column that holds "
+             "NULL, and no other")
+
 PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 
 ONE_SPELLING = ("no designer is spelt two ways that differ only by an accent, a "
@@ -223,6 +226,17 @@ MUTATIONS = [
      "a grain is keyed on the natural key ID_STABILITY publishes, where it does",
      "UPDATE data_dictionary SET grain_key = 'id' WHERE tbl = 'qualifying' "
      "AND position = 0"),
+    # DA-53. The mark taken off a key column that holds NULL, one put on a
+    # column that never does, and one that is on no column.
+    ("a_key_column_holding_null_and_not_marked", "identifier_stability", KEY_MARKS,
+     "UPDATE meta SET value = replace(value, 'engine_id?', 'engine_id') "
+     "WHERE key = 'id_stability_keys'"),
+    ("a_mark_on_a_key_column_with_no_null", "identifier_stability", KEY_MARKS,
+     "UPDATE meta SET value = replace(value, 'races(year,', 'races(year?,') "
+     "WHERE key = 'id_stability_keys'"),
+    ("a_mark_on_no_column", "identifier_stability", KEY_MARKS,
+     "UPDATE meta SET value = replace(value, 'races(year,', 'races(year,?') "
+     "WHERE key = 'id_stability_keys'"),
     ("a_primary_key_with_no_value", "data_dictionary",
      "no column data_dictionary calls not nullable holds NULL",
      "UPDATE glossary SET term = NULL WHERE term = (SELECT MIN(term) FROM glossary)"),

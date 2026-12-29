@@ -1926,11 +1926,28 @@ def identifier_stability():
 
     keys = {t: k for t, (_s, k) in _N.ID_STABILITY.items() if k}
     declared_keys = "; ".join(f"{t}({', '.join(keys[t])})" for t in sorted(keys))
-    published_keys = value_or_none("id_stability_keys")
+    published_keys = value_or_none("id_stability_keys") or ""
+    unmarked = published_keys.replace("?", "")
     check("meta.id_stability_keys publishes every declared natural key",
-          published_keys == declared_keys,
-          "" if published_keys == declared_keys else
+          unmarked == declared_keys,
+          "" if unmarked == declared_keys else
           f"meta says {published_keys!r}, ID_STABILITY says {declared_keys!r}")
+
+    # DA-53: the `?` meta.id_stability explains, against the rows. A column
+    # that holds NULL and is not marked is one a reader joins with `=` and
+    # loses rows on. Counted column by column here rather than through the
+    # build's natural_keys_note(), so a fault in that is not a fault in this,
+    # and compared whole, so a mark anywhere else in the string fails too.
+    def marked(table, column):
+        nulls = con.execute(f"SELECT COUNT(*) - COUNT({column}) FROM {table}").fetchone()[0]
+        return column + ("?" if nulls else "")
+
+    marked_keys = "; ".join(f"{t}({', '.join(marked(t, c) for c in keys[t])})"
+                            for t in sorted(keys))
+    check("meta.id_stability_keys marks `?` on each key column that holds NULL, and no other",
+          published_keys == marked_keys,
+          "" if published_keys == marked_keys else
+          f"meta says {published_keys!r}, the rows say {marked_keys!r}")
 
     check("meta.id_stability states the policy",
           value_or_none("id_stability") == _N.ID_STABILITY_NOTE)

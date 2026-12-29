@@ -50,7 +50,8 @@ export const fileStrip = (meta, shape) => [
  * Which ids a reader may keep (DA-25): the three `meta` rows DA-04 published,
  * as the file states them. `note` is meta.id_stability's sentence; `stable`
  * the tables meta.id_stability_stable names, whose ids are not renumbered;
- * `keys` each natural key meta.id_stability_keys publishes. A row the file
+ * `keys` each natural key meta.id_stability_keys publishes, with the `?` it
+ * puts on a column that holds NULL, which `note` explains. A row the file
  * does not carry is null, not established, and drawn as the em dash; an
  * empty one is a list of none, which the build writes when no table is
  * declared stable.

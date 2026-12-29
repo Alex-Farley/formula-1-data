@@ -504,12 +504,13 @@ doubles their rows instead of failing.
 | `tyre_suppliers` | unstable | — |
 <!-- /fig -->
 
-A `?` marks a key column that holds NULL on some rows. SQLite's `=` is not
-null-safe, so join those with `IS`: `standings.engine_id` is NULL on every
-drivers' row — a driver has no engine, while the constructors' championship is
-contested by a chassis-engine combination — and joining that key with `=`
-silently drops every drivers' row and reports no error at all. The same goes
-for `driver_id` and `constructor_id`, each NULL on the other table's rows.
+A `?` marks a key column that holds NULL on some rows, here and in
+`meta.id_stability_keys` alike. SQLite's `=` is not null-safe, so join those
+with `IS`: `standings.engine_id` is NULL on every drivers' row — a driver has
+no engine, while the constructors' championship is contested by a
+chassis-engine combination — and joining that key with `=` silently drops
+every drivers' row and reports no error at all. The same goes for `driver_id`
+and `constructor_id`, each NULL on the other table's rows.
 
 `standings` is the one to watch in general: it is the table a reader is most
 likely to have joined to by id, and a running season's table is reloaded whole,

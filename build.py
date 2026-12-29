@@ -232,8 +232,10 @@ def surrogate_id_tables(con):
 
 
 def _identifier_policy(con):
-    """(the stable tables, the declared natural keys) as the strings meta
-    carries, having refused anything the policy does not account for."""
+    """The stable tables, as the string meta carries, having refused anything
+    the policy does not account for. The natural keys are checked here, where
+    only the schema exists, and written by natural_keys_note() once there are
+    rows to read."""
     surrogate = surrogate_id_tables(con)
     undeclared = sorted(surrogate - set(N.ID_STABILITY))
     if undeclared:
@@ -247,7 +249,7 @@ def _identifier_policy(con):
             f"ID_STABILITY names {', '.join(gone)}, which has no surrogate "
             f"`id` in schema.sql: remove the entry, or correct the name.")
 
-    stable, keys = [], []
+    stable = []
     for table in sorted(N.ID_STABILITY):
         stability, key = N.ID_STABILITY[table]
         if stability not in ("stable", "unstable"):
@@ -262,8 +264,23 @@ def _identifier_policy(con):
                 raise SystemExit(
                     f"ID_STABILITY['{table}'] names {', '.join(absent)} as part "
                     f"of the natural key, and {table} has no such column.")
-            keys.append(f"{table}({', '.join(key)})")
-    return ", ".join(stable), "; ".join(keys)
+    return ", ".join(stable)
+
+
+def natural_keys_note(con):
+    """meta.id_stability_keys: each declared natural key, with a `?` on every
+    column that holds NULL, which is what meta.id_stability tells a reader the
+    mark means (DA-53). Asked of the rows and not of the schema: a column that
+    allows NULL and holds none loses nobody a row when it is joined with `=`."""
+    keys = []
+    for table in sorted(N.ID_STABILITY):
+        key = N.ID_STABILITY[table][1]
+        if key:
+            marked = [c + "?" * con.execute(
+                f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {c} IS NULL)").fetchone()[0]
+                for c in key]
+            keys.append(f"{table}({', '.join(marked)})")
+    return "; ".join(keys)
 
 
 def _stage_01_meta_and_source_registry(b):
@@ -302,10 +319,11 @@ def _stage_01_meta_and_source_registry(b):
         N.TABLE_PROVENANCE)
     # Which ids a reader may keep (DA-04). Same shape as the licence classes
     # above: the build refuses a table nobody has classified rather than
-    # assuming one, because the assumption is what goes unnoticed. The two
-    # strings are what verify.py checks the declaration against, and what
-    # tools/readme_figures.py builds the README's table from.
-    stable_ids, id_keys = _identifier_policy(b.con)
+    # assuming one, because the assumption is what goes unnoticed. This
+    # string, and the natural keys stage 42 writes, are what verify.py checks
+    # the declaration against, and what tools/readme_figures.py builds the
+    # README's table from.
+    stable_ids = _identifier_policy(b.con)
 
     cur.executemany("INSERT INTO meta VALUES (?,?)", [
         ("database_name", "F1 Verified Facts Project Memory Database"),
@@ -329,7 +347,9 @@ def _stage_01_meta_and_source_registry(b):
         ("coverage_note", "derived at the end of the build"),
         ("id_stability", N.ID_STABILITY_NOTE),
         ("id_stability_stable", stable_ids),
-        ("id_stability_keys", id_keys),
+        # Overwritten in stage 42: which key columns hold NULL is a fact about
+        # rows, and there are none yet (DA-53).
+        ("id_stability_keys", "derived at the end of the build"),
         # PM-47. The one part of this file that is not CC BY-SA, and the
         # columns it covers. A reader holding f1.db and nothing else can read
         # the grant off the file rather than having to find LICENSE-DATA.
@@ -6310,7 +6330,7 @@ def _stage_41_one_spelling_per_country_and_status(b):
 
 
 def _stage_42_coverage_and_gap_counts(b):
-    """the coverage the database claims for itself, and the races each known gap touches, measured"""
+    """what the database claims for itself in meta, and the races each known gap touches, measured"""
     cur = b.cur
 
     # The coverage claim inside the artefact is read off the season register,
@@ -6329,6 +6349,12 @@ def _stage_42_coverage_and_gap_counts(b):
                 (coverage_note(cur),))
     if cur.rowcount != 1:
         raise SystemExit("meta.coverage_note is missing")
+
+    # The natural keys, each column that holds NULL marked `?` (DA-53).
+    cur.execute("UPDATE meta SET value = ? WHERE key = 'id_stability_keys'",
+                (natural_keys_note(b.con),))
+    if cur.rowcount != 1:
+        raise SystemExit("meta.id_stability_keys is missing")
 
     # A gap's race count is measured, never typed (DA-16, #210): each query
     # in data/harvest.py GAP_RACES counts the races its gap touches, run here
