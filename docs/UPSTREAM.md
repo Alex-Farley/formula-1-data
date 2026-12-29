@@ -145,6 +145,13 @@ gives it a status. A pull request that records the champion, with its
 source, closes it with `Closes #n`, and so does the first run that finds
 nothing missing.
 
+**A result that ends a record a note claims warns as well (PM-65).** Notes
+state records in prose, "nobody has since", and `tools/note_claims.py`
+declares the ones a later result could end, each with the query that answers
+it. `verify.py` warns, naming the note and who holds the record now, and does
+not fail, for the reason above. The answer is to reword the note and its
+claim in one pull request; rewording the note alone does fail.
+
 **Checking the sync by hand.** Look at the check date in the site's footer
 or on `/changes`: it is the last morning a refresh got as far as fetching
 F1DB, and a date more than a day old means runs are failing - the Actions

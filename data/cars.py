@@ -58,7 +58,7 @@ CARS = [
      "drum", None, None, None, None, None,
      "A Formula Two car that won two World Championships because the championship came to it",
      None,
-     "When Alfa withdrew after 1951 there were not enough Formula One cars left to fill a grid, so the 1952 and 1953 championships were run to Formula Two rules. Ferrari already had the best Formula Two car. Ascari won every championship race he entered in 1952 bar the Indianapolis 500, and all but the last in 1953: seven straight wins, a record that stood for sixty years until Vettel beat it in 2013.",
+     "When Alfa withdrew after 1951 there were not enough Formula One cars left to fill a grid, so the 1952 and 1953 championships were run to Formula Two rules. Ferrari already had the best Formula Two car. Ascari won every championship race he entered in 1952 bar the Indianapolis 500, and five of the eight he started in 1953. The first nine of those wins came in nine straight starts, a run Vettel equalled in 2013 and Verstappen passed in 2023.",
      "Ascari's back-to-back titles, 1952 and 1953.",
      2, 0, 1, "high", "medium", WIKI + "Ferrari_500"),
 

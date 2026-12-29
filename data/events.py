@@ -40,7 +40,7 @@ GRANDS_PRIX = [
     ("moroccan", "Moroccan Grand Prix", "Morocco", [],
      "A single running, in 1958, which decided that year's championship."),
     ("pescara", "Pescara Grand Prix", "Italy", [],
-     "A single running, in 1957, on the longest circuit ever used - 25.579 km."),
+     "A single running, in 1957, on the longest circuit ever used."),
     ("portuguese", "Portuguese Grand Prix", "Portugal", [], ""),
     ("south-african", "South African Grand Prix", "South Africa", [], ""),
     ("mexican", "Mexican Grand Prix", "Mexico", ["Mexico City Grand Prix"],

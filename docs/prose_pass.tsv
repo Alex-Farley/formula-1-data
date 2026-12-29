@@ -18,7 +18,7 @@ drivers	antonio-fuoco	notes	original	read	paraphrased	7	0.25	Antonio Fuoco	13771
 drivers	arnoux	notes	original	auto	original	3	0.00	Formula One	1375827499			553afb8120cc
 drivers	artem-markelov	notes	original	auto	original	3	0.00	Formula One	1375827499			d7ff0caac2a9
 drivers	arthur-leclerc	notes	original	auto	original	4	0.14	Arthur Leclerc	1375886407			de937cef8f68
-drivers	ascari	notes	original	auto	original	3	0.00	Alberto Ascari	1376827361			abd161b3e71a
+drivers	ascari	notes	original	auto	original	3	0.00	Alberto Ascari	1390318146			2f723d7423bd
 drivers	attwood	notes	original	auto	original	2	0.00	Richard Attwood	1370903569			00f1f3d720c0
 drivers	ayumu-iwasa	notes	original	auto	original	4	0.05	Ayumu Iwasa	1373249600			799509b15841
 drivers	baghetti	notes	original	read	paraphrased	7	0.16	Giancarlo Baghetti	1358488883	the 1961 french grand prix at reims	name: the shared words are a name or a title	c6d4d01ce75f
@@ -69,7 +69,7 @@ drivers	fairuz-fauzy	notes	original	auto	original	4	0.08	Fairuz Fauzy	1377059486
 drivers	fangio	notes	original	auto	original	4	0.04	Juan Manuel Fangio	1374472196			348b6c6e0b02
 drivers	farina	notes	original	read	paraphrased	5	0.14	Giuseppe Farina	1375700749	way to the 1966 french	fact: the shared words state a result, a date or a record in the ordinary words for it	764749407e8a
 drivers	felipe-drugovich	notes	original	read	paraphrased	6	0.30	Felipe Drugovich	1375284119	aston martin as a reserve driver	fact: the shared words state a result, a date or a record in the ordinary words for it	31786907d112
-drivers	fisichella	notes	original	auto	original	3	0.00	Giancarlo Fisichella	1374553003			cfbb49ee3990
+drivers	fisichella	notes	original	auto	original	3	0.00	Giancarlo Fisichella	1393456341			d27cb6398665
 drivers	fittipaldi	notes	original	auto	original	3	0.00	Emerson Fittipaldi	1376888990			5e001622b905
 drivers	flaherty	notes	original	read	paraphrased	5	0.10	Formula One	1375827499	the formula one world championship	stock: the shared words are a stock phrase of English or of the sport	045be76ca2b8
 drivers	freddie-slater	notes	original	auto	original	4	0.05	2026 FIA Formula 3 Championship	1379862656			bc66d4444290
@@ -152,7 +152,7 @@ drivers	oliver	notes	original	auto	original	2	0.00	Kimi Antonelli	1377072647			6
 drivers	p-hill	notes	original	auto	original	3	0.00	Phil Hill	1356364975			4cf51f849565
 drivers	pace	notes	original	read	paraphrased	5	0.10	Carlos Pace	1376066157	killed in a light aircraft	fact: the shared words state a result, a date or a record in the ordinary words for it	15694e9157e2
 drivers	palmer	notes	original	auto	original	2	0.00	Jonathan Palmer	1371288201			6fd4b0c6d42f
-drivers	panis	notes	original	auto	original	2	0.00	Olivier Panis	1366144549			cffa454d693e
+drivers	panis	notes	original	auto	original	2	0.00	Olivier Panis	1390358713			ea0dfd0072d4
 drivers	parkes	notes	original	auto	original	2	0.00	Mike Harmon (racing driver)	1373296153			cf92f7b2f8fa
 drivers	parsons	notes	original	read	paraphrased	5	0.10	Formula One	1375827499	the formula one world championship	stock: the shared words are a stock phrase of English or of the sport	045be76ca2b8
 drivers	patrese	notes	original	read	paraphrased	5	0.25	Riccardo Patrese	1373704113	grand prix starts when he	fact: the shared words state a result, a date or a record in the ordinary words for it	443294ed4217
@@ -334,7 +334,7 @@ circuits	istanbul	notes	original	auto	original	4	0.03	History of Formula One	137
 circuits	jacarepagua	notes	original	auto	original	4	0.04	History of Formula One	1371272002			7cefbfce89af
 circuits	jarama	notes	original	read	paraphrased	4	1.00	Circuito del Jarama	1376233091		fact: the shared words state a result, a date or a record in the ordinary words for it	c6afb2fc0dfc
 circuits	jeddah	notes	original	auto	original	2	0.00	History of Formula One	1371272002			187dc879bb65
-circuits	jerez	notes	original	auto	original	3	0.00	History of Formula One	1371272002			d829edb202bb
+circuits	jerez	notes	original	auto	original	3	0.00	Jerez de la Frontera	1393801787			663c24d617d9
 circuits	kyalami	notes	original	auto	original	4	0.06	Kyalami	1375892281			14dd05ea16dc
 circuits	las-vegas	notes	original	auto	original	2	0.00	Las Vegas Strip Circuit	1376988769			6a0a273d8b16
 circuits	le-mans-bugatti	notes	original	auto	original	4	0.14	Formula One	1375827499			b612f818d9a6
@@ -343,7 +343,7 @@ circuits	lusail	notes	original	auto	original	2	0.00	Qatar Grand Prix	1366311682	
 circuits	madring	notes	original	auto	original	4	0.03	Madring	1378508737			7c1229b8e576
 circuits	magny-cours	notes	original	auto	original	3	0.00	Circuit de Nevers Magny-Cours	1374714443			451b018fb8d3
 circuits	marina-bay	notes	original	auto	original	3	0.00	Marina Bay Street Circuit	1357328473			15ee21aec39e
-circuits	miami	notes	original	auto	original	2	0.00	Miami International Autodrome	1374662362			e8ae1194b96a
+circuits	miami	notes	original	auto	original	3	0.00	Formula One	1393604530			873cd3136e56
 circuits	monaco	notes	original	auto	original	4	0.02	History of Formula One	1371272002			2a5b72fa0981
 circuits	monsanto	notes	original	read	paraphrased	4	0.50	Formula One	1375827499		stock: the shared words are a stock phrase of English or of the sport	f22fe984ff31
 circuits	mont-tremblant	notes	original	auto	original	2	0.00	Formula One	1375827499			cb5eed0f9063
@@ -366,7 +366,7 @@ circuits	reims	notes	original	auto	original	3	0.00	History of Formula One	137127
 circuits	riverside	notes	original	auto	original	4	0.17	Formula One	1375827499			d7147218b8b2
 circuits	rodriguez	notes	original	read	paraphrased	5	0.07	Autódromo Hermanos Rodríguez	1376829470	the foro sol baseball stadium	name: the shared words are a name or a title	9b7d99e425e3
 circuits	rouen	notes	original	auto	original	2	0.00	Rouen-Les-Essarts	1370036841			5853f7bf50d8
-circuits	sebring	notes	original	auto	original	4	0.06	Formula One	1375827499			bc8bd58a4b1b
+circuits	sebring	notes	original	auto	original	4	0.06	Sebring International Raceway	1377122006			731d8e3e17ca
 circuits	sepang	notes	original	read	paraphrased	5	0.06	Sepang International Circuit	1376811700	as the host of the	stock: the shared words are a stock phrase of English or of the sport	0df8d0349548
 circuits	shanghai	notes	original	auto	original	4	0.04	Shanghai International Circuit	1376803846			88f73ef37bce
 circuits	silverstone	notes	original	auto	original	4	0.07	Silverstone Circuit	1377046671			b6c017372cd4
@@ -375,7 +375,7 @@ circuits	spa	notes	original	auto	original	2	0.00	Circuit de Spa-Francorchamps	13
 circuits	suzuka	notes	original	auto	original	3	0.00	Suzuka Circuit	1375892037			af131d150364
 circuits	valencia	notes	original	auto	original	4	0.08	History of Formula One	1371272002			92fc345832d7
 circuits	watkins-glen	notes	original	auto	original	4	0.14	Watkins Glen International	1375908687			031469ece99c
-circuits	yas-marina	notes	original	auto	original	4	0.06	History of Formula One	1371272002			4a4cc175e0fc
+circuits	yas-marina	notes	original	auto	original	4	0.03	Yas Marina Circuit	1393685509			1e1ae34b3d59
 circuits	yeongam	notes	original	auto	original	4	0.11	Korea International Circuit	1370167950			635b5decf8a8
 circuits	zandvoort	notes	original	auto	original	4	0.04	Circuit Zandvoort	1374737257			a32b4a6b48ac
 circuits	zeltweg	notes	original	read	paraphrased	5	0.15	1000 km Zeltweg	1355125569	the race moved to the	stock: the shared words are a stock phrase of English or of the sport	ef8b00235524
@@ -383,7 +383,7 @@ circuits	zolder	notes	original	auto	original	4	0.12	Circuit Zolder	1374723294			
 constructors	alfa-romeo	notes	original	auto	original	4	0.09	Alfa Romeo in Formula One	1370967280			19d7a9128b67
 constructors	alphatauri	notes	original	auto	original	4	0.15	Scuderia AlphaTauri	1370970786			b94a070f71d6
 constructors	alpine	notes	original	auto	original	3	0.00	History of Formula One	1386217835			b4f3ca9a35f4
-constructors	arrows	notes	original	auto	original	3	0.00	List of Formula One constructor records	1377171385			6ba54d479d8a
+constructors	arrows	notes	original	auto	original	3	0.00	List of Formula One constructor records	1392216822			7b0345a34e80
 constructors	aston-martin	notes	original	auto	original	3	0.00	Aston Martin in Formula One	1374534468			50e10327cced
 constructors	audi	notes	original	auto	original	4	0.03	Audi in Formula One	1376859714			1b0f6ba0e9bc
 constructors	bar	notes	original	auto	original	3	0.00	2026 Formula One World Championship	1376997788			1c7f7abf75e7
@@ -444,10 +444,10 @@ constructors	tyrrell	notes	original	auto	original	4	0.06	Ken Tyrrell	1361377243	
 constructors	vanwall	notes	original	auto	original	4	0.06	List of Formula One constructors	1377015989			800d1990901d
 constructors	virgin	notes	original	auto	original	3	0.00	Marussia F1	1370969822			67079a119b94
 constructors	williams	notes	original	auto	original	3	0.00	List of Formula One World Constructors' Champions	1376169210			dcdf8461d791
-constructors	wolf	notes	original	auto	original	2	0.00	Walter Wolf Racing	1373411413			c5ea8883c3a5
+constructors	wolf	notes	original	auto	original	2	0.00	Walter Wolf Racing	1381231031			3fd64db9ee8b
 seasons	1950	notes	original	auto	original	3	0.00	1950 Formula One season	1371248309			cc0c7e23017d
 seasons	1951	notes	original	auto	original	3	0.00	History of Formula One	1371272002			07bc81324d54
-seasons	1952	notes	original	auto	original	3	0.00	History of Formula One	1371272002			92870e6d85fb
+seasons	1952	notes	original	auto	original	3	0.00	History of Formula One	1386217835			2cf9762e313a
 seasons	1953	notes	original	auto	original	3	0.00	1953 Formula One season	1370951539			d99db83e928f
 seasons	1954	notes	original	auto	original	3	0.00	1954 Formula One season	1370910293			68243b3db514
 seasons	1955	notes	original	read	paraphrased	5	0.14	1955 Formula One season	1376998541	german swiss and spanish rounds	name: the shared words are a name or a title	e4fafcaa6c4c
@@ -483,7 +483,7 @@ seasons	1984	notes	original	auto	original	3	0.00	1984 Formula One World Champion
 seasons	1985	notes	original	auto	original	2	0.00	1985 Formula One World Championship	1371261644			84ac16da41ac
 seasons	1986	notes	original	auto	original	3	0.00	1986 Formula One World Championship	1371098877			be96d524be61
 seasons	1987	notes	original	auto	original	3	0.00	History of Formula One	1371272002			4ffc70e58eab
-seasons	1988	notes	original	auto	original	4	0.04	History of Formula One	1371272002			f40570d8377f
+seasons	1988	notes	original	auto	original	3	0.00	1988 Formula One World Championship	1392051815			7e94d2f7352d
 seasons	1989	notes	original	auto	original	3	0.00	History of Formula One	1371272002			57d615c94792
 seasons	1990	notes	original	auto	original	2	0.00	1990 Formula One World Championship	1371101301			1ae96b00ae8b
 seasons	1991	notes	original	auto	original	2	0.00	1991 Formula One World Championship	1376394398			03603c0e290a
@@ -499,7 +499,7 @@ seasons	2000	notes	original	auto	original	3	0.00	2000 Formula One World Champion
 seasons	2001	notes	original	auto	original	3	0.00	History of Formula One	1371272002			590b7e39ef54
 seasons	2002	notes	original	auto	original	3	0.00	2002 Formula One World Championship	1371249242			32ae5da86897
 seasons	2003	notes	original	auto	original	4	0.07	2003 Formula One World Championship	1371597264			aa510bf9ba06
-seasons	2004	notes	original	auto	original	4	0.17	Formula One	1375827499			7623d9b0834b
+seasons	2004	notes	original	auto	original	4	0.11	Formula One	1393604530			e5942a6884d9
 seasons	2005	notes	original	auto	original	3	0.00	2005 Formula One World Championship	1371249561			4d28d581876a
 seasons	2006	notes	original	auto	original	3	0.00	History of Formula One	1371272002			10b7b3900e3e
 seasons	2007	notes	original	read	paraphrased	6	0.17	2007 Formula One World Championship	1368924967	by one point at the final	fact: the shared words state a result, a date or a record in the ordinary words for it	1eabdd755fea
@@ -520,7 +520,7 @@ seasons	2021	notes	original	auto	original	4	0.03	2021 Formula One World Champion
 seasons	2022	notes	original	auto	original	3	0.00	History of Formula One	1371272002			0aa3ef15789e
 seasons	2023	notes	original	auto	original	4	0.06	2023 Formula One World Championship	1376472167			788b36df2d68
 seasons	2024	notes	original	auto	original	3	0.00	2024 Formula One World Championship	1376189329			a80914797772
-seasons	2025	notes	original	auto	original	4	0.03	History of Formula One	1371272002			90fcd773b8ca
+seasons	2025	notes	original	auto	original	4	0.03	History of Formula One	1386217835			d13b7a038ada
 seasons	2026	notes	original	auto	original	3	0.00	2026 Formula One World Championship	1390098972			a9c1239e434f
 seasons	2027	notes	original	auto	original	3	0.00	Formula One	1375827499			ed727d82a421
 cars	alfa-158	concept	original	auto	original	3	0.00	Alfa Romeo 158/159 Alfetta	1370969446			32bc0711f34d
@@ -581,7 +581,7 @@ cars	brawn-bgp001	story	original	read	paraphrased	7	0.07	Brawn GP	1370962739	won
 cars	cooper-t51	story	original	auto	original	4	0.03	Formula One	1375827499			390fd83ba052
 cars	ferrari-312b	story	original	read	paraphrased	5	0.06	History of Formula One	1371272002	at the end of the	stock: the shared words are a stock phrase of English or of the sport	c189c1061128
 cars	ferrari-312t	story	original	read	paraphrased	5	0.03	Ferrari 312B	1387247608	at the n rburgring in	fact: the shared words state a result, a date or a record in the ordinary words for it	cf6e7d78c3fa
-cars	ferrari-500	story	original	read	paraphrased	5	0.03	Formula One	1375827499	a record that stood for	stock: the shared words are a stock phrase of English or of the sport	e852915634fa
+cars	ferrari-500	story	original	auto	original	4	0.03	Ferrari Monza	1392647091			9763bd83f8c2
 cars	ferrari-f2004	story	original	read	paraphrased	5	0.03	Ferrari F2004	1374020633	sixth straight constructors championship and	fact: the shared words state a result, a date or a record in the ordinary words for it	db5db4dfcd9f
 cars	lotus-25	story	original	auto	original	4	0.02	Lotus 25	1328048148			e03e9431647e
 cars	lotus-49	story	original	auto	original	4	0.01	Lotus 49	1376633049			bee14b762eee
@@ -791,7 +791,7 @@ regulation_changes	68	detail	original	auto	original	3	0.00	Formula One race week
 regulation_changes	69	detail	original	auto	original	4	0.03	Formula One	1388302908			dc6f81a75ee8
 regulation_changes	1	impact	original	auto	original	2	0.00	Formula One	1375827499			a811022d3c8f
 regulation_changes	2	impact	original	auto	original	2	0.00	List of Formula One points systems	1377014701			fb1a0825d725
-regulation_changes	3	impact	original	auto	original	3	0.00	History of Formula One	1371272002			7bba087c740f
+regulation_changes	3	impact	original	auto	original	3	0.00	History of Formula One	1386217835			4962088cd27b
 regulation_changes	4	impact	original	auto	original	3	0.00	History of Formula One	1371272002			60da6f4c002a
 regulation_changes	5	impact	original	auto	original	2	0.00	List of Formula One World Constructors' Champions	1376169210			85afd33736e8
 regulation_changes	6	impact	original	auto	original	2	0.00	History of Formula One	1371272002			d5606193d901
@@ -1156,7 +1156,7 @@ grands_prix	mexican	notes	original	read	paraphrased	5	0.40	Mexican Grand Prix	13
 grands_prix	monaco	notes	original	read	paraphrased	5	0.20	Monaco Grand Prix	1373176236	the triple crown of motorsport	name: the shared words are a name or a title	65f56fdde145
 grands_prix	moroccan	notes	original	auto	original	2	0.00	Formula One	1375827499			191ac4ca9b3f
 grands_prix	pacific	notes	original	auto	original	3	0.00	1994 Pacific Grand Prix	1367374817			52ec2f67ac53
-grands_prix	pescara	notes	original	auto	original	3	0.00	Pescara Circuit	1368470794			9d998e3cc337
+grands_prix	pescara	notes	original	auto	original	3	0.00	Pescara Circuit	1368470794			13f3f139ef65
 grands_prix	russian	notes	original	auto	original	3	0.00	Russian Grand Prix	1374468252			dea6666eaa0b
 grands_prix	sakhir	notes	original	auto	original	3	0.00	2021 Formula One World Championship	1371413806			3ea5bf4a22a4
 grands_prix	san-marino	notes	original	auto	original	2	0.00	1994 San Marino Grand Prix	1366755913			aa5fd751979e
