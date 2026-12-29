@@ -226,13 +226,16 @@ MUTATIONS = [
      "a grain is keyed on the natural key ID_STABILITY publishes, where it does",
      "UPDATE data_dictionary SET grain_key = 'id' WHERE tbl = 'qualifying' "
      "AND position = 0"),
-    # DA-53. The mark taken off a key column that holds NULL, and one put on a
-    # column that never does.
+    # DA-53. The mark taken off a key column that holds NULL, one put on a
+    # column that never does, and one that is on no column.
     ("a_key_column_holding_null_and_not_marked", "identifier_stability", KEY_MARKS,
      "UPDATE meta SET value = replace(value, 'engine_id?', 'engine_id') "
      "WHERE key = 'id_stability_keys'"),
     ("a_mark_on_a_key_column_with_no_null", "identifier_stability", KEY_MARKS,
      "UPDATE meta SET value = replace(value, 'races(year,', 'races(year?,') "
+     "WHERE key = 'id_stability_keys'"),
+    ("a_mark_on_no_column", "identifier_stability", KEY_MARKS,
+     "UPDATE meta SET value = replace(value, 'races(year,', 'races(year,?') "
      "WHERE key = 'id_stability_keys'"),
     ("a_primary_key_with_no_value", "data_dictionary",
      "no column data_dictionary calls not nullable holds NULL",

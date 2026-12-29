@@ -1936,19 +1936,18 @@ def identifier_stability():
     # DA-53: the `?` meta.id_stability explains, against the rows. A column
     # that holds NULL and is not marked is one a reader joins with `=` and
     # loses rows on. Counted column by column here rather than through the
-    # build's natural_keys_note(), so a fault in that is not a fault in this.
-    # A local timing load inserts rows after the build wrote the marks.
-    marked = {f"{table}.{column[:-1]}"
-              for table, columns in re.findall(r"(\w+)\(([^)]*)\)", published_keys)
-              for column in columns.split(", ") if column.endswith("?")}
-    holding = {f"{t}.{c}" for t in keys for c in keys[t] if con.execute(
-        f"SELECT COUNT(*) - COUNT({c}) FROM {t}").fetchone()[0]}
-    (warn if LOCAL_TIMING else check)(
-        "meta.id_stability_keys marks `?` on each key column that holds NULL, and no other",
-        marked == holding,
-        f"{len(holding)} marked" if marked == holding else
-        f"unmarked: {', '.join(sorted(holding - marked)) or 'none'}; "
-        f"marked and never NULL: {', '.join(sorted(marked - holding)) or 'none'}")
+    # build's natural_keys_note(), so a fault in that is not a fault in this,
+    # and compared whole, so a mark anywhere else in the string fails too.
+    def marked(table, column):
+        nulls = con.execute(f"SELECT COUNT(*) - COUNT({column}) FROM {table}").fetchone()[0]
+        return column + ("?" if nulls else "")
+
+    marked_keys = "; ".join(f"{t}({', '.join(marked(t, c) for c in keys[t])})"
+                            for t in sorted(keys))
+    check("meta.id_stability_keys marks `?` on each key column that holds NULL, and no other",
+          published_keys == marked_keys,
+          "" if published_keys == marked_keys else
+          f"meta says {published_keys!r}, the rows say {marked_keys!r}")
 
     check("meta.id_stability states the policy",
           value_or_none("id_stability") == _N.ID_STABILITY_NOTE)
