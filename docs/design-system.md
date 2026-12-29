@@ -1422,8 +1422,9 @@ carry it.
   and figures: F1DB (CC BY 4.0), drawn by Jules Roy*. F1DB's id for the layout
   is in the drawing's accessible name and in no caption.
   - A circuit's card says what the layout is to a reader: *Current layout,
-    raced since …* for the one its latest race ran, where the circuit is on
-    the calendar of the season under way or a later one; *Raced in …* or
+    raced since …* for the one its latest race ran, where that race is of the
+    current season, or of the last one at a circuit on this season's
+    calendar; *Raced in …* or
     *First raced in …, last in …* for any other; *On the calendar, not yet
     raced* for one with no race run (`layoutInWords` in `lib/outline.js`).
   - A race's card says *The layout this race ran*, or *is to run*.

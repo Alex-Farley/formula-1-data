@@ -9029,6 +9029,14 @@ try {
       captionsHere.every((c) => !/silverstone-\d/.test(c) && /^(Current layout, raced since|Raced in|First raced in) \d{4}/.test(c)),
       'no caption carries an F1DB id, and each says when the layout was raced',
     )
+    // A circuit last raced at before last season has no current layout, off
+    // the calendar or on its way back to it.
+    for (const id of ['sochi', 'portimao']) {
+      const last = one(`SELECT MAX(year) FROM races WHERE circuit_id = '${id}' AND f1db_layout_id IS NOT NULL`)
+      if (last >= one("SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'current_season'") - 1) continue
+      const lead = /<div class="slot"><figure class="outline-card">.*?<figcaption>([^<]*)/s.exec(await (await fetch(`${BASE}/circuits/${id}`)).text())?.[1] ?? ''
+      truthy(lead.includes(`last in ${last}`), `/circuits/${id}: the lead is captioned by its years, not as current — it reads "${lead}"`)
+    }
     const staticCircuit = await (await fetch(`${BASE}/circuits/silverstone`)).text()
     is(
       (staticCircuit.match(/<figure class="outline-card">/g) ?? []).length,

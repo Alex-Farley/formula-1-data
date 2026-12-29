@@ -171,7 +171,7 @@ import { CIRCUIT_COLUMNS, traced } from '../src/queries/circuits.js'
 import { traceFields } from '../src/lib/trace.js'
 import { GRANDS_PRIX_COLUMNS } from '../src/queries/grandsprix.js'
 import { circuitYears, editionCar, grandPrixLede, venuesCount } from '../src/queries/grandprix.js'
-import { heldAs } from '../src/queries/circuit.js'
+import { OUTLINES as CIRCUIT_OUTLINES, heldAs } from '../src/queries/circuit.js'
 import { CHASSIS_COLUMNS, chassisName } from '../src/queries/cars.js'
 import { SPRINT_COLUMNS, driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
 import { classificationFooter, firstHomeNote, raceBehind, raceTime } from '../src/queries/race.js'
@@ -3191,6 +3191,34 @@ describe('the circuit outlines (AF-03)', () => {
     // A figure F1DB does not give is left out, not printed as nought.
     assert.equal(outlineCaption({ ...row, turns: null }), 'Current layout, raced since 2000 · 5.793 km')
     assert.equal(outlineCaption({ ...row, length_km: null, turns: null }), 'Current layout, raced since 2000')
+  })
+  it('calls a layout current only at a circuit the championship still races at (CD-62)', () => {
+    const db = new DatabaseSync(':memory:')
+    db.exec(`CREATE TABLE meta (key, value);
+      CREATE TABLE circuit_outlines (f1db_layout_id, circuit_id, length_km, turns, path, photo_file, photo_transform);
+      CREATE TABLE races (year, round, status, circuit_id, f1db_layout_id);
+      INSERT INTO meta VALUES ('current_season', '2026');
+      INSERT INTO circuit_outlines (f1db_layout_id, circuit_id) VALUES
+        ('stays-1', 'stays'), ('stays-2', 'stays'), ('left-1', 'left'), ('drops-1', 'drops'), ('back-1', 'back'), ('new-1', 'new');
+      INSERT INTO races VALUES
+        (2009, 1, 'completed', 'stays', 'stays-1'), (2010, 1, 'completed', 'stays', 'stays-2'),
+        (2026, 1, 'completed', 'stays', 'stays-2'), (2027, 1, 'scheduled', 'stays', NULL),
+        (2021, 2, 'completed', 'left', 'left-1'), (2026, 3, 'completed', 'drops', 'drops-1'),
+        (2021, 4, 'completed', 'back', 'back-1'), (2027, 4, 'scheduled', 'back', NULL),
+        (2026, 5, 'scheduled', 'new', 'new-1');`)
+    const current = () =>
+      ['stays', 'left', 'drops', 'back', 'new'].flatMap((id) =>
+        db.prepare(CIRCUIT_OUTLINES).all(id).filter((row) => row.current).map((row) => row.f1db_layout_id),
+      )
+    // Coming back in 2027 with no layout named is not current; the old layout of a circuit still raced at is not either.
+    assert.deepEqual(current(), ['stays-2', 'drops-1', 'new-1'])
+    // The season turns before any 2027 race names a layout: the circuit still
+    // on the calendar keeps its layout, and the ones off it lose theirs.
+    db.exec("UPDATE meta SET value = '2027'")
+    assert.deepEqual(current(), ['stays-2'])
+    // The race that brings a circuit back names its layout, which is then current.
+    db.exec("UPDATE races SET f1db_layout_id = 'back-1' WHERE circuit_id = 'back' AND year = 2027")
+    assert.deepEqual(current(), ['stays-2', 'back-1'])
   })
   it("captions a race's drawing by whether the race has been run (CD-62)", () => {
     const race = { f1db_layout_id: 'sepang-1', outline_km: 5.543, outline_turns: 15 }

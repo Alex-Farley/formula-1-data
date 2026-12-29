@@ -114,13 +114,14 @@ export const CIRCUIT_DISAGREEMENTS = `
  * `latest` is the last race that names the layout, run or to come, as one
  * sortable year-and-round (202609): leadOutline draws that layout large
  * (VD-37). The grid keeps the chronological order below. `current` is 1 for
- * that same layout where the circuit is on the calendar of the season under
- * way or a later one, and 0 for every other: a circuit the championship has
- * left has a latest layout and no current one (CD-62). The circuit's place on
- * the calendar is asked of its races, not the layout's, because F1DB names a
- * coming race's layout only later. `photo_file` and
- * `photo_transform` place an outline over the circuit's photograph, where
- * one is placed (AF-177, photoOutline in lib/outline.js).
+ * that same layout where a race of the current season or a later one names it,
+ * or where last season's did and the circuit is on this season's calendar,
+ * since F1DB names a coming race's layout only later. It is 0 for every other
+ * (CD-62): a circuit the championship has left has a latest layout and no
+ * current one, and so has one coming back after a season or more away, until
+ * F1DB says which layout it comes back to. `photo_file` and `photo_transform` place an
+ * outline over the circuit's photograph, where one is placed (AF-177,
+ * photoOutline in lib/outline.js).
  */
 export const OUTLINES = `
   SELECT o.f1db_layout_id, o.length_km, o.turns, o.path, o.photo_file, o.photo_transform,
@@ -130,8 +131,10 @@ export const OUTLINES = `
          MAX(r.year * 100 + r.round) AS latest,
          MAX(r.year * 100 + r.round) = (SELECT MAX(h.year * 100 + h.round) FROM races h
                                          WHERE h.circuit_id = o.circuit_id AND h.f1db_layout_id IS NOT NULL)
-           AND EXISTS (SELECT 1 FROM races h
-                        WHERE h.circuit_id = o.circuit_id AND h.year >= ${CURRENT_SEASON_SQL}) AS current
+           AND (MAX(r.year) >= ${CURRENT_SEASON_SQL}
+                OR (MAX(r.year) = ${CURRENT_SEASON_SQL} - 1
+                    AND EXISTS (SELECT 1 FROM races h
+                                 WHERE h.circuit_id = o.circuit_id AND h.year = ${CURRENT_SEASON_SQL}))) AS current
     FROM circuit_outlines o
     LEFT JOIN races r ON r.f1db_layout_id = o.f1db_layout_id
    WHERE o.circuit_id = ?
