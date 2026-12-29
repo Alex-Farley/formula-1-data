@@ -6637,6 +6637,12 @@ COUNTRY_ALIASES = {
 # have carried "Italy/Switzerland", declared for a person's nationality,
 # unrefused - and kept whatever nationality_code was typed beside it, because
 # the code is not reset from the registry for an exception.
+#
+# A value naming two countries joins two names with "/", each spelled as the
+# registry spells it (CR-98), with one short form: "United States", the alias
+# above, because "United States of America/United Kingdom" is wide enough to
+# make the constructors table scroll sideways at 1280 px, where it fits.
+# tests/test_country_exceptions.py holds every half to that.
 COUNTRY_EXCEPTIONS = {
     ("drivers", "nationality"): {
         "Rhodesia":
@@ -6647,17 +6653,15 @@ COUNTRY_EXCEPTIONS = {
             "PODIUM_ONLY_F1DB.",
     },
     ("constructors", "country"): {
-        "Italy/UK":
+        "Italy/United Kingdom":
             "A constructor based in two countries at once. The registry names "
             "one country per row and cannot say this.",
-        "United States/UK":
-            "As Italy/UK.",
+        "United States/United Kingdom":
+            "As Italy/United Kingdom.",
         "Germany/Switzerland":
-            "As Italy/UK.",
+            "As Italy/United Kingdom.",
     },
-    # CR-94. Spelled "United Kingdom" in full, as the registry spells it; the
-    # constructors' "UK" above predates this column being held here and is
-    # left as it was declared.
+    # CR-94.
     ("engine_manufacturers", "country"): {
         "United Kingdom/United States":
             "Ford Cosworth: an engine manufacturer recorded against two "

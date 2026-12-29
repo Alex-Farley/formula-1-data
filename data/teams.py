@@ -85,7 +85,7 @@ CONSTRUCTORS = [
     ("vanwall", "Vanwall", "Vandervell Products", "United Kingdom", "Acton, United Kingdom", 1954, 1960,
      9, 1, 0, "1958", "vanwall-chain", 0,
      "Tony Vandervell's team won the first Constructors' Championship in 1958 and withdrew almost immediately after Stuart Lewis-Evans's death.", "high"),
-    ("benetton", "Benetton", "Benetton Formula", "Italy/UK", "Enstone, United Kingdom", 1986, 2001,
+    ("benetton", "Benetton", "Benetton Formula", "Italy/United Kingdom", "Enstone, United Kingdom", 1986, 2001,
      27, 1, 2, "1995", "enstone", 0,
      "Bought Toleman in 1985. Michael Schumacher's first two titles came here; the team's 1994 season was dogged by technical-compliance disputes.", "high"),
     ("renault", "Renault", "Renault F1 Team", "France", "Enstone, United Kingdom", 1977, 2020,
@@ -117,7 +117,7 @@ CONSTRUCTORS = [
     ("hesketh", "Hesketh", "Hesketh Racing", "United Kingdom", "Towcester, United Kingdom", 1973, 1978,
      1, 0, 0, None, "hesketh-chain", 0,
      "Lord Hesketh's unsponsored team won the 1975 Dutch GP with James Hunt.", "high"),
-    ("shadow", "Shadow", "Shadow Racing Cars", "United States/UK", "Northampton, United Kingdom", 1973, 1980,
+    ("shadow", "Shadow", "Shadow Racing Cars", "United States/United Kingdom", "Northampton, United Kingdom", 1973, 1980,
      1, 0, 0, None, "shadow-chain", 0,
      "Won the 1977 Austrian GP with Alan Jones. A staff walkout founded Arrows.", "medium"),
     # last_entry is 1977, not 1976. Penske the team withdrew after 1976, but
