@@ -2,7 +2,7 @@ import { createContext, Fragment, useEffect, useRef } from 'react'
 import { currentProgress } from '../data/client.js'
 import { Link, useLocation } from 'react-router-dom'
 import { EMPTY, missing, text } from '../lib/format.js'
-import { DateText, Dated } from './Dates.jsx'
+import { DateText, Dated, RaceDates } from './Dates.jsx'
 import { TILE_JOIN, TILE_STRIP_NAME, tileSegments, unestablished } from '../lib/tiles.js'
 import { arrived } from '../lib/handover.js'
 import { SITE, SOURCES_LINK, behindThisPage, titled, citation } from '../lib/site.js'
@@ -363,7 +363,7 @@ export function Stats({ items }) {
     <div role="group" aria-label={TILE_STRIP_NAME}>
       <dl className="stats" data-ranked={ranked ? '' : undefined} style={{ '--tiles': shown.length }}>
         {shown.map((item) => {
-          const { label, note, lead, kind } = item
+          const { label, note, noteDates, lead, kind } = item
           // `kind="name"` is a value that is a person, a team or a place rather
           // than a figure. The display face is condensed and drawn for numerals;
           // set a name in it at 25px and the tile reads as a headline, which is
@@ -374,7 +374,13 @@ export function Stats({ items }) {
               <dt>{label}</dt>
               <dd>
                 {tileValue(item)}
-                {note && <small>{note}</small>}
+                {noteDates ? (
+                  <small>
+                    <RaceDates race={noteDates} />
+                  </small>
+                ) : (
+                  note && <small>{note}</small>
+                )}
               </dd>
             </div>
           )

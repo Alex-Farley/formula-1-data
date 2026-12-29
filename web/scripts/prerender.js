@@ -1356,7 +1356,7 @@ const fields = (pairs, { paired = false } = {}) => {
  * it is there (VD-88); a null in place of a tile is a tile that does not
  * apply, and is skipped. The strip is named TILE_STRIP_NAME on a group
  * around it, as <Stats> names it. `value` is HTML, as everywhere else in
- * this file; `label` and `note` are text.
+ * this file; `label` and `note` are text, and `noteDates` is a race row.
  */
 const stats = (items) => {
   const shown = items.filter(Boolean)
@@ -1365,9 +1365,9 @@ const stats = (items) => {
   // The count app.css chooses the columns from, as <Stats> writes it (VD-79).
   return `<div role="group" aria-label="${esc(TILE_STRIP_NAME)}"><dl class="stats"${ranked ? ' data-ranked=""' : ''} style="--tiles: ${shown.length}">${shown
     .map(
-      ({ label, value, note, lead, kind }) =>
+      ({ label, value, note, noteDates, lead, kind }) =>
         `<div${lead ? ' data-lead=""' : ''}${kind ? ` data-kind="${esc(kind)}"` : ''}>` +
-        `<dt>${esc(label)}</dt><dd>${unestablished({ value }) ? `<span class="empty">${EMPTY}</span>` : value}${note ? `<small>${esc(note)}</small>` : ''}</dd></div>`,
+        `<dt>${esc(label)}</dt><dd>${unestablished({ value }) ? `<span class="empty">${EMPTY}</span>` : value}${noteDates ? `<small>${raceDatesHtml(noteDates)}</small>` : note ? `<small>${esc(note)}</small>` : ''}</dd></div>`,
     )
     .join('')}</dl></div>`
 }

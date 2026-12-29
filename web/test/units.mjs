@@ -6210,6 +6210,14 @@ describe("a race page's podium where its tiles stood (VD-108)", () => {
     assert.equal(racePodium(race, [indy, three[1], three[2]])[0].constructor, 'Kurtis Kraft-Offenhauser')
   })
 
+  it("dates a scheduled race's Status tile with the race row, not with words, and says nothing where no date is held (CD-64)", () => {
+    const status = (over) => raceStrip({ ...race, status: 'scheduled', ...over }, [], []).find((t) => t.label === 'Status')
+    const weekend = status({ date_iso: '2027-03-14', date_from: '2027-03-12', date_to: '2027-03-14' })
+    assert.equal(weekend.note, undefined, 'words in the note are words no renderer can put in the reader’s format')
+    assert.equal(raceDates(weekend.noteDates), '12–14 Mar 2027')
+    assert.equal(status({ date_iso: null }).noteDates, undefined, 'no date held is no line, not an em dash under the word')
+  })
+
   it('takes the Winner tile out of the strip only where the podium is drawn', () => {
     const labels = (entries) => raceStrip(race, entries, []).map((t) => t.label)
     assert.ok(!labels(three).includes('Winner'))

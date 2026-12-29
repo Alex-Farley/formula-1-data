@@ -2120,7 +2120,7 @@ puts the classification before the outline (visual defect 7).
 
 ---
 
-## 5. Content rules (core) — built: voice, NULL and one label per concept (VD-81, the registers' columns in CD-58); dates (CD-57) and session times (CD-59), but for a weekend in a tile's note (CD-64 #1126); a race's standfirst (CD-39, CD-61)
+## 5. Content rules (core) — built: voice, NULL and one label per concept (VD-81, the registers' columns in CD-58); dates (CD-57, a weekend in a tile's note in CD-64) and session times (CD-59); a race's standfirst (CD-39, CD-61)
 
 - **Voice:** plain, specific, from the reader's side. Name the thing the
   reader recognises. No notes to self in published prose (the Hamilton lede).
@@ -2188,7 +2188,8 @@ puts the classification before the outline (visual defect 7).
   - How a page asks for one: `date` on a table column (`'short'`,
     `'long'`, `'race'` for a race row's weekend, `'text'` for sentences
     with days in them, `'time'` for an instant, with `at` naming it and its
-    zone), `date` on a tile, or `<DateText>`, `<RaceDates>`, `<Dated>` and
+    zone), `date` on a tile, `noteDates` on a tile whose note is a race's
+    weekend, or `<DateText>`, `<RaceDates>`, `<Dated>` and
     `<TimeText>` in `components/Dates.jsx`; `prerender.js` has a twin of
     each. A sentence built in a queries module keeps the ISO day and is
     drawn through `<Dated>`, so the words are shared and the date is each
@@ -2208,10 +2209,10 @@ puts the classification before the outline (visual defect 7).
     is that token's and is left as written.
   - The one exception is a Commons file's title on its credit link, which
     is printed as Commons heads the file's page (the attribution rule).
-  - *Pending (CD-64 #1126):* the weekend a scheduled race's Status tile
-    carries in its note is in the house format and not yet in a `<time>`.
-    The standfirst no longer carries one (CD-39): the eyebrow above it holds
-    the race day in a `<time>`, and a lede is plain text in both renderers.
+  - A scheduled race's weekend is the note of its Status tile, in a `<time>`
+    like any other (built, CD-64). The standfirst does not carry one
+    (CD-39): the eyebrow above it holds the race day in a `<time>`, and a
+    lede is plain text in both renderers.
     A search result's description, which has no eyebrow, opens on the
     race's date in the house format.
 - **NULL** is an em dash, never zero (**floor**).
