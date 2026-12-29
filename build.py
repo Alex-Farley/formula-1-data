@@ -2801,6 +2801,29 @@ def _claim_what_a_race_rows_page_does_not_hold(cur):
           f"one the race row cites")
 
 
+def _one_qualifying_row_per_driver(yr, rnd, placed):
+    """Stop the build if a qualifying sheet names one driver twice (CR-85).
+
+    `placed` is [(driver id, position text)] for the sheet's rows whose driver
+    the register holds. The id is this database's, so two F1DB drivers read as
+    one are caught as well as one F1DB driver named twice. Two rows for one
+    driver are a mislabelled row or two readings of one, and the table's key
+    cannot tell which: until CR-85 it kept the first and an INSERT OR IGNORE
+    dropped the other, and with it whoever that row was really about."""
+    seen = {}
+    for did, place in placed:
+        seen.setdefault(did, []).append(place or "no place")
+    twice = {did: places for did, places in seen.items() if len(places) > 1}
+    if twice:
+        raise SystemExit(
+            f"qualifying: F1DB's sheet for {yr} round {rnd} names one driver "
+            f"more than once: "
+            + "; ".join(f"{did} at {', '.join(places)}"
+                        for did, places in sorted(twice.items()))
+            + ". One of the rows is somebody else's or a repeat; this build "
+              "will not pick.")
+
+
 def _stage_24_qualifying(b):
     """qualifying, checked against the pole already established"""
     cur = b.cur
@@ -2818,6 +2841,9 @@ def _stage_24_qualifying(b):
         rid = b.race_for(yr, rnd, "qualifying")
         if rid is None:
             continue
+        _one_qualifying_row_per_driver(
+            yr, rnd, [(f1db_drivers[r["driver_id"]], r["position_text"])
+                      for r in rows if f1db_drivers.get(r["driver_id"])])
         for r in rows:
             did = f1db_drivers.get(r["driver_id"])
             if not did:
@@ -2828,7 +2854,7 @@ def _stage_24_qualifying(b):
                                         (cons,)).fetchone():
                 cons = None
             pos = int(r["position"]) if r["position"] else None
-            cur.execute("""INSERT OR IGNORE INTO qualifying (race_id,
+            cur.execute("""INSERT INTO qualifying (race_id,
                     driver_id, constructor_id, position, position_text,
                     driver_number, time, q1, q2, q3, gap, interval, laps,
                     confidence, source)
