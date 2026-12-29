@@ -7,7 +7,7 @@ Regulatory, technical, safety and governance history.
 REGULATIONS = [
     (1950, "sporting", "World Championship established", "The FIA created a Drivers' World Championship over six European Grands Prix plus the Indianapolis 500.", "Turned a loose calendar of national Grands Prix into a single competition."),
     (1950, "sporting", "Points to the top five plus fastest lap", "8-6-4-3-2 with one point for fastest lap, shared if tied. Only a driver's best four results counted.", "Dropped scores would remain in some form until 1990."),
-    (1952, "technical", "Championship run to Formula 2", "2.0 L naturally aspirated, adopted for 1952-53 after Alfa Romeo's withdrawal left too few competitive F1 cars.", "Ascari won every race he entered across the two years."),
+    (1952, "technical", "Championship run to Formula 2", "2.0 L naturally aspirated, adopted for 1952-53 after Alfa Romeo's withdrawal left too few competitive F1 cars.", "Ascari won 11 of the two years' 17 championship rounds."),
     (1954, "technical", "2.5 L naturally aspirated formula", "New capacity limit; supercharging limited to 750 cc and effectively abandoned.", "Drew Mercedes and Lancia into the championship."),
     (1958, "sporting", "International Cup for F1 Manufacturers", "The first Constructors' Championship, awarded to Vanwall.", "Made the constructor, not just the driver, a championship competitor."),
     (1958, "sporting", "Commercial fuel mandated", "Avgas replaced exotic alcohol fuel blends; race distances cut from 500 km to 300 km.", "Cut power and cost, and shortened races to roughly two hours."),

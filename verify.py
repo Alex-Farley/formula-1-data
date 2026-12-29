@@ -9956,6 +9956,27 @@ def prose_figures():
     check("every figure computed is stated in some prose", not spare, ", ".join(spare))
 
 
+@section('A NOTE CLAIMS ONLY THE RECORDS THE RACES BEAR OUT')
+def note_claims():
+    # Baghetti's note says nobody since has won his first race, and the next
+    # debut winner would leave it saying so (PM-65). Each claim a later
+    # result could end is declared in tools/note_claims.py: the sentence,
+    # the query, and the answer the sentence gives.
+    nc = _tool("note_claims")
+    # A sentence that has left its note is an edit made here, so it fails.
+    gone = nc.unquoted(con)
+    check("every record claim declared is a sentence of its note", not gone,
+          "; ".join(gone[:4]))
+    # An answer that has moved is a result, so it warns: a race that ends a
+    # record is published the day it is run, and refresh_hold.py would leave
+    # its rows out to save the sentence ([D-56]). The answer to the warning
+    # is to reword the note and its claim.
+    outgrown = nc.outgrown(con)
+    warn("every record a note claims is still the one the race records give",
+         not outgrown, "; ".join(outgrown[:4]))
+    print(f"  [info] {len(nc.CLAIMS)} record claims in notes held to the race records")
+
+
 @section('THE CHECKS SAY WHICH ROWS THEY COVER')
 def checks_say_what_they_cover():
     """`checks` (PM-15) against the checks. A row there says that a second

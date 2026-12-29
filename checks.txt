@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,231 checks: 1,225 passed, 6 warned, 0 failed.
+1,233 checks: 1,227 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -1347,6 +1347,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  known_gaps.resolution (id 26) is what the counts say
   PASS  no figure token survived into the database
   PASS  every figure computed is stated in some prose
+
+A NOTE CLAIMS ONLY THE RECORDS THE RACES BEAR OUT
+  PASS  every record claim declared is a sentence of its note
+  PASS  every record a note claims is still the one the race records give
 
 THE CHECKS SAY WHICH ROWS THEY COVER
   PASS  the checks table is data/checks.py, row for row

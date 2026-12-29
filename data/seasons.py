@@ -65,7 +65,7 @@ SEASONS = [
     (1951, 8, "fangio", "alfa-romeo", 31, 3, "ascari", 25, None, None, F_15S45, T_EARLY,
      "Fangio's first title. Alfa Romeo withdrew at season's end when the FIA declined to fund its programme; gross total 37, net 31 after dropped scores.", "high"),
     (1952, 8, "ascari", "ferrari", 36, 6, "farina", 24, None, None, F_F2,
-     T_EARLY, "Run to Formula 2 regulations after Alfa's withdrawal left too few F1 cars. Ascari won every race he entered.", "high"),
+     T_EARLY, "Run to Formula 2 regulations after Alfa's withdrawal left too few F1 cars. Ascari won all six rounds from Belgium on.", "high"),
     (1953, 9, "ascari", "ferrari", 34.5, 5, "fangio", 28, None, None, F_F2, T_EARLY,
      "Second consecutive title; Ascari remains the only Italian double champion.", "high"),
     (1954, 9, "fangio", "mercedes", 42, 6, "gonzalez", 25.14, None, None, F_25, T_54,
@@ -146,7 +146,7 @@ SEASONS = [
     (1987, 16, "piquet", "williams", 73, 3, "mansell", 61, "williams", 137, F_35T, T_GY,
      "Naturally aspirated cars readmitted alongside boost-limited turbos. Piquet's third title.", "high"),
     (1988, 16, "senna", "mclaren", 90, 8, "prost", 87, "mclaren", 199, F_35T, T_GY,
-     "McLaren MP4/4 won 15 of 16 races — the most dominant single season by win rate. Prost scored more gross points (105 to 94) but lost on dropped scores.", "high"),
+     "McLaren MP4/4 took 15 wins in 16 races — a share no constructor bettered until Red Bull in 2023. Prost scored more gross points (105 to 94) but lost on dropped scores.", "high"),
     (1989, 16, "prost", "mclaren", 76, 4, "senna", 60, "mclaren", 141, F_35, T_GY_PIR,
      "Turbos banned. Title settled by the Suzuka chicane collision; Senna disqualified. Last year of dropped scores.", "high"),
 
@@ -182,7 +182,7 @@ SEASONS = [
     (2003, 16, "schumacher", "ferrari", 93, 6, "raikkonen", 91, "ferrari", 158, F_30V10, T_BS_MI,
      "Points widened to the top eight to close the field up; the title went to the last round.", "high"),
     (2004, 18, "schumacher", "ferrari", 148, 13, "barrichello", 114, "ferrari", 262, F_30V10, T_BS_MI,
-     "Thirteen wins in a season — a record until 2013. Schumacher's fifth straight and seventh overall.", "high"),
+     "Thirteen wins in a season — a record Vettel equalled in 2013 and Verstappen broke in 2022. Schumacher's fifth straight and seventh overall.", "high"),
     (2005, 19, "alonso", "renault", 133, 7, "raikkonen", 112, "renault", 191, F_30V10, T_BS_MI,
      "Alonso became the youngest champion to that date at 24. Tyre changes were banned; the US GP at Indianapolis was run by six cars after Michelin's tyre failures.", "high"),
     (2006, 18, "alonso", "renault", 134, 7, "schumacher", 121, "renault", 206, F_30V10, T_BS_MI,
@@ -226,7 +226,7 @@ SEASONS = [
     (2024, 24, "verstappen", "red-bull", 437, 9, "norris", 374, "mclaren", 666, F_16H, T_PIR,
      "Verstappen's fourth straight title while McLaren took its first constructors' crown since 1998. Longest calendar to that point at 24 rounds.", "high"),
     (2025, 24, "norris", "mclaren", 423, 7, "verstappen", 421, "mclaren", 833, F_16H, T_PIR,
-     "Norris beat Verstappen by two points with team-mate Piastri third on 410 — the closest top-three in the sport's history. McLaren's 833 points set a constructors' record. Last season of the 2014-25 power-unit formula.", "verified"),
+     "Norris beat Verstappen by two points with team-mate Piastri third on 410, thirteen points covering the three. McLaren's 833 points had been bettered only by Red Bull's 860 in 2023. Last season of the 2014-25 power-unit formula.", "verified"),
     # The drivers' title was decided at round 19 of 23 (LV-15) and the
     # constructors' at round 20 (LV-17), and both were on the record from
     # then. The points, the runner-up and the constructors' total are
