@@ -176,13 +176,6 @@ class Figures:
     def stable_id_tables(self):
         return n(len(self._id_policy()[1]))
 
-    def _nullable(self, table, column):
-        """Whether that key column holds NULL on any row, asked of the rows and
-        not of the schema: `standings.position_text` has no NOT NULL and is
-        filled on all but 65, and it is the ROWS that decide whether a reader
-        joining with `=` loses any."""
-        return bool(self.one(f"SELECT COUNT(*) FROM {table} WHERE {column} IS NULL"))
-
     def id_keys(self):
         # A whole table, header included, so the span can sit on lines of its
         # own: an HTML comment on the same line as a table row is where GitHub
@@ -190,16 +183,12 @@ class Figures:
         #
         # A key column that holds NULL is marked `?`: SQLite's `=` is not
         # null-safe, so a reader joining `standings` on `=` silently loses
-        # every drivers' row. Computed, so the mark cannot drift from the data.
+        # every drivers' row. The build puts the mark in meta (DA-53) and
+        # verify.py holds it to the rows, so it is not worked out again here.
         tables, stable, keys = self._id_policy()
 
-        def key(t):
-            columns = [c + ("?" if self._nullable(t, c) else "")
-                       for c in keys[t].split(", ")]
-            return "`(" + ", ".join(columns) + ")`"
-
         rows = [f"| `{t}` | {'stable' if t in stable else 'unstable'} | "
-                f"{key(t) if t in keys else '—'} |"
+                f"{f'`({keys[t]})`' if t in keys else '—'} |"
                 for t in tables]
         return "\n".join(["", "| Table | `id` | Natural key |", "|---|---|---|"]
                           + rows) + "\n"

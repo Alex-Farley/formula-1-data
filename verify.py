@@ -1926,11 +1926,29 @@ def identifier_stability():
 
     keys = {t: k for t, (_s, k) in _N.ID_STABILITY.items() if k}
     declared_keys = "; ".join(f"{t}({', '.join(keys[t])})" for t in sorted(keys))
-    published_keys = value_or_none("id_stability_keys")
+    published_keys = value_or_none("id_stability_keys") or ""
+    unmarked = published_keys.replace("?", "")
     check("meta.id_stability_keys publishes every declared natural key",
-          published_keys == declared_keys,
-          "" if published_keys == declared_keys else
+          unmarked == declared_keys,
+          "" if unmarked == declared_keys else
           f"meta says {published_keys!r}, ID_STABILITY says {declared_keys!r}")
+
+    # DA-53: the `?` meta.id_stability explains, against the rows. A column
+    # that holds NULL and is not marked is one a reader joins with `=` and
+    # loses rows on. Counted column by column here rather than through the
+    # build's natural_keys_note(), so a fault in that is not a fault in this.
+    # A local timing load inserts rows after the build wrote the marks.
+    marked = {f"{table}.{column[:-1]}"
+              for table, columns in re.findall(r"(\w+)\(([^)]*)\)", published_keys)
+              for column in columns.split(", ") if column.endswith("?")}
+    holding = {f"{t}.{c}" for t in keys for c in keys[t] if con.execute(
+        f"SELECT COUNT(*) - COUNT({c}) FROM {t}").fetchone()[0]}
+    (warn if LOCAL_TIMING else check)(
+        "meta.id_stability_keys marks `?` on each key column that holds NULL, and no other",
+        marked == holding,
+        f"{len(holding)} marked" if marked == holding else
+        f"unmarked: {', '.join(sorted(holding - marked)) or 'none'}; "
+        f"marked and never NULL: {', '.join(sorted(marked - holding)) or 'none'}")
 
     check("meta.id_stability states the policy",
           value_or_none("id_stability") == _N.ID_STABILITY_NOTE)

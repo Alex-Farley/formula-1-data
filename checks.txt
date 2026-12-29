@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,233 checks: 1,227 passed, 6 warned, 0 failed.
+1,234 checks: 1,228 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -200,6 +200,7 @@ IDENTIFIER STABILITY
   PASS  every surrogate id is classified stable or unstable
   PASS  meta.id_stability_stable names exactly the tables declared stable
   PASS  meta.id_stability_keys publishes every declared natural key
+  PASS  meta.id_stability_keys marks `?` on each key column that holds NULL, and no other
   PASS  meta.id_stability states the policy
   PASS  circuit_layouts natural key (circuit_id, layout_key) identifies one row
   PASS  discrepancies natural key (key) identifies one row
