@@ -2651,6 +2651,12 @@ try {
       )
       const staticRace = await (await fetch(`${BASE}/races/2026/16`)).text()
       truthy(staticRace.includes(`F1DB layout ${layout}`) && staticRace.includes('Jules Roy'), 'the static race page draws and credits it')
+      // CD-62: the caption is in words, with F1DB's figures and whose they
+      // are, and nothing about a trace the page does not draw.
+      const [km, turns] = [one(`SELECT length_km FROM circuit_outlines WHERE f1db_layout_id = '${layout}'`), one(`SELECT turns FROM circuit_outlines WHERE f1db_layout_id = '${layout}'`)]
+      const written = `The layout this race ran · ${km} km, ${turns} turnsOutline and figures: F1DB (CC BY 4.0), drawn by Jules Roy`
+      is(await page.$eval('#root main .page > .slot figcaption', (n) => n.textContent), written, 'the caption says what the drawing is, in words')
+      truthy(staticRace.includes(`<figcaption>${written.replace('turnsOutline', 'turns<br><span class="faint">Outline')}</span></figcaption>`), 'and the static page carries the same caption')
     }
 
   })
@@ -4487,7 +4493,9 @@ try {
     }
     // The circuit with one drawing and no timeline: the drawing leads in the
     // slot and is the whole of what there is to draw, so there is no layouts
-    // section under it, and the card says the rule a section's note would.
+    // section under it. CD-62: the sentence about the OpenStreetMap trace is
+    // not on the card, since no page draws one, and the caption credits the
+    // drawing in both halves.
     {
       const route = `/circuits/${single.id}`
       await go(route, single.name)
@@ -4500,7 +4508,10 @@ try {
           }),
           root,
         )
-        truthy(got.caption.includes(OUTLINE_RULE) && !got.layouts, `${route}, ${half}: one drawing leads in the slot with the rule on its card, and no layouts section follows`)
+        truthy(
+          got.caption.includes('drawn by Jules Roy') && !got.caption.includes(OUTLINE_RULE) && !got.layouts,
+          `${route}, ${half}: one drawing leads in the slot, credited and with no word of a trace, and no layouts section follows`,
+        )
       }
     }
     // Home's slot (VD-92) is the race the database says it is, in both
@@ -9006,6 +9017,26 @@ try {
       await page.$$eval('#root main .outline-card figcaption', (n) => n.length > 0 && n.every((c) => c.textContent.includes('Jules Roy'))),
       'every outline carries its credit',
     )
+    // CD-62: in words - the lead as the current layout, from the first year
+    // it was raced, every other by its years - and no id of F1DB's.
+    const sinceHere = one(
+      `SELECT MIN(year) FROM races WHERE status = 'completed' AND f1db_layout_id =
+         (SELECT f1db_layout_id FROM races WHERE circuit_id = 'silverstone' AND f1db_layout_id IS NOT NULL ORDER BY year DESC, round DESC LIMIT 1)`,
+    )
+    const captionsHere = await page.$$eval('#root main .outline-card figcaption', (n) => n.map((c) => c.textContent))
+    truthy(captionsHere[0].startsWith(`Current layout, raced since ${sinceHere} · `), `the lead's caption is in words — it reads "${captionsHere[0]}"`)
+    truthy(
+      captionsHere.every((c) => !/silverstone-\d/.test(c) && /^(Current layout, raced since|Raced in|First raced in) \d{4}/.test(c)),
+      'no caption carries an F1DB id, and each says when the layout was raced',
+    )
+    // A circuit last raced at before last season has no current layout, off
+    // the calendar or on its way back to it.
+    for (const id of ['sochi', 'portimao']) {
+      const last = one(`SELECT MAX(year) FROM races WHERE circuit_id = '${id}' AND f1db_layout_id IS NOT NULL`)
+      if (last >= one("SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'current_season'") - 1) continue
+      const lead = /<div class="slot"><figure class="outline-card">.*?<figcaption>([^<]*)/s.exec(await (await fetch(`${BASE}/circuits/${id}`)).text())?.[1] ?? ''
+      truthy(lead.includes(`last in ${last}`), `/circuits/${id}: the lead is captioned by its years, not as current — it reads "${lead}"`)
+    }
     const staticCircuit = await (await fetch(`${BASE}/circuits/silverstone`)).text()
     is(
       (staticCircuit.match(/<figure class="outline-card">/g) ?? []).length,

@@ -171,7 +171,7 @@ import { CIRCUIT_COLUMNS, traced } from '../src/queries/circuits.js'
 import { traceFields } from '../src/lib/trace.js'
 import { GRANDS_PRIX_COLUMNS } from '../src/queries/grandsprix.js'
 import { circuitYears, editionCar, grandPrixLede, venuesCount } from '../src/queries/grandprix.js'
-import { heldAs } from '../src/queries/circuit.js'
+import { OUTLINES as CIRCUIT_OUTLINES, heldAs } from '../src/queries/circuit.js'
 import { CHASSIS_COLUMNS, chassisName } from '../src/queries/cars.js'
 import { SPRINT_COLUMNS, driverName, fastestLapMark, inClassificationOrder, outcome, position, RACE_HISTORY, raceAftermath, raceLede, raceSentence, railOf, scheduledNote, stintsEmpty, stintsLabel } from '../src/queries/race.js'
 import { classificationFooter, firstHomeNote, raceBehind, raceTime } from '../src/queries/race.js'
@@ -294,6 +294,8 @@ import {
   layoutsCount,
   leadOutline,
   outlineCaption,
+  outlineCredit,
+  raceOutlineCaption,
   outlineFigures,
   photoOutline,
   RACE_LAYOUT_NOTE,
@@ -3176,23 +3178,57 @@ describe('the circuit outlines (AF-03)', () => {
     assert.equal(outlineFigures({ length_km: null, turns: 1 }), '1 turn')
     assert.equal(outlineFigures({ length_km: null, turns: null }), '')
   })
-  it('captions a layout with what the row knows, and says whose figures they are', () => {
-    assert.equal(
-      outlineCaption({ f1db_layout_id: 'monza-7', length_km: 5.793, turns: 11, first_year: 2000, last_year: 2025, rounds: 26, scheduled: 1 }),
-      'F1DB layout monza-7 · 5.793 km · 11 turns, F1DB’s figures · 2000–2025 · 26 rounds · 1 round to come',
-    )
-    assert.equal(
-      outlineCaption({ f1db_layout_id: 'monza-4', length_km: 5.775, turns: 7, first_year: 1972, last_year: 1972, rounds: 1, scheduled: 0 }),
-      'F1DB layout monza-4 · 5.775 km · 7 turns, F1DB’s figures · 1972 · 1 round',
-    )
-    // A venue that has never held a round: no years, no rounds run, only the one to come.
-    assert.equal(
-      outlineCaption({ f1db_layout_id: 'madring-1', length_km: 5.47, turns: 22, first_year: null, last_year: null, rounds: 0, scheduled: 1 }),
-      'F1DB layout madring-1 · 5.47 km · 22 turns, F1DB’s figures · 1 round to come',
-    )
-    // A race page's card: no years, no rounds.
-    assert.equal(outlineCaption({ f1db_layout_id: 'sepang-1', length_km: 5.543, turns: 15 }), 'F1DB layout sepang-1 · 5.543 km · 15 turns, F1DB’s figures')
-    assert.equal(outlineCaption({ f1db_layout_id: 'x-1', length_km: null, turns: null }), 'F1DB layout x-1')
+  it('captions a layout in words, with its figures and never its id (CD-62)', () => {
+    const row = { f1db_layout_id: 'monza-7', length_km: 5.793, turns: 11, first_year: 2000, last_year: 2025, scheduled: 0, current: 1 }
+    assert.equal(outlineCaption(row), 'Current layout, raced since 2000 · 5.793 km, 11 turns')
+    // The same years at a circuit off the calendar: the last one raced is not the current one.
+    assert.equal(outlineCaption({ ...row, current: 0 }), 'First raced in 2000, last in 2025 · 5.793 km, 11 turns')
+    assert.equal(outlineCaption({ ...row, current: 0, first_year: 1972, last_year: 1972 }), 'Raced in 1972 · 5.793 km, 11 turns')
+    // No round run: a year is never made up, current or not.
+    const unraced = { ...row, first_year: null, last_year: null }
+    assert.equal(outlineCaption({ ...unraced, scheduled: 1 }), 'On the calendar, not yet raced · 5.793 km, 11 turns')
+    assert.equal(outlineCaption({ ...unraced, current: 0 }), 'No race here names this layout · 5.793 km, 11 turns')
+    // A figure F1DB does not give is left out, not printed as nought.
+    assert.equal(outlineCaption({ ...row, turns: null }), 'Current layout, raced since 2000 · 5.793 km')
+    assert.equal(outlineCaption({ ...row, length_km: null, turns: null }), 'Current layout, raced since 2000')
+  })
+  it('calls a layout current only at a circuit the championship still races at (CD-62)', () => {
+    const db = new DatabaseSync(':memory:')
+    db.exec(`CREATE TABLE meta (key, value);
+      CREATE TABLE circuit_outlines (f1db_layout_id, circuit_id, length_km, turns, path, photo_file, photo_transform);
+      CREATE TABLE races (year, round, status, circuit_id, f1db_layout_id);
+      INSERT INTO meta VALUES ('current_season', '2026');
+      INSERT INTO circuit_outlines (f1db_layout_id, circuit_id) VALUES
+        ('stays-1', 'stays'), ('stays-2', 'stays'), ('left-1', 'left'), ('drops-1', 'drops'), ('back-1', 'back'), ('new-1', 'new');
+      INSERT INTO races VALUES
+        (2025, 1, 'completed', 'stays', 'stays-1'), (2025, 2, 'completed', 'stays', 'stays-2'),
+        (2026, 1, 'completed', 'stays', 'stays-2'), (2027, 1, 'scheduled', 'stays', NULL),
+        (2021, 2, 'completed', 'left', 'left-1'), (2026, 3, 'completed', 'drops', 'drops-1'),
+        (2021, 4, 'completed', 'back', 'back-1'), (2027, 4, 'scheduled', 'back', NULL),
+        (2026, 5, 'scheduled', 'new', 'new-1');`)
+    const current = () =>
+      ['stays', 'left', 'drops', 'back', 'new'].flatMap((id) =>
+        db.prepare(CIRCUIT_OUTLINES).all(id).filter((row) => row.current).map((row) => row.f1db_layout_id),
+      )
+    // Coming back in 2027 with no layout named is not current; the old layout of a circuit still raced at is not either.
+    assert.deepEqual(current(), ['stays-2', 'drops-1', 'new-1'])
+    // The season turns before any 2027 race names a layout: the circuit still
+    // on the calendar keeps its layout, and the ones off it lose theirs.
+    db.exec("UPDATE meta SET value = '2027'")
+    assert.deepEqual(current(), ['stays-2'])
+    // The race that brings a circuit back names its layout, which is then current.
+    db.exec("UPDATE races SET f1db_layout_id = 'back-1' WHERE circuit_id = 'back' AND year = 2027")
+    assert.deepEqual(current(), ['stays-2', 'back-1'])
+  })
+  it("captions a race's drawing by whether the race has been run (CD-62)", () => {
+    const race = { f1db_layout_id: 'sepang-1', outline_km: 5.543, outline_turns: 15 }
+    assert.equal(raceOutlineCaption({ ...race, status: 'completed' }), 'The layout this race ran · 5.543 km, 15 turns')
+    assert.equal(raceOutlineCaption({ ...race, status: 'scheduled' }), 'The layout this race is to run · 5.543 km, 15 turns')
+  })
+  it('credits the figures with the outline only where the card prints any (CD-62)', () => {
+    assert.equal(outlineCredit({ length_km: 5.543, turns: 15 }), 'Outline and figures: F1DB (CC BY 4.0), drawn by Jules Roy')
+    assert.equal(outlineCredit({ length_km: null, turns: null }), 'Outline: F1DB (CC BY 4.0), drawn by Jules Roy')
+    assert.equal(outlineCredit(), 'Outline: F1DB (CC BY 4.0), drawn by Jules Roy')
   })
   it('leads a circuit page with its latest layout and keeps the rest in order (VD-37)', () => {
     const ids = ({ lead, rest }) => [lead?.f1db_layout_id ?? null, rest.map((r) => r.f1db_layout_id)]

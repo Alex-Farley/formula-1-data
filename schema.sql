@@ -976,9 +976,9 @@ CREATE TABLE circuit_layouts (
 -- that is on the ground today, which caps it at 25 circuits. The outline is
 -- F1DB's, drawn by Jules Roy in a 500x500 box with no scale, no position and
 -- no direction of travel, and exists for all 160 layouts of every circuit -
--- seven Monzas and eight Silverstones among them. The rule the site prints
--- wherever a shape appears: the outline is F1DB's, for every layout; the
--- trace is OpenStreetMap's, where it exists. Nothing checks one against the
+-- seven Monzas and eight Silverstones among them. The outline is F1DB's, for
+-- every layout, and is what the site draws; the trace is OpenStreetMap's,
+-- where it exists, and is given in figures. Nothing checks one against the
 -- other, because they do not claim the same thing.
 --
 -- CC BY 4.0 like the rest of F1DB, so unlike the ODbL trace it may live in

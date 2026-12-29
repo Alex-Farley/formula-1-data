@@ -7,8 +7,8 @@
  * circuit_geometry, which is measured, geo-referenced and exists only for a
  * layout still on the ground. The trace covers 25 circuits and can never
  * cover a historic layout; the outline covers all 160 layouts of every
- * circuit. The rule below is printed wherever a shape appears, so a reader is
- * never left to guess which of the two they are looking at.
+ * circuit. Every shape the site draws is the outline, credited to F1DB beside
+ * it; the trace is stated as figures, with its own credit (lib/trace.js).
  *
  * CC BY 4.0 like the rest of F1DB, so the path lives in f1.db — unlike the
  * ODbL trace — and the credit is the licence's one obligation: F1DB, and
@@ -19,11 +19,14 @@ import { span } from './format.js'
 
 export const OUTLINE_VIEWBOX = '0 0 500 500'
 
-/** The credit line, in the footer and on /data/sources. */
-export const OUTLINE_CREDIT = 'Circuit outlines from F1DB (CC BY 4.0), drawn by Jules Roy'
+/** Whose drawing it is and under what licence, for every credit below to carry. */
+export const OUTLINE_BY = 'F1DB (CC BY 4.0), drawn by Jules Roy'
 
-/** The credit as a figure caption carries it. */
-export const OUTLINE_BY = 'F1DB, CC BY 4.0 · drawn by Jules Roy'
+/** The credit line, in the footer and on /data/sources. */
+export const OUTLINE_CREDIT = `Circuit outlines from ${OUTLINE_BY}`
+
+/** The credit under a set of drawings - a strip, a grid - once for the set. */
+export const OUTLINES_BY = `Outlines: ${OUTLINE_BY}.`
 
 /**
  * F1DB's outline over a circuit's aerial photograph (AF-177), which replaced
@@ -63,7 +66,12 @@ export const photoOutline = (outlines, photograph) => {
  */
 export const PHOTO_OUTLINE_BY = 'Layout drawn over the photograph: F1DB, CC BY 4.0, drawn by Jules Roy, placed by eye'
 
-/** Printed wherever a shape appears. */
+/**
+ * Which of the two is whose, on /data/sources, where both are credited. It
+ * was printed wherever a shape appeared; since AF-177 the site draws no
+ * trace, so beside a drawing it told a reader about a line the page did not
+ * show (CD-62).
+ */
 export const OUTLINE_RULE = 'The outline is F1DB’s, for every layout; the trace is OpenStreetMap’s, where it exists.'
 
 /**
@@ -75,7 +83,7 @@ export const OUTLINE_RULE = 'The outline is F1DB’s, for every layout; the trac
  * scale — so the page says so instead.
  */
 export const OUTLINE_SCALE_NOTE =
-  'Each one is fitted to its own box, so these are not to scale: a longer layout is not drawn larger, ' +
+  'Each outline is fitted to its own box, so these are not to scale: a longer layout is not drawn larger, ' +
   'and none of them carries a direction, a position or a start line.'
 
 /**
@@ -97,15 +105,15 @@ export const leadOutline = (rows) => {
 }
 
 /**
- * The note over a circuit page's outlines: the rule and the scale caveat,
- * where one is drawn larger than the others why that one, and over a
- * timeline why the figures can differ. The large lead opens the page in its
+ * The note over a circuit page's outlines: the scale caveat, where one is
+ * drawn larger than the others why that one, and over a timeline why the
+ * figures can differ. The large lead opens the page in its
  * slot since VD-84, beside the header or straight under the tiles, so the
  * note points there rather than at a drawing in its own section.
  */
 export const OUTLINE_LEAD_NOTE = 'The drawing that opens the page is the latest layout raced or on the calendar here, not the longest.'
 export const circuitOutlinesNote = (count, timeline = false) =>
-  [OUTLINE_RULE, OUTLINE_SCALE_NOTE, count > 1 ? OUTLINE_LEAD_NOTE : null, timeline ? OUTLINE_FIGURES_NOTE : null]
+  [OUTLINE_SCALE_NOTE, count > 1 ? OUTLINE_LEAD_NOTE : null, timeline ? OUTLINE_FIGURES_NOTE : null]
     .filter(Boolean)
     .join(' ')
 
@@ -114,14 +122,14 @@ export const OUTLINES_NOTE = `${OUTLINE_CREDIT}. Carry that credit with any outl
 
 /**
  * Under the register's grid of shapes, where one outline stands for a whole
- * circuit: the rule, the scale caveat a grid always needs (VD-44), and the
- * credit once for the set. Every card is F1DB's drawing under one licence on
+ * circuit: the scale caveat a grid always needs (VD-44), and the credit
+ * once for the set. Every card is F1DB's drawing under one licence on
  * one page, which is what CC BY 4.0 s.3(a)(2)'s "reasonable manner" means
  * here - the strip under a season's calendar credits its outlines the same
  * way, and a circuit's own page, where each card carries figures of its own,
  * credits them card by card.
  */
-export const OUTLINE_REGISTER_NOTE = `${OUTLINE_RULE} ${OUTLINE_SCALE_NOTE} ${OUTLINE_BY}.`
+export const OUTLINE_REGISTER_NOTE = `${OUTLINE_SCALE_NOTE} ${OUTLINES_BY}`
 
 /**
  * Over a circuit's timeline, where the register's length sits beside F1DB's
@@ -279,45 +287,63 @@ export const layoutTimeline = (layouts, outlines) => {
 export const outlineLabel = (circuit, layoutId) => `Outline of ${circuit ?? 'the circuit'}, F1DB layout ${layoutId}`
 
 /**
- * A layout's figures — "5.793 km · 11 turns" — or nothing where none is
- * held. Under a drawing they are F1DB's, not this register's: circuit_layouts
- * holds the lengths this project sourced, and outlineCaption says whose figure
- * it prints. layoutRaced formats the register's own with it, and
- * RACE_LAYOUT_NOTE says whose those are.
+ * A layout's figures — "5.793 km · 11 turns", or with a comma inside a
+ * card's caption — or nothing where none is held. Under a drawing they are
+ * F1DB's, not this register's: circuit_layouts holds the lengths this project
+ * sourced, and outlineCredit says whose the card's are. layoutRaced formats
+ * the register's own with it, and RACE_LAYOUT_NOTE says whose those are.
  */
-export const outlineFigures = (row) =>
+export const outlineFigures = (row, between = ' · ') =>
   [
     row.length_km === null || row.length_km === undefined ? null : `${row.length_km} km`,
     row.turns === null || row.turns === undefined ? null : `${row.turns} ${row.turns === 1 ? 'turn' : 'turns'}`,
   ]
     .filter(Boolean)
-    .join(' · ')
-
-/** "5 rounds", "1 round": how many completed races ran a layout. */
-export const roundsOn = (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`
-
-/** "1 round to come": races on the calendar that name the layout and have not run. */
-export const roundsToCome = (n) => `${roundsOn(n)} to come`
+    .join(between)
 
 /**
- * The caption under one outline: F1DB's id, its figures marked as F1DB's —
- * the register's own length may sit beside the card and differ — and, where
- * the row carries them, the years it ran, the rounds run on it and the
- * rounds still to come. A race page's card has no years to give; a circuit
- * page's has.
+ * The credit under one outline, and the figures' with it where the card
+ * prints any: at some circuits with no layout timeline the length or the
+ * turns in the tiles above is the register's and differs from F1DB's under
+ * the drawing (Le Mans Bugatti, 4.422 v 4.185 km), and nothing else on the
+ * page says whose the second one is.
  */
-export const outlineCaption = (row) => {
-  const figures = outlineFigures(row)
-  return [
-    `F1DB layout ${row.f1db_layout_id}`,
-    figures ? `${figures}, F1DB’s figures` : null,
-    row.first_year === null || row.first_year === undefined ? null : span(row.first_year, row.last_year),
-    row.rounds ? roundsOn(row.rounds) : null,
-    row.scheduled ? roundsToCome(row.scheduled) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+export const outlineCredit = (row) => `${row && outlineFigures(row) ? 'Outline and figures' : 'Outline'}: ${OUTLINE_BY}`
+
+/**
+ * What a circuit's layout is to a reader, in words: the one raced here now
+ * and since when, or the years it was first and last raced. "First" and
+ * "last" rather than a range, because a layout can go unused in between
+ * (Monza's banked oval: 1955-56, then 1960-61). `current` is the query's
+ * (OUTLINES in queries/circuit.js), and a layout only a coming race names has
+ * no year to give.
+ */
+export const layoutInWords = ({ current, first_year: first, last_year: last, scheduled }) => {
+  if (first === null || first === undefined) return scheduled ? 'On the calendar, not yet raced' : 'No race here names this layout'
+  if (current) return `Current layout, raced since ${first}`
+  return first === last ? `Raced in ${first}` : `First raced in ${first}, last in ${last}`
 }
+
+/** What a race's own drawing is, before the race and after it. */
+export const RACE_LAYOUT_RAN = 'The layout this race ran'
+export const RACE_LAYOUT_TO_RUN = 'The layout this race is to run'
+
+/**
+ * The caption under one outline (CD-62): what the layout is, in words, then
+ * its length and turns. "Current layout, raced since 2010 · 5.891 km, 18
+ * turns". F1DB's id for it, which a reader has no use for, is in the
+ * drawing's accessible name and no longer here. outlineCredit follows it.
+ */
+const captioned = (words, row) => [words, outlineFigures(row, ', ')].filter(Boolean).join(' · ')
+export const outlineCaption = (row) => captioned(layoutInWords(row), row)
+
+/**
+ * The figures of a race's drawing, as a race's row carries them, and its
+ * caption: a race's card is one race's, so it has no years to give.
+ */
+export const raceOutline = (race) => ({ length_km: race.outline_km, turns: race.outline_turns })
+export const raceOutlineCaption = (race) =>
+  captioned(race.status === 'completed' ? RACE_LAYOUT_RAN : RACE_LAYOUT_TO_RUN, raceOutline(race))
 
 /**
  * The state of each round for the season strip: `run`, `next` for the first
@@ -362,7 +388,7 @@ export const stripLabel = (year) => `The ${year} calendar as circuit outlines`
  * credits the drawing once, under its cards, as the strip does; a band with
  * no drawing in it prints no credit.
  */
-export const ONWARD_OUTLINE_NOTE = `Outline: ${OUTLINE_BY}.`
+export const ONWARD_OUTLINE_NOTE = `${outlineCredit()}.`
 
 /**
  * VD-104 (b): the circuits a driver won at, as small multiples - one card
@@ -378,7 +404,7 @@ export const WON_AT_HEADING = 'Circuits won at'
 export const wonAtCount = (circuits) => `${circuits.length} ${circuits.length === 1 ? 'circuit' : 'circuits'}`
 export const winsAt = (n) => `${n} ${n === 1 ? 'win' : 'wins'}`
 export const WON_AT_DRAWN = 'Each drawing is the layout of the latest win there that F1DB draws.'
-export const WON_AT_NOTE = `${WON_AT_DRAWN} ${OUTLINE_SCALE_NOTE} ${OUTLINE_BY}.`
+export const WON_AT_NOTE = `${WON_AT_DRAWN} ${OUTLINE_SCALE_NOTE} ${OUTLINES_BY}`
 export const wonAtLabel = (name) => `The circuits ${name} won at, most wins first`
 
 export const wonAt = (rows) => {

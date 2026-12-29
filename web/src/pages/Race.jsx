@@ -37,7 +37,7 @@ import {
   LABELS,
 } from '../lib/site.js'
 import { canShow, categoryUrl } from '../lib/commons.js'
-import { LAYOUT_RACED, NO_LAYOUT_RECORDED, layoutRaced, outlineCaption, raceLayoutNote } from '../lib/outline.js'
+import { LAYOUT_RACED, NO_LAYOUT_RECORDED, layoutRaced, outlineCredit, raceLayoutNote, raceOutline, raceOutlineCaption } from '../lib/outline.js'
 import { RACE_IMAGES, RACE_PHOTOGRAPHS } from '../queries/photographs.js'
 import {
   CLASSIFICATION_HEADING,
@@ -557,12 +557,8 @@ function RaceBody({ race, data, year, round }) {
             path={race.outline}
             circuit={race.circuit}
             layoutId={race.f1db_layout_id}
-            caption={outlineCaption({
-              f1db_layout_id: race.f1db_layout_id,
-              length_km: race.outline_km,
-              turns: race.outline_turns,
-            })}
-            rule
+            caption={raceOutlineCaption(race)}
+            credit={outlineCredit(raceOutline(race))}
           />
         )}
       </Slot>

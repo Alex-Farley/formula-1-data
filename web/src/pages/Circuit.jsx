@@ -25,6 +25,7 @@ import {
   leadOutline,
   otherLayouts,
   outlineCaption,
+  outlineCredit,
   photoOutline,
   timelineName,
   timelineStripName,
@@ -219,6 +220,7 @@ function CircuitBody({ circuit, data }) {
                       circuit={circuit.name}
                       layoutId={outline.f1db_layout_id}
                       caption={outlineCaption(outline)}
+                      credit={outlineCredit(outline)}
                     />
                   ) : (
                     <p className="outline-none">{NO_DRAWING}</p>
@@ -265,6 +267,7 @@ function CircuitBody({ circuit, data }) {
                 circuit={circuit.name}
                 layoutId={row.f1db_layout_id}
                 caption={outlineCaption(row)}
+                credit={outlineCredit(row)}
               />
             ))}
           </div>
@@ -298,8 +301,7 @@ function CircuitBody({ circuit, data }) {
 
       {/* The opening slot (VD-84): the current layout leads every circuit
           page (VD-74 #823), beside the header from 1180 px, where the
-          photograph stays the header's own. Where nothing else is drawn
-          below, the card carries the rule a section's note would. */}
+          photograph stays the header's own. */}
       <Slot>
         {lead && (
           <OutlineCard
@@ -307,7 +309,7 @@ function CircuitBody({ circuit, data }) {
             circuit={circuit.name}
             layoutId={lead.f1db_layout_id}
             caption={outlineCaption(lead)}
-            rule={!history}
+            credit={outlineCredit(lead)}
           />
         )}
       </Slot>
@@ -353,8 +355,8 @@ function CircuitBody({ circuit, data }) {
           then every layout F1DB draws (AF-03) — two pictures of one thing,
           from two sources, with no rule for which to believe. The outline is
           the picture: it covers 79 of the 80 venues and every historic layout
-          no trace can ever hold. The rule and the caveat are the section's
-          note, once, rather than under each card.
+          no trace can ever hold. The scale caveat is the section's note,
+          once, rather than under each card.
 
           VD-37: the latest layout leads, drawn large, and the rest beside it.
 
