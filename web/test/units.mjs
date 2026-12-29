@@ -3201,7 +3201,7 @@ describe('the circuit outlines (AF-03)', () => {
       INSERT INTO circuit_outlines (f1db_layout_id, circuit_id) VALUES
         ('stays-1', 'stays'), ('stays-2', 'stays'), ('left-1', 'left'), ('drops-1', 'drops'), ('back-1', 'back'), ('new-1', 'new');
       INSERT INTO races VALUES
-        (2009, 1, 'completed', 'stays', 'stays-1'), (2010, 1, 'completed', 'stays', 'stays-2'),
+        (2025, 1, 'completed', 'stays', 'stays-1'), (2025, 2, 'completed', 'stays', 'stays-2'),
         (2026, 1, 'completed', 'stays', 'stays-2'), (2027, 1, 'scheduled', 'stays', NULL),
         (2021, 2, 'completed', 'left', 'left-1'), (2026, 3, 'completed', 'drops', 'drops-1'),
         (2021, 4, 'completed', 'back', 'back-1'), (2027, 4, 'scheduled', 'back', NULL),
