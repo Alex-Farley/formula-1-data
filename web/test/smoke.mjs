@@ -7825,7 +7825,7 @@ try {
   // chain of one that is the constructor's own - Williams's, since DA-34 gave
   // Frank Williams's first team to the Wolf chain.
   await section('/constructors/lineage', async () => {
-    for (const id of ['renault', 'williams', 'wolf', 'sauber', 'mercedes']) {
+    for (const id of ['alpine', 'renault', 'williams', 'wolf', 'sauber', 'mercedes']) {
       await go(`/constructors/${id}`, db.prepare('SELECT name FROM constructors WHERE id = ?').get(id).name)
       const steps = db.prepare('SELECT chain_id, entity_name FROM constructor_lineage WHERE constructor_id = ?').all(id)
       const chains = new Set(steps.map((r) => r.chain_id))
@@ -7841,6 +7841,29 @@ try {
         steps.filter((s) => drawn.includes(s.chain_id)).map((s) => s.entity_name).sort().join(', '),
         `/constructors/${id} marks the steps it draws that are recorded under its id, and no others, whatever name they raced under`,
       )
+      // PD-69: the static page draws the same chains, each with its heading,
+      // its line and its steps word for word, and in the same place: every h2
+      // on the page is compared with the app's, bar the count beside some.
+      const served = await (await fetch(`${BASE}/constructors/${id}`)).text()
+      const [app, fixed] = await page.evaluate((html) => {
+        const text = (el) => el?.textContent.replace(/\s+/g, ' ').trim() ?? null
+        const read = (root) => ({
+          chains: [...root.querySelectorAll('.timeline')].map((line) => {
+            const block = line.closest('section')
+            return [text(block.querySelector('h2')), text(block.querySelector('p.note')), ...[...line.querySelectorAll('article')].map((a) => [...a.querySelectorAll('h3, .years, .pill, p')].map(text))]
+          }),
+          order: [...root.querySelectorAll('h2')].map((h2) => {
+            const bare = h2.cloneNode(true)
+            bare.querySelector('.count')?.remove()
+            return text(bare)
+          }),
+        })
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        return [read(document.querySelector('#root main')), read(doc.querySelector('#prerendered'))]
+      }, served)
+      is(fixed.chains.length, drawn.length, `/constructors/${id}'s static page draws a timeline for each of those chains`)
+      is(JSON.stringify(fixed.chains), JSON.stringify(app.chains), `/constructors/${id}'s static page draws the chains the app draws, in its words`)
+      is(fixed.order.join(' | '), app.order.join(' | '), `/constructors/${id}'s static page has the app's sections in the app's order`)
     }
   })
 
