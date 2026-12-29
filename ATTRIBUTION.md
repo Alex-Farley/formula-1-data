@@ -255,6 +255,22 @@ refusals of a marked file name and of somebody else's permission. A licence to
 the photograph is not a licence from the person in it: the portraits identify
 the driver whose record the page is, and are not used to endorse anything.
 
+A sixth (`route = 'circuit_gallery'`) covers circuits again: up to eight
+photographs of each, filed directly under the Commons category the circuit's
+own [Wikidata](https://www.wikidata.org/) item (CC0) names. The same rules hold,
+asked of Commons itself as the race route's are, with its refusals of a marked
+file name, of somebody else's permission and of boilerplate for a credit. These
+rows, and no others, also copy a little of **Commons' own text**: `description`
+is the first sentence of the file's English description, where it names the
+circuit or a part of one, kept as the photograph's alt text. Text on Commons'
+file pages is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+by the contributors to the page `description_url` names, which is where to
+credit it; the shortening is this project's. Where an uploader copied the
+description from the site the photograph came from, as with Geograph's, the
+words are the photographer's, whom the same row credits. `f1.db` is CC BY-SA 4.0, so it
+carries that text on the same terms, and `f1-facts.db` leaves the whole table
+out.
+
 There is **no single licence** covering these files. Across the <!-- fig:images -->623<!-- /fig --> article rows there are
 sixteen distinct licence strings — CC BY-SA at 1.0, 2.0, 2.5, 3.0 and 4.0,
 CC BY at 2.0, 2.5, 3.0 and 4.0, CC0, public domain, and national variants such
@@ -336,7 +352,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->190,206<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->190,431<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -407,10 +423,10 @@ the share-alike above. First, its account of its own sources and state:
 | Column | What it holds | Chars |
 |---|---|---:|
 | `discrepancies.assessment` | this project's reading of a disagreement between two sources — which figure it takes, and why | <!-- fig:prose_assessment -->93,185<!-- /fig --> |
-| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,089<!-- /fig --> |
-| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->21,896<!-- /fig --> |
-| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->7,262<!-- /fig --> |
-| `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,329<!-- /fig --> |
+| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,556<!-- /fig --> |
+| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->22,700<!-- /fig --> |
+| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->7,512<!-- /fig --> |
+| `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,396<!-- /fig --> |
 
 Second, the prose of eleven of the twelve reference tables
 `source_registry` entry 18 records as written for this project (`PM-49`,
@@ -431,7 +447,7 @@ Second, the prose of eleven of the twelve reference tables
 | `engine_manufacturers.notes` | notes on each engine manufacturer |
 
 Every figure here is a span this build rewrites from the database
-itself: <!-- fig:prose_kb -->161 KB<!-- /fig --> between all of them, of
+itself: <!-- fig:prose_kb -->163 KB<!-- /fig --> between all of them, of
 which <!-- fig:prose_authored_kb -->32 KB<!-- /fig --> is the eleven tables' prose.
 
 The share-alike on everything else comes from Wikipedia, and
@@ -572,7 +588,9 @@ the two drift apart.
 > [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); their relation
 > ids come from [Wikidata](https://www.wikidata.org/) (CC0). <!-- credit:article_images -->Car, circuit,
 > race and driver photographs are hosted on Wikimedia Commons<!-- /credit -->, and each carries its own
-> licence and credit, recorded per file in `article_images`. <!-- credit:drivers,constructors,season_entries,sessions,standings,claims -->Current-season
+> licence and credit, recorded per file in `article_images`; the descriptions of the
+> photographs in the circuit galleries are Wikimedia Commons' text, CC BY-SA 4.0, by the
+> contributors to the page each row's `description_url` names. <!-- credit:drivers,constructors,season_entries,sessions,standings,claims -->Current-season
 > data, and the other driver and constructor records, are from formula1.com<!-- /credit -->.
 > <!-- credit:regulation_limits -->The other regulation limits are from the FIA's regulations<!-- /credit -->.
 > Formula 1, F1 and Grand Prix are trademarks of Formula One Licensing BV;

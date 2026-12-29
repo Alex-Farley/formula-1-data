@@ -497,6 +497,14 @@ class Figures:
     def images_circuit(self):
         return n(self.count("article_images", "route = 'circuit'"))
 
+    # The circuit gallery (AF-97): several photographs a circuit, so two counts.
+    def images_gallery(self):
+        return n(self.count("article_images", "route = 'circuit_gallery'"))
+
+    def circuits_with_gallery(self):
+        return n(self.one("SELECT COUNT(DISTINCT circuit_id) FROM article_images "
+                          "WHERE route = 'circuit_gallery'"))
+
     # The race route (PD-64): several photographs a race, so two counts.
     def images_race(self):
         return n(self.count("article_images", "route = 'race'"))

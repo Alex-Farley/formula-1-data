@@ -31,7 +31,7 @@ import {
   RACE_PHOTOGRAPHS_NOTE,
   RACE_PHOTOGRAPHS_TITLE,
   SHARED,
-  raceCategoryLink,
+  categoryLink,
   racePhotographAlt,
   EYEBROWS,
   LABELS,
@@ -717,7 +717,7 @@ function RaceBody({ race, data, year, round }) {
         checks={false}
         more={
           photographs[0]?.category
-            ? { href: categoryUrl(photographs[0].category), label: raceCategoryLink(photographs[0].category) }
+            ? { href: categoryUrl(photographs[0].category), label: categoryLink(photographs[0].category) }
             : null
         }
       />

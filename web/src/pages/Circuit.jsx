@@ -7,13 +7,14 @@ import { OutlineCard } from '../components/Outline.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
 import { useUrlState } from '../lib/urlstate.js'
 import CommonsImage from '../components/CommonsImage.jsx'
+import Photographs from '../components/Photographs.jsx'
 import Disagreement from '../components/Disagreement.jsx'
 import { currentProgress } from '../data/client.js'
 import { rows, row as firstRow, useQueries } from '../data/useQuery.js'
 import { EMPTY } from '../lib/format.js'
 import { FOLD_NOUN } from '../lib/table.js'
 import { colourForEntry } from '../lib/liveries.js'
-import { canShow } from '../lib/commons.js'
+import { canShow, categoryUrl } from '../lib/commons.js'
 import {
   LAYOUT_CARDS,
   LAYOUT_FACT_LABELS,
@@ -40,11 +41,22 @@ import {
   traceFields,
 } from '../lib/trace.js'
 
-import { EYEBROWS, LABELS, NAMES, NOT_YET_RUN, PHOTOGRAPH_WIDTH } from '../lib/site.js'
+import {
+  CIRCUIT_GALLERY_NOTE,
+  CIRCUIT_GALLERY_SHOWN,
+  CIRCUIT_GALLERY_TITLE,
+  EYEBROWS,
+  LABELS,
+  NAMES,
+  NOT_YET_RUN,
+  PHOTOGRAPH_WIDTH,
+  categoryLink,
+} from '../lib/site.js'
 import {
   CIRCUIT,
   CIRCUIT_DISAGREEMENTS,
   CIRCUIT_SOURCES,
+  GALLERY,
   GEOMETRY,
   GRANDS_PRIX,
   LAYOUTS,
@@ -134,6 +146,7 @@ export default function Circuit() {
     outlines: [OUTLINES, [id]],
     disagreements: [CIRCUIT_DISAGREEMENTS, [id]],
     photograph: [PHOTOGRAPH, [id]],
+    gallery: [GALLERY, [id]],
     coverage: [TRACE_COVERAGE],
     layoutCoverage: [LAYOUT_COVERAGE],
     races: [RACES, [id]],
@@ -197,6 +210,7 @@ function CircuitBody({ circuit, data }) {
   // VD-83: what sits beside the lead in *Every layout raced here* - the
   // timeline's rows with their cards behind a disclosure, or, with no
   // timeline, the other drawings behind the same one.
+  const gallery = rows(data, 'gallery')
   const history =
     timeline.length > 0 ? (
       <div>
@@ -437,6 +451,20 @@ function CircuitBody({ circuit, data }) {
         // so it is told from whether the overlay merged at all.
         <Section note={overlay ? noTrace(coverage?.traced, coverage?.circuits) : TRACE_NOT_LOADED} />
       )}
+
+      {/* AF-97: more of the place, in the one spot photographs have on
+          every page type, straight before where the page comes from (VD-83).
+          Behind a disclosure whole, whether or not the header has a
+          photograph: nothing here is fetched until a reader opens it. */}
+      <Photographs
+        id="photographs"
+        images={gallery}
+        limit={CIRCUIT_GALLERY_SHOWN}
+        title={CIRCUIT_GALLERY_TITLE}
+        note={CIRCUIT_GALLERY_NOTE}
+        checks={false}
+        more={gallery[0]?.category ? { href: categoryUrl(gallery[0].category), label: categoryLink(gallery[0].category) } : null}
+      />
 
       <Section title={LABELS.provenance}>
         <Fields

@@ -31,8 +31,8 @@ export const CIRCUIT = `
 
 /**
  * The circuit's photograph (VD-62), where it has one: the aerial view VD-61
- * took by the `circuit` route of article_images. `circuit_id` is UNIQUE
- * there, so this is one row or none, and a circuit with none - the
+ * took by the `circuit` route of article_images. `circuit_id` is unique
+ * among that route's rows, so this is one row or none, and a circuit with none - the
  * Sudschleife, anything VD-61 declined - draws its page exactly as before.
  */
 export const PHOTOGRAPH = `
@@ -41,7 +41,21 @@ export const PHOTOGRAPH = `
 `
 
 /**
- * What that photograph is OF, for its alt (AX-13): the venue, and from where.
+ * More photographs of the circuit (AF-97), filed under its Commons category
+ * by the `circuit_gallery` route: up to eight, or none, by file name. The
+ * pair (circuit_id, file_name) is UNIQUE, so the order is total. Where
+ * Commons describes one in English and names the circuit or a part of it, the
+ * row holds that in `description`, which photoAlt() reads, so no alt is
+ * passed for them.
+ */
+export const GALLERY = `
+  SELECT i.* FROM article_images i
+   WHERE i.route = 'circuit_gallery' AND i.circuit_id = ?
+   ORDER BY i.file_name
+`
+
+/**
+ * What the header's photograph is OF, for its alt (AX-13): the venue, and from where.
  * The harvest admits only a file whose name says SkySat, aerial or
  * Luftaufnahme (CIRCUIT_PHOTOGRAPH in data/harvest.py), so every one of them
  * looks down on the circuit. The figure carries no subject line - it sits

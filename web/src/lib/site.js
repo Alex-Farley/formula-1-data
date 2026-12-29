@@ -593,6 +593,25 @@ export const SLOT_MARKS = 63
  */
 export const photographsMore = (n) => `${n} more photograph${n === 1 ? '' : 's'}`
 
+/** The same disclosure's words where the strip draws none ahead of it (AF-97). */
+export const photographsAll = (n) => `Show ${n === 1 ? 'the photograph' : `the ${n} photographs`}`
+
+/**
+ * A circuit's gallery (AF-97): the photographs Commons files under the
+ * circuit's own category, after the page's own sections. The strip draws
+ * none and the disclosure holds them all, whether or not the header has a
+ * photograph: a lazy image inside it is not fetched, and a reader who does
+ * not open it downloads nothing for it.
+ */
+export const CIRCUIT_GALLERY_TITLE = 'Photographs of this circuit'
+
+export const CIRCUIT_GALLERY_NOTE =
+  "Filed on Wikimedia Commons under this circuit's own category, each shown with the photographer " +
+  "and licence its terms require. The filing is the Commons editors' and has not been checked here."
+
+/** How many of them the page draws before the disclosure: none. */
+export const CIRCUIT_GALLERY_SHOWN = 0
+
 /**
  * A race page's two strips, each headed with what it is (PD-64).
  *
@@ -619,8 +638,8 @@ export const RACE_CARS_NOTE =
 /** What a race photograph shows, for its alt: the race, since the heading is the caption. */
 export const racePhotographAlt = (year, name) => `At the ${year} ${name}`
 
-/** The link under a race's own strip, to everything its category holds. */
-export const raceCategoryLink = (category) => `Everything filed under ${category.replace(/^Category:/, '')} on Wikimedia Commons`
+/** The link under a race's own strip, or a circuit's, to everything its category holds. */
+export const categoryLink = (category) => `Everything filed under ${category.replace(/^Category:/, '')} on Wikimedia Commons`
 
 export const UNCHECKED_MARK = 'unchecked'
 

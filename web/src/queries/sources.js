@@ -69,7 +69,7 @@ export const CONSEQUENCES = [
     source: 'Wikimedia Commons',
     licence: 'per file',
     consequence:
-      'Sixteen different licence strings across the photographs, so each row carries its own. No pixels are stored — only a reference, its licence, and its photographer, and the photographer is displayed with the picture because the licence requires it.',
+      'Sixteen different licence strings across the photographs, so each row carries its own. No pixels are stored — only a reference, its licence, and its photographer, and the photographer is displayed with the picture because the licence requires it. For the photographs of a circuit it also holds a sentence of Commons’ own description, used as the picture’s text alternative: that text is CC BY-SA 4.0, by the contributors to the page each photograph links to.',
   },
 ]
 

@@ -123,6 +123,9 @@ import {
   NOT_HELD,
   NOT_HELD_ANCHOR,
   NOT_YET_RUN,
+  CIRCUIT_GALLERY_NOTE,
+  CIRCUIT_GALLERY_SHOWN,
+  CIRCUIT_GALLERY_TITLE,
   PHOTOGRAPHS_NOTE,
   PHOTOGRAPHS_SHOWN,
   PHOTOGRAPH_WIDTH,
@@ -130,8 +133,9 @@ import {
   RACE_CARS_TITLE,
   RACE_PHOTOGRAPHS_NOTE,
   RACE_PHOTOGRAPHS_TITLE,
+  photographsAll,
   photographsMore,
-  raceCategoryLink,
+  categoryLink,
   racePhotographAlt,
   REPORT_ASK,
   REPORT_LINK,
@@ -516,6 +520,7 @@ import {
   TEAMS as TEAMS_HERE,
   TEAM_COLUMNS,
   OUTLINES as CIRCUIT_OUTLINES,
+  GALLERY as CIRCUIT_GALLERY,
   PHOTOGRAPH as CIRCUIT_PHOTOGRAPH,
   GRAND_PRIX_STARTS,
   GRAND_PRIX_STARTS_HEADING,
@@ -2938,7 +2943,8 @@ const CARD_WIDTH = 1200
  * photographs are, `alt` describes one with no subject line, `checks` is
  * false where the `unchecked` mark's question is not one the rows answer,
  * and `more` links everything their category holds. Every photograph past
- * the six sits in the same closed disclosure Photographs.jsx draws.
+ * the six sits in the same closed disclosure Photographs.jsx draws; `limit`
+ * is the app's too, and 0 puts them all there (AF-97).
  */
 const photographSection = (
   rows,
@@ -2951,12 +2957,13 @@ const photographSection = (
     checks = true,
     more = null,
     id = null,
+    limit = PHOTOGRAPHS_SHOWN,
   } = {},
 ) => {
   const images = rows.filter(canShow)
   if (!images.length) return ''
-  const drawn = images.slice(0, PHOTOGRAPHS_SHOWN)
-  const rest = images.slice(PHOTOGRAPHS_SHOWN)
+  const drawn = images.slice(0, limit)
+  const rest = images.slice(limit)
   const figures = (list) =>
     list
       .map((image) =>
@@ -2981,9 +2988,9 @@ const photographSection = (
   )}</span> ${esc(UNCHECKED_NOTE[1])}</p>`
   return `<h2${anchored(id)}>${esc(title)}</h2>
       <p class="note">${esc(lede)}</p>
-      <div class="photo-grid">${figures(drawn)}</div>${marked(drawn) ? unchecked : ''}${
+      ${drawn.length ? `<div class="photo-grid">${figures(drawn)}</div>` : ''}${marked(drawn) ? unchecked : ''}${
         rest.length
-          ? `\n      <details class="photo-more"><summary>${esc(photographsMore(rest.length))}</summary><div class="photo-grid">${figures(
+          ? `\n      <details class="photo-more"><summary>${esc((drawn.length ? photographsMore : photographsAll)(rest.length))}</summary><div class="photo-grid">${figures(
               rest,
             )}</div>${!marked(drawn) && marked(rest) ? unchecked : ''}</details>`
           : ''
@@ -3003,7 +3010,7 @@ const raceStrips = (r, own, cars) => {
     note: RACE_PHOTOGRAPHS_NOTE,
     alt: racePhotographAlt(r.year, r.name_used),
     checks: false,
-    more: category ? { href: categoryUrl(category), label: raceCategoryLink(category) } : null,
+    more: category ? { href: categoryUrl(category), label: categoryLink(category) } : null,
   })}
         ${photographSection(cars, {
           id: 'cars',
@@ -3011,6 +3018,19 @@ const raceStrips = (r, own, cars) => {
           title: RACE_CARS_TITLE,
           note: RACE_CARS_NOTE,
         })}`
+}
+
+/** A circuit's gallery, as Circuit.jsx draws it (AF-97): every photograph behind the disclosure. */
+const circuitGallery = (images) => {
+  const category = images[0]?.category
+  return photographSection(images, {
+    id: 'photographs',
+    title: CIRCUIT_GALLERY_TITLE,
+    note: CIRCUIT_GALLERY_NOTE,
+    checks: false,
+    limit: CIRCUIT_GALLERY_SHOWN,
+    more: category ? { href: categoryUrl(category), label: categoryLink(category) } : null,
+  })
 }
 
 const photographs = (id) => {
@@ -5014,6 +5034,7 @@ page({
             : EMPTY_STATE
         }
         ${traceSection}
+        ${circuitGallery(all(CIRCUIT_GALLERY, c.id))}
         <h2>${esc(LABELS.provenance)}</h2>
         ${fields([
           // What the old opening list said that the strip above does not

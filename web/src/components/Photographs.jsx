@@ -7,6 +7,7 @@ import {
   PHOTOGRAPH_WIDTH,
   UNCHECKED_MARK,
   UNCHECKED_NOTE,
+  photographsAll,
   photographsMore,
 } from '../lib/site.js'
 
@@ -53,6 +54,10 @@ const Unchecked = () => (
  * a photograph with no subject line, `checks` is false where the `unchecked`
  * mark's question - does the file name name the car? - is not one the rows
  * answer, and `more` is a link to everything their category holds.
+ *
+ * `limit={0}` draws no strip at all and puts every photograph behind the
+ * disclosure, whose words then say so: the circuit page's gallery (AF-97),
+ * which costs a reader nothing until it is opened.
  */
 export default function Photographs({
   images,
@@ -91,14 +96,14 @@ export default function Photographs({
     <Section
       id={id}
       title={title}
-      count={shown.length > limit ? `${limit} of ${shown.length}` : `${shown.length}`}
+      count={limit > 0 && shown.length > limit ? `${limit} of ${shown.length}` : `${shown.length}`}
       note={note}
     >
-      <div className="photo-grid">{drawn.map(figure)}</div>
+      {drawn.length > 0 && <div className="photo-grid">{drawn.map(figure)}</div>}
       {marked(drawn) && <Unchecked />}
       {rest.length > 0 && (
         <details className="photo-more">
-          <summary>{photographsMore(rest.length)}</summary>
+          <summary>{(drawn.length > 0 ? photographsMore : photographsAll)(rest.length)}</summary>
           <div className="photo-grid">{rest.map(figure)}</div>
           {!marked(drawn) && marked(rest) && <Unchecked />}
         </details>
