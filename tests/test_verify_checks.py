@@ -80,8 +80,8 @@ MUTATIONS = [
      "UPDATE chassis SET designers = replace(designers, 'Loïc Bigois', "
      "'Loic Bigois') WHERE id = 'honda-ra108'"),
     # A role with brackets inside its own, and one the page never closed. No
-    # other car gives either man the same role, so a check that left the role
-    # on the name would pass both.
+    # other car writes either man's role this way, so a check that took off
+    # only a closed pair with none inside it would pass both.
     ("a_designer_split_before_a_nested_role", "the_chassis_register", ONE_SPELLING,
      "UPDATE chassis SET designers = replace(designers, 'Paul Rosche', "
      "'Paul Rösche') WHERE id = 'benetton-b186'"),
