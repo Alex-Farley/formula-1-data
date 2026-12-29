@@ -1539,7 +1539,9 @@ def gallery_pick(cid, files, info, held, H, log):
             break
         twin = twins.get(H.circuit_gallery_twin_key(f))
         if twin:
-            log.append(f"{cid}\tPASSED OVER\t{f} is a version of {twin}")
+            log.append(f"{cid}\tPASSED OVER\t{f} " + (
+                "heads the circuit's page already" if twin == f
+                else f"is a version of {twin}"))
             continue
         row = admit(cid, f, info.get(f), "", log, route="circuit_gallery")
         if not row:

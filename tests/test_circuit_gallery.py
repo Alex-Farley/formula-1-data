@@ -79,11 +79,16 @@ class TheCategoryIsTheCircuits(unittest.TestCase):
             "Monza", "Autodromo Nazionale di Monza"))
 
     def test_a_title_that_is_not(self):
-        for c in ("Category:Villa Borghese gardens",
+        for c in ("Category:Villa Borghese gardens", "Category:Monza",
                   "Category:Parco della Villa Reale (Monza)",
                   "Category:Circuit", "", None):
             self.assertIsNotNone(self.refusal(
                 "monza", c, "Monza Circuit", "Monza", None), c)
+
+    def test_one_word_that_is_the_articles_whole_title(self):
+        self.assertIsNone(self.refusal(
+            "hungaroring", "Category:Hungaroring", "Hungaroring",
+            "Hungaroring", None))
 
     def test_a_declared_one_and_no_other(self):
         names = ("Circuit de Barcelona-Catalunya",) * 3

@@ -3471,7 +3471,7 @@ CIRCUIT_GALLERY_NOT_TAKEN = {
     "File:Suzuka Circuit Track Action 21-09-2024.jpg":
         "is of a practice session",
     "File:Autodromo oscar y juan galvez gcba.jpg":
-        "is credited to an address and nobody by name",
+        "is credited to a page of a tourism site and to nobody",
 }
 
 # The words of a circuit's names that any circuit's may hold. What is left
@@ -3551,14 +3551,19 @@ def circuit_gallery_category_refusal(cid, category, article, name,
                                      official_name):
     """Why a Commons category is not this circuit's by what is held here, or
     None: its title is one of the circuit's names, set beside them without
-    the words any circuit's may hold, or it is declared for the circuit."""
+    the words any circuit's may hold, or it is declared for the circuit. A
+    title with none of those words - "Monza", which is the town's category -
+    has to be the article's own title, as "Hungaroring" is."""
     declared = (CIRCUIT_GALLERY_CATEGORY.get(cid)
                 or CIRCUIT_GALLERY_CATEGORY_NAMED.get(cid))
     if declared:
         return None if category == declared else f"is not the {declared} declared for it"
-    told = _telling_words((category or "").removeprefix("Category:"))
+    title = name_words((category or "").removeprefix("Category:"))
+    told = _telling_words(title)
     if told and told in {_telling_words(n) for n in (article, name, official_name)}:
-        return None
+        if told != title or title == name_words(article):
+            return None
+        return "is named as a place that need not be the circuit"
     return "is not named as the circuit is, nor declared for it"
 
 

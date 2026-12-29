@@ -9642,7 +9642,8 @@ def illustration_and_geometry():
         # than the harvest's where there is one: the file's name, read as
         # letters run together, holds a word that tells the circuit apart;
         # the category's words are one of the circuit's own names', in any
-        # order, or the category is declared, so that it cannot vouch for
+        # order, and more than a town's unless they are the article's whole
+        # title, or the category is declared, so that it cannot vouch for
         # itself; one category is one circuit's; and no photograph is shown
         # twice, the one the page heads itself with included. The caps, the
         # declared categories, the words any circuit's name may hold, the
@@ -9669,6 +9670,8 @@ def illustration_and_geometry():
             gallery.setdefault(cid, []).append(r)
             named = [telling(n) for n in (r["article"], r["name"],
                                           r["official_name"])]
+            whole = frozenset(
+                H.name_words((r["category"] or "")[len("Category:"):]).split())
             title = telling((r["category"] or "")[len("Category:"):])
             told = {w for n in (*named, title) for w in n if len(w) >= 4}
             letters = re.sub(r"[^a-z0-9]", "", H.name_words(f))
@@ -9677,14 +9680,17 @@ def illustration_and_geometry():
                 off_place.append(f"{cid}: no article about the circuit as a "
                                  f"whole is mapped to it")
             elif (r["category"] != declared_for[cid] if cid in declared_for
-                  else not title or title not in named):
+                  else not title or title not in named
+                  or (title == whole and whole != frozenset(
+                      H.name_words(r["article"]).split()))):
                 off_place.append(f"{cid}: {r['category']} is not named as the "
                                  f"circuit is, nor declared for it")
             elif not any(w in letters for w in told):
                 off_place.append(f"{cid}: {f} does not name the circuit")
             elif f in H.CIRCUIT_GALLERY_NOT_TAKEN or (
                     H.CIRCUIT_GALLERY_ELSEWHERE.search(
-                        H.name_words(os.path.splitext(f)[0][len("File:"):]))):
+                        H.name_words(os.path.splitext(f)[0][len("File:"):]))
+                    or H.RACE_PHOTOGRAPH_ELSEWHERE.search(f)):
                 off_place.append(f"{cid}: {f} is of something else")
             elif not f.lower().endswith((".jpg", ".jpeg")):
                 off_place.append(f"{cid}: {f} is not a JPEG")
