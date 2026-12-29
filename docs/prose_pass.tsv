@@ -18,7 +18,7 @@ drivers	antonio-fuoco	notes	original	read	paraphrased	7	0.25	Antonio Fuoco	13771
 drivers	arnoux	notes	original	auto	original	3	0.00	Formula One	1375827499			553afb8120cc
 drivers	artem-markelov	notes	original	auto	original	3	0.00	Formula One	1375827499			d7ff0caac2a9
 drivers	arthur-leclerc	notes	original	auto	original	4	0.14	Arthur Leclerc	1375886407			de937cef8f68
-drivers	ascari	notes	original	auto	original	3	0.00	Alberto Ascari	1376827361			abd161b3e71a
+drivers	ascari	notes	original	auto	original	3	0.00	Alberto Ascari	1390318146			2f723d7423bd
 drivers	attwood	notes	original	auto	original	2	0.00	Richard Attwood	1370903569			00f1f3d720c0
 drivers	ayumu-iwasa	notes	original	auto	original	4	0.05	Ayumu Iwasa	1373249600			799509b15841
 drivers	baghetti	notes	original	read	paraphrased	7	0.16	Giancarlo Baghetti	1358488883	the 1961 french grand prix at reims	name: the shared words are a name or a title	c6d4d01ce75f
@@ -69,7 +69,7 @@ drivers	fairuz-fauzy	notes	original	auto	original	4	0.08	Fairuz Fauzy	1377059486
 drivers	fangio	notes	original	auto	original	4	0.04	Juan Manuel Fangio	1374472196			348b6c6e0b02
 drivers	farina	notes	original	read	paraphrased	5	0.14	Giuseppe Farina	1375700749	way to the 1966 french	fact: the shared words state a result, a date or a record in the ordinary words for it	764749407e8a
 drivers	felipe-drugovich	notes	original	read	paraphrased	6	0.30	Felipe Drugovich	1375284119	aston martin as a reserve driver	fact: the shared words state a result, a date or a record in the ordinary words for it	31786907d112
-drivers	fisichella	notes	original	auto	original	3	0.00	Giancarlo Fisichella	1374553003			cfbb49ee3990
+drivers	fisichella	notes	original	auto	original	3	0.00	Giancarlo Fisichella	1393456341			d27cb6398665
 drivers	fittipaldi	notes	original	auto	original	3	0.00	Emerson Fittipaldi	1376888990			5e001622b905
 drivers	flaherty	notes	original	read	paraphrased	5	0.10	Formula One	1375827499	the formula one world championship	stock: the shared words are a stock phrase of English or of the sport	045be76ca2b8
 drivers	freddie-slater	notes	original	auto	original	4	0.05	2026 FIA Formula 3 Championship	1379862656			bc66d4444290
@@ -152,7 +152,7 @@ drivers	oliver	notes	original	auto	original	2	0.00	Kimi Antonelli	1377072647			6
 drivers	p-hill	notes	original	auto	original	3	0.00	Phil Hill	1356364975			4cf51f849565
 drivers	pace	notes	original	read	paraphrased	5	0.10	Carlos Pace	1376066157	killed in a light aircraft	fact: the shared words state a result, a date or a record in the ordinary words for it	15694e9157e2
 drivers	palmer	notes	original	auto	original	2	0.00	Jonathan Palmer	1371288201			6fd4b0c6d42f
-drivers	panis	notes	original	auto	original	2	0.00	Olivier Panis	1366144549			cffa454d693e
+drivers	panis	notes	original	auto	original	2	0.00	Olivier Panis	1390358713			ea0dfd0072d4
 drivers	parkes	notes	original	auto	original	2	0.00	Mike Harmon (racing driver)	1373296153			cf92f7b2f8fa
 drivers	parsons	notes	original	read	paraphrased	5	0.10	Formula One	1375827499	the formula one world championship	stock: the shared words are a stock phrase of English or of the sport	045be76ca2b8
 drivers	patrese	notes	original	read	paraphrased	5	0.25	Riccardo Patrese	1373704113	grand prix starts when he	fact: the shared words state a result, a date or a record in the ordinary words for it	443294ed4217
@@ -581,7 +581,7 @@ cars	brawn-bgp001	story	original	read	paraphrased	7	0.07	Brawn GP	1370962739	won
 cars	cooper-t51	story	original	auto	original	4	0.03	Formula One	1375827499			390fd83ba052
 cars	ferrari-312b	story	original	read	paraphrased	5	0.06	History of Formula One	1371272002	at the end of the	stock: the shared words are a stock phrase of English or of the sport	c189c1061128
 cars	ferrari-312t	story	original	read	paraphrased	5	0.03	Ferrari 312B	1387247608	at the n rburgring in	fact: the shared words state a result, a date or a record in the ordinary words for it	cf6e7d78c3fa
-cars	ferrari-500	story	original	auto	original	4	0.03	Ferrari Monza	1392647091			8fbbbd46b589
+cars	ferrari-500	story	original	auto	original	4	0.03	Ferrari Monza	1392647091			9763bd83f8c2
 cars	ferrari-f2004	story	original	read	paraphrased	5	0.03	Ferrari F2004	1374020633	sixth straight constructors championship and	fact: the shared words state a result, a date or a record in the ordinary words for it	db5db4dfcd9f
 cars	lotus-25	story	original	auto	original	4	0.02	Lotus 25	1328048148			e03e9431647e
 cars	lotus-49	story	original	auto	original	4	0.01	Lotus 49	1376633049			bee14b762eee

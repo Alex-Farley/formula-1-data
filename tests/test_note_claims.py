@@ -4,7 +4,8 @@ PM-65. `tools/note_claims.py` declares the record claims in notes that a later
 result could end, each with a query and the answer its sentence gives. A query
 that could not move would guard nothing, so the first half moves every one of
 them on a copy of f1.db held in memory, one change at a time, each undone
-before the next. The second half runs the section as a separate process, as
+before the next. The copy is cut back to the end of 2026 first, so a later
+result cannot have moved a claim already and leave its change nothing to do. The second half runs the section as a separate process, as
 test_verify_refuses does: a reworded note must fail it, and a result that ends
 a record must warn and not fail.
 
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -40,6 +42,21 @@ def year(y):
 
 VERSTAPPEN_WINS_HIS_FIRST = ("UPDATE race_entries SET finish_position = 1 "
                              f"WHERE driver_id = 'verstappen' AND race_id = {race(2015, 1)}")
+
+# The last season the copy keeps. Raise it for a claim that needs a later one.
+KEPT = 2026
+CUT_BACK = f"""
+    DELETE FROM race_entries WHERE race_id IN (SELECT id FROM races WHERE year > {KEPT});
+    DELETE FROM races WHERE year > {KEPT};
+    DELETE FROM seasons WHERE year > {KEPT};
+    DELETE FROM season_entrants WHERE year > {KEPT};
+    UPDATE constructors SET
+        wins = (SELECT COUNT(DISTINCT race_id) FROM race_entries
+                 WHERE constructor_id = constructors.id AND finish_position = 1),
+        drivers_titles = (SELECT COUNT(*) FROM seasons WHERE champion_team = constructors.id),
+        constructors_titles = (SELECT COUNT(*) FROM seasons
+                                WHERE constructors_champion = constructors.id);
+"""
 
 # (the rows whose claims it must move, the change)
 MOVES = [
@@ -67,6 +84,8 @@ MOVES = [
     ({"constructors ferrari", "personnel enzo-ferrari"},
      "UPDATE race_entries SET constructor_id = 'haas' "
      f"WHERE constructor_id = 'ferrari' AND race_id IN {year(2019)}"),
+    ({"engine_manufacturers ferrari-eng"},
+     "DELETE FROM season_entrants WHERE engine_manufacturer_id = 'ferrari' AND year = 2019"),
     ({"constructors ferrari"},
      "UPDATE seasons SET constructors_champion = 'ferrari' WHERE year = 2024"),
     ({"constructors mclaren"}, "UPDATE constructors SET wins = 100000 WHERE id = 'mercedes'"),
@@ -113,6 +132,7 @@ class EveryClaimCanMove(unittest.TestCase):
         source = sqlite3.connect(f"file:{SOURCE_DB}?mode=ro", uri=True)
         source.backup(cls.con)
         source.close()
+        cls.con.executescript(CUT_BACK)
 
     @classmethod
     def tearDownClass(cls):
@@ -122,27 +142,50 @@ class EveryClaimCanMove(unittest.TestCase):
         return {nc.name(c): {tuple(r) for r in self.con.execute(c[4])} for c in nc.CLAIMS}
 
     def moved(self, sql):
-        """The claims whose answer this change alters, by name, and what
-        outgrown() says of the database while it stands."""
+        """The claims whose answer this change alters, by name."""
         before = self.answers()
         self.con.execute("BEGIN")
         try:
             self.assertGreater(self.con.execute(sql).rowcount, 0, sql)
             after = self.answers()
-            return {n for n in after if after[n] != before[n]}, nc.outgrown(self.con)
+            return {n for n in after if after[n] != before[n]}
         finally:
             self.con.execute("ROLLBACK")
 
-    def test_every_claim_moves_and_is_reported(self):
+    def test_every_claim_moves(self):
         seen = set()
         for rows, sql in MOVES:
             with self.subTest(sql=sql):
-                moved, outgrown = self.moved(sql)
+                moved = self.moved(sql)
                 self.assertLessEqual(rows, {row(n) for n in moved})
-                for n in moved:
-                    self.assertTrue(any(line.startswith(n) for line in outgrown), n)
                 seen |= moved
         self.assertEqual(sorted({nc.name(c) for c in nc.CLAIMS} - seen), [])
+
+    def test_every_claim_whose_answer_differs_is_reported(self):
+        wrong = [(*c[:5], {("nobody",)}) for c in nc.CLAIMS]
+        with mock.patch.object(nc, "CLAIMS", wrong):
+            reported = nc.outgrown(self.con)
+        self.assertEqual([line.split(" — now ")[0] for line in reported],
+                         [nc.name(c) for c in nc.CLAIMS])
+
+    def test_a_season_under_way_ends_no_unbroken_run(self):
+        # Bahrain opened 2027 months before the British round. The season has
+        # begun and nothing has been missed.
+        before = self.answers()
+        self.con.execute("BEGIN")
+        try:
+            for round_, gp, status in ((1, "bahrain", "completed"), (2, "british", "scheduled")):
+                self.con.execute(
+                    "INSERT INTO races (id, year, round, gp_id, name_used, circuit_id, status) "
+                    f"SELECT 900000 + {round_}, {KEPT + 1}, {round_}, '{gp}', name_used, "
+                    f"circuit_id, '{status}' FROM races WHERE id = {race(2024, 1)}")
+            after = self.answers()
+        finally:
+            self.con.execute("ROLLBACK")
+        moved = {row(n) for n in after if after[n] != before[n]}
+        self.assertEqual(moved & {"grands_prix british", "grands_prix italian",
+                                  "constructors ferrari", "personnel enzo-ferrari",
+                                  "engine_manufacturers ferrari-eng"}, set())
 
     def test_no_two_claims_share_a_name(self):
         self.assertEqual(len({nc.name(c) for c in nc.CLAIMS}), len(nc.CLAIMS))
@@ -186,8 +229,7 @@ class TheSection(unittest.TestCase):
 
     def test_a_note_reworded_without_its_claim_is_refused(self):
         code, out = self.run_with(
-            "UPDATE drivers SET notes = REPLACE(notes, 'nobody has since', 'few have since') "
-            "WHERE id = 'baghetti'")
+            "UPDATE drivers SET notes = 'Won his first race.' WHERE id = 'baghetti'")
         self.assertEqual(code, 1, out)
         self.assertIn("[FAIL] every record claim declared is a sentence of its note", out)
         self.assertIn("drivers baghetti", out)

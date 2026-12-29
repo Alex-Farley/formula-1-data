@@ -6,7 +6,7 @@ A note states a record as prose: "nobody has since", "still the lowest
 starting position for a winner", "the only Italian double champion". Most were
 true when written, and the next race can end any of them. `records` was
 derived from the race tables from v2.23 on, but nothing read the notes beside
-it, so by PM-65 thirteen of them said something the tables did not: Arrows were
+it, so by PM-65 sixteen of them said something the tables did not: Arrows were
 still "the most of any constructor" without a win, on 382 starts against
 Sauber's 547, and McLaren's 833 points of 2025 "set a constructors' record"
 under Red Bull's 860.
@@ -35,7 +35,8 @@ end, not every superlative in the database:
   settled          "the first", "until 2023", "a record at the time": no
                    later race changes it
   not held         the Triple Crown, titles on two wheels, the only woman to
-                   score: nothing here says who else has done it
+                   score, the last front-engined winner: nothing here says
+                   who else has done it, or says it of every winner
   the clinching    youngest champion, which needs the round a title was
                    won at (known_gaps #12)
   opinion          "the most inventive designer in the sport's history"
@@ -75,19 +76,22 @@ _OWN_CAR_TITLES = f"""SELECT s.year, d.id FROM seasons s
     JOIN constructors k ON k.id = s.champion_team WHERE {_OWN_CAR}"""
 _OWN_CAR_WINNERS = {("brabham",), ("gurney",), ("mclaren-d",)}
 
-# The Grands Prix run in every season that has been completed.
-_EVERY_SEASON = """SELECT gp_id FROM races WHERE status = 'completed'
-    GROUP BY gp_id HAVING COUNT(DISTINCT year) =
-        (SELECT COUNT(DISTINCT year) FROM races WHERE status = 'completed')"""
+# "Every season" is every season whose last round has been run. A season under
+# way is left out: Bahrain opens 2027 four months before its British round, and
+# counting the year then would say nothing is held every season.
+_SEASONS_RUN = """SELECT year FROM races GROUP BY year
+    HAVING SUM(status <> 'completed') = 0"""
+_EVERY_SEASON = f"""SELECT gp_id FROM races WHERE year IN ({_SEASONS_RUN})
+    GROUP BY gp_id HAVING COUNT(DISTINCT year) = (SELECT COUNT(*) FROM ({_SEASONS_RUN}))"""
 _MONACO_MISSED = """SELECT DISTINCT year FROM races WHERE year NOT IN
     (SELECT year FROM races WHERE gp_id = 'monaco')"""
 _MONACO_YEARS = {(1951,), (1952,), (1953,), (1954,), (2020,)}
 
-_EVERY_SEASON_TEAM = """SELECT e.constructor_id FROM race_entries e
+_EVERY_SEASON_TEAM = f"""SELECT e.constructor_id FROM race_entries e
     JOIN races r ON r.id = e.race_id
-    WHERE r.status = 'completed' AND e.constructor_id IS NOT NULL
-    GROUP BY e.constructor_id HAVING COUNT(DISTINCT r.year) =
-        (SELECT COUNT(DISTINCT year) FROM races WHERE status = 'completed')"""
+    WHERE r.year IN ({_SEASONS_RUN}) AND e.constructor_id IS NOT NULL
+    GROUP BY e.constructor_id
+    HAVING COUNT(DISTINCT r.year) = (SELECT COUNT(*) FROM ({_SEASONS_RUN}))"""
 
 _RB19 = ("highest-season-win-share-constructor",
          {("red-bull", "95.45% (21 of 22, 2023)")})
@@ -275,6 +279,9 @@ CLAIMS = [
     ("circuits", "bremgarten", "notes",
      "no championship race has been held there since 1954.",
      _LAST_SWISS_RACE, {(1954,)}),
+    ("circuits", "pescara", "characteristics",
+     "The longest circuit ever to hold a World Championship Grand Prix",
+     _record("longest-circuit"), {("pescara",)}),
     ("grands_prix", "british", "notes", "one of only two events with an unbroken run.",
      _EVERY_SEASON, {("british",), ("italian",)}),
     ("grands_prix", "italian", "notes", "The other event held every season since 1950.",
@@ -289,6 +296,13 @@ CLAIMS = [
     # ------------------------------------------- people, eras and the cars
     ("personnel", "enzo-ferrari", "significance", "the only team to contest every season.",
      _EVERY_SEASON_TEAM, {("ferrari",)}),
+    ("engine_manufacturers", "ferrari-eng", "notes",
+     "The only manufacturer present for every season.",
+     f"""SELECT engine_manufacturer_id FROM season_entrants
+        WHERE year IN ({_SEASONS_RUN}) AND engine_manufacturer_id IS NOT NULL
+        GROUP BY engine_manufacturer_id
+        HAVING COUNT(DISTINCT year) = (SELECT COUNT(*) FROM ({_SEASONS_RUN}))""",
+     {("ferrari",)}),
     ("eras", 9, "summary", "Red Bull's 2023 was the most dominant season on record",
      _record_value(_RB19[0]), _RB19[1]),
     ("cars", "lotus-72", "story", "Rindt remains the only posthumous World Champion.",
