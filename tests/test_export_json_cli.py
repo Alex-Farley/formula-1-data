@@ -12,7 +12,12 @@ WHY THIS FILE EXISTS
     into it exported the loader's rows (CR-66). Each refusal test runs it
     beside a copy of f1.db with ONE thing planted, and asserts that it names
     the table and leaves no JSON behind.
+
+    And the full export carried fia_regulation_issues_2026, read from `meta`
+    keys nothing wrote, so every release that had the file shipped the key as
+    {} (CR-106). A key may be empty only where it is a table that is.
 """
+import json
 import os
 import shutil
 import sqlite3
@@ -44,6 +49,29 @@ class ArgumentsComeFirst(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("unrecognized arguments: --compact", done.stderr)
         self.assertEqual(left, ["export_json.py"])
+
+
+class NothingIsExportedEmpty(unittest.TestCase):
+    def test_a_key_is_empty_only_where_its_table_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "tools"))
+            shutil.copy(os.path.join(ROOT, "export_json.py"), tmp)
+            shutil.copy(os.path.join(ROOT, "tools", "publishable.py"),
+                        os.path.join(tmp, "tools"))
+            shutil.copy(os.path.join(ROOT, "f1.db"), tmp)
+            done = subprocess.run([sys.executable, os.path.join(tmp, "export_json.py")],
+                                  capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with open(os.path.join(tmp, "f1_database.json"), encoding="utf-8") as f:
+                out = json.load(f)
+            con = sqlite3.connect(os.path.join(tmp, "f1.db"))
+            tables = {r[0] for r in con.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+            empty = {t for t in tables & set(out)
+                     if not con.execute(f"SELECT EXISTS (SELECT 1 FROM {t})").fetchone()[0]}
+            con.close()
+        self.assertIn("races", out)
+        self.assertEqual({k for k, v in out.items() if not v}, empty)
 
 
 class ALocalCopyIsRefused(unittest.TestCase):

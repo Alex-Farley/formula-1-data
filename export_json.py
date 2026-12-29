@@ -247,8 +247,6 @@ def main(argv=None):
         # Which rows each check compared, and whether with a second source
         # (PM-15). `constrains` is SQL to run against f1.db.
         "checks": dump(con, "checks", "id"),
-        "fia_regulation_issues_2026": {
-            k.split("::", 1)[1]: v for k, v in meta.items() if k.startswith("fia_issue::")},
     }
 
     # laps, stints, pit_stops and race_control_messages are deliberately NOT
