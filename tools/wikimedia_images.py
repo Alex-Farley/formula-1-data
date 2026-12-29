@@ -7,10 +7,11 @@ database, with the attribution needed to display it.
     python3 tools/wikimedia_images.py --limit 100   # a sample, for a trial
     python3 tools/wikimedia_images.py --route category   # ~700 requests
     python3 tools/wikimedia_images.py --route circuit    # ~30 requests
+    python3 tools/wikimedia_images.py --route circuit_gallery   # ~400 requests
     python3 tools/wikimedia_images.py --route race       # ~1,000 requests
     python3 tools/wikimedia_images.py --route driver     # ~20 requests
-    python3 tools/wikimedia_images.py --thumbs      # thumb_url only, all five files
-    python3 tools/wikimedia_images.py --sizes       # width and height only, all five
+    python3 tools/wikimedia_images.py --thumbs      # thumb_url only, all six files
+    python3 tools/wikimedia_images.py --sizes       # width and height only, all six
     python3 tools/wikimedia_images.py --links       # the credits a link's text stood in
 
 Reads:   harvest/car_specs.txt      the articles the spec harvest accepted
@@ -21,7 +22,9 @@ The category route (AF-42, at the end of this docstring) reads
 harvest/chassis.txt as well and writes harvest/category_images.txt and
 harvest/category_images.log instead. The circuit route (VD-61, at the end
 of this docstring) reads harvest/circuit_articles.txt and writes
-harvest/circuit_images.txt and harvest/circuit_images.log. The race route
+harvest/circuit_images.txt and harvest/circuit_images.log. The circuit
+gallery route (AF-97, at the end of this docstring) reads the same mapping and
+writes harvest/circuit_gallery.txt and harvest/circuit_gallery.log. The race route
 (PD-64, at the end of this docstring) reads the completed races from f1.db
 and writes harvest/race_images.txt and harvest/race_images.log. The driver
 route (PD-18, at the end of this docstring) reads the season's drivers from
@@ -233,6 +236,49 @@ Checks 1 to 3 apply unchanged, asked of en.wikipedia.org like the article
 route, so `repository` is `shared`. The rows are keyed on the circuit - the
 Nordschleife and the GP-Strecke share one article - and enter at
 `unverified`, the article route's rung, on the article route's claim.
+
+The circuit gallery route, for the photographs under the circuit's page
+----------------------------------------------------------------------
+`--route circuit_gallery` takes up to data/harvest.py CIRCUIT_GALLERY_KEPT
+more photographs of each circuit from its Wikimedia Commons category. The
+claim is the category route's - "Commons editors filed this file under the
+category for this circuit" - and so is the rung, `catalogued`.
+
+The category is never searched for. It is the one the circuit's Wikidata item
+states (P373), and the item is the one the mapped article carries, which
+harvest/circuit_articles.txt matched on country, seasons and races held. The
+circuits whose article is not about the circuit as a whole take none, as on
+the circuit route. An item two circuits share - the Nurburgring's - names
+neither; a narrower category declared for one of them
+(CIRCUIT_GALLERY_CATEGORY) is taken only where Commons files it directly
+under the item's.
+
+Of the files filed directly under it, the ones kept are the JPEGs whose name
+names the circuit, carries no copyright mark and says nothing of a map, a
+statue, a car or a concert, and which Commons files under nothing else but
+places, parts of a circuit and dates (data/harvest.py, *The circuit
+gallery*). harvest/circuit_gallery.log names every file refused, and why:
+on the first run that rule about the other categories alone turned away 600
+files whose names had passed. One version is kept
+of a photograph filed twice, and none of the photograph the circuit route
+took. What is left is taken in this order: the files the circuit's own
+article uses, then those Commons has assessed as featured, quality or valued
+images, then those whose name says which part of the circuit they show, then
+the rest, by title within each. No photographer has more than
+CIRCUIT_GALLERY_PER_AUTHOR. Checks 1 to 3 and the race route's refusal of
+somebody else's permission apply unchanged.
+
+`description` is the first sentence of the file's own description on
+Commons, where one is marked as English and names the circuit or a part of
+one (circuit_gallery_description). It is the photograph's alt text, so that
+what a reader is told a photograph shows is what its uploader said and not
+what this project guessed; a file with none keeps the file's own title for
+that, which rule 2 holds to naming the circuit. A description in another
+language, or in none Commons marks, is not taken: read aloud on an English
+page it says less than the title. It is Commons' text, CC BY-SA 4.0, unlike
+anything else these routes store.
+
+`name_matches` is 1 on every row, being the condition of taking it.
 
 The race route, for the race page
 ---------------------------------
@@ -786,6 +832,7 @@ def file_info(files, log, endpoint=API, width=THUMB_WIDTH):
                 "repository": p.get("imagerepository"),
                 "licence": plain(get("LicenseShortName")),
                 "licence_url": plain(get("LicenseUrl")),
+                "assessed": bool(get("Assessments")),
                 "artist": plain(get("Artist")),
                 "credit": plain(get("Credit")),
                 "description_url": ii.get("descriptionurl"),
@@ -809,7 +856,7 @@ def admit(article, file_name, meta, chassis_ids, log, route="article"):
         return None
 
     # 1. Commons only. A local en.wiki file is local because it is non-free.
-    if route in ("category", "race"):
+    if route in ("category", "race", "circuit_gallery"):
         # Asked of Commons itself, a Commons file answers 'local'. What
         # proves it is on Commons is who answered and where the page is.
         if (meta.get("host") != COMMONS_HOST or meta.get("namespace") != 6
@@ -865,8 +912,9 @@ def admit(article, file_name, meta, chassis_ids, log, route="article"):
     # The race route keeps several files a race and so meets Commons' odd
     # fields far more often than one lead image does: a credit claiming
     # somebody else's permission is a grant in doubt (CREDIT_PERMISSION).
-    # A driver's portrait is a photograph of a person, and is held to it too.
-    if route in ("race", "driver"):
+    # A circuit's gallery keeps several too, and a driver's portrait is a
+    # photograph of a person: both are held to it.
+    if route in ("race", "driver", "circuit_gallery"):
         if any(H.CREDIT_PERMISSION.search(meta[f] or "")
                for f in ("artist", "credit")):
             log.append(f"{article}\tREFUSED\t{file_name} is credited as "
@@ -1436,6 +1484,222 @@ def main_circuit(args):
     print(f"wrote {out}")
 
 
+# ----------------------------------------------- the circuit gallery route
+
+GALLERY_COLUMNS = ["circuit_id", "wikidata_id", "category", "file_name",
+                   "repository", "licence", "licence_url", "artist", "credit",
+                   "description_url", "thumb_url", "width", "height",
+                   "name_matches", "description"]
+
+
+def item_category(entity):
+    """The Commons category a Wikidata item states: P373, best rank first."""
+    named = item_statements(entity, "P373")
+    return f"Category:{named[0]}" if named else None
+
+
+def file_descriptions(files):
+    """'File:...' -> the description Commons marks as English, whole, or
+    None. Asked for apart from file_info(), because asking for every
+    language changes the shape of every field the answer carries, and not
+    asking hands back another language's as though it were English."""
+    found = {}
+    for batch in batches(files):
+        d = api(action="query", prop="imageinfo", iiprop="extmetadata",
+                iiextmetadatafilter="ImageDescription",
+                iiextmetadatamultilang="1", titles="|".join(batch),
+                endpoint=COMMONS_API)
+        for p in d.get("query", {}).get("pages", []) or []:
+            ii = (p.get("imageinfo") or [{}])[0]
+            value = ((ii.get("extmetadata") or {}).get("ImageDescription")
+                     or {}).get("value")
+            # A string is text no language was marked on.
+            found[title_key(p.get("title"))] = (
+                plain(value.get("en")) if isinstance(value, dict) else None)
+    return found
+
+
+def gallery_order(files, in_article, info, H):
+    """A category's files, best first (the module docstring says how)."""
+    return sorted(files, key=lambda f: (
+        f not in in_article, not (info.get(f) or {}).get("assessed"),
+        not H.CIRCUIT_GALLERY_PART.search(H.name_words(f)), f))
+
+
+def gallery_pick(cid, files, info, held, H, log):
+    """The rows a circuit keeps, from its files in order: no second version
+    of one photograph, nor of `held`, the circuit route's; and no more than
+    CIRCUIT_GALLERY_PER_AUTHOR by one photographer."""
+    rows, authors = [], {}
+    twins = {H.circuit_gallery_twin_key(held): held} if held else {}
+    for f in files:
+        if len(rows) == H.CIRCUIT_GALLERY_KEPT:
+            break
+        twin = twins.get(H.circuit_gallery_twin_key(f))
+        if twin:
+            log.append(f"{cid}\tPASSED OVER\t{f} is a version of {twin}")
+            continue
+        row = admit(cid, f, info.get(f), "", log, route="circuit_gallery")
+        if not row:
+            continue
+        who = H.circuit_gallery_author(row["artist"], row["credit"])
+        if authors.get(who, 0) == H.CIRCUIT_GALLERY_PER_AUTHOR:
+            log.append(f"{cid}\tPASSED OVER\t{f} is a third by one "
+                       f"photographer")
+            continue
+        authors[who] = authors.get(who, 0) + 1
+        twins[H.circuit_gallery_twin_key(f)] = f
+        row.update(circuit_id=cid, name_matches=1)
+        rows.append(row)
+    return rows
+
+
+def main_circuit_gallery(args):
+    H, register = circuit_data()
+    mapped = H.load_circuit_articles()
+    if not mapped:
+        raise SystemExit("harvest/circuit_articles.txt is missing. Run "
+                         "tools/circuit_articles.py first.")
+    sharing = {}
+    for r in mapped:
+        sharing.setdefault(r["wikidata_id"], []).append(r["circuit_id"])
+    if args.only:
+        needle = args.only.lower()
+        mapped = [r for r in mapped if needle in r["circuit_id"]
+                  or needle in r["article"].lower()]
+    if args.limit:
+        mapped = mapped[:args.limit]
+    if not mapped:
+        raise SystemExit("no circuits selected")
+    print(f"{len(mapped)} mapped circuits", flush=True)
+
+    log, asked = [], []
+    for r in mapped:
+        why = H.CIRCUIT_ARTICLE_NOT_THE_CIRCUIT.get(r["circuit_id"])
+        if r["section"]:
+            why = (f"the list links the section {r['section']!r} of "
+                   f"{r['article']}, not an article about the circuit")
+        if why:
+            log.append(f"{r['circuit_id']}\tREFUSED\t{why}")
+        else:
+            asked.append(r)
+    entities = {}
+    for batch in batches(sorted({r["wikidata_id"] for r in asked})):
+        entities.update(api(endpoint=WIKIDATA_API, action="wbgetentities",
+                            ids="|".join(batch), props="claims"
+                            ).get("entities") or {})
+
+    categories, own = {}, {}
+    for r in asked:
+        cid = r["circuit_id"]
+        category = item_category(entities.get(r["wikidata_id"]) or {})
+        if not category:
+            log.append(f"{cid}\tREFUSED\t{r['wikidata_id']} states no "
+                       f"Commons category")
+            continue
+        narrower = H.CIRCUIT_GALLERY_CATEGORY.get(cid)
+        if narrower:
+            if category not in (category_parents([narrower])[narrower] or ()):
+                raise SystemExit(f"{narrower}, declared for {cid}, is not "
+                                 f"filed under {category}")
+            own[cid] = {category, narrower}
+            category = narrower
+        elif len(sharing[r["wikidata_id"]]) > 1:
+            log.append(f"{cid}\tREFUSED\t{category} is the category of "
+                       f"{' and '.join(sharing[r['wikidata_id']])}, and says "
+                       f"which of them a file is of to neither")
+            continue
+        categories[cid] = category
+        own.setdefault(cid, {category})
+    if len(set(categories.values())) != len(categories):
+        raise SystemExit("two circuits resolve to one Commons category")
+
+    plan, forms = {}, {}
+    for r in asked:
+        cid = r["circuit_id"]
+        if cid not in categories:
+            continue
+        forms[cid] = H.circuit_gallery_forms(categories[cid], r["article"],
+                                             *register[cid])
+        files = category_members(categories[cid])[0]
+        plan[cid] = []
+        for f in sorted(files):
+            why = H.circuit_gallery_name_refusal(f, forms[cid])
+            if why:
+                log.append(f"{cid}\tPASSED OVER\t{f} {why}")
+            else:
+                plan[cid].append(f)
+    filed = file_categories(sorted({f for v in plan.values() for f in v}))
+    for cid, files in plan.items():
+        for f in list(files):
+            other = H.circuit_gallery_filed_elsewhere(filed.get(f, ()),
+                                                      own[cid])
+            if other:
+                files.remove(f)
+                log.append(f"{cid}\tPASSED OVER\t{f} is filed under "
+                           f"{other[0]} too")
+    info = file_info(sorted({f for v in plan.values() for f in v}), log,
+                     endpoint=COMMONS_API)
+    used = body_images(sorted({r["article"] for r in asked}))
+    held = {r["circuit_id"]: r["file_name"] for r in H.load_circuit_images()}
+
+    rows = []
+    for r in asked:
+        cid = r["circuit_id"]
+        if cid not in plan:
+            continue
+        kept = gallery_pick(cid, gallery_order(
+            plan[cid], set(used.get(r["article"], ())), info, H),
+            info, held.get(cid), H, log)
+        for row in kept:
+            row.update(wikidata_id=r["wikidata_id"], category=categories[cid])
+        rows.extend(kept)
+        if not kept:
+            log.append(f"{cid}\tREFUSED\t{categories[cid]} holds no "
+                       f"photograph of the circuit that every rule admits")
+    said = file_descriptions(sorted({r["file_name"] for r in rows}))
+    for row in rows:
+        row["description"] = H.circuit_gallery_description(
+            said.get(row["file_name"]), forms[row["circuit_id"]])
+    thumb_log = check_thumbs(rows, "circuit_id")
+
+    out = os.path.join(HARVEST, "circuit_gallery.txt")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("# Generated by tools/wikimedia_images.py --route "
+                 "circuit_gallery on " + time.strftime("%Y-%m-%d")
+                 + ". Do not edit by hand.\n")
+        fh.write("# Source: the Wikimedia Commons category each circuit's "
+                 "Wikidata item (CC0) names, via the Commons API.\n")
+        fh.write("# The claim is only that Commons editors filed the file "
+                 "there; the build holds these rows at 'catalogued'.\n")
+        fh.write("# Each file carries its OWN licence. No image is stored "
+                 "here or in the database.\n")
+        fh.write("# description is Wikimedia Commons' own text, CC BY-SA "
+                 "4.0, by the contributors to each description_url.\n")
+        fh.write("# " + "|".join(GALLERY_COLUMNS) + "\n")
+        for r in rows:
+            fh.write("|".join("" if r[c] is None else str(r[c])
+                              for c in GALLERY_COLUMNS) + "\n")
+
+    with open(os.path.join(HARVEST, "circuit_gallery.log"), "w",
+              encoding="utf-8") as fh:
+        fh.write("# Every mapped circuit, and why it or a file of its "
+                 "category was refused.\n")
+        for line in sorted(log):
+            fh.write(line + "\n")
+        for r in rows:
+            fh.write(f"{r['circuit_id']}\tACCEPTED\t{r['file_name']}\t"
+                     f"{r['licence']}\n")
+        if thumb_log:
+            fh.write(NO_THUMB_NOTE)
+            for line in sorted(thumb_log):
+                fh.write(line + "\n")
+
+    print(f"\naccepted {len(rows)} photographs of "
+          f"{len({r['circuit_id'] for r in rows})} of {len(mapped)} circuits")
+    print(f"wrote {out}")
+
+
 # ---------------------------------------------------------- the race route
 
 RACE_COLUMNS = ["year", "round", "category", "file_name", "repository",
@@ -1829,29 +2093,30 @@ def main():
     ap.add_argument("--only", default=None,
                     help="only articles containing this substring")
     ap.add_argument("--route",
-                    choices=("article", "category", "circuit", "race",
-                             "driver"),
+                    choices=("article", "category", "circuit",
+                             "circuit_gallery", "race", "driver"),
                     default="article",
                     help="article (the default), a Commons category for "
                          "each chassis with no article, the aerial "
-                         "photograph of each mapped circuit, the Commons "
+                         "photograph of each mapped circuit, more of each "
+                         "from its own Commons category, the Commons "
                          "category of each completed race, or the portrait "
                          "of each driver of the pilot season")
     ap.add_argument("--db", default=os.path.join(ROOT, "f1.db"),
                     help="the database the race route reads its races from "
                          "and the driver route its drivers")
     ap.add_argument("--thumbs", action="store_true",
-                    help="refresh thumb_url in the five committed files and "
+                    help="refresh thumb_url in the six committed files and "
                          "nothing else")
     ap.add_argument("--sizes", action="store_true",
-                    help="refresh width and height in the five committed "
+                    help="refresh width and height in the six committed "
                          "files and nothing else")
     ap.add_argument("--credits", action="store_true",
-                    help="re-read artist and credit in the five committed "
+                    help="re-read artist and credit in the six committed "
                          "files through the credit rule, offline, and "
                          "nothing else")
     ap.add_argument("--links", action="store_true",
-                    help="re-fetch artist and credit where the five "
+                    help="re-fetch artist and credit where the six "
                          "committed files hold a link's text that names "
                          "nothing ('[2]', 'here'), and nothing else")
     args = ap.parse_args()
@@ -1867,6 +2132,8 @@ def main():
         return main_category(args)
     if args.route == "circuit":
         return main_circuit(args)
+    if args.route == "circuit_gallery":
+        return main_circuit_gallery(args)
     if args.route == "race":
         return main_race(args)
     if args.route == "driver":
@@ -1981,13 +2248,15 @@ def portrait_width():
     return circuit_data()[0].DRIVER_PORTRAIT_WIDTH
 
 
-# The five committed files: name, the column a row is keyed on, the columns
+# The six committed files: name, the column a row is keyed on, the columns
 # this tool writes, the API that answers for the route's files, and the
 # width its thumbnails are asked for at.
 COMMITTED = (("article_images.txt", "article", COLUMNS, API, THUMB_WIDTH),
              ("category_images.txt", "chassis_id", CAT_COLUMNS, COMMONS_API,
               THUMB_WIDTH),
              ("circuit_images.txt", "circuit_id", CIRCUIT_COLUMNS, API, THUMB_WIDTH),
+             ("circuit_gallery.txt", "circuit_id", GALLERY_COLUMNS,
+              COMMONS_API, THUMB_WIDTH),
              ("race_images.txt", "category", RACE_COLUMNS, COMMONS_API, THUMB_WIDTH),
              ("driver_images.txt", "driver_id", DRIVER_COLUMNS, API,
               portrait_width()))
@@ -2044,7 +2313,7 @@ def write_committed(name, columns, notes, rows, note):
 
 
 def main_thumbs():
-    """Refill thumb_url in the five committed files, and change nothing else.
+    """Refill thumb_url in the six committed files, and change nothing else.
 
     Each file is read by its column header, the way data/harvest.py reads it,
     and written back line for line: the rows, their order and their credits
@@ -2064,7 +2333,7 @@ def main_thumbs():
 
 
 def main_sizes():
-    """Refill width and height in the five committed files through
+    """Refill width and height in the six committed files through
     drawn_size(), and change nothing else (PM-54).
 
     Read and written back as main_thumbs() does them. A file the API no
@@ -2094,7 +2363,7 @@ def main_sizes():
 
 
 def main_credits():
-    """Re-read artist and credit in the five committed files through the
+    """Re-read artist and credit in the six committed files through the
     credit rule admit() applies (data/harvest.py clean_credit), and change
     nothing else. Nothing is fetched: the rule reads the two fields as
     Commons answered them, which is what the files hold, so this is the
@@ -2125,7 +2394,7 @@ def main_credits():
 
 
 def main_links():
-    """Re-fetch artist and credit for the rows of the five committed files
+    """Re-fetch artist and credit for the rows of the six committed files
     where either field is a link's text that names nothing - "[2]", "here" -
     which plain() kept before it took the link's address (CR-71), put them
     through the credit rule admit() applies, and change nothing else. Only

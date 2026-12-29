@@ -1398,7 +1398,7 @@ the row, so it is text that belongs to a box (kind 2).
 The mark is in the column's `text` too, so both renderers and a copied file
 carry it.
 
-### Photo strip (core) — built: the place (VD-83) and the columns (VD-86)
+### Photo strip (core) — built: the place (VD-83) and the columns (VD-86); provisional: the gallery (AF-97)
 
 - **Job:** what something looked like, credited.
 - **Parts:** photo cards on column multiples: 4 to a row from 1180, 2 from
@@ -1413,6 +1413,26 @@ carry it.
 - **Place:** after the page's own sections and straight before *Where this
   comes from*, on every page type. They sat in five places until VD-83;
   `smoke.mjs` holds the place in both halves (§8, test 13).
+- **The gallery — provisional (AF-97 #978).** A strip that draws none and puts
+  every photograph behind its disclosure: `Photographs` with `limit={0}`,
+  and `photographSection` with the same in the static page.
+  - *When:* the page already draws the photograph that identifies its
+    subject, and these are more of it. A circuit's page is the one use:
+    its aerial, where it has one, is in the header, and a reader who came
+    for who wins there should not have to download eight more or scroll
+    past them. A page whose strip is its first photograph draws the strip.
+  - *Words:* the heading counts them, and the summary is *Show the 8
+    photographs* (`photographsAll` in `lib/site.js`), not *8 more*, since
+    none is drawn before it.
+  - *States:* closed on arrival. A lazy image in a closed disclosure is not
+    fetched, so the gallery costs a reader who does not open it no request
+    (`smoke.mjs`, `/circuits/silverstone`). With no photograph there is no
+    section.
+  - *Alt:* the file's own description on Commons, or the file's title,
+    never words written here (`photoAlt` in `lib/commons.js`).
+  - *A page of its own* was considered and not built: on a phone the
+    photographs are one column behind one tap, and a second address for
+    them would hold nothing this one does not.
 
 ### Outline card (core) — built: the timeline card's heading (AX-26 #509), the caption (CD-62 #1041); provisional: the race thumbnail and the circuits won at (VD-104 #1239)
 

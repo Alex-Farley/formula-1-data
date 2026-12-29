@@ -1262,7 +1262,7 @@ def _stage_11_car_photographs(b):
 
 
 def _stage_11b_circuit_articles_and_photographs(b):
-    """the article of each circuit, and its aerial photograph"""
+    """the article of each circuit, its aerial photograph and its gallery"""
     cur = b.cur
 
     # --- which Wikipedia article describes each circuit (VD-47, VD-61)
@@ -1357,6 +1357,113 @@ def _stage_11b_circuit_articles_and_photographs(b):
         circ_rows += 1
     print(f"  circuit articles: {len(mapped)} of {len(register)} circuits "
           f"mapped; {circ_rows} carry an aerial photograph")
+
+    # --- the circuit gallery route: more photographs of each circuit (AF-97)
+    #
+    # Keyed on the circuit, at 'catalogued', the race route's rung on the
+    # race route's claim: a Commons editor filed the file under the
+    # circuit's category. The harvest's rules run again here, as far as a
+    # row can show them: the category came from the Wikidata item the
+    # circuit's mapped article carries, or is the narrower one declared for
+    # it, and is no other circuit's; the file's name names the circuit and
+    # says nothing of being something else; no photograph is kept twice, or
+    # is the one the circuit route took; and the licence and credit checks
+    # the race route keeps. What else Commons files a file under is the
+    # harvest's alone to read: harvest/circuit_gallery.log has it.
+    sharing = {}
+    for r in mapped.values():
+        sharing.setdefault(r.get("wikidata_id"), []).append(r["circuit_id"])
+    kept, owner, authors, twins = {}, {}, {}, {}
+    for cid, f in cur.execute("""SELECT circuit_id, file_name
+            FROM article_images WHERE route = 'circuit'""").fetchall():
+        twins[cid, HV.circuit_gallery_twin_key(f)] = f
+    for im in HV.load_circuit_gallery():
+        cid, f = im.get("circuit_id"), im.get("file_name") or ""
+        category = im.get("category") or ""
+        where = f"circuit_gallery: {cid}"
+        r = mapped.get(cid)
+        if (r is None or r.get("section")
+                or cid in HV.CIRCUIT_ARTICLE_NOT_THE_CIRCUIT):
+            raise SystemExit(f"{where} has no mapped article about the "
+                             f"circuit as a whole. Rerun tools/"
+                             f"wikimedia_images.py --route circuit_gallery.")
+        if not im.get("wikidata_id") or im["wikidata_id"] != r["wikidata_id"]:
+            raise SystemExit(f"{where}'s category was read from "
+                             f"{im.get('wikidata_id')}, not its article's "
+                             f"item {r['wikidata_id']}.")
+        narrower = HV.CIRCUIT_GALLERY_CATEGORY.get(cid)
+        if narrower and category != narrower:
+            raise SystemExit(f"{where} is taken from {category}, not the "
+                             f"{narrower} declared for it.")
+        if not narrower and len(sharing[r["wikidata_id"]]) > 1:
+            raise SystemExit(f"{where} shares its Wikidata item with another "
+                             f"circuit, so {category} does not say which of "
+                             f"them {f} is of.")
+        if (not category.startswith("Category:")
+                or owner.setdefault(category, cid) != cid):
+            raise SystemExit(f"{where}'s category {category!r} is no "
+                             f"category, or another circuit's.")
+        if kept.setdefault(cid, category) != category:
+            raise SystemExit(f"{where} is taken from two categories.")
+        name, official = cur.execute(
+            "SELECT name, official_name FROM circuits WHERE id = ?",
+            (cid,)).fetchone()
+        forms = HV.circuit_gallery_forms(category, r["article"], name,
+                                         official)
+        why = HV.circuit_gallery_name_refusal(f, forms)
+        if why or im.get("name_matches") != "1":
+            raise SystemExit(f"{where}'s {f} {why or 'is not marked as naming it'}.")
+        if im.get("repository") != "commons":
+            raise SystemExit(f"{where} carries repository "
+                             f"{im.get('repository')!r}, not 'commons'.")
+        if not im.get("licence"):
+            raise SystemExit(f"{where} states no licence for {f}.")
+        artist, credit = im.get("artist"), im.get("credit")
+        if not HV.credit_shown(artist, credit):
+            raise SystemExit(f"{where} names no author for {f}.")
+        if (HV.CREDIT_BOILERPLATE.match(HV.credit_shown(artist, credit))
+                or HV.clean_credit(artist, credit) != (artist, credit)):
+            raise SystemExit(f"{where}'s {f} carries a credit the credit "
+                             f"rule would change; rerun "
+                             f"tools/wikimedia_images.py --credits.")
+        if any(HV.CREDIT_PERMISSION.search(c or "") for c in (artist, credit)):
+            raise SystemExit(f"{where}'s {f} is credited as uploaded on "
+                             f"somebody else's permission.")
+        if not im.get("description_url"):
+            raise SystemExit(f"{where} has no description page for {f}.")
+        twin = twins.setdefault((cid, HV.circuit_gallery_twin_key(f)), f)
+        if twin != f:
+            raise SystemExit(f"{where}'s {f} is a version of {twin}, which "
+                             f"the circuit already keeps.")
+        who = (cid, HV.circuit_gallery_author(artist, credit))
+        authors[who] = authors.get(who, 0) + 1
+        if authors[who] > HV.CIRCUIT_GALLERY_PER_AUTHOR:
+            raise SystemExit(f"{where} keeps more than "
+                             f"{HV.CIRCUIT_GALLERY_PER_AUTHOR} photographs "
+                             f"by one photographer.")
+        said = im.get("description")
+        if said and HV.circuit_gallery_description(said, forms) != said:
+            raise SystemExit(f"{where}'s {f} carries a description the "
+                             f"harvest's rule would change.")
+        cur.execute("""INSERT INTO article_images (route, circuit_id,
+            category, file_name, repository, licence, licence_url, artist,
+            credit, description_url, thumb_url, width, height, name_matches,
+            description, confidence)
+            VALUES ('circuit_gallery',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (cid, category, f, im["repository"], im["licence"],
+             im.get("licence_url"), artist, credit, im["description_url"],
+             im.get("thumb_url") or None,
+             int(im["width"]) if im.get("width") else None,
+             int(im["height"]) if im.get("height") else None,
+             1, said, "catalogued"))
+    crowded = [cid for cid, n in cur.execute("""SELECT circuit_id, COUNT(*)
+        FROM article_images WHERE route = 'circuit_gallery'
+        GROUP BY circuit_id""") if n > HV.CIRCUIT_GALLERY_KEPT]
+    if crowded:
+        raise SystemExit(f"circuit_gallery: {', '.join(crowded)} keep more "
+                         f"than {HV.CIRCUIT_GALLERY_KEPT} photographs.")
+    print(f"  circuit galleries: {sum(1 for _ in HV.load_circuit_gallery())} "
+          f"photographs of {len(kept)} circuits, at 'catalogued'")
 
 
 def _stage_12_circuit_centrelines(b):

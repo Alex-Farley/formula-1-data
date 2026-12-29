@@ -103,12 +103,23 @@ export const fileLinkName = (image) => `${fileTitle(image?.file_name)}, on Wikim
  * A `name_matches = 0` file is still described by its subject rather than
  * hedged here: the caveat belongs beside the picture, where the figcaption's
  * `unchecked` mark puts it for a screen reader and for everybody else at the
- * same time. What is left is the fallback nothing should reach — a row with
- * no article — and there the file name at least says something, minus the
- * extension, which is a fact about a file and not about a car.
+ * same time.
+ *
+ * A circuit's gallery (AF-97) is of a place, seen from somewhere, and no
+ * article names which part of it: its row carries the first sentence of the
+ * file's own description on Commons, which does, and never one written here.
+ *
+ * What is left is the fallback — a gallery row whose description Commons has
+ * in no English, or a row with no article, which nothing should reach — and
+ * there the file name says something, minus the extension, which is a fact
+ * about a file and not about a car. The gallery's names the circuit, by the
+ * rule that admits it.
  */
 export const photoAlt = (image, caption) =>
-  (caption ?? '').trim() || (image?.article ?? '').trim() || fileTitle(image?.file_name)
+  (caption ?? '').trim() ||
+  (image?.description ?? '').trim() ||
+  (image?.article ?? '').trim() ||
+  fileTitle(image?.file_name)
 
 /**
  * The person or source to credit for a photograph — the ONE rule.

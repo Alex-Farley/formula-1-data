@@ -180,9 +180,9 @@ def main(argv=None):
         # point: a consumer of the JSON needs the licence and the photographer
         # as much as the file name, because showing one without the other is
         # not allowed.
-        # Five routes, each keyed on its own column (AF-42, VD-61, PD-64,
-        # PD-18); the others are NULL. A race keys several rows, so its file breaks
-        # the tie.
+        # Six routes, each keyed on one column (AF-42, VD-61, AF-97, PD-64,
+        # PD-18); the others are NULL. A circuit's gallery and a race key
+        # several rows, so the file breaks the tie.
         "article_images": dump(con, "article_images",
                                "route, article, chassis_id, circuit_id, "
                                "race_id, driver_id, file_name"),

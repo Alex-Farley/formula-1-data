@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,250 checks: 1,244 passed, 6 warned, 0 failed.
+1,258 checks: 1,252 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -778,7 +778,7 @@ THE FULL CLASSIFICATION
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
   PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
   PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
-  PASS  article_images.circuit_id is filled at least 19 times, as harvest/circuit_images.txt fills it
+  PASS  article_images.circuit_id is filled at least 243 times, as harvest/circuit_images.txt and harvest/circuit_gallery.txt fills it
   PASS  article_images.race_id is filled at least 3,916 times, as harvest/race_images.txt fills it
   PASS  article_images.driver_id is filled at least 25 times, as harvest/driver_images.txt fills it
   PASS  circuits.article is filled at least 79 times, as harvest/circuit_articles.txt fills it
@@ -890,6 +890,8 @@ ILLUSTRATION AND GEOMETRY
   PASS  every image belongs to an article a chassis claims
   PASS  every category image belongs to a chassis no article describes
   PASS  every circuit image is an aerial photograph naming its circuit, from an article about the circuit as a whole, at 'unverified'
+  PASS  every circuit gallery photograph is a JPEG naming its circuit, from the one Commons category that is that circuit's
+  PASS  every circuit without a gallery is declared in CIRCUIT_GALLERY_NONE, and no other
   PASS  every race image is a JPEG filed under its own race's Commons category, of a race that was run
   PASS  every driver portrait is filed on Commons under that driver's name, of a driver of the pilot season, at 'unverified'
   PASS  no article-route image sits at 'catalogued'
@@ -962,7 +964,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 63
   PASS  fig:views = 44
-  PASS  fig:rows = 190,206
+  PASS  fig:rows = 190,433
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1044,6 +1046,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:images_unnamed = 343
   PASS  fig:images_catalogued = 122
   PASS  fig:images_circuit = 19
+  PASS  fig:images_gallery = 224
+  PASS  fig:circuits_with_gallery = 53
   PASS  fig:images_race = 3,916
   PASS  fig:races_with_images = 514
   PASS  fig:images_driver = 25
@@ -1070,8 +1074,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:discrepancies = 227
   PASS  fig:discrepancies_open = 116
   PASS  fig:discrepancies_explained = 31
-  PASS  fig:known_gaps = 26
-  PASS  fig:known_gaps_open = 19
+  PASS  fig:known_gaps = 27
+  PASS  fig:known_gaps_open = 20
   PASS  fig:sourced_rows = 180,844
   PASS  fig:yes_rows = 180,057
   PASS  fig:yes_share = 99.6%
@@ -1084,11 +1088,11 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 93,185
-  PASS  fig:prose_gap_reader = 9,089
-  PASS  fig:prose_gap_description = 21,896
-  PASS  fig:prose_gap_resolution = 7,262
-  PASS  fig:prose_gap_area = 1,329
-  PASS  fig:prose_kb = 161 KB
+  PASS  fig:prose_gap_reader = 9,431
+  PASS  fig:prose_gap_description = 22,592
+  PASS  fig:prose_gap_resolution = 7,512
+  PASS  fig:prose_gap_area = 1,396
+  PASS  fig:prose_kb = 163 KB
   PASS  fig:authored_tables = 12
   PASS  fig:authored_rows = 354
   PASS  fig:prose_authored_kb = 32 KB
@@ -1364,6 +1368,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  known_gaps.reader (id 26) is what the counts say
   PASS  known_gaps.description (id 26) is what the counts say
   PASS  known_gaps.resolution (id 26) is what the counts say
+  PASS  known_gaps.area (id 27) is what the counts say
+  PASS  known_gaps.reader (id 27) is what the counts say
+  PASS  known_gaps.description (id 27) is what the counts say
+  PASS  known_gaps.resolution (id 27) is what the counts say
   PASS  no figure token survived into the database
   PASS  every figure computed is stated in some prose
 

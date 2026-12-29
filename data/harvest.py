@@ -1191,6 +1191,31 @@ KNOWN_GAPS = [
      "Closes when the Sporting Regulations for 1999, and for the seasons "
      "before 1997, are read in the FIA's own text and each limit's span is "
      "extended or a row is added."),
+
+    (27, "circuit-gallery-photographs", "article_images.circuit_id",
+     "photographs of the circuits Wikimedia Commons has nothing usable of",
+     "open",
+     "{{fig:circuits_without_gallery}} of the {{fig:circuits}} circuits have "
+     "no gallery of photographs. For most, the photographs Wikimedia Commons "
+     "files under the circuit are of cars, people and race meetings rather "
+     "than of the place, or there are none at all. The others have no article "
+     "about the circuit as a whole to find its photographs by, or share one "
+     "set of them with another circuit.",
+     "AF-97 (#978). The gallery takes files filed directly under the Commons "
+     "category the circuit's own Wikidata item names, whose name names the "
+     "circuit and which Commons files under nothing but places, parts of a "
+     "circuit and dates (data/harvest.py, The circuit gallery). It fails "
+     "closed: some circuits here have a photograph on Commons that a person "
+     "would accept and a rule cannot, such as a grandstand filed as "
+     "'Grand Stand' at Lusail. The Nurburgring's two circuits carry one "
+     "Wikidata item; Commons keeps the Nordschleife a category of its own, "
+     "which is taken, and keeps the GP-Strecke none. "
+     "harvest/circuit_gallery.log gives the reason for every file, and "
+     "CIRCUIT_GALLERY_NONE names every circuit.",
+     "Closes circuit by circuit as Commons files a photograph the rules "
+     "admit and the harvest is rerun (tools/wikimedia_images.py --route "
+     "circuit_gallery); verify.py fails while CIRCUIT_GALLERY_NONE and the "
+     "database disagree about which circuits have none."),
 ]
 
 # known_gaps.races_affected, measured rather than typed (DA-16, #210).
@@ -2315,6 +2340,8 @@ CIRCUIT_ARTICLES_FILE = os.path.join(HERE, "..", "harvest", "circuit_articles.tx
 CATEGORY_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "category_images.txt")
 CIRCUIT_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "circuit_images.txt")
 DRIVER_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "driver_images.txt")
+CIRCUIT_GALLERY_FILE = os.path.join(HERE, "..", "harvest",
+                                    "circuit_gallery.txt")
 RACE_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "race_images.txt")
 GEOMETRY_FILE = os.path.join(HERE, "..", "harvest", "circuit_geometry.txt")
 RESULTS_FILE = os.path.join(HERE, "..", "harvest", "race_results.txt")
@@ -3362,6 +3389,252 @@ def circuit_file_names(file_name, forms):
         return re.sub(r"[^a-z0-9]", "", _fold(s).lower())
     have = alnum(file_name)
     return any(alnum(f) and alnum(f) in have for f in forms)
+
+
+# =====================================================================
+# The circuit gallery (harvest/circuit_gallery.txt, AF-97)
+#
+# More photographs of a circuit than the one aerial view: the grandstands,
+# the pit lane, a corner, the circuit in an earlier decade. The gallery route
+# of tools/wikimedia_images.py takes them from the Wikimedia Commons category
+# that the circuit's own Wikidata item names (P373) - the item its mapped
+# article carries - and never from a search. The rules are here, once: the
+# harvest applies them, the build refuses a row that breaks the ones a row
+# can show, and verify.py re-applies those from the database.
+#
+# A circuit's category holds what was photographed at the circuit as well as
+# what is of it: on the first run, 160 of the files filed directly under
+# Silverstone's said in their names or their other categories that they were
+# of something else: a car, a race meeting, an ice cream van. Three rules
+# keep to the place:
+#
+#   1. The file is filed directly under the circuit's category. Its
+#      subcategories are races, people and circuit maps, and are not read.
+#   2. Its name names the circuit (circuit_gallery_forms).
+#   3. Every other visible category it is filed under is about a place, a
+#      part of a circuit or a date (CIRCUIT_GALLERY_FILED). A photograph
+#      filed as a Porsche, a driver or a race meeting too is of that. This
+#      is a list of what is let through rather than of what is not, because
+#      the names of cars and people have no end, so it fails closed.
+#
+# Nothing here establishes what a photograph shows. The claim is a Commons
+# editor's filing, so the rows sit at 'catalogued', the race route's rung.
+# =====================================================================
+
+# How many photographs a circuit keeps, and how many of them one
+# photographer may have taken. Eight is the figure the item asked for; the
+# second keeps eight frames of one afternoon from being the whole gallery -
+# Monza's category holds eight that one visitor numbered in turn.
+CIRCUIT_GALLERY_KEPT = 8
+CIRCUIT_GALLERY_PER_AUTHOR = 2
+
+# A circuit whose photographs are in a category narrower than the one its
+# Wikidata item names. The Nurburgring's item is the whole complex and both
+# circuits there carry it, so a file under `Category:Nürburgring` says which
+# of the two it is of to neither, and neither takes it. Commons keeps the
+# Nordschleife its own subcategory of that one, which the harvest checks. It
+# keeps none for the GP-Strecke, which therefore has no gallery.
+CIRCUIT_GALLERY_CATEGORY = {
+    "nordschleife": "Category:Nordschleife",
+}
+
+# The words of a circuit's names that any circuit's may hold. What is left
+# is what tells one from another, and a file must carry it whole.
+CIRCUIT_GENERIC_WORDS = frozenset(
+    "circuit circuito circuits autodromo autodromos autodrom autodrome "
+    "international internacional internazionale nazionale permanente "
+    "national speedway raceway racing race course street motor sports sport "
+    "motorsport park ring grand prix gp strecke city airfield of the and de do da "
+    "di del della du la le el e y".split())
+
+# Rule 3: what else a file may be filed under. A part of a circuit, a view,
+# an advertisement on a wall; what stands around it; and a date in a place -
+# but not a date in a sport, which is a race meeting.
+CIRCUIT_GALLERY_FILED = re.compile(
+    r"circuits?\b|race ?tracks?\b|strecke\b|\baerial\b|satellite|grandstands?\b|"
+    r"trib[uü]ne|towers?\b|start-finish|curbs?\b|kerbs?\b|\bpit lanes?\b|"
+    r"inspection pits|grid boxes|pole position|escape roads?|gravel traps?|"
+    r"media centers|\bviews? (of|from)\b|panoram|advertis(ing|ements)\b|"
+    r"^(buildings|streets|roads|trees|arches|entrances|bridges|"
+    r"(foot|overpass )bridges|(street )?signs|zebra crossings|avenues) in |"
+    r"^images from the government of ", re.I)
+CIRCUIT_GALLERY_DATED = re.compile(
+    r"^((january|february|march|april|may|june|july|august|september|"
+    r"october|november|december) )?\d{4} (in|at) "
+    r"(?!.*\b(racing|motorsports?|sports?|formula|championship|series|"
+    r"motorcycl\w*|cycling|automobiles?|transport|music|britcar)\b)", re.I)
+
+# Rule 3's counterpart in the file's own name, for the files Commons has
+# filed under the circuit alone: a map, a logo, a statue, a car, an accident,
+# a concert or a meal is not the circuit, whatever its name also says. Nor is
+# what a race series' name says it is of, a meeting: Monza's gallery held the
+# badge on a car's wing under "Blancpain Gt Series Endurance Cup".
+CIRCUIT_GALLERY_ELSEWHERE = re.compile(
+    r"\b(maps?|logos?|plans?|layouts?|stamps?|statues?|busts?|memorials?|"
+    r"monuments?|plaques?|accidents?|crash\w*|deaths?|fatal|podi\w*|cars?|"
+    r"autos?|bikes?|motorcycles?|trucks?|vans?|drivers?|riders?|helmets?|"
+    r"girls?|displays?|lap times?|charts?|diagrams?|concerts?|festivals?|hotels?|restaurants?|bars?|champagne|"
+    r"spitfire|signage|merchandise|series|endurance|championships?|"
+    r"\w*le ?mans\w*|motogp|imsa|wtcc\w*|btcc|dtm|wec|fim|super gt|"
+    r"zweikampf|driving experience)\b", re.I)
+
+# What a photograph of the circuit is a photograph OF: a part of it. Files
+# that say so are taken before those that name the circuit and no more.
+CIRCUIT_GALLERY_PART = re.compile(
+    r"\b(corners?|curv[ae]s?|kurven?|turns?|virage|bends?|esses|straight|"
+    r"gerade|reta|recta|pits?|pit ?lane|box(es)?|paddock|grandstands?|"
+    r"tribun\w*|arquibancadas|stands?|mainstand|towers?|torre\w*|"
+    r"chicane|hairpin|bank(ing)?|start|finish|track|pista|entrance|"
+    r"entrata|aerial|aerea|aerienne|luftbild|air|panorama)\b", re.I)
+
+
+def _telling_words(text):
+    """A name's words without those any circuit's may hold, spaced."""
+    return " ".join(w for w in name_words(text).split()
+                    if w not in CIRCUIT_GENERIC_WORDS)
+
+
+def circuit_gallery_forms(category, article, name, official_name):
+    """What tells this circuit's names from another's, as lower-case words:
+    each of its names without the words any circuit's may hold
+    (CIRCUIT_GENERIC_WORDS), and none shorter than four letters. A town's
+    name counts where it is all that is left of one of them ("Monza"), as it
+    does not on the circuit route: the file is already filed under the
+    circuit. The register's id is not a name here: "dijon" and "porto" let
+    in the race meetings held in the town."""
+    out = []
+    for f in ((category or "").removeprefix("Category:"), article, name,
+              official_name):
+        kept = _telling_words(f)
+        if len(kept.replace(" ", "")) >= 4 and kept not in out:
+            out.append(kept)
+    return out
+
+
+def circuit_gallery_names(file_name, forms):
+    """Does the file's name carry one of `forms`? Whole words, with the
+    words any circuit's name may hold set aside in both, or run together as
+    "LongBeachCircuit-BackStraight" and "Monza10" write them: a form may not
+    begin or end inside a longer word unless a capital or a figure parts it
+    from the rest."""
+    base = _fold(re.sub(r"\.[A-Za-z0-9]+$", "",
+                        (file_name or "").removeprefix("File:")))
+    spaced = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", base)
+    return any(f" {f} " in f" {_telling_words(text)} "
+               for f in forms for text in (base, spaced))
+
+
+def circuit_gallery_name_refusal(file_name, forms):
+    """Why a file's own name keeps it out of a circuit's gallery, or None.
+    The rules a stored row can be held to, so the harvest, the build and
+    nothing else decide by them."""
+    f = file_name or ""
+    if not f.lower().endswith(CIRCUIT_PHOTOGRAPH_SUFFIX):
+        return "is not a JPEG"
+    if CIRCUIT_PHOTOGRAPH_MARKED.search(f):
+        return "carries a copyright mark in its name"
+    if (CIRCUIT_GALLERY_ELSEWHERE.search(name_words(
+            f.removeprefix("File:").rsplit(".", 1)[0]))
+            or RACE_PHOTOGRAPH_ELSEWHERE.search(f)):
+        return "says in its name it is of something else"
+    if not circuit_gallery_names(f, forms):
+        return "does not name the circuit"
+    return None
+
+
+def circuit_gallery_filed_elsewhere(categories, own):
+    """The categories a file is filed under beside the circuit's `own` - the
+    one its photographs are taken from, and its item's where that is wider -
+    that say it is of something other than the place (rule 3)."""
+    return [c for c in categories if c not in own
+            and not CIRCUIT_GALLERY_FILED.search(c.removeprefix("Category:"))
+            and not CIRCUIT_GALLERY_DATED.search(c.removeprefix("Category:"))]
+
+
+def circuit_gallery_twin_key(file_name):
+    """The photograph a file is a version of: race_twin_key, and "(rotated)"
+    too, which is how the satellite views are filed beside their
+    originals."""
+    base, dot, ext = (file_name or "").rpartition(".")
+    return race_twin_key(re.sub(r"\s*\(rotated\)$", "", base, flags=re.I)
+                         + dot + ext)
+
+
+def circuit_gallery_author(artist, credit):
+    """One photographer, however the credit is spaced or cased."""
+    return name_words(credit_shown(artist, credit)) or credit_shown(artist, credit)
+
+
+# How much of a photograph's description is kept, for its alt text. An alt
+# is read aloud, whole, with no way to skim it.
+CIRCUIT_GALLERY_DESCRIPTION = 200
+
+
+def circuit_gallery_description(text, forms):
+    """A Commons description in English as the gallery stores it: its first
+    sentence, or None where that does not say what the photograph shows -
+    which is read as naming the circuit or a part of one. An uploader also
+    writes "default", "Uploaded own work with UploadWizard" and an address
+    there. One longer than CIRCUIT_GALLERY_DESCRIPTION is cut at a word."""
+    t = " ".join((text or "").replace("|", " ").split())
+    # The space before a comma or a stop is where Commons' markup was.
+    t = re.sub(r" (?=[,.;:])", "", t)
+    stop = re.search(r"(?<=[^\W\d_]{3}[.!?])(?= [A-Z])", t)
+    t = t[:stop.end()] if stop else t
+    if (re.search(r"https?:|www\.|^title:|File:|\.jpe?g\b", t, re.I)
+            or not (circuit_gallery_names(t, forms)
+                    or CIRCUIT_GALLERY_PART.search(name_words(t)))):
+        return None
+    if len(t) <= CIRCUIT_GALLERY_DESCRIPTION:
+        return t
+    return (t[:CIRCUIT_GALLERY_DESCRIPTION].rsplit(" ", 1)[0]
+            .rstrip(" ,;:-\u2013\u2014") + "\u2026")
+
+
+# The circuits with no gallery, and why. verify.py fails on a circuit mapped
+# or not that has neither photographs nor a line here, and on a line here for
+# a circuit that has some, so a circuit is never left silently empty;
+# known_gaps #27 is the reader's account of it.
+_NO_FILE = "its Commons category holds no photograph every rule admits"
+_NOT_WHOLE = "its mapped article is not about the circuit as a whole"
+CIRCUIT_GALLERY_NONE = {
+    "ain-diab": _NO_FILE,
+    "aintree": _NO_FILE,
+    "anderstorp": _NO_FILE,
+    "baku": _NO_FILE,
+    "bremgarten": _NO_FILE,
+    "caesars-palace": _NOT_WHOLE,
+    "dallas": _NOT_WHOLE,
+    "detroit": _NO_FILE,
+    "east-london": _NO_FILE,
+    "jacarepagua": _NO_FILE,
+    "jeddah": _NO_FILE,
+    "las-vegas": _NO_FILE,
+    "le-mans-bugatti": _NOT_WHOLE,
+    "lusail": _NO_FILE,
+    "madring": _NO_FILE,
+    "magny-cours": _NO_FILE,
+    "monsanto": _NO_FILE,
+    "montjuic": _NO_FILE,
+    "nivelles": _NO_FILE,
+    "nurburgring-gp": "its Commons category is the Nordschleife's too",
+    "nurburgring-sudschleife": "no article is mapped to it",
+    "pedralbes": _NO_FILE,
+    "pescara": _NO_FILE,
+    "phoenix": _NO_FILE,
+    "rouen": _NO_FILE,
+    "yeongam": _NO_FILE,
+    "zeltweg": _NOT_WHOLE,
+}
+
+
+def load_circuit_gallery():
+    """The photographs of each circuit filed under its Commons category
+    (AF-97): the same licence obligation as load_article_images(), keyed on
+    the circuit, held at 'catalogued' because the claim is a Commons
+    editor's filing."""
+    return _read_named(CIRCUIT_GALLERY_FILE,
+                       "tools/wikimedia_images.py --route circuit_gallery")
 
 
 # =====================================================================

@@ -8205,9 +8205,11 @@ def the_full_classification():
         # the category route (AF-42), so each floor names one harvest.
         ("article_images", "article", 623, "harvest/article_images.txt"),
         ("article_images", "chassis_id", 118, "harvest/category_images.txt"),
-        # VD-61's two, at the counts they arrived with: `circuit_id` is filled
-        # only on the circuit route, and `circuits.article` from the mapping.
-        ("article_images", "circuit_id", 19, "harvest/circuit_images.txt"),
+        # VD-61's two: `circuits.article` is filled from the mapping, and
+        # `circuit_id` on the circuit route, 19 rows, and on AF-97's gallery,
+        # 224, so either file lost or short falls under their sum.
+        ("article_images", "circuit_id", 243,
+         "harvest/circuit_images.txt and harvest/circuit_gallery.txt"),
         # PD-64's: `race_id` is filled only on the race route. 3911 -> 3916
         # on LV-09's rerun (2026-10-08): six of 2026 Bahrain, run since, and
         # one 2000 United States file that Commons now redirects to another
@@ -9471,7 +9473,8 @@ def illustration_and_geometry():
         local = con.execute("""SELECT COUNT(*) FROM article_images
             WHERE NOT ((route IN ('article', 'circuit', 'driver')
                         AND repository = 'shared')
-                    OR (route IN ('category', 'race') AND repository = 'commons'))"""
+                    OR (route IN ('category', 'circuit_gallery', 'race')
+                        AND repository = 'commons'))"""
                             ).fetchone()[0]
         check("every linked image is on Wikimedia Commons, not a local upload",
               local == 0, f"{nimg} files")
@@ -9634,6 +9637,97 @@ def illustration_and_geometry():
               "'unverified'", not not_place,
               "; ".join(not_place[:3]) if not_place
               else f"{ncirc} circuits")
+
+        # The circuit gallery (AF-97), from the database and by another road
+        # than the harvest's where there is one: the file's name, read as
+        # letters run together, holds a word that tells the circuit apart;
+        # the category is held to one circuit and one circuit to it; and the
+        # photograph the page heads itself with is not shown again under it.
+        # The caps, the words any circuit's name may hold and what counts as
+        # one photograph are the harvest's own.
+        off_place, gallery = [], {}
+        for r in con.execute("""SELECT i.circuit_id, i.file_name, i.category,
+                    i.artist, i.credit, i.confidence, i.name_matches,
+                    i.description, c.article, c.article_section, c.name,
+                    c.official_name, h.file_name AS heads
+                FROM article_images i
+                LEFT JOIN circuits c ON c.id = i.circuit_id
+                LEFT JOIN article_images h ON h.route = 'circuit'
+                                          AND h.circuit_id = i.circuit_id
+                WHERE i.route = 'circuit_gallery'
+                ORDER BY i.circuit_id, i.file_name"""):
+            cid, f = r["circuit_id"], r["file_name"]
+            gallery.setdefault(cid, []).append(r)
+            told = {w for n in (r["article"], r["name"], r["official_name"],
+                                (r["category"] or "")[len("Category:"):])
+                    for w in H.name_words(n).split()
+                    if len(w) >= 4 and w not in H.CIRCUIT_GENERIC_WORDS}
+            letters = re.sub(r"[^a-z0-9]", "", H.name_words(f))
+            if r["article"] is None or r["article_section"] is not None \
+                    or cid in H.CIRCUIT_ARTICLE_NOT_THE_CIRCUIT:
+                off_place.append(f"{cid}: no article about the circuit as a "
+                                 f"whole is mapped to it")
+            elif not any(w in letters for w in told):
+                off_place.append(f"{cid}: {f} does not name the circuit")
+            elif not f.lower().endswith((".jpg", ".jpeg")):
+                off_place.append(f"{cid}: {f} is not a JPEG")
+            elif "(c)" in f.lower() or "\u00a9" in f:
+                off_place.append(f"{cid}: {f} carries a copyright mark")
+            elif re.search(r"\bpermission\b",
+                           f"{r['artist']} {r['credit']}", re.I):
+                off_place.append(f"{cid}: {f} is credited on somebody "
+                                 f"else's permission")
+            elif r["confidence"] != "catalogued" or r["name_matches"] != 1:
+                off_place.append(f"{cid}: held at {r['confidence']}, "
+                                 f"name_matches {r['name_matches']}")
+            elif r["heads"] and (H.circuit_gallery_twin_key(r["heads"])
+                                 == H.circuit_gallery_twin_key(f)):
+                off_place.append(f"{cid}: {f} is the photograph the page "
+                                 f"heads itself with")
+            elif r["description"] is not None and (
+                    not r["description"].strip()
+                    or re.search(r"[<>|\n]|https?:|\[\[", r["description"])
+                    or len(r["description"]) > H.CIRCUIT_GALLERY_DESCRIPTION + 1):
+                off_place.append(f"{cid}: {f} carries a description no alt "
+                                 f"text can be")
+        for cid, rs in gallery.items():
+            if len(rs) > H.CIRCUIT_GALLERY_KEPT:
+                off_place.append(f"{cid}: {len(rs)} photographs")
+            by = {}
+            for r in rs:
+                who = H.circuit_gallery_author(r["artist"], r["credit"])
+                by[who] = by.get(who, 0) + 1
+            off_place += [f"{cid}: {n} photographs by {who}" for who, n in
+                          by.items() if n > H.CIRCUIT_GALLERY_PER_AUTHOR]
+        off_place += [f"{cid} and {cats} do not pair" for cid, cats in
+                      con.execute("""SELECT GROUP_CONCAT(DISTINCT circuit_id),
+                          GROUP_CONCAT(DISTINCT category) FROM article_images
+                          WHERE route = 'circuit_gallery'
+                          GROUP BY category HAVING COUNT(DISTINCT circuit_id) > 1
+                          UNION ALL SELECT circuit_id,
+                          GROUP_CONCAT(DISTINCT category) FROM article_images
+                          WHERE route = 'circuit_gallery'
+                          GROUP BY circuit_id HAVING COUNT(DISTINCT category) > 1""")]
+        off_place += [f"{f} is kept for {n} circuits" for f, n in con.execute(
+            """SELECT file_name, COUNT(*) FROM article_images
+               WHERE route IN ('circuit', 'circuit_gallery')
+               GROUP BY file_name HAVING COUNT(DISTINCT circuit_id) > 1""")]
+        check("every circuit gallery photograph is a JPEG naming its circuit, "
+              "from the one Commons category that is that circuit's",
+              not off_place,
+              "; ".join(off_place[:3]) if off_place
+              else f"{sum(map(len, gallery.values()))} photographs of "
+                   f"{len(gallery)} circuits")
+        # A circuit with none is declared, with its reason, and a declaration
+        # goes when the circuit has some: known_gaps #27 counts them.
+        without = {cid for (cid,) in con.execute("SELECT id FROM circuits")
+                   } - set(gallery)
+        declared = set(H.CIRCUIT_GALLERY_NONE)
+        check("every circuit without a gallery is declared in "
+              "CIRCUIT_GALLERY_NONE, and no other", without == declared,
+              f"{len(declared)} declared" if without == declared
+              else "undeclared: " + ", ".join(sorted(without - declared))
+              + "; has some: " + ", ".join(sorted(declared - without)))
 
         # The race route (PD-64), re-applied from the database: the category
         # is the one data/harvest.py race_category() names for the race's

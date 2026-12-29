@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->63<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,206<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->63<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,433<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -78,6 +78,7 @@ here is a number the build checked.
 | `harvest/circuit_geometry.txt`, `.log` | The OSM centrelines and every relation refused. **Generated** by `tools/osm_geometry.py`. |
 | `harvest/circuit_articles.txt`, `.log` | The Wikipedia article that describes each circuit, off the List of Formula One circuits and matched on country, seasons and races held, never on the name; every row and circuit not matched, and why. **Generated** by `tools/circuit_articles.py`. Loaded into `circuits.article` and `circuits.article_section`; `verify.py` checks it against the register. |
 | `harvest/circuit_images.txt`, `.log` | The aerial photograph of each circuit whose article carries one, and its licence; every mapped circuit refused, and why. **Generated** by `tools/wikimedia_images.py --route circuit`. |
+| `harvest/circuit_gallery.txt`, `.log` | Up to eight more photographs of each circuit from its Commons category, their licences and what Commons says each shows; every circuit and file refused, and why. **Generated** by `tools/wikimedia_images.py --route circuit_gallery`. |
 | `harvest/race_images.txt`, `.log` | Up to twelve photographs of each completed race from the Commons category named for it, and their licences; every race and file refused, and why. **Generated** by `tools/wikimedia_images.py --route race`. |
 | `harvest/driver_images.txt`, `.log` | The portrait of each driver with a race entry in 2026, the article and Wikidata item it was reached by, and its licence; every file refused, and why. **Generated** by `tools/wikimedia_images.py --route driver`. |
 | `harvest/race_weather_reported.txt`, `race_weather_modelled.txt`, and their `.log`s | Each race's weather twice over: the `Weather` line of its Wikipedia article's infobox, and ERA5's reanalysis of its day at the circuit through Open-Meteo, labelled modelled; every race with neither, and why. **Generated** by `tools/race_weather.py`. |
@@ -943,6 +944,27 @@ to F1DB's id for the driver. The same licence and attribution checks apply.
 Neither statement says what the photograph shows, so the rows sit at
 `unverified`. Every other driver's page is drawn without one.
 
+**A sixth route, for more of each circuit.** The third shows a circuit from
+above, where its article carries such a view, and nothing of the grandstands,
+the pit lane or a corner. `tools/wikimedia_images.py --route circuit_gallery`
+takes up to eight more photographs from the circuit's own Commons category:
+the one named by the Wikidata item its mapped article carries, never one
+searched for. What is filed there is mostly cars, people and race meetings, so
+a file is taken only where its name names the circuit and Commons files it
+under nothing else but places, parts of a circuit and dates. That is a list of
+what is let through, because the names of cars have no end. Files the
+circuit's article uses come first, then those Commons has assessed as featured,
+quality or valued images, then those whose name says which part of the circuit
+they show; no photographer has more than
+two. <!-- fig:images_gallery -->224<!-- /fig --> photographs
+of <!-- fig:circuits_with_gallery -->53<!-- /fig --> circuits come from it, at
+`catalogued`. The circuits with none are `known_gaps` #27, each named with its
+reason in `CIRCUIT_GALLERY_NONE` (`data/harvest.py`). `description` is the first
+sentence of the file's English description on Commons, where that names the
+circuit or a part of one: it is the photograph's alt text, so what a reader is
+told it shows is what its uploader said. The circuit page keeps them behind a
+disclosure, and fetches none until it is opened.
+
 **What a credit says.** A page credits a photograph's artist, or its credit
 field where there is no artist, and every route's harvest reads the two
 fields the same way before storing them. Commons' own boilerplate — "Own
@@ -1394,8 +1416,8 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   never recorded in a form anyone can retrieve. See *Timing, telemetry and
   radio* above.
 
-The `known_gaps` table holds <!-- fig:known_gaps -->26<!-- /fig --> entries,
-of which <!-- fig:known_gaps_open -->19<!-- /fig --> are open gaps — the figure
+The `known_gaps` table holds <!-- fig:known_gaps -->27<!-- /fig --> entries,
+of which <!-- fig:known_gaps_open -->20<!-- /fig --> are open gaps — the figure
 the site's homepage and `/data` state, counted from the same `v_open_gaps`
 view. The rest are either closed, and kept so the closure is on record, or
 positions: a deliberate absence rather than a gap, such as the race timing

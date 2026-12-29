@@ -129,6 +129,8 @@ import {
   NOT_HELD,
   NOT_HELD_ANCHOR,
   NOT_YET_RUN,
+  CIRCUIT_GALLERY_SHOWN,
+  CIRCUIT_GALLERY_TITLE,
   PHOTOGRAPHS_SHOWN,
   RACE_CARS_TITLE,
   RACE_PHOTOGRAPHS_TITLE,
@@ -137,6 +139,7 @@ import {
   SO_FAR,
   UNCHECKED_MARK,
   licenceTerms,
+  photographsAll,
   photographsMore,
   racePhotographAlt,
 } from '../src/lib/site.js'
@@ -205,6 +208,7 @@ import { CONSTRUCTOR_IMAGES, RACE_IMAGES, RACE_PHOTOGRAPHS, SEASON_IMAGES } from
 import { SEASONS } from '../src/queries/seasons.js'
 import {
   CIRCUIT_SOURCES,
+  GALLERY as CIRCUIT_GALLERY,
   PHOTOGRAPH as CIRCUIT_PHOTOGRAPH,
   GRAND_PRIX_STARTS,
   GRAND_PRIX_STARTS_HEADING,
@@ -9022,6 +9026,11 @@ try {
   })
 
   await section('/circuits/silverstone', async () => {
+    // Every address the page asks for, for the gallery's check below that it
+    // asks Commons for none of its photographs until it is opened.
+    const asked = []
+    const heard = (request) => asked.push(request.url())
+    page.on('request', heard)
     await go('/circuits/silverstone', 'Silverstone')
     const silverstone = await tableRows()
     truthy(
@@ -9133,7 +9142,47 @@ try {
       })),
     )
     is(shown.length, 1, 'the app draws it in the header')
-    is(await page.$$eval('#root main figure.photo', (n) => n.length), 1, 'and nowhere else on the page')
+    // AF-97: the rest are the gallery, whole behind one closed disclosure,
+    // each with what Commons says it shows, and none is asked of Commons
+    // until a reader opens it.
+    const gallery = db.prepare(CIRCUIT_GALLERY).all('silverstone').filter(canShow)
+    atLeast(gallery.length, 2, 'Silverstone has a gallery to open')
+    const readGallery = () =>
+      page.$eval('#root main #photographs', (node) => ({
+        heading: node.querySelector('h2').textContent.replace(/\s+/g, ' ').trim(),
+        open: node.querySelector('details.photo-more').open,
+        summary: node.querySelector('summary').textContent.trim(),
+        outside: [...node.querySelectorAll('figure.photo')].filter((f) => !f.closest('details')).length,
+        alts: [...node.querySelectorAll('details figure.photo img')].map((img) => img.getAttribute('alt')),
+        captions: [...node.querySelectorAll('figcaption')].map((c) => c.textContent),
+        sources: [...node.querySelectorAll('img')].map((img) => img.src),
+        link: node.querySelector('p.source-note a')?.getAttribute('href') ?? null,
+      }))
+    const closed = await readGallery()
+    is(closed.heading, `${CIRCUIT_GALLERY_TITLE} ${gallery.length}`, 'its heading counts them')
+    is(closed.open, false, 'closed until a reader asks')
+    is(closed.summary, photographsAll(gallery.length), 'in words that say what is behind it')
+    is(closed.outside, 0, 'with none drawn ahead of it')
+    is(closed.alts.join('|'), gallery.map((row) => row.description ?? fileTitle(row.file_name)).join('|'), 'each alt is Commons\u2019 description, or the file\u2019s title')
+    is(closed.captions.every((c, i) => c.includes(attribution(gallery[i])) && c.includes(gallery[i].licence.trim())), true, 'and each is credited')
+    is(closed.link, categoryUrl(gallery[0].category), 'and the section links everything the category holds')
+    const galleryAsked = () => closed.sources.filter((source) => asked.includes(source)).length
+    // Scrolled to, so that a lazy image would load if the disclosure let it.
+    await page.$eval('#root main #photographs', (node) => node.scrollIntoView())
+    await page.waitForTimeout(500)
+    is(galleryAsked(), 0, 'nothing in it is asked of Commons while it is closed')
+    await page.click('#root main #photographs summary')
+    is((await readGallery()).open, true, 'and it opens')
+    for (let i = 0; i < 40 && galleryAsked() === 0; i += 1) await page.waitForTimeout(100)
+    atLeast(galleryAsked(), 1, 'and its photographs are asked for then')
+    page.off('request', heard)
+    is(await page.$$eval('#root main figure.photo', (n) => n.length), 1 + gallery.length, 'the page draws no other photograph')
+    const bare = db
+      .prepare(`SELECT c.id FROM circuits c WHERE NOT EXISTS
+                  (SELECT 1 FROM article_images i WHERE i.route = 'circuit_gallery' AND i.circuit_id = c.id) ORDER BY c.id`)
+      .get()
+    const bareStatic = await (await fetch(`${BASE}/circuits/${bare.id}`)).text()
+    truthy(bareStatic.includes('id="prerendered"') && !bareStatic.includes(CIRCUIT_GALLERY_TITLE), `/circuits/${bare.id}, which has none, does not head an empty section`)
     if (pictured[0] && shown[0]) {
       // AF-182 placed the outline on Silverstone's photograph, and the alt
       // says so wherever a placing is stored.
@@ -13569,9 +13618,9 @@ try {
       }
     }
     atLeast(surfaces.length, 1000, 'constructor, season and race pages read from dist')
-    // VD-62: the circuit page's one photograph. It carries no subject line -
-    // it sits beside the heading that names the place - so what is asked of
-    // it is the credit and an alt that names the circuit.
+    // VD-62: the photograph in the circuit page's header. It carries no
+    // subject line - it sits beside the heading that names the place - so
+    // what is asked of it is the credit and an alt that names the circuit.
     const circuitName = db.prepare('SELECT name FROM circuits WHERE id = ?')
     const circuitPages = dirsIn('circuits')
     atLeast(circuitPages.length, 70, 'circuit pages read from dist')
@@ -13585,11 +13634,25 @@ try {
       const trace = (row) => photoOutline(placedOn.all(id), row)
       surfaces.push({
         at: `circuits/${id}`,
-        query: CIRCUIT_PHOTOGRAPH,
-        args: [id],
-        subject: null,
-        alt: (row) => circuitPhotographAlt(name, Boolean(trace(row))),
-        trace,
+        strips: [
+          {
+            query: CIRCUIT_PHOTOGRAPH,
+            args: [id],
+            subject: null,
+            alt: (row) => circuitPhotographAlt(name, Boolean(trace(row))),
+            trace,
+          },
+          // AF-97: the gallery, all of it behind the disclosure, each alt
+          // Commons' own words for the file or the file's own title.
+          {
+            query: CIRCUIT_GALLERY,
+            args: [id],
+            subject: null,
+            alt: (row) => row.description ?? fileTitle(row.file_name),
+            checks: false,
+            limit: CIRCUIT_GALLERY_SHOWN,
+          },
+        ],
       })
     }
     // PD-18: a driver's portrait, in the header and with no subject line, as
@@ -13646,10 +13709,11 @@ try {
         alt = (row) => row.article,
         checks = true,
         trace = () => null,
+        limit = PHOTOGRAPHS_SHOWN,
       } of surface.strips ?? [surface]) {
         if (!prepared.has(query)) prepared.set(query, db.prepare(query))
         const rows = prepared.get(query).all(...args).filter(canShow)
-        held += Math.max(0, rows.length - PHOTOGRAPHS_SHOWN)
+        held += Math.max(0, rows.length - limit)
         for (const row of rows) expected.push({ row, subject, altFor: alt, checks, traceFor: trace })
       }
       const html = readFileSync(file, 'utf8')
@@ -13714,7 +13778,7 @@ try {
     // nothing inside a total of two thousand: every showable circuit
     // photograph whose page was written, each one checked above.
     const circuitRows = db
-      .prepare("SELECT * FROM article_images WHERE route = 'circuit'")
+      .prepare("SELECT * FROM article_images WHERE route IN ('circuit', 'circuit_gallery')")
       .all()
       .filter((row) => canShow(row) && circuitPages.includes(row.circuit_id))
     atLeast(circuitRows.length, 1, 'circuit photographs to check')
@@ -14234,7 +14298,7 @@ try {
     // before the layouts, on all 80 rather than the 13 with a timeline; and
     // on a car the tiles under the h1 with no heading above them, where this
     // year's chassis opened on its photographs.
-    const PHOTOS = new Set(['Photographs', RACE_PHOTOGRAPHS_TITLE, RACE_CARS_TITLE])
+    const PHOTOS = new Set(['Photographs', RACE_PHOTOGRAPHS_TITLE, RACE_CARS_TITLE, CIRCUIT_GALLERY_TITLE])
     // The entity and event pages section 4 sets an order for; /data/quality
     // has a section of photograph counts, which is not a strip.
     const TYPED = new Set(['drivers', 'constructors', 'circuits', 'seasons', 'cars', 'races', 'grands-prix'])
@@ -14267,7 +14331,7 @@ try {
         }
       }
     }
-    for (const type of ['cars', 'constructors', 'seasons', 'races']) {
+    for (const type of ['cars', 'circuits', 'constructors', 'seasons', 'races']) {
       if (!pictured.has(type)) orderWrong.push(`no /${type}/ route here shows a photograph, so their place is never read \u2014 add one to ROUTES`)
     }
     if (orderWrong.length === 0) pass(`one section order per page type: ${held} reads of photographs, circuits and cars, in both halves (VD-83)`)

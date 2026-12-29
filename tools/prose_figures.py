@@ -83,6 +83,14 @@ FIGURES = {
         WHERE drivers_champion IS NOT NULL AND runner_up IS NOT NULL
           AND champion_points IS NOT NULL AND runner_up_points IS NOT NULL""",
     "article_images": "SELECT COUNT(*) FROM article_images",
+    "circuits": "SELECT COUNT(*) FROM circuits",
+    # AF-97's gallery, and the circuits known_gaps #27 says have none.
+    "gallery_images": """SELECT COUNT(*) FROM article_images
+        WHERE route = 'circuit_gallery'""",
+    "circuits_without_gallery": """SELECT COUNT(*) FROM circuits c
+        WHERE NOT EXISTS (SELECT 1 FROM article_images i
+                          WHERE i.route = 'circuit_gallery'
+                            AND i.circuit_id = c.id)""",
     # The name-matching test is the ARTICLE route's weakness and is
     # stated as such. A category-route file was drawn from a category
     # named for the chassis, so it matches for a structural reason;
