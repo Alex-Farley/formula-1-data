@@ -3278,7 +3278,8 @@ def _record_recounts():
     what is recounted. A value held in one column alone is read from it here
     as there: an entry's pole, fastest lap and points, the champions and the
     runners-up, a season's margin and final table, a qualifying gap, a sprint's
-    grid and a circuit's length."""
+    grid, a circuit's length and a driver's dates of birth and death. A run of
+    titles is named by its years alone, open or not, as its record is."""
     done = [(r["id"], r["year"], f"{r['year']} {r['name_used']}", r["gp"], r["date_iso"])
             for r in con.execute("""SELECT r.*, g.name gp FROM races r
                 LEFT JOIN grands_prix g ON g.id = r.gp_id
