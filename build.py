@@ -6595,7 +6595,7 @@ BUILD_GEOMETRY_DB = GEOMETRY_DB + ".tmp"
 #
 # When this was written, three columns named a country - drivers.nationality,
 # constructors.country and circuits.country - and they did not agree on how
-# (seven are held now; normalise_countries names them). The register
+# (seven are held now; COUNTRY_COLUMNS names them). The register
 # held 116 drivers from the "United States of America" and 42 from the
 # "United States", which are the same place; seven countries were coded twice
 # (Germany as GER and DEU, the Netherlands as NED and NLD); and ten
@@ -6631,37 +6631,71 @@ COUNTRY_ALIASES = {
 # Values that are NOT in the registry and must not be forced into it. Each is
 # a deliberate answer to a question the registry cannot express, and each says
 # why, so the next pass over this data does not quietly erase it.
+#
+# Declared under the (table, column) it was decided for, and accepted in that
+# one only (CR-97). While this was one set for every column, a driver could
+# have carried "Italy/Switzerland", declared for a person's nationality,
+# unrefused - and kept whatever nationality_code was typed beside it, because
+# the code is not reset from the registry for an exception.
 COUNTRY_EXCEPTIONS = {
-    "Rhodesia":
-        "John Love raced for Rhodesia, which no longer exists. F1DB records "
-        "him as Zimbabwean, which is the modern state and the wrong answer "
-        "for the era he raced in. Held deliberately since the podium-only "
-        "register was re-sourced to F1DB; see PODIUM_ONLY_F1DB.",
-    "Italy/UK":
-        "A constructor based in two countries at once. The registry names "
-        "one country per row and cannot say this.",
-    "United States/UK":
-        "As Italy/UK.",
-    "Germany/Switzerland":
-        "As Italy/UK.",
-    # Engine manufacturers (CR-94). Spelled "United Kingdom" in full, as the
-    # registry spells it; the constructors' "UK" above predates the column
-    # being held here and is left as it was declared.
-    "United Kingdom/United States":
-        "Ford Cosworth: an engine manufacturer recorded against two "
-        "countries, a British engine builder's name joined to an American "
-        "carmaker's. The registry names one country per row and cannot say "
-        "this.",
-    "Austria/United Kingdom":
-        "As United Kingdom/United States: Red Bull Powertrains, the engine "
-        "maker of a team recorded as Austrian and based in Milton Keynes.",
-    # People (CR-94).
-    "South Africa/United Kingdom":
-        "Gordon Murray: a person recorded with two nationalities. The "
-        "registry names one country per row and cannot say this.",
-    "Italy/Switzerland":
-        "As South Africa/United Kingdom: Mattia Binotto.",
+    ("drivers", "nationality"): {
+        "Rhodesia":
+            "John Love raced for Rhodesia, which no longer exists. F1DB "
+            "records him as Zimbabwean, which is the modern state and the "
+            "wrong answer for the era he raced in. Held deliberately since "
+            "the podium-only register was re-sourced to F1DB; see "
+            "PODIUM_ONLY_F1DB.",
+    },
+    ("constructors", "country"): {
+        "Italy/UK":
+            "A constructor based in two countries at once. The registry names "
+            "one country per row and cannot say this.",
+        "United States/UK":
+            "As Italy/UK.",
+        "Germany/Switzerland":
+            "As Italy/UK.",
+    },
+    # CR-94. Spelled "United Kingdom" in full, as the registry spells it; the
+    # constructors' "UK" above predates this column being held here and is
+    # left as it was declared.
+    ("engine_manufacturers", "country"): {
+        "United Kingdom/United States":
+            "Ford Cosworth: an engine manufacturer recorded against two "
+            "countries, a British engine builder's name joined to an American "
+            "carmaker's. The registry names one country per row and cannot "
+            "say this.",
+        "Austria/United Kingdom":
+            "As United Kingdom/United States: Red Bull Powertrains, the "
+            "engine maker of a team recorded as Austrian and based in Milton "
+            "Keynes.",
+    },
+    # CR-94.
+    ("personnel", "nationality"): {
+        "South Africa/United Kingdom":
+            "Gordon Murray: a person recorded with two nationalities. The "
+            "registry names one country per row and cannot say this.",
+        "Italy/Switzerland":
+            "As South Africa/United Kingdom: Mattia Binotto.",
+    },
 }
+
+# The columns normalise_countries holds to the registry. A driver's country of
+# birth joined them with PD-17, a Grand Prix's country with CR-89, and an
+# engine manufacturer's country and a person's nationality with CR-94, because
+# "United States of America" on one column and "United States" on another is
+# the same split normalise_countries exists to prevent, one table further in.
+# grands_prix.country is the Grand Prix's own country, not its venue's: San
+# Marino's ran at Imola, in Italy, and the circuit's own country says that. It
+# is F1DB's country for the event where F1DB gives one. F1DB gives none for
+# two: the European Grand Prix, which moved between countries and is NULL, and
+# the Pacific, whose two editions both ran in Japan and which keeps Japan.
+COUNTRY_COLUMNS = (("drivers", "nationality"),
+                   ("drivers", "country_of_birth"),
+                   ("constructors", "country"),
+                   ("circuits", "country"),
+                   ("grands_prix", "country"),
+                   ("engine_manufacturers", "country"),
+                   ("personnel", "nationality"))
 
 
 def normalise_countries(cur):
@@ -6669,44 +6703,30 @@ def normalise_countries(cur):
 
     Renames the aliases, then sets each driver's nationality_code from the
     registry rather than from whoever typed the row. A value that is neither
-    in the registry, an alias, nor a declared exception stops the build: it is
-    either a new spelling of a country already here, which is the defect this
-    function exists to prevent coming back, or a country nobody has looked at.
+    in the registry, an alias, nor an exception declared for its own column
+    stops the build: it is either a new spelling of a country already here,
+    which is the defect this function exists to prevent coming back, or a
+    country nobody has looked at in that column.
     """
     registry = {name: alpha3 for _cid, name, alpha3, _dem in HV.load_f1db_countries()}
     renamed = coded = 0
 
-    # Seven columns are held to the registry here: a driver's country of birth
-    # joined them with PD-17, a Grand Prix's country with CR-89, and an engine
-    # manufacturer's country and a person's nationality with CR-94, because
-    # "United States of America" on one column and "United States" on another
-    # is the same split this function exists to prevent, one table further
-    # in. grands_prix.country is the Grand Prix's own country, not its
-    # venue's: San Marino's ran at Imola, in Italy, and the circuit's own
-    # country says that. It is F1DB's country for the event where F1DB gives
-    # one. F1DB gives none for two: the European Grand Prix, which moved
-    # between countries and is NULL, and the Pacific, whose two editions both
-    # ran in Japan and which keeps Japan.
-    for table, column in (("drivers", "nationality"),
-                          ("drivers", "country_of_birth"),
-                          ("constructors", "country"),
-                          ("circuits", "country"),
-                          ("grands_prix", "country"),
-                          ("engine_manufacturers", "country"),
-                          ("personnel", "nationality")):
+    for table, column in COUNTRY_COLUMNS:
+        declared = COUNTRY_EXCEPTIONS.get((table, column), {})
         for (value,) in cur.execute(
                 f'SELECT DISTINCT "{column}" FROM "{table}" '
                 f'WHERE "{column}" IS NOT NULL').fetchall():
-            if value in COUNTRY_EXCEPTIONS or value in registry:
+            if value in declared or value in registry:
                 continue
             target = COUNTRY_ALIASES.get(value)
             if target is None:
                 raise SystemExit(
                     f"{table}.{column} holds {value!r}, which is not a country "
                     f"in harvest/f1db_countries.txt, not an alias in "
-                    f"COUNTRY_ALIASES, and not a declared exception in "
-                    f"COUNTRY_EXCEPTIONS. Add it to one of them - a country "
-                    f"spelled a second way is how the register split before.")
+                    f"COUNTRY_ALIASES, and not an exception COUNTRY_EXCEPTIONS "
+                    f"declares for {table}.{column}. Add it to one of them - a "
+                    f"country spelled a second way is how the register split "
+                    f"before.")
             if target not in registry:
                 raise SystemExit(
                     f"COUNTRY_ALIASES maps {value!r} to {target!r}, which is "
@@ -6716,12 +6736,13 @@ def normalise_countries(cur):
             renamed += cur.rowcount
 
     # The code comes from the registry, so the same country cannot be coded
-    # two ways. Declared exceptions keep whatever they were given: the
-    # registry has no row for Rhodesia and RHO is the right code for it.
+    # two ways. A driver's declared exceptions keep whatever they were given:
+    # the registry has no row for Rhodesia and RHO is the right code for it.
+    declared = COUNTRY_EXCEPTIONS.get(("drivers", "nationality"), {})
     for (nationality,) in cur.execute(
             "SELECT DISTINCT nationality FROM drivers "
             "WHERE nationality IS NOT NULL").fetchall():
-        if nationality in COUNTRY_EXCEPTIONS:
+        if nationality in declared:
             continue
         cur.execute("UPDATE drivers SET nationality_code = ? "
                     "WHERE nationality = ? AND nationality_code IS NOT ?",
@@ -6730,7 +6751,7 @@ def normalise_countries(cur):
 
     print(f"  countries: {renamed} value(s) renamed into the registry's "
           f"vocabulary, {coded} driver code(s) reset from it, "
-          f"{len(COUNTRY_EXCEPTIONS)} declared exception(s)")
+          f"{sum(map(len, COUNTRY_EXCEPTIONS.values()))} declared exception(s)")
 
 
 # The two tables whose `status` is a result's own wording - how a car finished
