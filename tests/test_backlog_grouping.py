@@ -13,7 +13,7 @@ WHY THIS FILE EXISTS
     band or the one below - size is a cost the fork weighs and not a gate at
     either end, since 2026-09-14 - `blocked` and `decision` are never swept
     in, a shared prose file or a shared `source:` label is not a theme, and a
-    signal common to the whole queue says nothing about any two items.
+    signal says less about any two items the more of the queue names it.
 
     Two review rounds found the same defect in two places: a signal that
     was never scored, and a test that read as if it covered one. The route
@@ -52,11 +52,14 @@ PHOTO = "web/src/lib/photo.js"
 #   `docs/METHOD.md`    VD-33 PM-25                          2   a signal, prose
 #   `docs/SOURCES.md`   VD-33 PM-25                          2   a signal, prose
 #   `build.py`          CR-07 CR-08                          2   a signal
-#   `f1.db`             VD-33 CR-07 PM-24 CD-50 CD-51        5   noise
-#   `/drivers`          VD-33 AX-13 PM-24 CD-50 CD-51        5   noise
+#   `f1.db`             VD-33 CR-07 PM-24 CD-50 CD-51 +40    45  hot
+#   `/drivers`          VD-33 AX-13 PM-24 CD-50 CD-51 +40    45  hot
 #
-# Each companion below crosses the threshold on one signal alone, so no test
-# here can pass on a different signal than the one it names.
+# The forty are CROWD, below: a hot signal is one a great part of the queue
+# names, as build.py is on the live one, and it scores a tenth of a point or
+# two rather than nothing `[D-71]`. Each companion below still crosses the
+# threshold on one signal alone, so no test here can pass on a different
+# signal than the one it names.
 QUEUE = [
     (1, "Now", "VD-33: 602 photographs are advertised and shown on two.", "S", [],
      f"`{CARS}` renders them and `{PHOTO}` picks them. `/constructors` and\n"
@@ -101,6 +104,10 @@ QUEUE = [
     (17, "Next", "CR-08: The season constant is spelt three ways.", "S", [],
      "`build.py` holds it, and `CR-07` is moving it."),
 ]
+# At the foot of Someday, so no rank above it moves.
+CROWD = [(n, "Someday", f"IA-{n}: A page reads the database.", "S", [],
+          "`f1.db` on `/drivers`.") for n in range(101, 141)]
+QUEUE += CROWD
 
 
 def fake_board_rows():
@@ -135,7 +142,7 @@ class GroupingProposals(unittest.TestCase):
         self.addCleanup(setattr, next_py, "gh", self.real_gh)
         self.real_board, next_py.board_rows = next_py.board_rows, fake_board_rows
         self.addCleanup(setattr, next_py, "board_rows", self.real_board)
-        # load() writes the queue cache. Without this the fixture's twelve
+        # load() writes the queue cache. Without this the fixture's
         # invented items land in the checkout's own .claude/loop, where the
         # next real `next.py VD-33` would read them back as the queue.
         cache = next_py.loop_cache
@@ -154,9 +161,6 @@ class GroupingProposals(unittest.TestCase):
         head = self.item(ident)
         rows = next_py.companions(head, self.ranked, set(skip), {head["number"]})
         return [r["ident"] for _, r, _ in rows], {r["ident"]: why for _, r, why in rows}
-
-    def reasons(self, ident):
-        return " ".join(w for ws in self.propose(ident)[1].values() for w in ws)
 
     def test_the_head_is_the_queues_next_item_not_the_best_scoring_one(self):
         self.assertEqual(next_py.first_eligible(self.ranked, set())["ident"], "VD-33")
@@ -185,7 +189,8 @@ class GroupingProposals(unittest.TestCase):
         self.assertEqual(idents,
                          ["AX-13", "VD-42", "IX-71", "CD-52", "IX-70", "AX-14", "PM-25"])
         self.assertEqual(why["AX-13"],
-                         ["named by VD-33", f"shares {CARS}", "ranked beside it"])
+                         ["named by VD-33", f"shares {CARS}",
+                          "both on /drivers (45 items name it)", "ranked beside it"])
 
     def test_a_route_alone_carries_a_companion_over_the_threshold(self):
         # IX-71 shares two routes with the head and nothing else - no file, no
@@ -193,7 +198,7 @@ class GroupingProposals(unittest.TestCase):
         # The regex must see a route written the way the queue writes it.
         idents, why = self.propose("VD-33")
         self.assertIn("IX-71", idents)
-        self.assertEqual(why["IX-71"], ["both on /constructors, /records"])
+        self.assertEqual(why["IX-71"], ["both on /records, /constructors"])
 
     def test_an_item_that_names_the_head_is_proposed_on_that_alone(self):
         # The other direction: AX-13 is named *by* the head, CD-52 names it.
@@ -234,17 +239,19 @@ class GroupingProposals(unittest.TestCase):
     def test_a_shared_prose_file_alone_is_not_a_theme(self):
         # PM-24 shares only web/README.md with the head - where each would add
         # a paragraph, not where either one's work lands. It also shares the
-        # noise route, so this fails too if route noise stops being dropped.
+        # hot file and the hot route and is ranked beside the head, so this
+        # fails too if either stops losing its score to the crowd.
         self.assertNotIn("PM-24", self.propose("VD-33")[0])
 
     def test_a_signal_the_whole_queue_carries_proposes_nothing(self):
-        # Five items name f1.db and five name /drivers. CD-50 and CD-51 share
-        # both with the head and with each other, and are grouped on neither.
+        # Forty-five items name f1.db and /drivers. CD-50 and CD-51 share
+        # both with the head and with each other, and are grouped on neither -
+        # nor, though each pair of neighbours has both one-point hints as
+        # well, are the forty that name nothing else.
         for ident in ("VD-33", "CD-50"):
             idents = self.propose(ident)[0]
             self.assertNotIn("CD-51" if ident == "CD-50" else "CD-50", idents)
-        self.assertNotIn("f1.db", self.reasons("VD-33"))
-        self.assertNotIn("/drivers", self.reasons("VD-33"))
+        self.assertEqual(self.propose(f"IA-{CROWD[0][0]}")[0], [])
 
     def test_a_file_name_is_not_a_route(self):
         # `f1.db`, `/f1.db` and `./f1 gaps` all offered the pseudo-route /f1,
@@ -384,6 +391,75 @@ class TidyLane(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             next_py.show_tidy(self.ranked[1], self.ranked, set(), {2})
         self.assertEqual(out.getvalue(), "")
+
+
+class FallingWeight(unittest.TestCase):
+    """A path or a route scores less the more items name it `[D-71]`.
+
+    Rows are built by hand: what is under test is a count, and each case sets
+    it exactly. The candidate sits past four that share nothing, so it earns
+    no point for being ranked beside the head unless a case moves it up."""
+
+    HOT = "web/src/pages/hot.jsx"
+
+    def queue(self, texts, counts, prefix="ZY", gap=4):
+        """A head and a candidate naming every one of `texts`, and enough
+        other items naming each that its count is the one in `counts`."""
+        def row(n, pre, body):
+            return dict(xs_row(n, "Now", size="S"), ident=f"{pre}-{n}",
+                        title=f"{pre}-{n}: Item.", body=body)
+        both = " ".join(f"`{t}`" for t in texts)
+        rows = [row(1, "ZX", both)]
+        rows += [row(10 + i, "ZW", "") for i in range(gap)]
+        rows += [row(2, prefix, both)]
+        for i in range(max(counts) - 2):
+            rows.append(row(100 + i, "ZV", " ".join(
+                f"`{t}`" for t, c in zip(texts, counts) if i < c - 2)))
+        return rows
+
+    def proposed(self, *args, **kwargs):
+        rows = self.queue(*args, **kwargs)
+        found = {r["number"]: (score, why) for score, r, why in
+                 next_py.companions(rows[0], rows, set(), {1})}
+        return found.get(2)
+
+    def test_the_weight_is_whole_to_noise_and_falls_past_it(self):
+        self.assertEqual([next_py.weight(c) for c in (1, 2, next_py.NOISE)], [1, 1, 1])
+        self.assertEqual(next_py.weight(2 * next_py.NOISE) * 2, 1)
+        self.assertEqual(next_py.weight(8 * next_py.NOISE) * 8, 1)
+
+    def test_one_file_alone_proposes_to_four_items_and_no_further(self):
+        self.assertIsNotNone(self.proposed([self.HOT], [4]))
+        self.assertIsNone(self.proposed([self.HOT], [5]))
+
+    def test_a_warm_file_still_counts_beside_another_hint(self):
+        # The cliff dropped a fifth item's file outright, so two items of one
+        # critique on one page were never proposed together.
+        self.assertIsNotNone(self.proposed([self.HOT], [6], prefix="ZX"))
+        self.assertIsNone(self.proposed([self.HOT], [7], prefix="ZX"))
+        self.assertIsNotNone(self.proposed([self.HOT], [12], prefix="ZX", gap=0))
+        self.assertIsNone(self.proposed([self.HOT], [13], prefix="ZX", gap=0))
+
+    def test_three_warm_files_are_a_theme_and_three_hot_ones_are_not(self):
+        three = ["web/src/pages/one.jsx", "web/src/pages/two.jsx", "web/src/pages/six.jsx"]
+        self.assertIsNotNone(self.proposed(three, [12, 12, 12]))
+        self.assertIsNone(self.proposed(three, [13, 27, 46]))
+
+    def test_a_route_falls_as_a_file_does(self):
+        self.assertEqual(self.proposed(["/one", "/two"], [4, 4])[0], 4)
+        self.assertEqual(self.proposed(["/one", "/two"], [4, 8])[0], 3)
+        self.assertIsNone(self.proposed(["/one", "/two"], [4, 9]))
+
+    def test_a_threshold_met_exactly_is_met(self):
+        # 12/7 + 12/14 + 12/28 is 3.
+        self.assertEqual(self.proposed(
+            ["web/src/pages/one.jsx", "web/src/pages/two.jsx", "web/src/pages/six.jsx"],
+            [7, 14, 28])[0], 3)
+
+    def test_the_reasons_name_the_rarest_file_first_and_say_what_is_hot(self):
+        why = self.proposed(["web/src/pages/a.jsx", "web/src/pages/b.jsx"], [9, 3])[1]
+        self.assertEqual(why, ["shares web/src/pages/b.jsx, web/src/pages/a.jsx (9 items name it)"])
+
 
 class WhereTheWorkLands(unittest.TestCase):
     """`file.py new --where` through `signals()`, and the spelling it needs.

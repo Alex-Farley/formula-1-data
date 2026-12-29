@@ -1955,6 +1955,8 @@ a signal that costs nothing below the cliff and everything above it may be the
 wrong instrument — a threshold relative to the queue, or a weight that falls
 with a path's commonness, would not have this entry's 27 pairings to pay. That
 is filed rather than decided here, and the constant stays at 4 until it is.
+(Decided on 2026-12-29, `[D-71]`: the weight falls, and the constant, still 4,
+is where it starts to.)
 
 The durable half is at the point of filing. The issue form asks where the work
 lands as its own required field, `file.py new` takes `--where` and warns on
@@ -1965,6 +1967,64 @@ project's house style and not something the grouping requires — `signals()`
 reads a path wherever it appears in a body and looks for no marker, which is
 what lets an item filed through the form, where the heading comes from the
 field label, group exactly as well.
+
+### D-71 · A hot file counts for less, not for nothing — 2026-12-29 (`AF-38`, #353)
+`NOISE` was a cliff: a path or a route four open items named scored whole,
+and one five named scored nothing. `[D-34]` measured raising it, rejected
+that, and left open whether a cliff was the right shape. It was not. The
+score now falls as `NOISE` over the number of items naming the signal: whole
+to four, half at eight, an eighth at thirty-two.
+
+Eight replacements were scored against the cliff. *Live* is the snapshot of
+2026-12-29 (112 ranked items, 79 of them heads `--group` will score), read
+with its own statuses and ranks. *September* is the 168 items open on
+2026-09-16, rebuilt from the issues' opening and closing dates, with the
+bodies as they read now. A closed issue keeps neither its status nor its
+rank, so that queue is scored as one band with no adjacency point, and its
+figures compare with each other and not with `[D-34]`'s. *Landed* is the 78
+companions that merged beside a head in one pull request (the first it closes
+is read as the head), all-`XS` batches left out: how many of them the rule
+proposes for that head, and how many proposals it makes to do it.
+
+| Rule | Live: mean, none, largest | September: mean, none, largest | Landed: found, proposed |
+|---|---|---|---|
+| cliff at 4 | 0.68, 52, 4 | 2.24, 37, 12 | 69, 253 |
+| cliff at 3 % of the queue | 0.68, 52, 4 | 3.10, 34, 15 | 74, 340 |
+| cliff at 5 % | 1.77, 33, 8 | 4.94, 29, 26 | 76, 459 |
+| cliff at 10 % | 3.87, 19, 15 | 7.32, 25, 44 | 76, 825 |
+| **4 over the count** | **1.37, 29, 7** | **2.56, 34, 13** | **74, 290** |
+| the same, to the power 0.75 | 1.85, 23, 8 | 2.80, 33, 14 | 74, 329 |
+| the same, square root | 4.00, 11, 15 | 4.51, 25, 23 | 75, 422 |
+| log of queue over count | 4.43, 10, 15 | 4.68, 24, 23 | 75, 499 |
+| cliff at 4, or hot files that four or fewer name together | 1.59, 33, 9 | 2.61, 32, 17 | 72, 318 |
+
+*None* is the heads with no companion. The percentage cliffs never go below
+four.
+
+The inverse is the one that gains without a crowd. It proposes everything the
+cliff did, since nothing at four or below changed; it finds five of the nine
+landed companions the cliff missed for 15 % more proposals; and the largest
+proposal, the figure the constant exists to hold, goes from 12 to 13 in
+September, and by two at most on three later dates rebuilt the same way. On
+the live queue the largest goes from 4 to 7. A cliff at a share of the queue
+is rejected because it answers to the length of the queue rather than to the
+file: 5 % made a crowd of 26 in September. A slower fall is rejected because
+it finds at most one landed companion more, for 13 % to 72 % more proposals
+than the inverse makes. The landed figures flatter the cliff, since a fork
+was shown only what the cliff proposed, so they say what a rule finds again
+and not what it would have found.
+
+**What it does not do is recover the pairs `[D-34]` named.** `AF-07` with
+`AF-08` shared only `prerender.js`, and `IX-29` with `VD-42` only `app.css`:
+one file each, which more than twelve items named, and no rule in the table
+proposes the first. The 10 % cliff proposes the second, at the price of 44.
+Three files as hot as September's `build.py`, `prerender.js` and `app.css`
+come to 1.6 points of the 3 needed, so they want both one-point hints beside
+them; three files a dozen items name are a theme on their own. A
+cross-reference is still how a person proposes a pair on one hot file.
+
+To measure it again, score the snapshot as `[D-34]` says, with `weight` in
+`next.py` overridden in the calling process.
 
 ### D-35 · A skill's `effort:` sets its fork's effort — 2026-09-16, settled 2026-12-29 (`AF-37`, #352)
 **The key is live, and the 2026-09-16 reading below it was wrong or has

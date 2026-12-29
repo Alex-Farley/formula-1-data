@@ -84,8 +84,9 @@ candidate and gates nothing: what is linked to the head rides with it
 whatever it is sized, so the file gets opened once and the queue reduces
 instead of returning to it item by item (decided 2026-09-14 by the
 maintainer, replacing an S-only rule and a per-pace count). A path or route
-that occurs in more than a few open items is dropped as noise before
-scoring, so `f1.db` and `/drivers` never group anything by themselves.
+that more than four open items name counts for less the more of them there
+are, so one file that more than twelve name never proposes a pair by itself,
+and the count is printed beside it `AF-38` `[D-71]`.
 
 When the head is labelled `size: XS`, `--group` prints a third block: the
 tidy batch, the next `XS` items in queue order from the head's status or the
@@ -176,6 +177,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from fractions import Fraction
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # behind the stdlib
 import gh_preflight  # noqa: E402  (a sibling script, not an installed package)
@@ -242,27 +244,25 @@ IS_FILE = re.compile(rf"\.(?:{SOURCE_EXT})$", re.I)
 IDREF = re.compile(r"\b[A-Z]{2}-[0-9]+\b")
 # There is no cap on how many candidates are listed. The group is what is
 # linked to the head, so a cap would hide exactly the item it exists to
-# take; the noise counter below is what stops a hot file proposing a crowd.
+# take; the falling weight below is what stops a hot file proposing a crowd.
 THRESHOLD = 3        # below this a candidate is not worth a fork's attention
 TIDY = 5             # items in a tidy batch, the head among them `[D-54]`
 SIZES = ("XS", "S", "M", "L")  # smallest first; `?` is none of them
 NOISE = 4            # see below
-# A signal more items than this name is noise, dropped before scoring.
-# Measured over the 157 open items on 2026-09-14, the queue is bimodal: 149
-# bodies name docs/backlog.md and contributing.md (a footer every issue
-# carries), prerender.js names 10 and verify.py 8 - big files a dozen
-# unrelated items each touch for their own reason - and every signal that
-# means anything names two or three: cars.jsx, liveries.js, datatable.jsx,
-# race.jsx, smoke.mjs. It is a constant and not a fraction of the queue
-# because a file is named by the few items about it however long the queue
-# grows. Five prerender.js items were proposed as one group before this.
-# Those 2026-09-14 counts predate `AF-36`, which filled in the 99 bodies that
-# named no path at all, and they are not what the queue reads now: build.py
-# 46, prerender.js 27, app.css 13 on 2026-09-16 `[D-34]`. The constant held
-# under that - raising it was measured and rejected - but the sentence above
-# it did not: a hot file is named by a quarter of the queue, not by a few.
-# What a signal costing nothing below the cliff and everything above it
-# should be instead is open, and filed.
+# The most open items a path or a route may be named by and still score whole.
+# Past it the score falls as NOISE over the count - half at 8 items, an eighth
+# at 32 - so a hot file counts for a little rather than for nothing `[D-71]`.
+# It was a cliff until AF-38, on the reasoning that a file is named by the few
+# items about it however long the queue grows. Once `AF-36` had the bodies say
+# where the work lands that was false: build.py was named by 46 items and
+# prerender.js by 27 on 2026-09-16 `[D-34]`, and verify.py by 34 of 112 on
+# 2026-12-29. What the falling weight keeps is the bound the cliff existed
+# for. One hot source file, worth 12 over its count, reaches THRESHOLD alone
+# at 4 items, as it always did; with one of the two one-point hints (same
+# source, ranked beside) at 6; with both at 12; past 12 it never does without
+# another file, route or cross-reference beside it. Raising NOISE itself is
+# measured and rejected `[D-34]`, and so are a cliff at a share of the queue
+# and a slower fall `[D-71]`.
 
 
 def die(said):
@@ -733,6 +733,19 @@ def bands(head):
     return QUEUE[i:i + 2]
 
 
+def weight(count):
+    """What a signal `count` open items name is worth, of its whole score.
+
+    A Fraction and not a float, so that a sum which comes to THRESHOLD
+    exactly meets it, whatever the counts."""
+    return min(Fraction(1), Fraction(NOISE, count))
+
+
+def named(signal, count):
+    """A signal as the reasons print it: a hot one says how hot."""
+    return signal if count <= NOISE else f"{signal} ({count} items name it)"
+
+
 def companions(head, ranked, skip, taken):
     """Score every open item that could ride with the head; best first.
 
@@ -742,8 +755,9 @@ def companions(head, ranked, skip, taken):
     still filters is the head's own status band or the one below it - a
     companion from lower down is being promoted past everything between,
     which only a shared file pays for, and the fork has to say so in the pull
-    request. A signal shared with more than a few open items says nothing
-    about these two, so it is dropped before anything is scored."""
+    request. A signal that more than a few open items name says less about
+    these two the more of them there are, so its score falls with that count
+    (`weight`) `[D-71]`."""
     allowed = bands(head)
     tok = {r["number"]: signals(r) for r in ranked}
     tok.setdefault(head["number"], signals(head))
@@ -751,7 +765,6 @@ def companions(head, ranked, skip, taken):
     for paths, routes, _ in tok.values():
         df_path.update(paths)
         df_route.update(routes)
-    common = NOISE
     hp, hr, hi = tok[head["number"]]
     rank = {r["number"]: i for i, r in enumerate(ranked)}
     head_rank = rank.get(head["number"])
@@ -769,8 +782,9 @@ def companions(head, ranked, skip, taken):
         elif row["ident"] in hi:
             score += 4
             why.append(f"named by {head['ident']}")
-        shared_paths = sorted(p for p in hp & cp if df_path[p] <= common)
-        shared_routes = sorted(t for t in hr & cr if df_route[t] <= common)
+        # Rarest first: the reasons print three, and the rare ones are why.
+        shared_paths = sorted(hp & cp, key=lambda p: (df_path[p], p))
+        shared_routes = sorted(hr & cr, key=lambda t: (df_route[t], t))
         if shared_paths:
             # A shared prose file is where two items would each add a
             # paragraph, not where the work is: on the first live run it
@@ -779,11 +793,12 @@ def companions(head, ranked, skip, taken):
             # source file, so a single shared prose file cannot reach the
             # threshold alone; three of them can, and two items that edit the
             # same three documents are a theme.
-            score += min(6, sum(1 if p.endswith(".md") else 3 for p in shared_paths))
-            why.append("shares " + ", ".join(shared_paths[:3]))
+            score += min(6, sum((1 if p.endswith(".md") else 3) * weight(df_path[p])
+                                for p in shared_paths))
+            why.append("shares " + ", ".join(named(p, df_path[p]) for p in shared_paths[:3]))
         if shared_routes:
-            score += min(4, 2 * len(shared_routes))
-            why.append("both on " + ", ".join(shared_routes[:3]))
+            score += min(4, sum(2 * weight(df_route[t]) for t in shared_routes))
+            why.append("both on " + ", ".join(named(t, df_route[t]) for t in shared_routes[:3]))
         if row["ident"].split("-")[0] == head["ident"].split("-")[0]:
             score += 1
             why.append("same source")
@@ -840,12 +855,12 @@ def show_companions(head, ranked, skip, taken):
     rows = companions(head, ranked, skip, taken)
     if not rows:
         alone = "" if tidy_batch(head, ranked, skip, taken) else " One item, one PR."
-        print(f"None: no open item under {' or '.join(bands(head))} shares a file, a route or a"
-              f"\ncross-reference with {head['ident']}.{alone}\n")
+        print(f"None: no open item under {' or '.join(bands(head))} is linked closely enough to {head['ident']}"
+              f"\nby a shared file, a route or a cross-reference.{alone}\n")
         return
     for score, row, why in rows:
         title = row["title"][len(row["ident"]) + 2:] if row["title"].startswith(row["ident"] + ": ") else row["title"]
-        print(f"  #{row['number']:<4} {row['ident']:<6} {size_of(row):<2} {row['status']:<7} {score:>2}  "
+        print(f"  #{row['number']:<4} {row['ident']:<6} {size_of(row):<2} {row['status']:<7} {float(score):>4.1f}  "
               f"{'; '.join(why)}\n        {title[:76]}")
     print("\nA score is a hint. A companion joins only if it is cheaper because it rides"
           "\nwith the head - the same file, the same query, the same component - and the PR"
