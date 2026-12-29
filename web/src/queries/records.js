@@ -689,8 +689,10 @@ export const RUNS_SHOWN = 5
 /**
  * The registry entries behind the rows a record's page prints, for the
  * citation's second sentence (CD-63; site.js's behindThisPage says what it
- * reads). `records` has no `source_id`, so its whole-table entry in
- * `table_provenance` stands for the row. A record STREAKS names also prints
+ * reads). `records` and `record_rankings` have no `source_id`, so their
+ * whole-table entries in `table_provenance` stand for the rows. A list of
+ * circuits prints their lengths, which are the circuits' and the layouts' own
+ * sources' and not the race records', so it names those as well. A record STREAKS names also prints
  * race records of its own: the races of its runs and the entries that make
  * them, for every run *The longest runs* draws - the first RUNS_SHOWN and on
  * through a tie, as recordRuns() cuts them, and none where their count does
@@ -712,13 +714,85 @@ export const recordSources = (key) => {
     FROM source_registry s
    WHERE s.id IN (
            SELECT p.source_id FROM table_provenance p
-            WHERE p.tbl = 'records' AND EXISTS (SELECT 1 FROM records WHERE key = ?1)${streak ? `
+            WHERE p.tbl IN ('records', 'record_rankings') AND EXISTS (SELECT 1 FROM records WHERE key = ?1)
+     UNION SELECT c.source_id FROM circuits c
+             JOIN record_rankings p ON p.holder_id = c.id AND p.record_key = ?1
+             JOIN records rec ON rec.key = p.record_key AND rec.holder_table = 'circuits'
+     UNION SELECT l.source_id FROM table_provenance l
+            WHERE l.tbl = 'circuit_layouts'
+              AND EXISTS (SELECT 1 FROM records WHERE key = ?1 AND holder_table = 'circuits')${streak ? `
      UNION SELECT r.source_id FROM races r JOIN drawn d ON d.race_id = r.id
      UNION SELECT e.source_id FROM race_entries e JOIN drawn d ON d.race_id = e.race_id AND d.holder_id = e.driver_id
             WHERE ${streak.where}` : ''})
    ORDER BY s.priority, s.id
 `
 }
+
+/*
+ * The ranked list behind a record (PD-61): who is second, and how close. The
+ * list is build.py's, read off the same rows as the record and recounted by
+ * verify.py place by place; both renderers draw it as a table from these.
+ */
+export const RECORD_RANKING = `
+  SELECT p.place, p.position, p.holder, p.holder_id, p.value, p.value_num, p.note,
+         rec.holder_table, ra.year AS race_year, ra.round AS race_round
+    FROM record_rankings p
+    JOIN records rec ON rec.key = p.record_key
+    LEFT JOIN races ra ON rec.holder_table = 'races' AND ra.id = CAST(p.holder_id AS INTEGER)
+   WHERE p.record_key = ?
+   ORDER BY p.place
+`
+
+const HOLDER_KIND = { drivers: 'Driver', constructors: 'Constructor', races: 'Race', circuits: 'Circuit' }
+const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1)
+
+// What a place's figure is, over its column: the record's unit, which is a
+// word for it ('Wins', 'Points') except where the figure is written another
+// way than the unit counts - an age in years and days, a share with its sign -
+// or the unit alone would be read as something else: a margin of half a point
+// as the champion's score, places gained as the place in the list.
+function figureLabel({ key, unit, family }) {
+  if (key.startsWith('closest-')) return `Margin, ${unit}`
+  if (unit === 'places') return 'Places gained'
+  if (unit === 'days') return family === 'Age' ? 'Age' : 'Span'
+  if (unit === 'per cent') return 'Share'
+  if (unit === 'km') return 'Length, km'
+  return capital(unit)
+}
+
+/** A place level with the record, which the table marks as its leader. */
+export const holdsRecord = (row) => row.position === 1
+
+/**
+ * A record's list as both renderers draw it: its section's title, the table's
+ * columns and the line in its footer band. A record that counts its holders - the
+ * drivers who won on debut - ranks none of them, so its list has no place and
+ * no figure, and no line about where it stops. The last column is left out
+ * where no row has anything in it.
+ */
+export function recordRanking(record, rows) {
+  const ranked = rows.some((row) => row.position !== null)
+  const pairs = record.holder_table === 'drivers' && rows.some((row) => row.holder_id === null)
+  const repeats = new Set(rows.map((row) => row.holder)).size < rows.length
+  return {
+    title: ranked ? 'The ranking' : 'Who they are',
+    columns: [
+      ...(ranked ? [{ key: 'position', label: 'Place', align: 'num' }] : []),
+      // The name wraps, as a record's does in the /records tables (VD-51), so
+      // that on a phone the figure it is ranked on is in view beside it. An
+      // age is as wide as a name, so it wraps too.
+      { key: 'holder', label: pairs ? 'Drivers' : HOLDER_KIND[record.holder_table], rowHeader: true, cellClass: 'record-name' },
+      ...(ranked ? [{ key: 'value', label: figureLabel(record), align: 'num', ...(record.unit === 'days' ? { cellClass: 'record-years' } : {}) }] : []),
+      ...(rows.some((row) => row.note !== null) ? [{ key: 'note', label: 'Details', align: 'prose', date: 'text' }] : []),
+    ],
+    note: ranked
+      ? `The first ten places and any level with the tenth; a tie that would carry the list past twenty is left off whole.${
+          repeats ? ' A name is here once for each time it earned a place.' : ''
+        }`
+      : null,
+  }
+}
+
 export const LONGEST_RUNS = 'The longest runs'
 /** The derivation's section, which the runs' rule links to. */
 export const DERIVATION_ID = 'how-it-is-derived'

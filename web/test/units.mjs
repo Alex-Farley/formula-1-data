@@ -321,7 +321,9 @@ import {
   decadeNote,
   familyAnchor,
   headlineRecords,
+  holdsRecord,
   recordLead,
+  recordRanking,
   runSentence,
   leadersDrawn,
   leadersDrawnLine,
@@ -2900,6 +2902,31 @@ describe('the queries a page and the prerenderer share', () => {
       runSentence({ ...rows[0], ongoing: true }, 'won'),
       ' has won three Grands Prix in a row in 2023, from the A Grand Prix in May to the B Grand Prix in September, the latest race the database holds.',
     )
+  })
+
+  it('draws the ranked list behind a record from what its rows hold (PD-61)', () => {
+    const record = (over) => ({ key: 'most-wins-in-a-season', family: 'Wins', unit: 'wins', holder_table: 'drivers', ...over })
+    const place = (position, holder, over) => ({ place: 1, position, holder, holder_id: holder, value: '9', value_num: 9, note: null, ...over })
+    const labels = (r, rows) => recordRanking(r, rows).columns.map((c) => c.label)
+    const seasons = [place(1, 'a', { note: 'of the 22 races in 2023' }), place(2, 'a', { note: 'of the 22 races in 2022' })]
+    assert.deepEqual(labels(record(), seasons), ['Place', 'Driver', 'Wins', 'Details'])
+    assert.match(recordRanking(record(), seasons).note, /tenth.*A name is here once for each time/)
+    // One holder a place says nothing of repeats, and no note is no column.
+    assert.deepEqual(labels(record(), [place(1, 'a'), place(2, 'b')]), ['Place', 'Driver', 'Wins'])
+    assert.doesNotMatch(recordRanking(record(), [place(1, 'a'), place(2, 'b')]).note, /A name is here/)
+    // The figure's column says what the figure is, where the unit does not.
+    assert.equal(labels(record({ unit: 'days', family: 'Age' }), [place(1, 'a')])[2], 'Age')
+    assert.equal(labels(record({ unit: 'days', family: 'Entries and starts' }), [place(1, 'a')])[2], 'Span')
+    assert.equal(labels(record({ unit: 'per cent' }), [place(1, 'a')])[2], 'Share')
+    assert.equal(labels(record({ key: 'closest-championship-margin', unit: 'points' }), [place(1, 'a')])[2], 'Margin, points')
+    assert.equal(labels(record({ key: 'most-positions-gained-in-a-race', unit: 'places' }), [place(1, 'a')])[2], 'Places gained')
+    // A pair has no one row to link, and is headed as what it is.
+    assert.equal(labels(record(), [place(1, 'a and b', { holder_id: null })])[1], 'Drivers')
+    assert.equal(labels(record({ holder_table: 'races' }), [place(1, 'r')])[1], 'Race')
+    // A record that counts its holders ranks none of them.
+    const debut = recordRanking(record({ unit: 'drivers' }), [place(null, 'a', { value: null, value_num: null, note: '1950 British Grand Prix' })])
+    assert.deepEqual([debut.title, debut.note, debut.columns.map((c) => c.label)], ['Who they are', null, ['Driver', 'Details']])
+    assert.deepEqual([1, 2, null].map((position) => holdsRecord({ position })), [true, false, false])
   })
 
   it("sets a record card's number apart from the rest of its value (VD-111)", () => {

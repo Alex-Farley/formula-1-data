@@ -1789,6 +1789,13 @@ tbody th.record-value {
   max-width: 30ch; /* a record cell's own measure, inside its table */
 }
 
+/* An age or a span in a record's ranking, '53 years, 22 days': as wide as a
+   name, it ran the days under the table's edge on a phone (PD-61). */
+td.record-years {
+  white-space: normal;
+  min-width: 9ch; /* years on one line and days on the next, inside its table */
+}
+
 td.record-derivation,
 tbody th.record-derivation {
   font-size: var(--size-3);

@@ -798,6 +798,7 @@ import {
   POLE_TO_WIN_NOTE,
   POLE_TO_WIN_TITLE,
   RECORD,
+  RECORD_RANKING,
   RECORDS,
   RECORDS_LEDE,
   TIER_AFTER,
@@ -830,6 +831,8 @@ import {
   DERIVATION_NOTE,
   recordDescription,
   recordSources,
+  recordRanking,
+  holdsRecord,
   LONGEST_RUNS,
   recordLead,
   recordRacesNote,
@@ -5611,6 +5614,9 @@ page({
           )
           .join('')}</ol><p class="faint record-runs-note">${esc(lead.runs.rule)} <a href="#${DERIVATION_ID}">${esc(DERIVATION)}</a>.</p>`
       : ''
+    // The ranked list behind it (PD-61), as Record.jsx draws it.
+    const ranked = all(RECORD_RANKING, key)
+    const ranking = recordRanking(record, ranked)
     page({
       path: recordPath(record),
       title: NAMES.record(record.record).title,
@@ -5625,6 +5631,18 @@ page({
         }<div class="record-lead-words">${lead.lines.map((line) => `<p>${parts(line)}</p>`).join('')}</div></div>
         ${strips}${stripNote}
         ${longest}
+        ${heading(ranking.title, null, 'ranking')}
+        ${fromColumns(
+          ranking.columns,
+          ranked,
+          {
+            holder: (name, row) => {
+              const path = holderPath(row)
+              return path ? link(path, name) : esc(name)
+            },
+          },
+          { leader: holdsRecord, footer: ranking.note },
+        )}
         ${heading(DERIVATION, null, DERIVATION_ID)}
         <p class="note">${esc(DERIVATION_NOTE)}</p>
         ${datedProse(record.detail)}

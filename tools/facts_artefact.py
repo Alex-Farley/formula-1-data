@@ -325,6 +325,7 @@ RECOUNTED = {
     "constructors.poles": "race_entries.pole",
     "records": "the whole table: build.py's record definitions, run on the artefact's own "
                "rows (one, the longest circuit, also reads circuit_layouts, which is out)",
+    "record_rankings": "the whole table, with records: the list behind each one carried",
 }
 
 # The seasons in which a sprint weekend's pole went to the fastest qualifier

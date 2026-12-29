@@ -64,5 +64,24 @@ class RecordFamilies(unittest.TestCase):
         self.assertTrue(set(build.RECORD_HEADLINES) <= set(family_of))
 
 
+class Ranked(unittest.TestCase):
+    """The places a record's ranked list keeps (PD-61): ten, and never a cut
+    inside a tie."""
+    def kept(self, figures):
+        return [r[0] for r in build._ranked([(n, f"holder {i}", i)
+                                             for i, n in enumerate(figures)])]
+
+    def test_the_tenth_place_and_all_level_with_it(self):
+        self.assertEqual(self.kept(range(30, 10, -1)), list(range(30, 20, -1)))
+        self.assertEqual(self.kept([9] * 8 + [5, 4, 4, 4, 3]), [9] * 8 + [5, 4, 4, 4])
+
+    def test_a_tie_that_runs_past_twenty_is_left_off_whole(self):
+        self.assertEqual(self.kept([9, 8] + [1] * 18), [9, 8] + [1] * 18)
+        self.assertEqual(self.kept([9, 8] + [1] * 19), [9, 8])
+
+    def test_a_list_that_is_one_tie_is_kept(self):
+        self.assertEqual(self.kept([1] * 25), [1] * 25)
+
+
 if __name__ == "__main__":
     unittest.main()

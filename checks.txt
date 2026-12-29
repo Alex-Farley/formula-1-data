@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,234 checks: 1,228 passed, 6 warned, 0 failed.
+1,250 checks: 1,244 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -360,6 +360,24 @@ RECORDS ARE DERIVED, AND RECOMPUTED HERE BY ANOTHER ROUTE
   PASS  every records-list reading is filed against the record as it stands
   PASS  every records-list title credit is filed with the race records' credit
   PASS  every entrant-tyres reading is filed against the entry list as it stands
+
+THE RANKED LIST BEHIND EACH RECORD, RECOUNTED FROM THE RACE RECORDS
+  PASS  every record has a ranked list behind it
+  PASS  each list's places run 1, 2, 3 with none missing
+  PASS  the first place of each list is the record: its figure and every holder
+  PASS  every place names the holder its holder_id is the row of
+  PASS  every place shows the figure it is ranked on
+  PASS  every record's list is recounted, and nothing else is
+  PASS  the 15 ranked lists under Championships are the race records'
+  PASS  the 37 ranked lists under Wins are the race records'
+  PASS  the 25 ranked lists under Pole positions are the race records'
+  PASS  the 19 ranked lists under Podiums are the race records'
+  PASS  the 16 ranked lists under Fastest laps are the race records'
+  PASS  the 4 ranked lists under Entries and starts are the race records'
+  PASS  the 12 ranked lists under Age are the race records'
+  PASS  the 8 ranked lists under Points are the race records'
+  PASS  the 4 ranked lists under Races and circuits are the race records'
+  PASS  the 4 ranked lists under Sprints are the race records'
 
 CALENDAR
   PASS  2026 calendar rounds are 1..23
@@ -942,9 +960,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 62
+  PASS  fig:tables = 63
   PASS  fig:views = 44
-  PASS  fig:rows = 188,604
+  PASS  fig:rows = 190,206
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table

@@ -2115,6 +2115,34 @@ CREATE TABLE records (
     confidence      TEXT NOT NULL DEFAULT 'reference' REFERENCES provenance(confidence)
 );
 
+-- DERIVED. The ranked list behind each record (PD-61): who is second, and how
+-- close. build.py's derive_records() writes both tables, and verify.py holds
+-- the places at the front to the record's holders and its figure. A list
+-- holds the first ten and every place level with the tenth; a tie that would
+-- carry the list past twenty is left off whole, so that no list is cut inside
+-- one. A place is what the record counts, so where that is a season, a run or
+-- a race one holder can have several. `records` has the unit, the rule, the
+-- date and the table `holder_id` is a row of.
+--
+-- Grain: one row per place in a record's ranked list. Key: record_key, place.
+CREATE TABLE record_rankings (
+    record_key      TEXT NOT NULL REFERENCES records(key),
+    place           INTEGER NOT NULL CHECK (place >= 1),  -- the order listed: 1, 2, 3, 4
+    -- The rank, which level places share: 1, 2, 2, 4. NULL where the record
+    -- counts its holders - the drivers who won on debut - and ranks none.
+    position        INTEGER CHECK (position BETWEEN 1 AND place),
+    holder          TEXT NOT NULL,             -- a name; 'A and B' for a pair of team-mates
+    holder_id       TEXT,                      -- in records.holder_table; NULL for a pair
+    value           TEXT,                      -- for display; NULL where position is
+    value_num       REAL,                      -- comparable, in records.unit
+    -- What the figure was taken over: a season, a race, a run's two ends, the
+    -- years of a holder's titles. NULL through a whole list where the holder
+    -- and the figure say it all, as a career's wins do.
+    note            TEXT,
+    PRIMARY KEY (record_key, place),
+    CHECK ((position IS NULL) = (value IS NULL) AND (position IS NULL) = (value_num IS NULL))
+);
+
 -- Grain: one row per era of the sport. Key: from_year.
 CREATE TABLE eras (
     id              INTEGER PRIMARY KEY,

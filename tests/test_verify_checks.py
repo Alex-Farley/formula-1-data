@@ -40,6 +40,10 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import build  # noqa: E402
+
 VERIFY = os.path.join(ROOT, "verify.py")
 SOURCE_DB = os.path.join(ROOT, "f1.db")
 SOURCE_GEO = os.path.join(ROOT, "f1-geometry.db")
@@ -75,6 +79,14 @@ PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 
 ONE_SPELLING = ("no designer is spelt two ways that differ only by an accent, a "
                 "hyphen or a capital")
+
+def ranked(family):
+    """The line a family's ranked lists are held under."""
+    return (f"the {len(build.RECORD_FAMILIES[family])} ranked lists under {family} "
+            "are the race records'")
+
+
+WINS_RANKED = ranked("Wins")
 
 MUTATIONS = [
     # What the Honda RA108's article wrote (CR-83), and the hyphen and the
@@ -345,6 +357,59 @@ MUTATIONS = [
      "the record",
      "UPDATE circuit_layouts SET turns = 19 "
      "WHERE circuit_id = 'spa' AND layout_key = 'old'"),
+    # PD-61. A record's ranked list is read off the rows the record is, so a
+    # wrong place below the first shows nowhere but here: the wrong holder, a
+    # figure and a rank that agree with each other, the season it is said to
+    # be of, a last place dropped, and a list that no longer opens on the record.
+    ("a_ranking_that_names_the_wrong_second", "record_rankings_are_recounted",
+     WINS_RANKED,
+     "UPDATE record_rankings SET holder_id = 'senna', holder = (SELECT full_name FROM drivers "
+     "WHERE id = 'senna') WHERE record_key = 'most-wins' AND place = 2"),
+    ("a_ranking_with_the_wrong_figure", "record_rankings_are_recounted", WINS_RANKED,
+     "UPDATE record_rankings SET value = '90', value_num = 90 "
+     "WHERE record_key = 'most-wins' AND place = 2"),
+    ("a_ranking_that_names_the_wrong_season", "record_rankings_are_recounted", WINS_RANKED,
+     "UPDATE record_rankings SET note = 'of the 22 races in 2021' "
+     "WHERE record_key = 'most-wins-in-a-season' AND place = 2"),
+    # And the rest of what a note says, each part wrong with the others right:
+    # the races there were, a run said to be going on, the years, the teams of
+    # a pair, the other driver, the places moved, and a note on a list with none.
+    ("a_note_with_the_wrong_race_count", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = 'of the 99 races in 2023' "
+     "WHERE record_key = 'most-wins-in-a-season' AND place = 1"),
+    ("a_run_that_ended_said_to_be_ongoing", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = note || ' (ongoing)' "
+     "WHERE record_key = 'most-consecutive-wins' AND place = 1"),
+    ("a_note_with_the_wrong_title_years", "record_rankings_are_recounted", ranked("Championships"),
+     "UPDATE record_rankings SET note = '1950, 1951' "
+     "WHERE record_key = 'most-constructors-titles' AND place = 1"),
+    ("a_note_with_the_wrong_seasons", "record_rankings_are_recounted", ranked("Podiums"),
+     "UPDATE record_rankings SET note = '2007-2026' "
+     "WHERE record_key = 'most-seasons-with-a-podium' AND place = 1"),
+    ("a_pair_at_the_wrong_team", "record_rankings_are_recounted", ranked("Entries and starts"),
+     "UPDATE record_rankings SET note = 'Ferrari 1950-1951' "
+     "WHERE record_key = 'most-races-as-team-mates' AND place = 1"),
+    ("a_note_with_the_wrong_polesitter", "record_rankings_are_recounted", ranked("Pole positions"),
+     "UPDATE record_rankings SET note = 'Ayrton Senna over Alain Prost' "
+     "WHERE record_key = 'closest-pole-margin' AND place = 1"),
+    ("a_note_with_the_wrong_places", "record_rankings_are_recounted", ranked("Races and circuits"),
+     "UPDATE record_rankings SET note = '9th to 8th, 1957 Indianapolis 500' "
+     "WHERE record_key = 'most-positions-gained-in-a-race' AND place = 1"),
+    ("a_note_on_a_list_that_has_none", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = 'of the 3 races in 1950' "
+     "WHERE record_key = 'most-wins' AND place = 1"),
+    ("a_ranking_cut_short", "record_rankings_are_recounted", WINS_RANKED,
+     "DELETE FROM record_rankings WHERE record_key = 'most-wins' AND place = "
+     "(SELECT MAX(place) FROM record_rankings WHERE record_key = 'most-wins')"),
+    ("a_ranking_that_does_not_open_on_its_record", "record_rankings_are_recounted",
+     "the first place of each list is the record: its figure and every holder",
+     "UPDATE records SET value_num = value_num + 1 WHERE key = 'most-wins'"),
+    ("a_place_that_shows_another_figure", "record_rankings_are_recounted",
+     "every place shows the figure it is ranked on",
+     "UPDATE record_rankings SET value = '92' WHERE record_key = 'most-wins' AND place = 2"),
+    ("a_record_with_no_ranking", "record_rankings_are_recounted",
+     "every record has a ranked list behind it",
+     "DELETE FROM record_rankings WHERE record_key = 'longest-circuit'"),
     # DA-38. A published total moved below the records' with no row; a filed
     # one whose figure moved; and one filed where the article is not below.
     ("a_published_total_below_the_records_not_filed", "the_chassis_register",
