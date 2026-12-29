@@ -242,6 +242,7 @@ import {
   withDistance,
 } from '../src/queries/race.js'
 import {
+  LEDE as HOME_LEDE,
   CYCLE,
   READING_NOTE,
   RESULTS_DAYS,
@@ -5570,6 +5571,10 @@ describe('the counts the register ledes spell out (VD-79)', () => {
   }
   const opens = (lede, n, noun) => assert.ok(lede.toLowerCase().startsWith(`${spelled(n)} ${noun}`), `the lede opens "${lede.slice(0, 40)}…", and f1.db holds ${n}`)
 
+  it('the home lede dates the pit stops from the first season that has any (SD-44)', () => {
+    const from = count('SELECT MIN(r.year) FROM pit_stops p JOIN races r ON r.id = p.race_id')
+    assert.ok(HOME_LEDE.includes(`pit stops since ${from}.`), `the lede dates the pit stops, and f1.db holds them from ${from}`)
+  })
   it('the constructors register counts the constructors', () => {
     opens(CONSTRUCTORS_LEDE, count('SELECT COUNT(*) FROM constructors'), 'constructors')
   })
