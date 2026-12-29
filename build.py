@@ -7378,8 +7378,10 @@ def derive_records(cur, leave_out=frozenset()):
     no guard below skips is refused, rather than derived anyway.
 
     Each dict's "ranking" is what `record_rankings` holds for the record: the
-    leading places of the same rows the record is read off (rank(), below),
-    so the holder and the list under it cannot disagree.
+    leading places of the rows the record is read off (rank(), below). A
+    record of consecutive races or titles keeps only its longest run, so its
+    list is walked again for every run (rank_runs(), rank_title_runs()), and
+    verify.py holds each list's first place to the record.
 
     Returns the rows in the order they are numbered, as dicts."""
     guarded = {"longest-circuit"}
@@ -7404,7 +7406,7 @@ def derive_records(cur, leave_out=frozenset()):
     rankings = {}
 
     def rank(key, rows, note=None, figure=None, biggest=True):
-        """`key`'s ranking, from every row the record was read off, best
+        """`key`'s ranking, from every row it could be read off, best
         first: (value, name, id, ...) tuples, whose id is None or a tuple
         where the place is a pair's and not one holder's. `figure(row)` is the
         value for display and `note(row)` what it was taken over - a season, a
@@ -7541,8 +7543,14 @@ def derive_records(cur, leave_out=frozenset()):
         + "; ".join(f"{r[1]}, {r[3]}: {r[0]} of {races_in[r[3]]}" for r in lead)
         + ". Next: " + ", ".join(f"{r[1]} {r[0]} ({r[3]})" for r in _rest(rows, lead)) + ".")
 
-    # A season's figure is set beside the races there were to take it from.
-    of_season = lambda r: f"of the {races_in[r[3]]} races in {r[3]}"      # noqa: E731
+    # A season's figure is set beside the races there were to take it from: all
+    # of its races, or the ones run so far while it is still being run.
+    running = {y for (y,) in q("SELECT DISTINCT year FROM races WHERE status <> 'completed'")}
+
+    def of_season(r, word="of"):
+        return (f"{word} the {_plural(races_in[r[3]], 'race')}"
+                + (" run so far" if r[3] in running else "") + f" in {r[3]}")
+
     share = lambda r: f"{r[0]:.2f}%"                                      # noqa: E731
 
     rank("most-wins-in-a-season", rows, of_season)
@@ -8372,8 +8380,8 @@ def derive_records(cur, leave_out=frozenset()):
     # The same Grand Prix (WK-10): poles and fastest laps at one, and runs of
     # wins and poles at one. Appended here so that no existing records.id moves.
     def gp_runs(where):
-        """(n, driver, id, Grand Prix, [years]) for every run of consecutive
-        editions of one Grand Prix (races.gp_id) in which the driver has an
+        """(n, driver, id, Grand Prix, [years], whether it takes in the latest
+        edition) for every run of consecutive editions of one Grand Prix (races.gp_id) in which the driver has an
         entry meeting `where`, longest first. The editions are the Grand Prix's
         completed races in date order, so a year it was not held does not break
         a run; a run ends at the first edition the driver does not meet,
@@ -8393,7 +8401,8 @@ def derive_records(cur, leave_out=frozenset()):
             for rid, year in eds + [(None, None)]:
                 now = hit.get(rid, set())
                 for k in [k for k in going if k not in now]:
-                    runs.append((len(going[k]), names[k], k, gp_names[gp], going.pop(k)))
+                    runs.append((len(going[k]), names[k], k, gp_names[gp], going.pop(k),
+                                 rid is None))
                 for k in now:
                     going.setdefault(k, []).append(year)
         return sorted(runs, key=lambda r: (-r[0], r[1], r[3], r[4][0]))
@@ -8438,7 +8447,8 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows = gp_runs(where)
         lead = _leaders(rows)
-        rank(key, rows, span)
+        # Not 'ongoing', which a Grand Prix off the calendar may never be.
+        rank(key, rows, lambda r: span(r) + (" (the latest held)" if r[5] else ""))
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0], unit,
             tie_value(lead, lambda r: f"{_num(r[0])}, {span(r)}", span),
             f"{rule}, in consecutive editions of one Grand Prix (races.gp_id), the event "
@@ -8750,7 +8760,8 @@ def derive_records(cur, leave_out=frozenset()):
         return (f"{race_name(r[3], r[4])} to {race_name(r[3], r[5])}"
                 + (", ongoing" if r[6] else ""))
 
-    rank("most-consecutive-wins-from-season-start", rows, from_round_one)
+    rank("most-consecutive-wins-from-season-start", rows, lambda r: (
+        f"{race_name(r[3], r[4])} to {race_name(r[3], r[5])}" + (" (ongoing)" if r[6] else "")))
     add("most-consecutive-wins-from-season-start", "drivers",
         "Most consecutive wins from the first race of a season",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
@@ -9275,7 +9286,7 @@ def derive_records(cur, leave_out=frozenset()):
                   GROUP BY r.year, c.id ORDER BY n DESC, r.year, c.name""")
     lead = _leaders(rows)
     rank("most-constructor-podiums-in-a-season", rows,
-         lambda r: f"in the {races_in[r[3]]} races of {r[3]}")
+         lambda r: of_season(r, "from"))
     add("most-constructor-podiums-in-a-season", "constructors",
         "Most podium places in a season by a constructor", [(r[1], r[2]) for r in lead],
         "constructors", lead[0][0], "podiums",

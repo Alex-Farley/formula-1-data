@@ -2069,8 +2069,9 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
   record's page then carries the ranked list behind it (PD-61 #796), who is
   second and how close, between the runs and the derivation: a plain table
   (§3) of `record_rankings`, the first ten places and any level with the
-  tenth, headed *The ranking*, with the places level with the record marked
-  as its leader, the figure's column named for the record's unit, and one
+  tenth, a tie that would carry it past twenty left off whole, headed *The ranking*, with the places level with the record marked
+  as its leader, the figure's column named for the record's unit
+  (an age or a span wrapping at phone width, `record-years`), and one
   line in its footer band saying where the list stops. A record that counts its holders
   and ranks none, as *Won on championship debut* does, heads its list *Who
   they are* and gives it no place and no figure. `recordRanking` chooses the

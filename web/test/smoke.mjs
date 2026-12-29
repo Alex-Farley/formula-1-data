@@ -10175,6 +10175,9 @@ try {
       // Its derivation opens on drivers.born, near enough the front to have
       // reached the description when that quoted it (CR-53).
       [pick("key = 'oldest-winner'"), 'a driver, for an age'],
+      // PD-61: a list that ranks nobody, and one whose places are pairs.
+      [pick("key = 'won-on-debut-driver'"), 'the drivers it counts'],
+      [pick("key = 'most-races-as-team-mates'"), 'a pair'],
     ]
     for (const [rec, what] of cases) {
       if (!rec) {
@@ -10218,13 +10221,15 @@ try {
         }))
       })
       is(
-        drawn.map((r) => r.text.slice(0, 3).join(' ')).join(' | '),
-        places.map((p) => `${p.position} ${p.holder} ${p.value}`).join(' | '),
-        `and the ranking gives its ${places.length} places in order`,
+        drawn.map((r) => r.text.join(' ')).join(' | '),
+        places
+          .map((p) => [p.position, p.holder, p.value, ...(places.some((q) => q.note !== null) ? [p.note ?? '—'] : [])].filter((v) => v !== null).join(' '))
+          .join(' | '),
+        `and its list gives its ${places.length} places in order`,
       )
       truthy(
-        drawn.every((r, i) => r.leader === (places[i].position === 1)) && drawn.every((r) => r.href),
-        'with those level with the record marked, and every holder linked',
+        drawn.every((r, i) => r.leader === (places[i].position === 1)) && drawn.every((r, i) => Boolean(r.href) === (places[i].holder_id !== null)),
+        'with those level with the record marked, and every holder with a page linked',
       )
 
       // CR-53: the derivation is schema prose, and the page says so over it,

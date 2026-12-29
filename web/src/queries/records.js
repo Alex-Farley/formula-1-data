@@ -690,7 +690,9 @@ export const RUNS_SHOWN = 5
  * The registry entries behind the rows a record's page prints, for the
  * citation's second sentence (CD-63; site.js's behindThisPage says what it
  * reads). `records` and `record_rankings` have no `source_id`, so their
- * whole-table entries in `table_provenance` stand for the rows. A record STREAKS names also prints
+ * whole-table entries in `table_provenance` stand for the rows. A list of
+ * circuits prints their lengths, which are the circuits' and the layouts' own
+ * sources' and not the race records', so it names those as well. A record STREAKS names also prints
  * race records of its own: the races of its runs and the entries that make
  * them, for every run *The longest runs* draws - the first RUNS_SHOWN and on
  * through a tie, as recordRuns() cuts them, and none where their count does
@@ -712,7 +714,13 @@ export const recordSources = (key) => {
     FROM source_registry s
    WHERE s.id IN (
            SELECT p.source_id FROM table_provenance p
-            WHERE p.tbl IN ('records', 'record_rankings') AND EXISTS (SELECT 1 FROM records WHERE key = ?1)${streak ? `
+            WHERE p.tbl IN ('records', 'record_rankings') AND EXISTS (SELECT 1 FROM records WHERE key = ?1)
+     UNION SELECT c.source_id FROM circuits c
+             JOIN record_rankings p ON p.holder_id = c.id AND p.record_key = ?1
+             JOIN records rec ON rec.key = p.record_key AND rec.holder_table = 'circuits'
+     UNION SELECT l.source_id FROM table_provenance l
+            WHERE l.tbl = 'circuit_layouts'
+              AND EXISTS (SELECT 1 FROM records WHERE key = ?1 AND holder_table = 'circuits')${streak ? `
      UNION SELECT r.source_id FROM races r JOIN drawn d ON d.race_id = r.id
      UNION SELECT e.source_id FROM race_entries e JOIN drawn d ON d.race_id = e.race_id AND d.holder_id = e.driver_id
             WHERE ${streak.where}` : ''})
@@ -740,8 +748,12 @@ const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1)
 
 // What a place's figure is, over its column: the record's unit, which is a
 // word for it ('Wins', 'Points') except where the figure is written another
-// way than the unit counts - an age in years and days, a share with its sign.
-function figureLabel({ unit, family }) {
+// way than the unit counts - an age in years and days, a share with its sign -
+// or the unit alone would be read as something else: a margin of half a point
+// as the champion's score, places gained as the place in the list.
+function figureLabel({ key, unit, family }) {
+  if (key.startsWith('closest-')) return `Margin, ${unit}`
+  if (unit === 'places') return 'Places gained'
   if (unit === 'days') return family === 'Age' ? 'Age' : 'Span'
   if (unit === 'per cent') return 'Share'
   if (unit === 'km') return 'Length, km'
@@ -767,9 +779,10 @@ export function recordRanking(record, rows) {
     columns: [
       ...(ranked ? [{ key: 'position', label: 'Place', align: 'num' }] : []),
       // The name wraps, as a record's does in the /records tables (VD-51), so
-      // that on a phone the figure it is ranked on is in view beside it.
+      // that on a phone the figure it is ranked on is in view beside it. An
+      // age is as wide as a name, so it wraps too.
       { key: 'holder', label: pairs ? 'Drivers' : HOLDER_KIND[record.holder_table], rowHeader: true, cellClass: 'record-name' },
-      ...(ranked ? [{ key: 'value', label: figureLabel(record), align: 'num' }] : []),
+      ...(ranked ? [{ key: 'value', label: figureLabel(record), align: 'num', ...(record.unit === 'days' ? { cellClass: 'record-years' } : {}) }] : []),
       ...(rows.some((row) => row.note !== null) ? [{ key: 'note', label: 'Details', align: 'prose', date: 'text' }] : []),
     ],
     note: ranked

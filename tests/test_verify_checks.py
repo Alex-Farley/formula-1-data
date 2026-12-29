@@ -80,9 +80,13 @@ PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 ONE_SPELLING = ("no designer is spelt two ways that differ only by an accent, a "
                 "hyphen or a capital")
 
-# The family line of the Wins lists, whose count is the declaration's.
-WINS_RANKED = ("the %d ranked lists under Wins are the race records'"
-               % len(build.RECORD_FAMILIES["Wins"]))
+def ranked(family):
+    """The line a family's ranked lists are held under."""
+    return (f"the {len(build.RECORD_FAMILIES[family])} ranked lists under {family} "
+            "are the race records'")
+
+
+WINS_RANKED = ranked("Wins")
 
 MUTATIONS = [
     # What the Honda RA108's article wrote (CR-83), and the hyphen and the
@@ -367,6 +371,33 @@ MUTATIONS = [
     ("a_ranking_that_names_the_wrong_season", "record_rankings_are_recounted", WINS_RANKED,
      "UPDATE record_rankings SET note = 'of the 22 races in 2021' "
      "WHERE record_key = 'most-wins-in-a-season' AND place = 2"),
+    # And the rest of what a note says, each part wrong with the others right:
+    # the races there were, a run said to be going on, the years, the teams of
+    # a pair, the other driver, the places moved, and a note on a list with none.
+    ("a_note_with_the_wrong_race_count", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = 'of the 99 races in 2023' "
+     "WHERE record_key = 'most-wins-in-a-season' AND place = 1"),
+    ("a_run_that_ended_said_to_be_ongoing", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = note || ' (ongoing)' "
+     "WHERE record_key = 'most-consecutive-wins' AND place = 1"),
+    ("a_note_with_the_wrong_title_years", "record_rankings_are_recounted", ranked("Championships"),
+     "UPDATE record_rankings SET note = '1950, 1951' "
+     "WHERE record_key = 'most-constructors-titles' AND place = 1"),
+    ("a_note_with_the_wrong_seasons", "record_rankings_are_recounted", ranked("Podiums"),
+     "UPDATE record_rankings SET note = '2007-2026' "
+     "WHERE record_key = 'most-seasons-with-a-podium' AND place = 1"),
+    ("a_pair_at_the_wrong_team", "record_rankings_are_recounted", ranked("Entries and starts"),
+     "UPDATE record_rankings SET note = 'Ferrari 1950-1951' "
+     "WHERE record_key = 'most-races-as-team-mates' AND place = 1"),
+    ("a_note_with_the_wrong_polesitter", "record_rankings_are_recounted", ranked("Pole positions"),
+     "UPDATE record_rankings SET note = 'Ayrton Senna over Alain Prost' "
+     "WHERE record_key = 'closest-pole-margin' AND place = 1"),
+    ("a_note_with_the_wrong_places", "record_rankings_are_recounted", ranked("Races and circuits"),
+     "UPDATE record_rankings SET note = '9th to 8th, 1957 Indianapolis 500' "
+     "WHERE record_key = 'most-positions-gained-in-a-race' AND place = 1"),
+    ("a_note_on_a_list_that_has_none", "record_rankings_are_recounted", ranked("Wins"),
+     "UPDATE record_rankings SET note = 'of the 3 races in 1950' "
+     "WHERE record_key = 'most-wins' AND place = 1"),
     ("a_ranking_cut_short", "record_rankings_are_recounted", WINS_RANKED,
      "DELETE FROM record_rankings WHERE record_key = 'most-wins' AND place = "
      "(SELECT MAX(place) FROM record_rankings WHERE record_key = 'most-wins')"),

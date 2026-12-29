@@ -533,6 +533,11 @@ def check(src, path):
         m = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
         if t not in ("records", "record_rankings") and n != m:
             bad.append(f"{t}: {m} rows, and the declaration carries {n}")
+        if t == "record_rankings":
+            bare = [k for (k,) in con.execute(
+                "SELECT key FROM records WHERE key NOT IN (SELECT record_key FROM record_rankings)")]
+            if bare:
+                bad.append(f"records carried with no ranked list: {', '.join(bare)}")
         # The registry's own tables name sources rather than cite them.
         if "source_id" in cols and t not in fa.APPARATUS:
             stray = [s for (s,) in con.execute(f'SELECT DISTINCT source_id FROM "{t}"')

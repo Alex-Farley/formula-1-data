@@ -2918,6 +2918,8 @@ describe('the queries a page and the prerenderer share', () => {
     assert.equal(labels(record({ unit: 'days', family: 'Age' }), [place(1, 'a')])[2], 'Age')
     assert.equal(labels(record({ unit: 'days', family: 'Entries and starts' }), [place(1, 'a')])[2], 'Span')
     assert.equal(labels(record({ unit: 'per cent' }), [place(1, 'a')])[2], 'Share')
+    assert.equal(labels(record({ key: 'closest-championship-margin', unit: 'points' }), [place(1, 'a')])[2], 'Margin, points')
+    assert.equal(labels(record({ key: 'most-positions-gained-in-a-race', unit: 'places' }), [place(1, 'a')])[2], 'Places gained')
     // A pair has no one row to link, and is headed as what it is.
     assert.equal(labels(record(), [place(1, 'a and b', { holder_id: null })])[1], 'Drivers')
     assert.equal(labels(record({ holder_table: 'races' }), [place(1, 'r')])[1], 'Race')
