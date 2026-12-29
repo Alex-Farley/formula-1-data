@@ -21,6 +21,15 @@ function apply(choice) {
   const root = document.documentElement
   if (choice === 'system') root.removeAttribute('data-theme')
   else root.setAttribute('data-theme', choice)
+  // The browser's own bar follows the choice too. Its two theme-color tags
+  // (scripts/icons.js) ask the system which applies, so a reader's choice
+  // makes one apply always and the other never (AF-95).
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.dataset.scheme ??= meta.media.includes('dark') ? 'dark' : 'light'
+    const { scheme } = meta.dataset
+    if (choice === 'system') meta.media = `(prefers-color-scheme: ${scheme})`
+    else meta.media = choice === scheme ? 'all' : 'not all'
+  }
 }
 
 export default function ThemeToggle() {

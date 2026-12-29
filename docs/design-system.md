@@ -1561,6 +1561,30 @@ edition.
   `--bp-tablet`, where the masthead already takes two rows before the h1;
   the footer carries the version and the build there.
 
+### The mark and its icons — provisional (AF-95 #976)
+
+The mark is a chequered field, four by four, with one cell in the accent:
+the fact that has been checked. It is the tab icon, the masthead's logo, the
+share card, and the icon a phone shows when the site is saved to its home
+screen. `web/icons/mark.svg` is the source `scripts/icons.js` draws every
+PNG from, in the build; `units.mjs` holds the tab icon and both renderers'
+logos to its cells.
+
+- **The files:** `apple-touch-icon.png` at 180 px, `icon-192.png`,
+  `icon-512.png`, and `icon-maskable-512.png`. All are opaque with square
+  corners, because the phone rounds the icon itself. The cells run to the
+  edge, as in the masthead, except on the maskable one, where the mark stays
+  inside the circle across the middle 80 % that Android promises not to crop.
+- **The colours:** the icons are one picture in both themes, in the tab
+  icon's fixed colours. The browser's own bar takes `--bg`, a light and a
+  dark `theme-color` read from `tokens.css` by the build, and follows the
+  theme toggle. The web app manifest takes one colour, so it takes the light
+  theme's.
+- **Both renderers:** the build puts the tags in the page `prerender.js`
+  fills, so every page has the same ones; the redirecting stubs, which are
+  left at once, have none. `smoke.mjs` *The home-screen icons* reads them on
+  every prerendered page, and each icon at the size the manifest states.
+
 ### Site footer — provisional (IA-31 #981)
 
 The same on every page, in both renderers: `Footer` in `App.jsx` and

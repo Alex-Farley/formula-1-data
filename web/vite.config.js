@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { everyPath } from './scripts/headers.js'
+import { headTags } from './scripts/icons.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -85,6 +86,24 @@ const cloudflareHtmlHandling = () => ({
   },
 })
 
+/**
+ * The home-screen tags (AF-95) in the head of the page: the manifest, the
+ * Apple icon, the title under it and the two theme colours. They are put in
+ * here rather than typed into index.html because the colours are tokens.css's
+ * (scripts/icons.js reads them), and prerender.js fills the page this emits,
+ * so every route carries the same ones.
+ */
+const homeScreenTags = () => {
+  let root = base
+  return {
+    name: 'home-screen-tags',
+    configResolved(config) {
+      root = config.base
+    },
+    transformIndexHtml: () => headTags(root).map((tag) => ({ ...tag, injectTo: 'head' })),
+  }
+}
+
 export default defineConfig({
   base,
 
@@ -95,7 +114,7 @@ export default defineConfig({
   // pretending to be a database.
   appType: 'mpa',
 
-  plugins: [react(), cloudflareHtmlHandling()],
+  plugins: [react(), cloudflareHtmlHandling(), homeScreenTags()],
 
   build: {
     // The database, its gzip, the manifest and the wasm are staged into

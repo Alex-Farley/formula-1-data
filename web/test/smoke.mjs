@@ -13037,6 +13037,89 @@ try {
   })
 
 
+  await section('The home-screen icons (AF-95)', async () => {
+    const distDir = join(web, 'dist')
+    const served = await fetch(`${BASE}/manifest.webmanifest`)
+    is(served.status, 200, 'the web app manifest is served')
+    const manifest = await served.json()
+    is(`${manifest.name}, ${manifest.short_name}, ${manifest.start_url}, ${manifest.display}`, 'Lap Ledger, Lap Ledger, /, standalone', 'it names the site and opens it on its own')
+    truthy(
+      /^\/manifest\.webmanifest\n {2}Content-Type: application\/manifest\+json$/m.test(readFileSync(join(distDir, '_headers'), 'utf8')),
+      'and _headers serves it as a manifest',
+    )
+
+    // The size is read out of each PNG's header, not off its name.
+    const sizeOf = async (path) => {
+      const answer = await fetch(new URL(path, `${BASE}/`))
+      const png = Buffer.from(await answer.arrayBuffer())
+      return answer.ok && png.toString('latin1', 1, 4) === 'PNG' ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : `no PNG (${answer.status})`
+    }
+    is(manifest.icons.map((i) => `${i.sizes} ${i.purpose}`).join(', '), '192x192 any, 512x512 any, 512x512 maskable', 'it lists an icon at 192 and 512, and one Android may crop')
+    for (const icon of manifest.icons) is(await sizeOf(icon.src), icon.sizes, `${icon.src} is the size the manifest states`)
+    is(await sizeOf('apple-touch-icon.png'), '180x180', 'the Apple icon is 180 px')
+
+    // The head as the app's page has it, then every page written from it. A
+    // redirecting stub is the one page without: it is left at once.
+    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' })
+    const ground = async (colorScheme) => {
+      await page.emulateMedia({ colorScheme })
+      return page.evaluate(() => {
+        const applies = [...document.querySelectorAll('meta[name="theme-color"]')].filter((m) => matchMedia(m.media).matches)
+        const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number)
+        return { bar: applies.map((m) => m.content).join(' '), page: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}` }
+      })
+    }
+    const light = await ground('light')
+    const dark = await ground('dark')
+    is(light.bar, light.page, "the browser's bar takes the page's ground in light")
+    is(dark.bar, dark.page, 'and in dark')
+    truthy(light.page !== dark.page, 'which are two colours')
+    is(manifest.theme_color, light.page, "the manifest's colour is the light one")
+    is(manifest.background_color, light.page, 'and so is its ground')
+
+    // A reader's own choice of theme moves the bar with the page.
+    await page.waitForSelector('#root .theme-toggle')
+    const chosen = []
+    for (const scheme of ['light', 'dark']) {
+      await page.click('#root .theme-toggle')
+      chosen.push([scheme, await ground('light'), await ground('dark')])
+    }
+    for (const [scheme, onLight, onDark] of chosen) {
+      const want = scheme === 'light' ? light.page : dark.page
+      is(`${onLight.bar} ${onLight.page}, ${onDark.bar} ${onDark.page}`, `${want} ${want}, ${want} ${want}`, `the ${scheme} theme, chosen, colours the page and the bar whatever the system says`)
+    }
+    await page.click('#root .theme-toggle')
+    is((await ground('dark')).bar, dark.page, 'and back on the system theme the bar follows the system')
+    is((await ground('light')).bar, light.page, 'both ways')
+    await page.emulateMedia({ colorScheme: null })
+
+    const TAGS = [
+      '<link rel="manifest" href="/manifest.webmanifest">',
+      '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+      '<meta name="apple-mobile-web-app-title" content="Lap Ledger">',
+      `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${light.page}">`,
+      `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${dark.page}">`,
+    ]
+    const walk = (dir) =>
+      readdirSync(dir).flatMap((entry) => {
+        const full = join(dir, entry)
+        if (statSync(full).isDirectory()) return walk(full)
+        return entry === 'index.html' || entry === '404.html' ? [full] : []
+      })
+    const files = walk(distDir)
+    let read = 0
+    const without = []
+    for (const file of files) {
+      const html = readFileSync(file, 'utf8')
+      if (/<meta http-equiv="refresh"/.test(html)) continue
+      read += 1
+      const head = html.slice(0, html.indexOf('</head>'))
+      if (TAGS.some((tag) => head.split(tag).length !== 2)) without.push(relative(distDir, file))
+    }
+    atLeast(read, 3000, 'prerendered pages read')
+    is(without.length, 0, `every one, 404.html included, carries the five tags once${without.length ? ` - not ${without.slice(0, 5).join(', ')}` : ''}`)
+  })
+
   await section('Share images and static photographs', async () => {
     /*
      * PD-20 and PD-19, which are one row of `article_images` seen twice: the

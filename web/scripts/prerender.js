@@ -43,7 +43,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { measurement } from './measurement.js'
-import { deflateSync } from 'node:zlib'
+import { MARK_CELLS, MARK_FIELD, MARK_GRID, pngOfRectangles } from './icons.js'
 import { DatabaseSync } from 'node:sqlite'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -3045,107 +3045,27 @@ const photographs = (id) => {
  * ------------------------------------------------------------------------ */
 
 const CARD = { file: 'share-card.png', width: 1200, height: 630 }
-const CARD_FIELD = '#14161b'
-const CARD_CELL = '#ffffff'
 const CARD_ACCENT = '#c81028'
-
-/* CRC-32, which is what a PNG checks each chunk with. */
-const CRC = (() => {
-  const table = new Int32Array(256)
-  for (let n = 0; n < 256; n += 1) {
-    let c = n
-    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-    table[n] = c
-  }
-  return table
-})()
-
-const crc32 = (buffer) => {
-  let c = -1
-  for (let i = 0; i < buffer.length; i += 1) c = CRC[(c ^ buffer[i]) & 0xff] ^ (c >>> 8)
-  return (c ^ -1) >>> 0
-}
-
-const chunk = (type, data) => {
-  const length = Buffer.alloc(4)
-  length.writeUInt32BE(data.length)
-  const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
-  const check = Buffer.alloc(4)
-  check.writeUInt32BE(crc32(body))
-  return Buffer.concat([length, body, check])
-}
-
-const channels = (hex) => [
-  Number.parseInt(hex.slice(1, 3), 16),
-  Number.parseInt(hex.slice(3, 5), 16),
-  Number.parseInt(hex.slice(5, 7), 16),
-]
-
-/**
- * A PNG of solid rectangles — the whole of the image model this needs.
- *
- * Truecolour, eight bits, filter 0 on every scanline: the simplest encoding
- * the format defines, which is the right one for an image of eleven
- * rectangles. `deflateSync` writes the zlib stream and its Adler-32, so the
- * only checksum left to compute is the chunk CRC above.
- */
-const pngOfRectangles = (width, height, background, rectangles) => {
-  const stride = 1 + width * 3
-  const raw = Buffer.alloc(height * stride)
-  const paint = (x, y, w, h, hex) => {
-    if (x < 0 || y < 0 || x + w > width || y + h > height) die(`share card: ${x},${y} ${w}x${h} falls outside the canvas`)
-    const [r, g, b] = channels(hex)
-    for (let row = y; row < y + h; row += 1) {
-      const base = row * stride + 1
-      for (let column = x; column < x + w; column += 1) {
-        const at = base + column * 3
-        raw[at] = r
-        raw[at + 1] = g
-        raw[at + 2] = b
-      }
-    }
-  }
-  paint(0, 0, width, height, background)
-  for (const r of rectangles) paint(r.x, r.y, r.w, r.h, r.fill)
-
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(width, 0)
-  ihdr.writeUInt32BE(height, 4)
-  ihdr[8] = 8 // bit depth
-  ihdr[9] = 2 // colour type 2: truecolour
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ])
-}
-
 /**
  * The mark, at card size.
  *
- * The eight cells and the accent's position are the tab icon's, cell for cell
- * (index.html), so the card and the favicon are one mark and not two. The
- * accent bar along the bottom is the rule the masthead carries above a tile.
+ * The eight cells and their colours are read from web/icons/mark.svg, as the
+ * home-screen icons' are, so the card and the icons are one mark and not two.
+ * The accent bar along the bottom is the rule the masthead carries above a
+ * tile.
  */
 const shareCard = () => {
-  const cell = 96
-  const field = cell * 4
+  const scale = 12
+  const field = MARK_GRID * scale
   const left = (CARD.width - field) / 2
   const top = (CARD.height - field) / 2
-  const CELLS = [
-    [0, 0], [2, 0],
-    [1, 1], [3, 1],
-    [0, 2], [2, 2, true],
-    [1, 3], [3, 3],
-  ]
-  return pngOfRectangles(CARD.width, CARD.height, CARD_FIELD, [
-    ...CELLS.map(([column, row, accent]) => ({
-      x: left + column * cell,
-      y: top + row * cell,
-      w: cell,
-      h: cell,
-      fill: accent ? CARD_ACCENT : CARD_CELL,
+  return pngOfRectangles(CARD.width, CARD.height, MARK_FIELD, [
+    ...MARK_CELLS.map((c) => ({
+      x: left + c.x * scale,
+      y: top + c.y * scale,
+      w: c.w * scale,
+      h: c.h * scale,
+      fill: c.fill,
     })),
     { x: 0, y: CARD.height - 12, w: CARD.width, h: 12, fill: CARD_ACCENT },
   ])

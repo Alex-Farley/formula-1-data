@@ -32,7 +32,7 @@ deploying.
 into `public/` when the dev server starts, so a `python3 build.py` while it is
 running leaves you looking at the previous data through a live UI.
 
-## The five files the site serves
+## What the site serves beside its pages
 
 `npm run dev` and `npm run build` both run `scripts/prepare-assets.js` first,
 which stages these into `public/`. None of them is committed: `f1.db` is a
@@ -45,6 +45,7 @@ build artefact of `build.py` at the repository root, the wasm comes back with
 | `sql-wasm.wasm` | the SQLite engine, from the installed sql.js | 643 KB |
 | `db-manifest.json` | a digest, the sizes, and the database's version | ~200 B |
 | `SHA256SUMS` | the full SHA-256 of each file it names, in `sha256sum` format — the geometry database, the gzip, the wasm, the Parquet bundle and the four documents (`schema.sql`, `ATTRIBUTION.md`, `LICENSE-DATA`, `checks.txt`) | ~600 B |
+| `manifest.webmanifest` and four PNG icons | what a phone shows when the site is saved to its home screen, drawn from `icons/mark.svg` by `scripts/icons.js` (AF-95) | ~8 KB |
 
 ## How twenty megabytes gets to a reader
 
@@ -125,6 +126,7 @@ src/components/         the shell, DataTable, filters, states, the search palett
 src/charts/             scales, the figure frame, four chart types
 src/pages/              one file per route
 scripts/prepare-assets.js  stages the database, its gzip, the wasm, a manifest
+scripts/icons.js           the home-screen icons and web app manifest, drawn from icons/mark.svg
 scripts/prerender.js       writes a real HTML file for every route
 scripts/measurement.js     the two arrival-counting tags, for prerender and its test
 test/smoke.mjs          drives the built site in a browser
