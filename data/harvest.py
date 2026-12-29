@@ -3069,6 +3069,54 @@ def load_car_specs():
     return rows
 
 
+# One designer, one spelling (CR-83). The car articles spell a few designers
+# with an accent on one page and without it on another, or with a hyphen on
+# one and a space on the next, and the harvest file keeps what each page
+# wrote. So the correction is made here, on the way into the database, where
+# the next harvest cannot undo it. Only an accent, a hyphen or a capital is
+# corrected: two names that differ by a letter ("David Neilsen", "David
+# Neilson") are not known to be one person until a source says so.
+# spelling an article uses -> (the one kept, why)
+DESIGNER_SPELLINGS = {
+    "Loic Bigois": ("Loïc Bigois",
+                    "his own article's title; 'Loic Bigois' redirects to it"),
+    "Gerard Ducarouge": ("Gérard Ducarouge",
+                         "his own article's title; 'Gerard Ducarouge' "
+                         "redirects to it"),
+    "Nicoló Petrucci": ("Nicolò Petrucci", "his own article's title"),
+    "Jean Jacques His": ("Jean-Jacques His",
+                         "no article of his own; the spelling of three of the "
+                         "six car articles that name him, and how a French "
+                         "compound forename is usually written"),
+    "Rene Hilhorst": ("René Hilhorst",
+                      "no article of his own; the spelling of the three "
+                      "Toyota articles, where the Minardi and Sauber ones "
+                      "leave the accent off"),
+}
+
+
+def one_designer_spelling(rows, spellings=None):
+    """`rows` of load_car_specs() with each designer spelt one way.
+
+    A declared spelling no article uses any longer stops the build, so the
+    list cannot outlive the pages it corrects.
+    """
+    spellings = DESIGNER_SPELLINGS if spellings is None else spellings
+    used, out = set(), []
+    for row in rows:
+        held = row["designers"]
+        for wrong, (right, _why) in spellings.items() if held else ():
+            held, n = re.subn(rf"(?<![\w-]){re.escape(wrong)}(?![\w-])", right, held)
+            if n:
+                used.add(wrong)
+        out.append({**row, "designers": held})
+    idle = sorted(set(spellings) - used)
+    if idle:
+        raise SystemExit(f"DESIGNER_SPELLINGS in data/harvest.py: no car "
+                         f"article names {', '.join(idle)}; take it out")
+    return out
+
+
 def car_specs_read_on():
     """The ISO day the car articles were read, from the harvest's header.
 

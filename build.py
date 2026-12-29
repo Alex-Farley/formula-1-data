@@ -967,7 +967,7 @@ def _stage_10_chassis_and_engines(b):
         return s or None
 
     specs = {}
-    for row in HV.load_car_specs():
+    for row in HV.one_designer_spelling(HV.load_car_specs()):
         row = {k: _plain(v) for k, v in _engine_split(row).items()}
         for ch in (row["chassis_ids"] or "").split("+"):
             if ch:

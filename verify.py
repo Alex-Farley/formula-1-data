@@ -42,6 +42,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter
 from datetime import date
 from fractions import Fraction
@@ -5348,6 +5349,29 @@ def the_chassis_register():
                 parted.append(f"{cid}.{c}: {v[:50]!r}")
     check("every list in a chassis field is separated by '; ' alone", not parted,
           f"{len(parted)}: " + "; ".join(parted[:4]))
+    # Loic Bigois on one car and Loïc Bigois on the rest is one man to a
+    # reader and two to a query (CR-83). Names are compared with accents,
+    # case and punctuation set aside. A role in brackets is not the name: it is
+    # taken off from the inside out, "(Chief Designer (chassis))", and one the
+    # page never closed runs to the end of its item. Two names a page joins
+    # with "and", or with nothing, are compared as one.
+    spelt = {}
+    for (held,) in con.execute(
+            "SELECT designers FROM chassis WHERE designers IS NOT NULL "
+            "UNION ALL SELECT designers FROM cars WHERE designers IS NOT NULL"):
+        nested = 1
+        while nested:
+            held, nested = re.subn(r"\([^()]*\)", "", held)
+        for name in re.split(r"[;,]", re.sub(r"\([^;]*", "", held)):
+            name = " ".join(name.split())
+            key = "".join(ch for ch in unicodedata.normalize("NFKD", name).casefold()
+                          if ch.isalnum())
+            if key:
+                spelt.setdefault(key, set()).add(name)
+    split = sorted(" / ".join(sorted(v)) for v in spelt.values() if len(v) > 1)
+    check("no designer is spelt two ways that differ only by an accent, a hyphen "
+          "or a capital", spelt and not split,
+          f"{len(split)} of {len(spelt)} names: " + "; ".join(split[:4]))
     overlaps = []
     for field in [r[0] for r in con.execute("SELECT DISTINCT field FROM regulation_limits")]:
         spans = con.execute("SELECT from_year, to_year FROM regulation_limits WHERE field = ? "

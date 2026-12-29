@@ -70,7 +70,31 @@ CREDIT_CLAIMS = ("every pole and fastest lap a race entry's own source does not 
 
 PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 
+ONE_SPELLING = ("no designer is spelt two ways that differ only by an accent, a "
+                "hyphen or a capital")
+
 MUTATIONS = [
+    # What the Honda RA108's article wrote (CR-83), and the hyphen and the
+    # capital the same check is there for.
+    ("a_designer_without_his_accent", "the_chassis_register", ONE_SPELLING,
+     "UPDATE chassis SET designers = replace(designers, 'Loïc Bigois', "
+     "'Loic Bigois') WHERE id = 'honda-ra108'"),
+    # A role with brackets inside its own, and one the page never closed. No
+    # other car writes either man's role this way, so a check that took off
+    # only a closed pair with none inside it would pass both.
+    ("a_designer_split_before_a_nested_role", "the_chassis_register", ONE_SPELLING,
+     "UPDATE chassis SET designers = replace(designers, 'Paul Rosche', "
+     "'Paul Rösche') WHERE id = 'benetton-b186'"),
+    ("a_designer_split_before_an_unclosed_role", "the_chassis_register",
+     ONE_SPELLING,
+     "UPDATE chassis SET designers = replace(designers, 'Dave Robson', "
+     "'Dave Róbson') WHERE id = 'williams-fw46'"),
+    ("a_designer_without_his_hyphen", "the_chassis_register", ONE_SPELLING,
+     "UPDATE chassis SET designers = replace(designers, 'Jean-Jacques His', "
+     "'Jean Jacques His') WHERE id = 'renault-r202'"),
+    ("a_designer_without_his_capital", "the_chassis_register", ONE_SPELLING,
+     "UPDATE cars SET designers = replace(designers, 'Loïc Bigois', "
+     "'Loïc bigois') WHERE designers LIKE '%Loïc Bigois%'"),
     # What the harvest wrote for `A <br>B` and for `A;<br>B` (CD-60).
     ("a_space_before_a_separator", "the_chassis_register", PARTED_ONE_WAY,
      "UPDATE chassis SET designers = replace(designers, '; ', ' ; ') "
