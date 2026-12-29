@@ -23,7 +23,6 @@ import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { inflateSync } from 'node:zlib'
 import { groundColours, headTags, iconFiles, rectanglesOf, webManifest } from '../scripts/icons.js'
-import { SEASONS_LEDE } from '../src/queries/seasons.js'
 import { CONSTRUCTORS_LEDE } from '../src/queries/constructors.js'
 import { CIRCUITS_LEDE } from '../src/queries/circuits.js'
 import { CARS_LEDE } from '../src/queries/cars.js'
@@ -243,6 +242,7 @@ import {
   withDistance,
 } from '../src/queries/race.js'
 import {
+  LEDE as HOME_LEDE,
   CYCLE,
   READING_NOTE,
   RESULTS_DAYS,
@@ -5550,9 +5550,10 @@ describe('late results', () => {
 /*
  * The counts the register ledes spell out (VD-79). The ledes are written by
  * hand, and since VD-79 the static page draws them too, in place of the
- * counts it used to compute at build time - so a season, a venue or a
- * chassis arriving would leave both halves stating last year's figure, with
- * nothing to say so. Held against f1.db here instead.
+ * counts it used to compute at build time - so a venue or a chassis arriving
+ * would leave both halves stating last year's figure, with nothing to say
+ * so. Held against f1.db here instead. The seasons register states no count
+ * since SD-44; test/conventions.mjs keeps one from being typed again.
  */
 describe('the counts the register ledes spell out (VD-79)', () => {
   const db = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
@@ -5570,8 +5571,9 @@ describe('the counts the register ledes spell out (VD-79)', () => {
   }
   const opens = (lede, n, noun) => assert.ok(lede.toLowerCase().startsWith(`${spelled(n)} ${noun}`), `the lede opens "${lede.slice(0, 40)}…", and f1.db holds ${n}`)
 
-  it('the seasons register counts the championships begun', () => {
-    opens(SEASONS_LEDE, count("SELECT COUNT(DISTINCT year) FROM races WHERE status = 'completed'"), 'championships')
+  it('the home lede dates the pit stops from the first season that has any (SD-44)', () => {
+    const from = count('SELECT MIN(r.year) FROM pit_stops p JOIN races r ON r.id = p.race_id')
+    assert.ok(HOME_LEDE.includes(`pit stops since ${from}.`), `the lede dates the pit stops, and f1.db holds them from ${from}`)
   })
   it('the constructors register counts the constructors', () => {
     opens(CONSTRUCTORS_LEDE, count('SELECT COUNT(*) FROM constructors'), 'constructors')

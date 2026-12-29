@@ -188,7 +188,7 @@ export const ONWARD = {
       season.drivers_champion
         ? null
         : { to: '/races', label: 'Every race', hint: 'The rounds of this season beside all the others.' },
-      { to: '/seasons', label: 'All seasons', hint: 'Seventy-seven championships, compared in one table.' },
+      { to: '/seasons', label: 'All seasons', hint: 'Every championship since 1950, compared in one table.' },
     ],
   }),
 
@@ -577,7 +577,7 @@ export const ONWARD = {
     title: 'Try one of these',
     items: [
       { to: '/', label: 'Overview', hint: 'The last race, the next one, and where everything lives.' },
-      { to: '/seasons', label: 'Seasons', hint: 'Seventy-seven championships, newest first.' },
+      { to: '/seasons', label: 'Seasons', hint: 'Every championship since 1950, newest first.' },
       { to: '/drivers', label: 'Drivers', hint: 'Every driver with a championship entry.' },
       { to: '/records', label: 'Records', hint: 'Most wins, most poles, every champion.' },
     ],

@@ -182,4 +182,4 @@ export const SEASON_LIST_FOOTER =
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const SEASONS_LEDE =
-  'Seventy-seven championships, newest first. Pick a year for its calendar, the title race round by round, and the final tables — or sort this list by any column to find the closest finishes and the biggest walkovers.'
+  'Every championship since 1950, newest first. Pick a year for its calendar, the title race round by round, and the final tables — or sort this list by any column to find the closest finishes and the biggest walkovers.'

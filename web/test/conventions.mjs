@@ -2819,6 +2819,36 @@ describe('a season is printed as written, never as a quantity (PD-63)', () => {
   })
 })
 
+/*
+ * How many seasons there are is right only until the next one is registered,
+ * and it was typed in words in five places (SD-44). The text says "every
+ * season since 1950", or counts the register; it never types the number. A
+ * comment is not read by anybody the figure would mislead, so it may.
+ */
+describe('the number of seasons is never typed (SD-44)', () => {
+  const TYPED = /\b(?:(?:seventy|eighty|ninety)(?:[-\s]\w+)?|(?<![–-])[7-9]\d)\s+(?:\w+\s+){0,2}(?:seasons|championships)\b/gi
+  // A comment opens after a space, a brace or nothing: the `/*` in `/\/*$/` or
+  // in "https://*.wikimedia.org" opens none, and must not hide what follows it.
+  const uncommented = (source) => source.replace(/(?<![^\s{])\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ')
+  const typed = (source) => uncommented(source).match(TYPED) ?? []
+
+  it('the pattern reads a typed count, across a line break too, and not a comment or a span', () => {
+    for (const text of ['Seventy-seven championships, newest', 'Seventy-eight\n  seasons are', '78 seasons of results', 'Eighty championship seasons', 'Seventy-seven Formula One seasons', "x.replace(/\\/*$/, '') + '77 seasons' /* so */"]) {
+      assert.equal(typed(text).length, 1, text)
+    }
+    for (const text of ['/* 77 seasons */', '  // 77 seasons', 'Every season since 1950', '${n} seasons', 'the 1978 seasons', '1950–76 championships', '{/* 77 seasons */}', 'seventy years earlier']) {
+      assert.deepEqual(typed(text), [], text)
+    }
+  })
+
+  it('no page, component, query or script types it', () => {
+    const files = [...sourceFiles(join(web, 'src')), ...sourceFiles(join(web, 'scripts')), join(web, 'index.html')]
+    assert.ok(files.length > 100, `only ${files.length} files read`)
+    const found = files.flatMap((file) => typed(read(file)).map((words) => `${rel(file)}: "${words}"`))
+    assert.deepEqual(found, [], 'say "every season since 1950", or count the seasons table')
+  })
+})
+
 describe('an exhaustive list folds at the number lib/table.js names (VD-69)', () => {
   // The rows past the fold are hidden by a selector, which cannot read a
   // constant, so the number is written twice: here is where the two meet.
