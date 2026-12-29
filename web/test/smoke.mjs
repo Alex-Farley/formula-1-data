@@ -171,7 +171,7 @@ import {
 } from '../src/queries/home.js'
 import { FORECAST_ORIGIN, FORECAST_LICENCE, forecastRequest, outlookDays, readForecast, sessionForecasts } from '../src/lib/forecast.js'
 import { LATEST as LATEST_RUN } from '../src/queries/races.js'
-import { dateSegments, houseDate } from '../src/lib/format.js'
+import { dateSegments, houseDate, raceDates } from '../src/lib/format.js'
 import { TILE_STRIP_NAME } from '../src/lib/tiles.js'
 import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
 import { POLICY, POLICY_HEADER } from '../scripts/headers.js'
@@ -13784,6 +13784,49 @@ try {
       }
     } else pass('no race holds a timetable, so there are no session times to read')
 
+    // A scheduled race's weekend, the note of its Status tile (CD-64): a
+    // <time> on the race's day in both halves, in the house form on the
+    // static page and the reader's in the app. A round whose weekend crosses
+    // a month's end where there is one, since that is the range with most to
+    // get wrong.
+    const coming = db
+      .prepare(
+        `SELECT year, round, date_iso, date_from, date_to FROM races WHERE status = 'scheduled' AND date_from IS NOT NULL AND date_to IS NOT NULL
+          ORDER BY substr(date_from, 1, 7) <> substr(date_to, 1, 7) DESC, year, round LIMIT 1`,
+      )
+      .get()
+    if (coming) {
+      const route = `/races/${coming.year}/${coming.round}`
+      const html = await (await fetch(`${BASE}${route}`)).text()
+      const tile = html.match(/<dt>Status<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1] ?? null
+      is(
+        tile,
+        `Scheduled<small><time datetime="${coming.date_to}">${raceDates(coming)}</time></small>`,
+        `${route}: the static Status tile writes the weekend in the house format, in a <time> on the race's day`,
+      )
+      const shapes = {
+        'en-GB': (text) => text === raceDates(coming),
+        'en-US': (text) => /^[A-Z][a-z]{2} \d{1,2}\s–\s([A-Z][a-z]{2} )?\d{1,2}, \d{4}$/.test(text),
+        'de-DE': (text) => /^\d{1,2}\.(\s\S+)?\s?–\s?\d{1,2}\. \S+ \d{4}$/.test(text),
+      }
+      for (const [locale, shape] of Object.entries(shapes)) {
+        const reader = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale })
+        const tab = await reader.newPage()
+        await tab.goto(`${BASE}${route}`, { waitUntil: 'domcontentloaded' })
+        await tab.waitForFunction(() => !document.getElementById('prerendered') && document.querySelector('#root main dl.stats'), null, {
+          timeout: 60000,
+        })
+        const drawn = await tab.evaluate(() => {
+          const dt = [...document.querySelectorAll('#root main dl.stats dt')].find((node) => node.textContent.trim() === 'Status')
+          const time = dt?.parentElement.querySelector('dd small time')
+          return time ? { text: time.textContent.trim(), datetime: time.getAttribute('datetime') } : null
+        })
+        truthy(drawn !== null && shape(drawn.text), `${route}, ${locale}: the app writes the tile's weekend in the reader's form — ${drawn?.text ?? 'no <time>'}`)
+        is(drawn?.datetime ?? null, coming.date_to, `${route}, ${locale}: and keeps the race's day in its <time>`)
+        await reader.close()
+      }
+    } else pass('no scheduled race states its weekend, so there is no Status tile to date')
+
     // Every prerendered page, as a crawler or a reader without JavaScript has
     // it: no ISO day as visible text. Not counted: attributes (a <time>'s own
     // datetime, a link), what is not shown (<head>, <script>, <style>), code
@@ -13815,7 +13858,7 @@ try {
     if (raw.length === 0) pass(`no ISO day is visible text on any of the ${read} prerendered pages`)
     else {
       fail(
-        `${raw.length} ISO days are visible text in dist/ — write each through lib/format.js (a column's \`date\`, a tile's \`date\`, <DateText> or <Dated>, and their twins in prerender.js)`,
+        `${raw.length} ISO days are visible text in dist/ — write each through lib/format.js (a column's \`date\`, a tile's \`date\` or \`noteDates\`, <DateText> or <Dated>, and their twins in prerender.js)`,
       )
       for (const message of raw.slice(0, 8)) fail(message)
     }

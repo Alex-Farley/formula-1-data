@@ -1508,7 +1508,7 @@ export const raceStrip = (race, entries, qualifying) => {
       note: [race.locality, race.country].filter(Boolean).join(', ') || undefined,
     },
     scheduled
-      ? { label: 'Status', value: 'Scheduled', note: raceDates(race) ?? undefined }
+      ? { label: 'Status', value: 'Scheduled', noteDates: raceDates(race) ? race : undefined }
       : racePodium(race, entries)
       ? null
       : {

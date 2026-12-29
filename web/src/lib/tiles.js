@@ -18,6 +18,9 @@
  *          strip leaves it out, or puts a null in its place, which both
  *          renderers skip
  *   note   the line under it, text
+ *   noteDates  in place of `note`, where the line is the weekend a race was
+ *          or will be run: the race row, drawn as its dates in the reader's
+ *          format (components/Dates.jsx's <RaceDates>, CD-64)
  *   kind   'name' for a person, a team or a place rather than a figure
  *   lead   the tile is one of the strip's lead figures (VD-28)
  *   href   the page the value links to, relative and with no leading slash
