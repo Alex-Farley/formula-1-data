@@ -2,7 +2,8 @@
 
 WHY THIS FILE EXISTS
     verify.py's PRACTICE AND SPRINT QUALIFYING section holds the two new
-    tables to their source, their shape and their weekend, and holds
+    tables to their source, their shape and their weekend, holds qualifying's
+    sheets to one driver a place and no gap (CR-85), and holds
     `drivers.practice_only` to the fact it names. Run only against the
     database the same build just wrote, every one of those checks would read
     as a pass however it was written. So each test copies f1.db, plants ONE
@@ -244,6 +245,40 @@ class TheSectionRefuses(unittest.TestCase):
                      FROM practice p JOIN races r ON r.id = p.race_id
                      WHERE r.year = 1984 AND r.round = 16 AND p.session = 'warm_up' AND p.position = 27)""")
         self.refused("every practice session's places run from 1 with no gap")
+
+    # Qualifying's own sheets (CR-85). The 2024 season is none of the
+    # declared four, and its first race's sheet runs 1 to 20.
+    Q = ("(SELECT q.id FROM qualifying q JOIN races r ON r.id = q.race_id "
+         "WHERE r.year = {} AND r.round = {} AND q.position = {} LIMIT 1)")
+
+    def test_a_qualifying_sheet_with_a_place_missing_is_refused(self):
+        # P20 moved to P21: every row is loaded, so no warning excuses it.
+        self.edit(f"UPDATE qualifying SET position = 21 WHERE id = {self.Q.format(2024, 1, 20)}")
+        self.refused("every qualifying session's places run from 1 with no gap")
+
+    def test_a_qualifying_sheet_with_a_repeated_place_is_refused(self):
+        self.edit(f"UPDATE qualifying SET position = 19 WHERE id = {self.Q.format(2024, 1, 20)}")
+        self.refused("no qualifying session puts two drivers on one place")
+
+    def test_a_declared_repeat_excepts_its_place_and_not_the_sheet(self):
+        self.edit(f"UPDATE qualifying SET position = 17 WHERE id = {self.Q.format(2017, 18, 18)}")
+        self.refused("no qualifying session puts two drivers on one place")
+
+    def test_a_third_driver_on_a_declared_repeat_is_refused(self):
+        self.edit(f"UPDATE qualifying SET position = 19 WHERE id = {self.Q.format(2017, 18, 18)}")
+        self.refused("no qualifying session puts two drivers on one place")
+
+    def test_a_declared_repeat_f1db_has_corrected_is_refused(self):
+        self.edit(f"UPDATE qualifying SET position = 20 WHERE id = {self.Q.format(2017, 18, 19)}")
+        self.refused("no qualifying session puts two drivers on one place")
+
+    def test_a_driver_missing_from_a_qualifying_sheet_warns_and_does_not_fail(self):
+        # A new driver qualifies before the register holds them: the build
+        # skips the row, and the hole is that driver's.
+        self.edit(f"DELETE FROM qualifying WHERE id = {self.Q.format(2024, 1, 15)}")
+        code, out = run_section(self.db)
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] every qualifying row in the harvest is loaded", out)
 
     def test_a_pre_qualifying_sheet_with_its_drivers_swapped_is_refused(self):
         # Blundell went through at Monza 1991 and Chaves did not; swapping

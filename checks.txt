@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,228 checks: 1,222 passed, 6 warned, 0 failed.
+1,231 checks: 1,225 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -567,10 +567,13 @@ PRACTICE AND SPRINT QUALIFYING (LV-03)
   PASS  every sprint_qualifying row cites F1DB
   PASS  every practice row in the harvest is loaded
   PASS  every sprint_qualifying row in the harvest is loaded
+  PASS  every qualifying row in the harvest is loaded
   PASS  no practice session puts two drivers on one place
-  PASS  every practice session's places run from 1 with no gap
+  PASS  every practice session's places run from 1 with no gap, bar the 2 F1DB publishes with one
   PASS  no sprint_qualifying session puts two drivers on one place
   PASS  every sprint_qualifying session's places run from 1 with no gap
+  PASS  no qualifying session puts two drivers on one place, bar the 3 F1DB publishes that way
+  PASS  every qualifying session's places run from 1 with no gap, bar the 3 F1DB publishes with one
   PASS  within every practice session a later place is never quicker, and no timed driver sits below an untimed one
   PASS  every practice gap is the lap minus the leader's
   PASS  every practice interval is the lap minus the car ahead's

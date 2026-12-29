@@ -5486,15 +5486,24 @@ def practice_and_sprint_qualifying():
                           (F1DB,)).fetchone()[0]
         check(f"every {t} row cites F1DB", bad == 0, f"{bad} cite another source")
 
+    # Qualifying is held to its sheet by the next two groups of checks, as
+    # the other two are (CR-85): build.py used to drop a row that named a
+    # driver twice, and the place it left empty failed nothing.
+    #
     # What the harvest holds per session, against what loaded. A session the
     # build took fewer rows of had a driver the register does not place - a
-    # Friday driver with no line in F1DB_PRACTICE_DRIVERS yet - and that is a
+    # Friday driver with no line in F1DB_PRACTICE_DRIVERS yet, or in
+    # qualifying a new driver with none in F1DB_DRIVERS - and that is a
     # line to add, not a reason to hold up a refresh carrying a race's
     # results: it warns, and its places are exempt from the gap check below.
     here = os.path.dirname(os.path.abspath(__file__))
     held = {}
-    for t, fname, keyed in (("practice", "practice.txt", True),
-                            ("sprint_qualifying", "sprint_qualifying.txt", False)):
+    # Each table, the SQL naming a row's session, and the file it is read
+    # from. Two of the three hold one session a weekend, named here.
+    SHEETS = (("practice", "p.session", "practice.txt"),
+              ("sprint_qualifying", "'sq'", "sprint_qualifying.txt"),
+              ("qualifying", "'q'", "qualifying.txt"))
+    for t, sess, fname in SHEETS:
         path = os.path.join(here, "harvest", fname)
         counts = Counter()
         if os.path.exists(path):
@@ -5503,10 +5512,11 @@ def practice_and_sprint_qualifying():
                     if not line.strip() or line.startswith("#"):
                         continue
                     part = line.split("|")
-                    counts[(int(part[0]), int(part[1]), part[2] if keyed else "sq")] += 1
+                    session = part[2] if t == "practice" else sess.strip("'")
+                    counts[(int(part[0]), int(part[1]), session)] += 1
         held[t] = counts
     short = {}
-    for t, sess in (("practice", "p.session"), ("sprint_qualifying", "'sq'")):
+    for t, sess, _ in SHEETS:
         stored = Counter({(y, r, s_): n for y, r, s_, n in con.execute(
             f"""SELECT r.year, r.round, {sess}, COUNT(*) FROM {t} p
                 JOIN races r ON r.id = p.race_id GROUP BY 1, 2, 3""")})
@@ -5515,7 +5525,8 @@ def practice_and_sprint_qualifying():
              "" if not short[t] else
              f"{sum(held[t][k] - stored.get(k, 0) for k in short[t])} rows short in "
              f"{', '.join(f'{y} r{r} {s_}' for y, r, s_ in sorted(short[t])[:4])}: a "
-             f"driver the register does not hold (add them to F1DB_PRACTICE_DRIVERS "
+             f"driver the register does not hold (add them to "
+             f"{'F1DB_DRIVERS' if t == 'qualifying' else 'F1DB_PRACTICE_DRIVERS'} "
              f"in data/drivers.py), or a round races does not")
 
     # One place per driver per session, never two drivers on one; and the
@@ -5523,19 +5534,39 @@ def practice_and_sprint_qualifying():
     # warning above names, where the hole is the driver it is about. Only the
     # hole is excused there: a repeat in a short session is still the sheet
     # wrong (review of #707).
-    for t, sess in (("practice", "p.session"), ("sprint_qualifying", "'sq'")):
-        repeats = con.execute(f"""SELECT COUNT(*) FROM (SELECT 1 FROM {t} p
-            WHERE p.position IS NOT NULL GROUP BY p.race_id, {sess}
-            HAVING COUNT(*) != COUNT(DISTINCT p.position))""").fetchone()[0]
-        check(f"no {t} session puts two drivers on one place", repeats == 0,
-              f"{repeats} sessions")
-        # Two sheets F1DB publishes with a place missing, declared as
+    for t, sess, _ in SHEETS:
+        # Three qualifying sheets F1DB publishes with two drivers on one
+        # place, declared as published, by the place and how many are on it
+        # (CR-85): Bianchi and Reventlow 15th in Belgium in 1960, Marsh and
+        # Bianchi 22nd there in 1961, and Grosjean and Gasly 19th in Mexico
+        # in 2017. A declaration F1DB has corrected is refused too.
+        SHEET_REPEATS = {"qualifying": {(1960, 5, "q"): {15: 2}, (1961, 3, "q"): {22: 2},
+                                        (2017, 18, "q"): {19: 2}}}
+        declared = SHEET_REPEATS.get(t, {})
+        shared = {}
+        for y, r_, s_, pos, n_ in con.execute(f"""SELECT r.year, r.round, {sess},
+                p.position, COUNT(*) FROM {t} p JOIN races r ON r.id = p.race_id
+                WHERE p.position IS NOT NULL GROUP BY p.race_id, 3, p.position
+                HAVING COUNT(*) > 1"""):
+            shared.setdefault((y, r_, s_), {})[pos] = n_
+        repeats = sorted(k for k in set(shared) | set(declared)
+                         if shared.get(k) != declared.get(k))
+        check(f"no {t} session puts two drivers on one place"
+              + (f", bar the {len(declared)} F1DB publishes that way" if declared else ""), not repeats,
+              f"{len(repeats)} sessions"
+              + "".join(f", {y} r{r_}" for y, r_, _ in repeats[:4]))
+        # Five sheets F1DB publishes with a place missing, declared as
         # published: the 1984 Portuguese warm-up has no P18 and the 1992
-        # Hungarian pre-qualifying no P4. The build dropped nothing - the
-        # harvest has the same rows - so the warning above cannot excuse them.
-        # Declared by the place, not the session, so any other hole on those
-        # two sheets is still refused (review of #714).
-        SHEET_HOLES = {(1984, 16, "warm_up"): {18}, (1992, 11, "pre_qualifying"): {4}}
+        # Hungarian pre-qualifying no P4; and in qualifying the 1952 German
+        # sheet has no P28 or P31, and the Belgian ones of 1960 and 1961 miss
+        # the place beside the one they give twice. The build dropped nothing
+        # - the harvest has the same rows - so the warning above cannot excuse
+        # them. Declared by the place, not the session, so any other hole on
+        # those sheets is still refused (review of #714).
+        SHEET_HOLES = {
+            "practice": {(1984, 16, "warm_up"): {18}, (1992, 11, "pre_qualifying"): {4}},
+            "qualifying": {(1952, 6, "q"): {28, 31}, (1960, 5, "q"): {16}, (1961, 3, "q"): {21}},
+        }.get(t, {})
         places = {}
         for y, r_, s_, pos in con.execute(f"""SELECT r.year, r.round, {sess}, p.position
                 FROM {t} p JOIN races r ON r.id = p.race_id WHERE p.position IS NOT NULL"""):
@@ -5544,7 +5575,8 @@ def practice_and_sprint_qualifying():
                  if min(got) < 1
                  or (k not in short[t]
                      and set(range(1, max(got) + 1)) - got != SHEET_HOLES.get(k, set()))]
-        check(f"every {t} session's places run from 1 with no gap",
+        bar = f", bar the {len(SHEET_HOLES)} F1DB publishes with one" if SHEET_HOLES else ""
+        check(f"every {t} session's places run from 1 with no gap{bar}",
               not holes, f"{len(holes)} sessions")
 
     # THE VALUES. The checks above hold for any shuffle of drivers and times;
