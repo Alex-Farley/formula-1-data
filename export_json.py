@@ -198,6 +198,8 @@ def main(argv=None):
         "governance": dump(con, "governance", "year"),
         "personnel": dump(con, "personnel", "full_name"),
         "records": dump(con, "records", "category"),
+        # The ranked list behind each record (PD-61), keyed to it by record_key.
+        "record_rankings": dump(con, "record_rankings", "record_key, place"),
         "glossary": dump(con, "glossary", "term"),
         "races": dump(con, "races", "year, round"),
         # The current season's timetable (LV-02): starts in UTC with the

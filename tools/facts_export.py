@@ -307,8 +307,8 @@ def recount(src, dst):
 
 
 def recount_records(src, dst):
-    """The records table, derived again by build.py's definitions over the
-    artefact's rows. A record whose definition reads a table the artefact
+    """The records table and record_rankings, the list behind each record,
+    derived again by build.py's definitions over the artefact's rows. A record whose definition reads a table the artefact
     leaves out is left out with it. Each row keeps f1.db's id, family and
     headline for its key, and carries no detail (UNGRANTED)."""
     import build
@@ -320,6 +320,7 @@ def recount_records(src, dst):
     as_of = dst.execute(
         "SELECT MAX(date_iso) FROM races WHERE status = 'completed'").fetchone()[0]
     cols = [c[1] for c in dst.execute("PRAGMA table_info(records)")]
+    dst.execute("DELETE FROM record_rankings")
     dst.execute("DELETE FROM records")
     for r in rows:
         if r["key"] not in stored:
@@ -329,6 +330,7 @@ def recount_records(src, dst):
                     confidence=confidence)
         dst.execute(f"INSERT INTO records ({', '.join(cols)}) VALUES "
                     f"({', '.join('?' * len(cols))})", [vals[c] for c in cols])
+    build.insert_record_rankings(dst.cursor(), rows)
     missing = sorted(set(stored) - {r["key"] for r in rows} - leave)
     if missing:
         raise SystemExit(f"records: in f1.db and not derived here: {', '.join(missing)}")
@@ -397,7 +399,7 @@ def _meta(src, records_out=()):
                     "under CC BY 4.0, so some values differ from f1.db's: python3 "
                     "tools/facts_artefact.py --diff, in a checkout of the same version, "
                     "lists each one. drivers.poles, drivers.fastest_laps, "
-                    "constructors.poles and records are counted again from this file's "
+                    "constructors.poles, records and record_rankings are counted again from this file's "
                     "own rows"
                     + (f", and these records, whose definitions read a table this file "
                        f"leaves out, are not in it: {', '.join(records_out)}."
@@ -529,7 +531,7 @@ def check(src, path):
         where = f" WHERE {decl[t]['where']}" if decl[t]["where"] else ""
         n = src.execute(f'SELECT COUNT(*) FROM "{t}"{where}').fetchone()[0]
         m = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
-        if t != "records" and n != m:
+        if t not in ("records", "record_rankings") and n != m:
             bad.append(f"{t}: {m} rows, and the declaration carries {n}")
         # The registry's own tables name sources rather than cite them.
         if "source_id" in cols and t not in fa.APPARATUS:

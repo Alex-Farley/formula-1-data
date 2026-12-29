@@ -2065,7 +2065,16 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
   sentence nor the runs, rather than two figures for one record. A run that
   reaches the latest completed race says so. `recordLead` lays the page out
   for both renderers; `smoke.mjs` (*/records/:key*) reads the lead, the
-  strip and the runs in both halves and against the race records.
+  strip and the runs in both halves and against the race records. Every
+  record's page then carries the ranked list behind it (PD-61 #796), who is
+  second and how close, between the runs and the derivation: a plain table
+  (§3) of `record_rankings`, the first ten places and any level with the
+  tenth, headed *The ranking*, with the places level with the record marked
+  as its leader, the figure's column named for the record's unit, and one
+  line in its footer band saying where the list stops. A record that counts its holders
+  and ranks none, as *Won on championship debut* does, heads its list *Who
+  they are* and gives it no place and no figure. `recordRanking` chooses the
+  columns for both renderers.
 - **A leaderboard on a phone** (provisional, VD-114 #1336; approved as the
   mockup `docs/critiques/2026-11-13-visual-design/P13-records-leaderboard-phone.html`):
   below 768 px (`PHONE`, the page's width, not the plot's) each of

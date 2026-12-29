@@ -881,6 +881,9 @@ TABLE_PROVENANCE = [
     ("records", 10, 0,
      "Derived in build.py from the race records; each row's detail names its "
      "inputs and rule. verify.py recomputes a sample by a different query."),
+    ("record_rankings", 10, 0,
+     "Derived with records, from the rows each record is read off. verify.py "
+     "recounts every place by a different route."),
     # Sourced, and simply never given the column.
     ("circuit_layouts", 17, 0, "Wikipedia per-circuit articles; see ATTRIBUTION.md."),
     ("article_images", 15, 1,

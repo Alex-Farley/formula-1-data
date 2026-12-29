@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { Confidence, Fields, Onward, Page, Section } from '../components/Page.jsx'
+import DataTable from '../components/DataTable.jsx'
 import Outline, { NoOutline } from '../components/Outline.jsx'
 import { Result } from '../components/States.jsx'
 import { DateText, Dated } from '../components/Dates.jsx'
@@ -13,9 +14,12 @@ import {
   DERIVATION_NOTE,
   LONGEST_RUNS,
   RECORD,
+  RECORD_RANKING,
   holderPath,
+  holdsRecord,
   recordLead,
   recordRacesNote,
+  recordRanking,
   recordSources,
   streakRaces,
   streakRuns,
@@ -29,14 +33,15 @@ import { useQueries } from '../data/useQuery.js'
  *
  * A record was a row in a table and nothing else: a reader citing "the most
  * Grand Prix wins" could cite /records and hope the row was still where they
- * left it. The page is the row, and nothing more - the figure, whose it is,
- * how it is derived and as of when - because the row is the citation, and the
- * citation block every page carries names this address. The address is the
+ * left it. The page is the row - the figure, whose it is, how it is derived
+ * and as of when - because the row is the citation, and the citation block
+ * every page carries names this address. The address is the
  * record's key, never its id, which moves (DA-26).
  *
  * It opens on the record (VD-112): the number large with the words that give
  * it meaning, and, for a record that is a run of races, the races and the
  * longest runs there have been, counted here under the record's own rule.
+ * Then the ranked list behind it, who is next and how close (PD-61).
  *
  * scripts/prerender.js writes the same page for every key the database holds,
  * from the same queries.
@@ -47,6 +52,7 @@ export default function Record() {
   const state = useQueries({
     record: [RECORD, [key]],
     sources: [recordSources(key), [key]],
+    ranking: [RECORD_RANKING, [key]],
     runs: runs ? [runs] : null,
     races: runs ? [streakRaces(key)] : null,
   })
@@ -65,7 +71,14 @@ export default function Record() {
             </Page>
           )
         }
-        return <RecordBody record={record} lead={recordLead(record, data.runs?.rows, data.races?.rows)} sources={data.sources.rows} />
+        return (
+          <RecordBody
+            record={record}
+            lead={recordLead(record, data.runs?.rows, data.races?.rows)}
+            ranked={data.ranking.rows}
+            sources={data.sources.rows}
+          />
+        )
       }}
     </Result>
   )
@@ -85,8 +98,21 @@ function Parts({ parts }) {
   )
 }
 
-function RecordBody({ record, lead, sources }) {
+// The column the page draws as a link; the rest are the columns' own text.
+const linkHolder = (column) =>
+  column.key === 'holder'
+    ? {
+        ...column,
+        render: (name, row) => {
+          const path = holderPath(row)
+          return path ? <Link to={`/${path}`}>{name}</Link> : name
+        },
+      }
+    : column
+
+function RecordBody({ record, lead, ranked, sources }) {
   const holder = holderPath(record)
+  const ranking = recordRanking(record, ranked)
   return (
     <Page title={NAMES.record(record.record).headline} trail={TRAIL.record(record.key, record.record)} sources={sources}>
       <Section>
@@ -141,6 +167,17 @@ function RecordBody({ record, lead, sources }) {
           </p>
         </Section>
       )}
+
+      <Section title={ranking.title} id="ranking">
+        <DataTable
+          rows={ranked}
+          rowKey={(row) => row.place}
+          sortable={false}
+          leader={holdsRecord}
+          columns={ranking.columns.map(linkHolder)}
+          footer={ranking.note}
+        />
+      </Section>
 
       <Section title={DERIVATION} id={DERIVATION_ID}>
         <p className="note">{DERIVATION_NOTE}</p>

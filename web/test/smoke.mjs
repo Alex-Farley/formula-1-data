@@ -10207,6 +10207,26 @@ try {
       const html = (await (await fetch(`${BASE}/records/${rec.key}`)).text()).split('<article class="page">')[1] ?? ''
       is(staticLead(html).join(' | '), app.join(' | '), 'and the static page states the same figures, in order')
 
+      // PD-61: the ranked list behind it, as record_rankings holds it.
+      const places = db.prepare('SELECT * FROM record_rankings WHERE record_key = ? ORDER BY place').all(rec.key)
+      const drawn = await page.$$eval('#root main #ranking', ([el]) => {
+        const table = el.closest('section').querySelector('table')
+        return [...table.tBodies[0].rows].map((tr) => ({
+          leader: tr.classList.contains('is-leader'),
+          text: [...tr.cells].map((c) => c.textContent.replace(/\s+/g, ' ').trim()),
+          href: tr.querySelector('th a')?.getAttribute('href') ?? null,
+        }))
+      })
+      is(
+        drawn.map((r) => r.text.slice(0, 3).join(' ')).join(' | '),
+        places.map((p) => `${p.position} ${p.holder} ${p.value}`).join(' | '),
+        `and the ranking gives its ${places.length} places in order`,
+      )
+      truthy(
+        drawn.every((r, i) => r.leader === (places[i].position === 1)) && drawn.every((r) => r.href),
+        'with those level with the record marked, and every holder linked',
+      )
+
       // CR-53: the derivation is schema prose, and the page says so over it,
       // in both halves; a search result's description carries none of it.
       const over = await page.$eval('#root main #how-it-is-derived', (el) =>
@@ -10221,6 +10241,20 @@ try {
         `and its description names no table or column (${described})`,
       )
     }
+
+    // PD-61: every record's page carries its list, not the few opened above:
+    // each served page's table has a row for each place, its holder in it.
+    const short = []
+    const keys = db.prepare('SELECT key FROM records ORDER BY id').all()
+    for (const { key } of keys) {
+      const html = await (await fetch(`${BASE}/records/${key}`)).text()
+      const list = html.split('id="ranking"')[1]?.split('id="how-it-is-derived"')[0] ?? ''
+      const served = [...list.matchAll(/<th scope="row"[^>]*>([\s\S]*?)<\/th>/g)].map((m) => servedText(m[1]))
+      const held = db.prepare('SELECT holder FROM record_rankings WHERE record_key = ? ORDER BY place').all(key)
+      if (!held.length || served.join('|') !== held.map((p) => p.holder).join('|')) short.push(`${key} (${served.length} of ${held.length})`)
+    }
+    atLeast(keys.length, 100, 'the ranked list is read on every record page')
+    is(short.join(', '), '', 'and each lists the holders record_rankings holds, in order')
 
     // VD-112: a record that is a run of races draws the run's races and the
     // longest runs, counted in the page. Held here against the record the

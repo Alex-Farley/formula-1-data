@@ -4900,10 +4900,15 @@ def _stage_31_records(b):
              1 if r["key"] in RECORD_HEADLINES else 0, r["record"], r["holder"],
              r["holder_table"], r["holder_id"], r["value"], r["value_num"], r["unit"],
              r["detail"], as_of))
+    insert_record_rankings(cur, rows)
     # Every holder_id must be a row in the table it names, now, not in verify -
     # a record that points at nothing is a build defect, not a data finding.
     for r in cur.execute("""SELECT key, holder_table, holder_id FROM records
-                            WHERE holder_id IS NOT NULL""").fetchall():
+                            WHERE holder_id IS NOT NULL
+                            UNION
+                            SELECT r.key, r.holder_table, p.holder_id FROM record_rankings p
+                              JOIN records r ON r.key = p.record_key
+                             WHERE p.holder_id IS NOT NULL""").fetchall():
         if not cur.execute(f"SELECT 1 FROM {r[1]} WHERE id = ?", (r[2],)).fetchone():
             raise SystemExit(f"records: {r[0]} names {r[1]}.{r[2]}, which does not exist")
     print(f"  records: {len(rows)} derived, as of {as_of}")
@@ -7190,6 +7195,22 @@ def _through_ties(after, limit):
     return rest
 
 
+# A record's page lists the first ten places of its ranking (PD-61), and every
+# row level with the tenth. A tie that would carry the list past RANKED_MOST is
+# left off whole instead - never cut inside, which would pick by name - unless
+# it is the only one there is.
+RANKED = 10
+RANKED_MOST = 20
+
+
+def _ranked(rows):
+    """The rows of `rows`, best first, that a record's ranking keeps."""
+    kept = _through_ties(rows, RANKED)
+    if len(kept) > RANKED_MOST:
+        kept = [r for r in kept if r[0] != kept[-1][0]] or kept
+    return kept
+
+
 def _rest(rows, leaders, limit=3):
     """The rows after the leaders, for the detail's 'Next:'."""
     return _through_ties([r for r in rows if r not in leaders], limit)
@@ -7356,6 +7377,10 @@ def derive_records(cur, leave_out=frozenset()):
     the facts artefact, which has no circuit_layouts. A key named here that
     no guard below skips is refused, rather than derived anyway.
 
+    Each dict's "ranking" is what `record_rankings` holds for the record: the
+    leading places of the same rows the record is read off (rank(), below),
+    so the holder and the list under it cannot disagree.
+
     Returns the rows in the order they are numbered, as dicts."""
     guarded = {"longest-circuit"}
     if set(leave_out) - guarded:
@@ -7375,6 +7400,38 @@ def derive_records(cur, leave_out=frozenset()):
                         holder_table=table,
                         holder_id=str(holders[0][1]) if len(holders) == 1 else None,
                         value_num=value_num, unit=unit, value=value, detail=detail))
+
+    rankings = {}
+
+    def rank(key, rows, note=None, figure=None, biggest=True):
+        """`key`'s ranking, from every row the record was read off, best
+        first: (value, name, id, ...) tuples, whose id is None or a tuple
+        where the place is a pair's and not one holder's. `figure(row)` is the
+        value for display and `note(row)` what it was taken over - a season, a
+        race, a run's two ends. Level rows share a position, and the next one
+        counts them: 1, 2, 2, 4."""
+        figures = [r[0] for r in rows]
+        if key in rankings or figures != sorted(figures, reverse=biggest):
+            raise SystemExit(f"records: {key} is ranked twice, or its rows are not in order")
+        places, position = [], 0
+        for i, r in enumerate(_ranked(rows), 1):
+            if not places or r[0] != places[-1]["value_num"]:
+                position = i
+            places.append(dict(position=position, holder=r[1],
+                               holder_id=None if isinstance(r[2], tuple) else str(r[2]),
+                               value=figure(r) if figure else _num(r[0]), value_num=r[0],
+                               note=note(r) if note else None))
+        rankings[key] = places
+
+    def members(key, rows):
+        """The ranking of a record that counts its holders - the drivers who
+        won on debut - and ranks none of them: each (name, id, note), with no
+        position and no figure."""
+        rankings[key] = [dict(position=None, holder=name, holder_id=str(i), value=None,
+                              value_num=None, note=note) for name, i, note in rows]
+
+    def years(a, b):
+        return str(a) if a == b else f"{a}-{b}"
 
     # The seasons a count of completed races spans: from the completed races,
     # not the seasons table, which holds the next season before a race of it
@@ -7409,6 +7466,7 @@ def derive_records(cur, leave_out=frozenset()):
                   FROM seasons s JOIN drivers d ON d.id = s.drivers_champion
                  GROUP BY d.id ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-drivers-titles", rows, lambda r: r[3])
     add("most-drivers-titles", "drivers", "Most drivers' championships",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "titles",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7434,6 +7492,7 @@ def derive_records(cur, leave_out=frozenset()):
         rows = q(f"SELECT {col}, full_name, id FROM drivers WHERE {col} IS NOT NULL "
                  f"ORDER BY {col} DESC, full_name")
         lead = _leaders(rows)
+        rank(key, rows)
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers",
             lead[0][0], unit, _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
             f"{rule}. verify.py holds the column equal to the race records for every "
@@ -7443,6 +7502,7 @@ def derive_records(cur, leave_out=frozenset()):
                   FROM race_entries e JOIN drivers d ON d.id = e.driver_id
                  GROUP BY d.id ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-race-entries", rows)
     add("most-race-entries", "drivers", "Most championship race entries",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "entries",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7456,6 +7516,7 @@ def derive_records(cur, leave_out=frozenset()):
                    FROM race_entries e JOIN drivers d ON d.id = e.driver_id
                   GROUP BY d.id HAVING n >= ? ORDER BY pct DESC, d.full_name""", RATE_FLOOR)
     lead = _leaders(rows)
+    rank("highest-win-rate", rows, lambda r: f"{r[3]} of {r[4]}", lambda r: f"{r[0]:.2f}%")
     add("highest-win-rate", "drivers", "Highest win rate", [(r[1], r[2]) for r in lead],
         "drivers", lead[0][0], "per cent",
         f"{lead[0][0]:.2f}% ({_num(lead[0][3])} wins from {_num(lead[0][4])} starts)",
@@ -7479,6 +7540,12 @@ def derive_records(cur, leave_out=frozenset()):
         "race_entries rows with finish_position = 1 per driver per season. "
         + "; ".join(f"{r[1]}, {r[3]}: {r[0]} of {races_in[r[3]]}" for r in lead)
         + ". Next: " + ", ".join(f"{r[1]} {r[0]} ({r[3]})" for r in _rest(rows, lead)) + ".")
+
+    # A season's figure is set beside the races there were to take it from.
+    of_season = lambda r: f"of the {races_in[r[3]]} races in {r[3]}"      # noqa: E731
+    share = lambda r: f"{r[0]:.2f}%"                                      # noqa: E731
+
+    rank("most-wins-in-a-season", rows, of_season)
 
     # Consecutive records walk every completed race in date order.
     run_order = q("""SELECT id, year, name_used FROM races WHERE status = 'completed'
@@ -7510,9 +7577,34 @@ def derive_records(cur, leave_out=frozenset()):
                     holders.append((k, start, (year, name)))
         return best, holders
 
-    best, holders = streak("e.finish_position = 1")
     names = dict(q("SELECT id, full_name FROM drivers"))
     team_names = dict(q("SELECT id, name FROM constructors"))
+
+    def rank_runs(key, where, who="e.driver_id"):
+        """The ranking of a streak() record: every run of consecutive
+        completed races, a holder's second-longest as well as the longest,
+        level runs in the order they began. streak() keeps the record's
+        holders alone."""
+        hit = {}
+        for rid, k in q(f"""SELECT e.race_id, {who} FROM race_entries e
+                            WHERE {where} AND {who} IS NOT NULL"""):
+            hit.setdefault(rid, set()).add(k)
+        label = names if who == "e.driver_id" else team_names
+        going, runs = {}, []
+        for i, (rid, *race) in enumerate([*run_order, (None, None, None)]):
+            now = hit.get(rid, set())
+            for k in [k for k in going if k not in now]:
+                start, first, latest = going.pop(k)
+                runs.append((i - start, label[k], k, start,
+                             f"{race_name(*first)} to {race_name(*latest)}"
+                             + (" (ongoing)" if rid is None else "")))
+            for k in now:
+                start, first, _ = going.get(k, (i, race, None))
+                going[k] = (start, first, race)
+        rank(key, sorted(runs, key=lambda r: (-r[0], r[3], r[1])), lambda r: r[4])
+
+    best, holders = streak("e.finish_position = 1")
+    rank_runs("most-consecutive-wins", "e.finish_position = 1")
     add("most-consecutive-wins", "drivers", "Most consecutive wins",
         [(names[h[0]], h[0]) for h in holders], "drivers", best, "wins",
         (f"{best}, {race_name(*holders[0][1])} to {race_name(*holders[0][2])}"
@@ -7536,6 +7628,7 @@ def derive_records(cur, leave_out=frozenset()):
                                      AND w.finish_position = 1
                  ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-entries-before-first-win", rows, lambda r: f"before the {race_name(r[3], r[4])}")
     add("most-entries-before-first-win", "drivers", "Most race entries before a first win",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "entries",
         (f"{_num(lead[0][0])}, before the {race_name(lead[0][3], lead[0][4])}"
@@ -7551,6 +7644,11 @@ def derive_records(cur, leave_out=frozenset()):
                        JOIN drivers d ON d.id = e.driver_id
                       WHERE {where} AND d.born IS NOT NULL AND r.date_iso IS NOT NULL
                       ORDER BY days {'DESC' if biggest else 'ASC'}, d.full_name""")
+        # A driver's best alone: every later win of the youngest winner's is
+        # by a driver older than he then was, and is not another place.
+        placed = set()
+        rank(key, [r for r in rows if not (r[2] in placed or placed.add(r[2]))],
+             lambda r: race_name(r[3], r[4]), lambda r: _age_text(r[5], r[6]), biggest)
         lead = _leaders(rows, biggest)
         excluded = q(f"""SELECT COUNT(DISTINCT e.driver_id) FROM race_entries e
                           JOIN drivers d ON d.id = e.driver_id
@@ -7581,6 +7679,7 @@ def derive_records(cur, leave_out=frozenset()):
                    AND d.died < (SELECT MAX(date_iso) FROM races r
                                   WHERE r.year = s.year AND r.status = 'completed')
                  ORDER BY s.year""")
+    members("posthumous-champion", [(r[1], r[2], f"{r[0]}, died {r[3]}") for r in rows])
     add("posthumous-champion", "drivers",
         "Champion crowned posthumously" + ("s" if len(rows) > 1 else ""),
         [(r[1], r[2]) for r in rows], "drivers", len(rows), "champions",
@@ -7595,6 +7694,7 @@ def derive_records(cur, leave_out=frozenset()):
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
     first_cc = q("SELECT MIN(year) FROM seasons WHERE constructors_champion IS NOT NULL")[0][0]
+    rank("most-constructors-titles", rows, lambda r: r[3])
     add("most-constructors-titles", "constructors", "Most constructors' championships",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "titles",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7602,6 +7702,19 @@ def derive_records(cur, leave_out=frozenset()):
         f"in {first_cc}. " + "; ".join(f"{r[1]}: {r[3]}" for r in lead)
         + f". Next: {_also(rows, lead, 1)}.")
 
+    def rank_title_runs(key, col, label):
+        """Every run of titles in consecutive seasons, level runs in the
+        order they began."""
+        runs = []
+        for year, k in q(f"SELECT year, {col} FROM seasons WHERE {col} IS NOT NULL ORDER BY year"):
+            if runs and runs[-1][0] == k and runs[-1][2] == year - 1:
+                runs[-1][2] = year
+            else:
+                runs.append([k, year, year])
+        rank(key, sorted(((b - a + 1, label[k], k, a, b) for k, a, b in runs),
+                         key=lambda r: (-r[0], r[3])), lambda r: years(r[3], r[4]))
+
+    rank_title_runs("most-consecutive-constructors-titles", "constructors_champion", team_names)
     run, best, holders = None, 0, []
     for year, cid, name in q("""SELECT s.year, c.id, c.name FROM seasons s
                                 JOIN constructors c ON c.id = s.constructors_champion
@@ -7627,6 +7740,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows = q("SELECT wins, name, id FROM constructors WHERE wins IS NOT NULL ORDER BY wins DESC, name")
     lead = _leaders(rows)
+    rank("most-constructor-wins", rows)
     add("most-constructor-wins", "constructors", "Most Grand Prix wins by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "wins",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7640,6 +7754,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.finish_position = 1
                  GROUP BY r.year, c.id ORDER BY n DESC, r.year, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-wins-in-a-season", rows, of_season)
     add("most-constructor-wins-in-a-season", "constructors", "Most wins in a season by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "wins",
         tie_value(lead, lambda r: f"{_num(r[0])} of the {races_in[r[3]]} races in {r[3]}",
@@ -7659,6 +7774,8 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.finish_position = 1 AND {SEASON_OVER}
                  GROUP BY r.year, c.id ORDER BY pct DESC, r.year, c.name""")
     lead = _leaders(rows)
+    share_of = lambda r: f"{r[4]} of {races_in[r[3]]}, {r[3]}"            # noqa: E731
+    rank("highest-season-win-share-constructor", rows, share_of, share)
     add("highest-season-win-share-constructor", "constructors",
         "Highest share of a season's races won by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "per cent",
@@ -7674,6 +7791,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE table_type = 'constructors' AND points IS NOT NULL
                  GROUP BY year, constructor_id ORDER BY pts DESC, year""")
     lead = _leaders(rows)
+    rank("most-constructor-points-in-a-season", rows, lambda r: str(r[3]))
     add("most-constructor-points-in-a-season", "constructors",
         "Most points in a season by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "points",
@@ -7691,6 +7809,7 @@ def derive_records(cur, leave_out=frozenset()):
                 HAVING SUM(CASE WHEN e.finish_position = 1 THEN 1 ELSE 0 END) = 0
                  ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-races-without-a-win-constructor", rows, lambda r: years(r[3], r[4]))
     add("most-races-without-a-win-constructor", "constructors",
         "Most Grands Prix entered without a win by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races",
@@ -7715,6 +7834,7 @@ def derive_records(cur, leave_out=frozenset()):
                  GROUP BY c.id ORDER BY r.date_iso""")
     first_race = q("SELECT MIN(date_iso) FROM races WHERE status = 'completed'")[0][0]
     no_cons = q("SELECT COUNT(*) FROM race_entries WHERE constructor_id IS NULL")[0][0]
+    members("won-on-debut-constructor", [(r[1], r[2], race_name(r[0], r[3])) for r in rows])
     add("won-on-debut-constructor", "constructors", "Won on championship debut",
         [(r[1], r[2]) for r in rows], "constructors", len(rows), "constructors",
         f"{len(rows)} constructors",
@@ -7742,6 +7862,7 @@ def derive_records(cur, leave_out=frozenset()):
                    AND {SEASON_OVER}
                  ORDER BY m, a.year""")
     lead = _leaders(rows, biggest=False)
+    rank("closest-championship-margin", rows, lambda r: f"{r[3]}, over {r[5]}", biggest=False)
     add("closest-championship-margin", "races", "Closest drivers' championship margin",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "points",
         tie_value(lead, lambda r: f"{_num(r[0])} point{'s' if r[0] != 1 else ''}, {r[3]}",
@@ -7765,6 +7886,8 @@ def derive_records(cur, leave_out=frozenset()):
     held = q("SELECT COUNT(*) FROM qualifying WHERE position = 2 AND gap GLOB '+[0-9]*.[0-9]*'")[0][0]
     ties = q("""SELECT COUNT(*) FROM qualifying WHERE position = 2
                   AND gap GLOB '+[0-9]*.[0-9]*' AND CAST(SUBSTR(gap, 2) AS REAL) = 0""")[0][0]
+    rank("closest-pole-margin", rows, lambda r: f"{r[3]} over {r[4]}" if r[3] else None,
+         lambda r: f"{r[0]:.3f}", biggest=False)
     add("closest-pole-margin", "races", "Closest pole position margin",
         [(r[1], r[2]) for r in lead], "races", lead[0][0], "seconds",
         f"{lead[0][0]:.3f} s" + (" each" if len(lead) > 1 else ""),
@@ -7785,6 +7908,7 @@ def derive_records(cur, leave_out=frozenset()):
                                       AND r.status = 'completed')
                      GROUP BY u.id ORDER BY km DESC, u.name""")
         lead = _leaders(rows)
+        rank("longest-circuit", rows)
         add("longest-circuit", "races", "Longest circuit used for a championship race",
             [(r[1], r[2]) for r in lead], "circuits", lead[0][0], "km",
             f"{_num(lead[0][0])} km" + (" each" if len(lead) > 1 else ""),
@@ -7801,6 +7925,8 @@ def derive_records(cur, leave_out=frozenset()):
     pl = q("""SELECT COUNT(*) FROM race_entries WHERE finish_position = 1
                 AND grid IS NULL AND grid_text = 'PL'""")[0][0]
     nogrid = q("SELECT COUNT(*) FROM race_entries WHERE finish_position = 1 AND grid IS NULL")[0][0]
+    rank("lowest-grid-position-for-a-winner", rows, lambda r: race_name(r[3], r[4]),
+         lambda r: _ordinal(r[0]))
     add("lowest-grid-position-for-a-winner", "races", "Lowest grid position for a race winner",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "grid position",
         tie_value(lead, lambda r: f"{_ordinal(r[0])}, {race_name(r[3], r[4])}",
@@ -7818,6 +7944,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE r.status = 'completed'
                  GROUP BY r.id ORDER BY n, r.date_iso""")
     lead = _leaders(rows, biggest=False)
+    rank("fewest-classified-finishers", rows, biggest=False)
     add("fewest-classified-finishers", "races", "Fewest classified finishers in a race",
         [(r[1], r[2]) for r in lead], "races", lead[0][0], "cars",
         f"{lead[0][0]} classified" + (" each" if len(lead) > 1 else ""),
@@ -7830,6 +7957,7 @@ def derive_records(cur, leave_out=frozenset()):
                   WHERE r.status = 'completed'
                   GROUP BY r.id ORDER BY n, r.date_iso""")
     lead = _leaders(rows, biggest=False)
+    rank("fewest-starters", rows, biggest=False)
     add("fewest-starters", "races", "Fewest starters in a race",
         [(r[1], r[2]) for r in lead], "races", lead[0][0], "cars",
         f"{lead[0][0]} starters" + (" each" if len(lead) > 1 else ""),
@@ -7877,6 +8005,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.finish_position = 1
                  GROUP BY e.driver_id, e.constructor_id ORDER BY n DESC, d.full_name, c.name""")
     lead = _leaders(rows)
+    rank("most-wins-with-one-constructor", rows, lambda r: f"with {r[3]}")
     add("most-wins-with-one-constructor", "drivers", "Most wins with one constructor",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
         tie_value(lead, lambda r: f"{_num(r[0])}, with {r[3]}", lambda r: r[3], joiner=", with "),
@@ -7895,6 +8024,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.finish_position = 1 AND {SEASON_OVER}
                  GROUP BY r.year, d.id ORDER BY pct DESC, r.year, d.full_name""")
     lead = _leaders(rows)
+    rank("highest-season-win-share-driver", rows, share_of, share)
     add("highest-season-win-share-driver", "drivers",
         "Highest share of a season's races won by a driver",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "per cent",
@@ -7906,12 +8036,14 @@ def derive_records(cur, leave_out=frozenset()):
         + ", ".join(f"{r[1]} {r[0]:.2f}% ({r[4]} of {races_in[r[3]]}, {r[3]})"
                     for r in _rest(rows, lead)) + ".")
 
-    rows = q("""SELECT COUNT(*) n, d.full_name, d.id
+    rows = q("""SELECT COUNT(*) n, d.full_name, d.id, MIN(r.year), MAX(r.year)
                   FROM race_entries e JOIN drivers d ON d.id = e.driver_id
+                  JOIN races r ON r.id = e.race_id
                  GROUP BY d.id
                 HAVING SUM(CASE WHEN e.finish_position = 1 THEN 1 ELSE 0 END) = 0
                  ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-entries-without-a-win", rows, lambda r: years(r[3], r[4]))
     add("most-entries-without-a-win", "drivers", "Most race entries without a win",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "entries",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7923,6 +8055,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE wins IS NOT NULL AND titles = 0
                  ORDER BY wins DESC, full_name""")
     lead = _leaders(rows)
+    rank("most-wins-without-a-title", rows)
     add("most-wins-without-a-title", "drivers", "Most wins without a drivers' championship",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -7947,6 +8080,8 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows = at_one_gp("e.finish_position = 1")
     lead = _leaders(rows)
+    at_gp_years = lambda r: f"{r[3]}, {', '.join(map(str, r[4]))}"        # noqa: E731
+    rank("most-wins-at-one-grand-prix", rows, at_gp_years)
     add("most-wins-at-one-grand-prix", "drivers", "Most wins at one Grand Prix",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
         tie_value(lead, lambda r: f"{_num(r[0])}, {r[3]}", lambda r: str(r[3])),
@@ -7969,6 +8104,7 @@ def derive_records(cur, leave_out=frozenset()):
                        FROM race_entries e JOIN drivers d ON d.id = e.driver_id
                       WHERE {where} GROUP BY d.id ORDER BY n DESC, d.full_name""")
         lead = _leaders(rows)
+        rank(key, rows)
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
             _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
             f"{rule}. Next: {_also(rows, lead, 1)}.")
@@ -7991,6 +8127,7 @@ def derive_records(cur, leave_out=frozenset()):
                       WHERE {where}
                       GROUP BY r.year, d.id ORDER BY n DESC, r.year, d.full_name""")
         lead = _leaders(rows)
+        rank(key, rows, of_season)
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0], unit,
             season_value(lead), season_detail(rule, rows, lead))
 
@@ -8006,6 +8143,7 @@ def derive_records(cur, leave_out=frozenset()):
          STARTED_RULE),
     ):
         best, holders = streak(where)
+        rank_runs(key, where)
         add(key, "drivers", record, [(names[h[0]], h[0]) for h in holders], "drivers", best, unit,
             run_value(best, holders), run_detail(rule, holders, names))
 
@@ -8013,6 +8151,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE d.podiums IS NOT NULL AND d.wins = 0
                  ORDER BY d.podiums DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-podiums-without-a-win", rows)
     add("most-podiums-without-a-win", "drivers", "Most podium finishes without a win",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "podiums",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8023,6 +8162,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE table_type = 'drivers' AND points IS NOT NULL
                  GROUP BY year, driver_id ORDER BY pts DESC, year""")
     lead = _leaders(rows)
+    rank("most-driver-points-in-a-season", rows, lambda r: str(r[3]))
     add("most-driver-points-in-a-season", "drivers", "Most points in a season by a driver",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "points",
         tie_value(lead, lambda r: f"{_num(r[0])}, {r[3]}", lambda r: str(r[3])),
@@ -8041,6 +8181,7 @@ def derive_records(cur, leave_out=frozenset()):
             best, holders = n, []
         if n == best and all(h[0] != did for h in holders):
             holders.append(run)
+    rank_title_runs("most-consecutive-drivers-titles", "drivers_champion", names)
     add("most-consecutive-drivers-titles", "drivers", "Most consecutive drivers' championships",
         [(names[h[0]], h[0]) for h in holders], "drivers", best, "titles",
         (f"{best}, {holders[0][1]}-{holders[0][2]}" if len(holders) == 1 else f"{best} each"),
@@ -8071,6 +8212,7 @@ def derive_records(cur, leave_out=frozenset()):
     lead = _leaders(rows)
     held, first = q("""SELECT COUNT(DISTINCT s.race_id), MIN(r.year)
                          FROM sprint_results s JOIN races r ON r.id = s.race_id""")[0]
+    rank("most-sprint-wins", rows)
     add("most-sprint-wins", "drivers", "Most sprint wins",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8088,6 +8230,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE s.finish_position <= 3
                  GROUP BY d.id ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-sprint-podiums", rows)
     add("most-sprint-podiums", "drivers", "Most sprint podium finishes",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "podiums",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8101,6 +8244,7 @@ def derive_records(cur, leave_out=frozenset()):
                   FROM sprint_results s JOIN drivers d ON d.id = s.driver_id
                  GROUP BY d.id HAVING n > 0 ORDER BY n DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-sprint-points", rows)
     add("most-sprint-points", "drivers", "Most points scored in sprints",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "points",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8134,6 +8278,7 @@ def derive_records(cur, leave_out=frozenset()):
          WHERE s.grid = 1 GROUP BY r.year""")
     both = sum(n for _, n, _ in by_year)
     every = ", ".join(str(y) for y, n, k in sorted(by_year) if n == k)
+    rank("most-sprint-poles", rows)
     add("most-sprint-poles", "drivers", "Most sprint pole positions",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "poles",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8159,6 +8304,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.pole = 1
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-poles", rows)
     add("most-constructor-poles", "constructors", "Most pole positions by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "poles",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8172,6 +8318,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE e.pole = 1
                  GROUP BY r.year, c.id ORDER BY n DESC, r.year, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-poles-in-a-season", rows, of_season)
     add("most-constructor-poles-in-a-season", "constructors",
         "Most pole positions in a season by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "poles",
@@ -8184,6 +8331,7 @@ def derive_records(cur, leave_out=frozenset()):
                   JOIN constructors c ON c.id = p.constructor_id
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-podiums", rows)
     add("most-constructor-podiums", "constructors", "Most podium places by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "podiums",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8199,6 +8347,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE a.finish_position = 1
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-one-two-finishes", rows)
     add("most-one-two-finishes", "constructors", "Most one-two finishes",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8215,6 +8364,7 @@ def derive_records(cur, leave_out=frozenset()):
          "At least one entry classified in the first three under the constructor id."),
     ):
         best, holders = streak(where, "e.constructor_id")
+        rank_runs(key, where, "e.constructor_id")
         add(key, "constructors", record, [(team_names[h[0]], h[0]) for h in holders],
             "constructors", best, unit, run_value(best, holders),
             run_detail(rule, holders, team_names))
@@ -8270,6 +8420,7 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows = at_one_gp(where)
         lead = _leaders(rows)
+        rank(key, rows, at_gp_years)
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0], unit,
             tie_value(lead, lambda r: f"{_num(r[0])}, {r[3]}", lambda r: str(r[3])),
             f"{rule}. "
@@ -8287,6 +8438,7 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows = gp_runs(where)
         lead = _leaders(rows)
+        rank(key, rows, span)
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0], unit,
             tie_value(lead, lambda r: f"{_num(r[0])}, {span(r)}", span),
             f"{rule}, in consecutive editions of one Grand Prix (races.gp_id), the event "
@@ -8377,6 +8529,7 @@ def derive_records(cur, leave_out=frozenset()):
             holder = "driver" if cat == "drivers" else "constructor"
             totals, runs = by_season(where, who, names_of)
             lead = _leaders(totals)
+            rank(f"most-{prefix}seasons-with-{slug}", totals, lambda r: year_spans(r[3]))
             add(f"most-{prefix}seasons-with-{slug}", cat, f"Most seasons with {what}{by}",
                 [(r[1], r[2]) for r in lead], cat, lead[0][0], unit,
                 _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -8384,6 +8537,7 @@ def derive_records(cur, leave_out=frozenset()):
                 + "; ".join(f"{r[1]}: {year_spans(r[3])}" for r in lead)
                 + ". Next: " + next_tier(totals, lead, lambda r: f"{r[1]} {r[0]}") + ".")
             lead = _leaders(runs)
+            rank(f"most-consecutive-{prefix}seasons-with-{slug}", runs, season_span)
             add(f"most-consecutive-{prefix}seasons-with-{slug}", cat,
                 f"Most consecutive seasons with {what}{by}",
                 [(r[1], r[2]) for r in lead], cat, lead[0][0], unit,
@@ -8415,6 +8569,7 @@ def derive_records(cur, leave_out=frozenset()):
     def career_rate(key, cat, record, rows, noun, over, rule):
         # rows: (pct, name, id, count, base), best first.
         lead = _leaders(rows)
+        rank(key, rows, lambda r: f"{r[3]} of {r[4]}", share)
         add(key, cat, record, [(r[1], r[2]) for r in lead], cat, lead[0][0], "per cent",
             (f"{lead[0][0]:.2f}% ({_num(lead[0][3])} {noun} from {_num(lead[0][4])} {over})"
              if len(lead) == 1 else f"{lead[0][0]:.2f}% each"),
@@ -8555,6 +8710,7 @@ def derive_records(cur, leave_out=frozenset()):
                       WHERE {where} AND {SEASON_OVER}
                       GROUP BY r.year, {who} ORDER BY pct DESC, r.year, {name}""")
         lead = _leaders(rows)
+        rank(key, rows, share_of, share)
         add(key, cat, record, [(r[1], r[2]) for r in lead], cat, lead[0][0], "per cent",
             tie_value(lead, lambda r: f"{r[0]:.2f}% ({r[4]} of {races_in[r[3]]}, {r[3]})",
                       lambda r: str(r[3]), figure=f"{lead[0][0]:.2f}%", joiner=", in "),
@@ -8594,6 +8750,7 @@ def derive_records(cur, leave_out=frozenset()):
         return (f"{race_name(r[3], r[4])} to {race_name(r[3], r[5])}"
                 + (", ongoing" if r[6] else ""))
 
+    rank("most-consecutive-wins-from-season-start", rows, from_round_one)
     add("most-consecutive-wins-from-season-start", "drivers",
         "Most consecutive wins from the first race of a season",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
@@ -8627,6 +8784,7 @@ def derive_records(cur, leave_out=frozenset()):
     lead = _leaders(rows)
     lead_started = _leaders(first_season_wins(STARTED))
     same_lead = sorted(r[:4] for r in lead) == sorted(r[:4] for r in lead_started)
+    rank("most-wins-in-first-season", rows, of_season)
     add("most-wins-in-first-season", "drivers", "Most wins in a driver's first season",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "wins",
         season_value(lead),
@@ -8656,6 +8814,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows = won_on_debut("1")
     started_rows = won_on_debut(STARTED)
+    members("won-on-debut-driver", [(r[0], r[1], race_name(r[2], r[3])) for r in rows])
     add("won-on-debut-driver", "drivers", "Won on championship debut",
         [(r[0], r[1]) for r in rows], "drivers", len(rows), "drivers",
         _plural(len(rows), "driver"),
@@ -8774,6 +8933,7 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows, unplaced = before_first("driver", what)
         lead = _leaders(rows)
+        rank(key, rows, lambda r: f"before the {race_name(r[4], r[5])}")
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0],
             "entries",
             (f"{_num(lead[0][0])}, before the {race_name(lead[0][4], lead[0][5])}"
@@ -8799,6 +8959,7 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows, unplaced = without("driver", what)
         lead = _leaders(rows)
+        rank(key, rows, lambda r: years(r[4], r[5]))
         add(key, "drivers", record, [(r[1], r[2]) for r in lead], "drivers", lead[0][0],
             "entries", _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
             "A driver's race_entries rows, failures to qualify or start included, as "
@@ -8811,6 +8972,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows, _ = before_first("team", "win")
     lead = _leaders(rows)
+    rank("most-races-before-first-win-constructor", rows, lambda r: f"before the {race_name(r[4], r[5])}")
     add("most-races-before-first-win-constructor", "constructors",
         "Most Grands Prix entered before a first win by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races",
@@ -8836,6 +8998,7 @@ def derive_records(cur, leave_out=frozenset()):
     ):
         rows, _ = without("team", what)
         lead = _leaders(rows)
+        rank(key, rows, lambda r: years(r[4], r[5]))
         add(key, "constructors", record, [(r[1], r[2]) for r in lead], "constructors",
             lead[0][0], "races",
             (f"{_num(lead[0][0])}, {lead[0][4]}-{lead[0][5]}" if len(lead) == 1
@@ -8895,6 +9058,8 @@ def derive_records(cur, leave_out=frozenset()):
     rows = sorted(((len(ys), names[d], d, team_names[k], ys) for (d, k), ys in by_pair.items()),
                   key=lambda r: (-r[0], r[1], r[4]))
     lead = _leaders(rows)
+    rank("most-drivers-titles-with-one-constructor", rows,
+         lambda r: f"with {r[3]}, {', '.join(map(str, r[4]))}")
     add("most-drivers-titles-with-one-constructor", "drivers",
         "Most drivers' championships with one constructor", [(r[1], r[2]) for r in lead],
         "drivers", lead[0][0], "titles",
@@ -8907,6 +9072,7 @@ def derive_records(cur, leave_out=frozenset()):
     rows = sorted(((len(ys), team_names[k], k, ys) for k, ys in by_team.items()),
                   key=lambda r: (-r[0], r[1]))
     lead = _leaders(rows)
+    rank("most-drivers-titles-by-constructor", rows, lambda r: ", ".join(map(str, r[3])))
     add("most-drivers-titles-by-constructor", "constructors",
         "Most drivers' championships won with a constructor", [(r[1], r[2]) for r in lead],
         "constructors", lead[0][0], "titles",
@@ -8933,6 +9099,8 @@ def derive_records(cur, leave_out=frozenset()):
     from_lo = sorted((r for r in rows if r[3] == lo), key=lambda r: r[4])
     rows_f = sorted((r for r in rows if r[3] > lo), key=lambda r: (r[0], r[4]))
     lead = _leaders(rows_f, biggest=False)
+    rank("fewest-seasons-before-first-title", rows_f, lambda r: years(r[3], r[4]),
+         biggest=False)
     add("fewest-seasons-before-first-title", "drivers",
         "Fewest seasons before a first drivers' championship", [(r[1], r[2]) for r in lead],
         "drivers", lead[0][0], "seasons",
@@ -8948,6 +9116,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows = sorted(rows, key=lambda r: (-r[0], r[4]))
     lead = _leaders(rows)
+    rank("most-seasons-before-first-title", rows, lambda r: years(r[3], r[4]))
     add("most-seasons-before-first-title", "drivers",
         "Most seasons before a first drivers' championship", [(r[1], r[2]) for r in lead],
         "drivers", lead[0][0], "seasons",
@@ -8978,6 +9147,7 @@ def derive_records(cur, leave_out=frozenset()):
                       key=lambda r: (-r[0], r[3], r[1]))
         lead = _leaders(rows)
         table = "drivers" if col == "drivers_champion" else "constructors"
+        rank(key, rows, lambda r: f"{r[3]} to {r[4]}")
         add(key, table, record, [(r[1], r[2]) for r in lead], table,
             lead[0][0], "seasons",
             tie_value(lead, lambda r: f"{_num(r[0])}, {r[3]} to {r[4]}",
@@ -9015,6 +9185,7 @@ def derive_records(cur, leave_out=frozenset()):
                "AND b.constructor_id = e.constructor_id)")
     rows = team_season(one_two)
     lead = _leaders(rows)
+    rank("most-one-two-finishes-in-a-season", rows, of_season)
     add("most-one-two-finishes-in-a-season", "constructors", "Most one-two finishes in a season",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races", season_value(lead),
         team_season_detail("Races per constructor per season in which the same constructor id "
@@ -9049,6 +9220,7 @@ def derive_records(cur, leave_out=frozenset()):
                  if len(holders) == 1 and len(runs[holders[0][0]]) == 1
                  else f"{best}, in {len(runs[holders[0][0]])} runs" if len(holders) == 1
                  else f"{best} each")
+        rank_runs(key, where, "e.constructor_id")
         add(key, "constructors", record, [(team_names[h[0]], h[0]) for h in holders],
             "constructors", best, "races", value,
             f"{rule} Every completed championship race in date order, the Indianapolis 500 "
@@ -9070,6 +9242,7 @@ def derive_records(cur, leave_out=frozenset()):
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
     doubled = [r for r in lead if r[3] > r[0]]
+    rank("most-constructor-fastest-laps", rows)
     add("most-constructor-fastest-laps", "constructors", "Most fastest laps by a constructor",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "fastest laps",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9083,6 +9256,7 @@ def derive_records(cur, leave_out=frozenset()):
 
     rows = team_season("e.fastest_lap = 1")
     lead = _leaders(rows)
+    rank("most-constructor-fastest-laps-in-a-season", rows, of_season)
     add("most-constructor-fastest-laps-in-a-season", "constructors",
         "Most fastest laps in a season by a constructor", [(r[1], r[2]) for r in lead],
         "constructors", lead[0][0], "fastest laps", season_value(lead),
@@ -9100,6 +9274,8 @@ def derive_records(cur, leave_out=frozenset()):
                    JOIN races r ON r.id = p.race_id JOIN constructors c ON c.id = p.constructor_id
                   GROUP BY r.year, c.id ORDER BY n DESC, r.year, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-podiums-in-a-season", rows,
+         lambda r: f"in the {races_in[r[3]]} races of {r[3]}")
     add("most-constructor-podiums-in-a-season", "constructors",
         "Most podium places in a season by a constructor", [(r[1], r[2]) for r in lead],
         "constructors", lead[0][0], "podiums",
@@ -9115,6 +9291,7 @@ def derive_records(cur, leave_out=frozenset()):
                                        AND w.finish_position = 1)
                   GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-constructor-podiums-without-a-win", rows, lambda r: years(r[3], r[4]))
     add("most-constructor-podiums-without-a-win", "constructors",
         "Most podium places by a constructor without a win", [(r[1], r[2]) for r in lead],
         "constructors", lead[0][0], "podiums",
@@ -9135,6 +9312,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE a.grid = 1
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-front-row-lockouts", rows)
     add("most-front-row-lockouts", "constructors", "Most front-row lockouts on the grid",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9158,6 +9336,7 @@ def derive_records(cur, leave_out=frozenset()):
                  WHERE a.position = 1
                  GROUP BY c.id ORDER BY n DESC, c.name""")
     lead = _leaders(rows)
+    rank("most-qualifying-one-twos", rows)
     add("most-qualifying-one-twos", "constructors", "Most one-two finishes in qualifying",
         [(r[1], r[2]) for r in lead], "constructors", lead[0][0], "races",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9213,6 +9392,7 @@ def derive_records(cur, leave_out=frozenset()):
                    JOIN drivers d ON d.id = c.driver_id
                   WHERE c.p > 0 ORDER BY c.p DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-career-points", rows, figure=lambda r: pts(r[0]))
     add("most-career-points", "drivers", "Most career points",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "points",
         pts(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9233,6 +9413,7 @@ def derive_records(cur, leave_out=frozenset()):
     weekend = points_races(f"{in_race} UNION SELECT race_id, driver_id FROM sprint_results "
                            "WHERE points > 0")
     lead_weekend = _leaders(weekend)
+    rank("most-points-finishes", rows)
     add("most-points-finishes", "drivers", "Most points finishes",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
         _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9244,6 +9425,7 @@ def derive_records(cur, leave_out=frozenset()):
         + f".{race_note} Next: {pct_next(rows, lead, lambda r: f'{r[1]} {_num(r[0])}')}.")
 
     best, holders = streak("e.points > 0")
+    rank_runs("most-consecutive-points-finishes", "e.points > 0")
     add("most-consecutive-points-finishes", "drivers", "Most consecutive points finishes",
         [(names[h[0]], h[0]) for h in holders], "drivers", best, "races",
         run_value(best, holders),
@@ -9264,6 +9446,7 @@ def derive_records(cur, leave_out=frozenset()):
                    JOIN drivers d ON d.id = c.driver_id
                   WHERE c.p > 0 AND d.wins = 0 ORDER BY c.p DESC, d.full_name""")
     lead = _leaders(rows)
+    rank("most-points-without-a-win", rows, figure=lambda r: pts(r[0]))
     add("most-points-without-a-win", "drivers", "Most career points without a win",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "points",
         pts(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9315,6 +9498,7 @@ def derive_records(cur, leave_out=frozenset()):
         unteamed, at_indy = q(f"""SELECT COUNT(*), TOTAL(r.gp_id = 'indianapolis-500')
                                     FROM race_entries e JOIN races r ON r.id = e.race_id
                                    WHERE {where} AND e.constructor_id IS NULL""")[0]
+        rank(f"most-constructors-with-a-{what}", rows, lambda r: ", ".join(r[3]))
         add(f"most-constructors-with-a-{what}", "drivers",
             f"{record} with the most constructors",
             [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "constructors",
@@ -9333,6 +9517,7 @@ def derive_records(cur, leave_out=frozenset()):
         rows = most_distinct(where, "r.circuit_id", "ci.name",
                              "JOIN circuits ci ON ci.id = r.circuit_id")
         lead = _leaders(rows)
+        rank(f"most-circuits-with-a-{what}", rows)
         add(f"most-circuits-with-a-{what}", "drivers", f"{record} at the most circuits",
             [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "circuits",
             _num(lead[0][0]) + (" each" if len(lead) > 1 else ""),
@@ -9354,6 +9539,8 @@ def derive_records(cur, leave_out=frozenset()):
     rows.sort(key=lambda r: (-r[0], r[1]))
     lead = _leaders(rows)
     span = lambda r: _age_text(r[3][0], r[4][0])                          # noqa: E731
+    rank("longest-career-span", rows,
+         lambda r: f"{race_name(*r[3][1:])} to {race_name(*r[4][1:])}", span)
     add("longest-career-span", "drivers", "Longest span between a first and a last start",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "days",
         (f"{span(lead[0])}, {race_name(*lead[0][3][1:])} to {race_name(*lead[0][4][1:])}"
@@ -9373,6 +9560,8 @@ def derive_records(cur, leave_out=frozenset()):
     lead = _leaders(rows)
     no_slot, pit_lane = q("""SELECT COUNT(*), TOTAL(grid_text = 'PL') FROM race_entries
                                WHERE finish_position IS NOT NULL AND grid IS NULL""")[0]
+    rank("most-positions-gained-in-a-race", rows, lambda r: (
+        f"{_ordinal(r[5])} to {_ordinal(r[6])}, {race_name(r[3], r[4])}"))
     add("most-positions-gained-in-a-race", "races", "Most places gained in a race",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "places",
         tie_value(lead, lambda r: f"{_num(r[0])}, {_ordinal(r[5])} to {_ordinal(r[6])}, "
@@ -9439,6 +9628,7 @@ def derive_records(cur, leave_out=frozenset()):
             seasons.setdefault(did, set()).add(year)
     rows = sorted(((n, names[d], d) for d, n in counts.items()), key=lambda r: (-r[0], r[1]))
     lead = _leaders(rows)
+    rank("most-races-as-championship-leader", rows)
     add("most-races-as-championship-leader", "drivers",
         "Most races as drivers' championship leader",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
@@ -9474,6 +9664,8 @@ def derive_records(cur, leave_out=frozenset()):
         n = stop - start
         if n > best_run.get(did, (0,))[0]:
             best_run[did] = (n, start, stop)
+    every = sorted(((stop - start, names[d], d, start, stop) for (d, start), stop in runs),
+                   key=lambda r: (-r[0], r[3], r[1]))
     rows = sorted(((n, names[d], d, a, b) for d, (n, a, b) in best_run.items()),
                   key=lambda r: (-r[0], r[1]))
     lead = _leaders(rows)
@@ -9488,6 +9680,8 @@ def derive_records(cur, leave_out=frozenset()):
         return (f"the lead passed to {' and '.join(names[d] for d in after[1])} "
                 f"at the {race_name(*after[0])}")
 
+    rank("most-consecutive-races-as-championship-leader", every, lambda r: (
+        run_text(r) + (" (ongoing)" if r[4] == len(led) else "")))
     add("most-consecutive-races-as-championship-leader", "drivers",
         "Most consecutive races as drivers' championship leader",
         [(r[1], r[2]) for r in lead], "drivers", lead[0][0], "races",
@@ -9565,6 +9759,7 @@ def derive_records(cur, leave_out=frozenset()):
         rows = sorted(((len(h[measure]), pair_name(p), p) for p, h in paired.items()
                        if h.get(measure)), key=lambda r: (-r[0], r[1]))
         lead = _leaders(rows)
+        rank(key, rows, lambda r: pair_where(paired[r[2]][measure]))
         holders = [(names[d], d) for r in lead for d in r[2]]
         teams = dict.fromkeys(c for _, c in sorted(paired[lead[0][2]][measure].items(),
                                                     key=lambda x: race_when[x[0]]))
@@ -9610,7 +9805,23 @@ def derive_records(cur, leave_out=frozenset()):
                 "second, either way round each time, as most-front-rows-as-team-mates and "
                 f"most-one-two-finishes-as-team-mates count them. {FRONT_ROW}", lambda r: "")
 
+    unranked = [r["key"] for r in out if not rankings.get(r["key"])]
+    if unranked or len(rankings) != len(out):
+        raise SystemExit("records: derived with no ranking, or ranked and not derived: "
+                         + ", ".join(unranked or sorted(set(rankings) - {r["key"] for r in out})))
+    for r in out:
+        r["ranking"] = rankings[r["key"]]
     return out
+
+
+def insert_record_rankings(cur, derived):
+    """`record_rankings`, from derive_records()'s rows. tools/facts_export.py
+    writes the facts artefact's with it."""
+    cur.executemany("""INSERT INTO record_rankings (record_key, place, position, holder,
+        holder_id, value, value_num, note) VALUES (:key, :place, :position, :holder,
+        :holder_id, :value, :value_num, :note)""",
+        [dict(p, key=r["key"], place=i) for r in derived
+         for i, p in enumerate(r["ranking"], 1)])
 
 
 def pin_sqlite_header(path):

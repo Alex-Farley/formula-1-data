@@ -3100,37 +3100,16 @@ def records_are_derived():
     # drivers are level on them the record takes F1DB's order by definition,
     # so this reads it too, and the detail's count of those rounds, from the
     # points alone, is checked below.
-    leaders = """WITH g AS (
-            SELECT year, round, ROW_NUMBER() OVER (ORDER BY date_iso, year, round) g
-              FROM races WHERE status = 'completed'),
-        pick AS (
-            SELECT year, after_round, source, ROW_NUMBER() OVER (
-                     PARTITION BY year, after_round
-                     ORDER BY source = :f1db DESC, source) k
-              FROM standings WHERE basis = 'running' AND table_type = 'drivers'
-             GROUP BY year, after_round, source),
-        t AS (
-            SELECT s.year, s.after_round, s.driver_id, s.points, s.position,
-                   MAX(s.points) OVER (PARTITION BY s.year, s.after_round) top
-              FROM standings s JOIN pick p ON p.year = s.year
-               AND p.after_round = s.after_round AND p.source = s.source AND p.k = 1
-             WHERE s.basis = 'running' AND s.table_type = 'drivers'),
-        led AS (
-            SELECT g.g, t.driver_id d FROM t JOIN g ON g.year = t.year
-               AND g.round = t.after_round
-             WHERE t.points = t.top AND t.position = (
-                   SELECT MIN(u.position) FROM t u WHERE u.year = t.year
-                      AND u.after_round = t.after_round AND u.points = u.top))"""
     f1db = {"f1db": harvest_module().F1DB_SOURCE}
     same_set("most-races-as-championship-leader", *top(con.execute(
-        leaders + " SELECT d, COUNT(*) FROM led GROUP BY d", f1db).fetchall()),
+        CHAMPIONSHIP_LEADERS + " SELECT d, COUNT(*) FROM led GROUP BY d", f1db).fetchall()),
         "drivers", "full_name", "the running tables' leaders found in SQL")
     same_set("most-consecutive-races-as-championship-leader", *top(con.execute(
-        leaders + """, run AS (SELECT d, g - ROW_NUMBER() OVER (PARTITION BY d ORDER BY g) i
+        CHAMPIONSHIP_LEADERS + """, run AS (SELECT d, g - ROW_NUMBER() OVER (PARTITION BY d ORDER BY g) i
                                 FROM led)
         SELECT d, COUNT(*) FROM run GROUP BY d, i""", f1db).fetchall()),
         "drivers", "full_name", "islands of consecutive races in SQL")
-    level, together = con.execute(leaders + """,
+    level, together = con.execute(CHAMPIONSHIP_LEADERS + """,
         n AS (SELECT year, after_round, SUM(points = top) k FROM t GROUP BY year, after_round),
         j AS (SELECT g FROM led GROUP BY g HAVING COUNT(*) > 1)
         SELECT COUNT(*), (SELECT COUNT(*) FROM j)
@@ -3259,6 +3238,504 @@ def records_are_derived():
         GROUP BY category ORDER BY category""").fetchall()
     print("        " + ", ".join(f"{d['category']}={d['n']}" for d in dist)
           + f"; as of {as_of}")
+
+
+# The drivers' championship leader after each round, for the two records of
+# them in records_are_derived() and their rankings below (WK-23). Takes :f1db.
+CHAMPIONSHIP_LEADERS = """WITH g AS (
+            SELECT year, round, ROW_NUMBER() OVER (ORDER BY date_iso, year, round) g
+              FROM races WHERE status = 'completed'),
+        pick AS (
+            SELECT year, after_round, source, ROW_NUMBER() OVER (
+                     PARTITION BY year, after_round
+                     ORDER BY source = :f1db DESC, source) k
+              FROM standings WHERE basis = 'running' AND table_type = 'drivers'
+             GROUP BY year, after_round, source),
+        t AS (
+            SELECT s.year, s.after_round, s.driver_id, s.points, s.position,
+                   MAX(s.points) OVER (PARTITION BY s.year, s.after_round) top
+              FROM standings s JOIN pick p ON p.year = s.year
+               AND p.after_round = s.after_round AND p.source = s.source AND p.k = 1
+             WHERE s.basis = 'running' AND s.table_type = 'drivers'),
+        led AS (
+            SELECT g.g, t.driver_id d FROM t JOIN g ON g.year = t.year
+               AND g.round = t.after_round
+             WHERE t.points = t.top AND t.position = (
+                   SELECT MIN(u.position) FROM t u WHERE u.year = t.year
+                      AND u.after_round = t.after_round AND u.points = u.top))"""
+
+
+def _record_recounts():
+    """{record key: [(holder id, figure, said)]}: every place each record
+    could rank, best or not, recounted for the section below. `said` is text
+    the place's note has to hold - the season, the race, a run's two ends - or
+    None. A holder may be a pair, as a frozenset; a record that counts its
+    holders and ranks none gives them with a figure of None.
+
+    A different route from build.py's, which groups race_entries in SQL and
+    reads finish_position, grid and the stored career columns: this walks one
+    read of the entries in Python, on position_text and grid_text. What the
+    entries do not hold is read where it is held - titles, tables, qualifying,
+    the sprints, the circuits - and grouped here, not in SQL; for a season's
+    points and a closest pole that is the build's own column."""
+    done = [(r["id"], r["year"], f"{r['year']} {r['name_used']}", r["gp"], r["date_iso"])
+            for r in con.execute("""SELECT r.*, g.name gp FROM races r
+                LEFT JOIN grands_prix g ON g.id = r.gp_id
+               WHERE r.status = 'completed' ORDER BY r.date_iso, r.year, r.round""")]
+    order = [r[0] for r in done]
+    year = {r[0]: r[1] for r in done}
+    race = {r[0]: r[2] for r in done}
+    gp = {r[0]: r[3] for r in done}
+    day = {r[0]: r[4] for r in done}
+    held = Counter(year.values())
+    unfinished = {y for (y,) in con.execute(
+        "SELECT DISTINCT year FROM races WHERE status <> 'completed'")}
+    champions = {t: con.execute(f"SELECT year, {t}_champion FROM seasons WHERE {t}_champion "
+                                "IS NOT NULL ORDER BY year").fetchall()
+                 for t in ("drivers", "constructors")}
+    over = {y for y, _ in champions["drivers"]} - unfinished
+    team = dict(con.execute("SELECT id, name FROM constructors").fetchall())
+    entries = [e for e in con.execute("""SELECT race_id, driver_id, constructor_id,
+        position_text, grid_text, pole, fastest_lap, points FROM race_entries""") if e[0] in year]
+    TESTS = {"win": lambda e: e[3] == "1", "podium": lambda e: e[3] in ("1", "2", "3"),
+             "pole": lambda e: e[5] == 1, "fastest-lap": lambda e: e[6] == 1,
+             "points": lambda e: e[7] is not None and e[7] > 0,
+             "start": lambda e: e[3] not in ("DNQ", "DNPQ", "DNS", "DNP", "EX"),
+             "entry": lambda e: True}
+    # (what, 'd' or 'c') -> {(holder id, race id)}
+    hits = {(what, who): {(e[at], e[0]) for e in entries if e[at] is not None and test(e)}
+            for what, test in TESTS.items() for who, at in (("d", 1), ("c", 2))}
+
+    def percent(n, of):
+        # To two places, a half rounded up as SQLite's ROUND() does: 40.625
+        # is 40.63, where Python's round() gives 40.62.
+        return int(Fraction(10000 * n, of) + Fraction(1, 2)) / 100
+
+    def tally(pairs):
+        return [(h, n, None) for h, n in Counter(h for h, _ in pairs).items()]
+
+    def by_season(pairs):
+        return [(h, n, str(y)) for (h, y), n in Counter((h, year[r]) for h, r in pairs).items()]
+
+    def of_season(pairs):
+        return [(h, percent(n, held[int(y)]), f"{n} of {held[int(y)]}, {y}")
+                for h, n, y in by_season(pairs) if int(y) in over]
+
+    def rate(pairs, base, floor):
+        n, of = Counter(h for h, _ in pairs), Counter(h for h, _ in base)
+        return [(h, percent(n[h], b), f"{n[h]} of {b}")
+                for h, b in of.items() if b >= floor]
+
+    def islands(held_at, last):
+        # Runs in a holder's sorted positions: [(first, last, ongoing)].
+        out = []
+        for at in sorted(held_at):
+            if out and out[-1][1] == at - 1:
+                out[-1][1] = at
+            else:
+                out.append([at, at])
+        return [(a, b, b == last) for a, b in out]
+
+    def grouped(pairs, key=lambda r: r):
+        out = {}
+        for h, r in pairs:
+            out.setdefault(h, set()).add(key(r))
+        return out
+
+    def ends(a, b, ongoing, dash=" to "):
+        return (f"{a}{dash}{b}") + (" (ongoing)" if ongoing else "")
+
+    def race_runs(pairs, among=None):
+        # Runs over every completed race, or over each season's own (`among`).
+        at = {r: i for i, r in enumerate(order)}
+        out = []
+        for h, races in grouped(pairs).items():
+            for a, b, going in islands({at[r] for r in races}, len(order) - 1):
+                out.append((h, b - a + 1, ends(race[order[a]], race[order[b]], going)))
+        return out
+
+    def season_runs(pairs):
+        return [(h, b - a + 1, ends(a, b, going, "-"))
+                for h, years in grouped(pairs, lambda r: year[r]).items()
+                for a, b, going in islands(years, max(held))]
+
+    def gp_pairs(pairs):
+        out = {}
+        for h, r in pairs:
+            out.setdefault((h, gp[r]), []).append(year[r])
+        return [(h, len(ys), f"{g}, {', '.join(map(str, sorted(ys)))}")
+                for (h, g), ys in out.items() if g]
+
+    def gp_runs(pairs):
+        editions = {}
+        for r in order:
+            editions.setdefault(gp[r], []).append(r)
+        out = []
+        for g, eds in editions.items():
+            here = {r: i for i, r in enumerate(eds)}
+            for h, races in grouped((h, r) for h, r in pairs if r in here).items():
+                for a, b, _ in islands({here[r] for r in races}, None):
+                    out.append((h, b - a + 1, f"{g} {year[eds[a]]}-{year[eds[b]]}"))
+        return out
+
+    def opening_runs(pairs):
+        calendar = {}
+        for r in order:
+            calendar.setdefault(year[r], []).append(r)
+        out = []
+        for h, races in grouped(pairs).items():
+            for eds in calendar.values():
+                n = next((i for i, r in enumerate(eds) if r not in races), len(eds))
+                if n:
+                    out.append((h, n, f"{race[eds[0]]} to {race[eds[n - 1]]}"))
+        return out
+
+    def first_of(pairs, pick=min):
+        return {h: pick(races, key=lambda r: (day[r], race[r]))
+                for h, races in grouped(pairs).items()}
+
+    def before_first(what, who):
+        first = first_of(hits[what, who])
+        unheld = {e[1] for e in entries if e[7] is None and e[1] in first
+                  and day[e[0]] < day[first[e[1]]]} if what == "points" else set()
+        n = Counter(h for h, r in hits["entry", who] if h in first and day[r] < day[first[h]])
+        return [(h, n[h], f"before the {race[r]}") for h, r in first.items() if h not in unheld]
+
+    def without(what, who, pairs=None):
+        hit = {h for h, _ in hits[what, who]}
+        unheld = {e[1] for e in entries if e[7] is None} if what == "points" else set()
+        out = []
+        for h, races in grouped(pairs or hits["entry", who]).items():
+            if h not in hit | unheld:
+                ys = {year[r if pairs is None else r[0]] for r in races}
+                out.append((h, len(races), ends(min(ys), max(ys), False, "-")
+                            if len(ys) > 1 else str(*ys)))
+        return out
+
+    born = dict(con.execute("SELECT id, born FROM drivers WHERE born IS NOT NULL").fetchall())
+
+    def ages(what, pick):
+        return [(d, (date.fromisoformat(day[r]) - date.fromisoformat(born[d])).days, race[r])
+                for d, r in first_of(hits[what, "d"], pick).items() if d in born]
+
+    R = {"most-consecutive-starts": race_runs(hits["start", "d"]),
+         "most-race-entries": tally(hits["entry", "d"]),
+         "most-points-finishes": tally(hits["points", "d"]),
+         "most-consecutive-points-finishes": race_runs(hits["points", "d"]),
+         "highest-win-rate": rate(hits["win", "d"], hits["start", "d"], 15),
+         "highest-podium-rate": rate(hits["podium", "d"], hits["start", "d"], 15),
+         "highest-fastest-lap-rate": rate(hits["fastest-lap", "d"], hits["start", "d"], 15),
+         "highest-pole-rate": rate(hits["pole", "d"], hits["entry", "d"], 15),
+         "highest-constructor-win-rate": rate(hits["win", "c"], hits["start", "c"], 15),
+         "highest-constructor-pole-rate": rate(hits["pole", "c"], hits["entry", "c"], 15),
+         "highest-pole-conversion": rate(hits["win", "d"] & hits["pole", "d"],
+                                         hits["pole", "d"], 5),
+         "highest-pole-conversion-constructor": rate(hits["win", "c"] & hits["pole", "c"],
+                                                     hits["pole", "c"], 10),
+         "most-wins-from-pole": tally(hits["win", "d"] & hits["pole", "d"]),
+         "most-pole-win-fastest-lap": tally(hits["win", "d"] & hits["pole", "d"]
+                                            & hits["fastest-lap", "d"]),
+         "highest-season-win-share-driver": of_season(hits["win", "d"]),
+         "highest-season-win-share-constructor": of_season(hits["win", "c"]),
+         "highest-season-podium-share-driver": of_season(hits["podium", "d"]),
+         "most-consecutive-wins-from-season-start": opening_runs(hits["win", "d"]),
+         "most-wins-without-a-title": [x for x in tally(hits["win", "d"])
+                                       if x[0] not in {d for _, d in champions["drivers"]}],
+         "most-podiums-without-a-win": [x for x in tally(hits["podium", "d"])
+                                        if x[0] not in {d for d, _ in hits["win", "d"]}]}
+    for what, many in (("win", "wins"), ("pole", "poles"), ("podium", "podiums"),
+                       ("fastest-lap", "fastest-laps")):
+        d, c = hits[what, "d"], hits[what, "c"]
+        if what == "podium":
+            # A constructor's podiums are places, so two cars count twice.
+            places = {(e[2], (e[0], e[3])) for e in entries
+                      if e[2] is not None and TESTS["podium"](e)}
+            c_all, c_season = tally(places), by_season_of(places, year)
+            R["most-constructor-podiums-without-a-win"] = without("win", "c", places)
+        else:
+            c_all, c_season = tally(c), by_season(c)
+        R.update({
+            f"most-{many}": tally(d), f"most-constructor-{many}": c_all,
+            f"most-{many}-in-a-season": by_season(d),
+            f"most-constructor-{many}-in-a-season": c_season,
+            f"most-consecutive-{many}": race_runs(d),
+            f"most-consecutive-constructor-{many}": race_runs(c),
+            f"most-entries-before-first-{what}": before_first(what, "d"),
+            f"most-entries-without-a-{what}": without(what, "d"),
+            f"most-seasons-with-a-{what}": tally({(h, year[r]) for h, r in d}),
+            f"most-consecutive-seasons-with-a-{what}": season_runs(d),
+            f"most-constructor-seasons-with-a-{what}": tally({(h, year[r]) for h, r in c}),
+            f"most-consecutive-constructor-seasons-with-a-{what}": season_runs(c)})
+        if what != "podium":
+            R[f"most-{many}-at-one-grand-prix"] = gp_pairs(d)
+        if what in ("win", "pole"):
+            R[f"most-consecutive-{many}-at-one-grand-prix"] = gp_runs(d)
+        if what in ("pole", "fastest-lap"):
+            R[f"highest-season-{what}-share-driver"] = of_season(d)
+            R[f"highest-season-{what}-share-constructor"] = of_season(c)
+        if what != "fastest-lap":
+            venue = dict(con.execute("SELECT id, circuit_id FROM races").fetchall())
+            at = {(h, venue[r]) for h, r in d if venue[r] is not None}
+            R[f"most-circuits-with-a-{what}"] = tally(at)
+            with_ = {(e[1], e[2]) for e in entries if e[2] is not None and TESTS[what](e)}
+            R[f"most-constructors-with-a-{what}"] = tally(with_)
+    R["most-entries-before-first-points"] = before_first("points", "d")
+    R["most-entries-without-points"] = without("points", "d")
+    R["most-races-before-first-win-constructor"] = before_first("win", "c")
+    for what in ("win", "pole", "podium"):
+        R[f"most-races-without-a-{what}-constructor"] = without(what, "c")
+    for noun, what in (("winner", "win"), ("starter", "start"), ("polesitter", "pole"),
+                       ("podium", "podium"), ("fastest-lap", "fastest-lap"),
+                       ("points-scorer", "points")):
+        R[f"youngest-{noun}"], R[f"oldest-{noun}"] = ages(what, min), ages(what, max)
+    first, last = first_of(hits["start", "d"]), first_of(hits["start", "d"], max)
+    R["longest-career-span"] = [
+        (d, (date.fromisoformat(day[last[d]]) - date.fromisoformat(day[r])).days,
+         f"{race[r]} to {race[last[d]]}") for d, r in first.items()]
+    # First seasons and debuts, of an entry whether or not it started.
+    debut = first_of(hits["entry", "d"])
+    R["most-wins-in-first-season"] = [x for x in by_season(hits["win", "d"])
+                                      if x[2] == str(year[debut[x[0]]])]
+    for key, who in (("won-on-debut-driver", "d"), ("won-on-debut-constructor", "c")):
+        began = first_of(hits["entry", who])
+        R[key] = [(h, None, race[r]) for h, r in hits["win", who] if day[r] == day[began[h]]]
+    # A race's own figures.
+    def whole(text):
+        return int(text) if text and text.isdigit() else None
+    R["fewest-classified-finishers"] = [(str(r), sum(whole(p) is not None for p in ps), None)
+                                        for r, ps in texts_by_race(entries).items()]
+    R["fewest-starters"] = [(str(r), n, None) for r, n in
+                            Counter(e[0] for e in entries if TESTS["start"](e)).items()]
+    R["lowest-grid-position-for-a-winner"] = [
+        (e[1], whole(e[4]), race[e[0]]) for e in entries if e[3] == "1" and whole(e[4])]
+    R["most-positions-gained-in-a-race"] = [
+        (e[1], whole(e[4]) - whole(e[3]), race[e[0]]) for e in entries
+        if whole(e[4]) and whole(e[3])]
+    R["most-wins-with-one-constructor"] = [
+        (d, n, f"with {team[c]}") for (d, c), n in
+        Counter((e[1], e[2]) for e in entries if e[3] == "1" and e[2] is not None).items()]
+    # Two cars of one constructor in the first two places of a list of
+    # (race, constructor, place) - the race, the grid, qualifying.
+    def one_twos(rows):
+        at = {}
+        for r, c, p in rows:
+            if c is not None and p in ("1", "2"):
+                at.setdefault((r, p), set()).add(c)
+        return {(c, r) for (r, p), cs in at.items() if p == "1"
+                for c in cs & at.get((r, "2"), set())}
+    pairs = one_twos((e[0], e[2], e[3]) for e in entries)
+    R["most-one-two-finishes"] = tally(pairs)
+    R["most-one-two-finishes-in-a-season"] = by_season(pairs)
+    R["most-consecutive-one-two-finishes"] = race_runs(pairs)
+    R["most-front-row-lockouts"] = tally(one_twos((e[0], e[2], e[4]) for e in entries))
+    R["most-qualifying-one-twos"] = tally(one_twos(con.execute(
+        "SELECT race_id, constructor_id, position_text FROM qualifying").fetchall()))
+    R["closest-pole-margin"] = [
+        (str(r), float(g[1:]), None) for r, g in con.execute(
+            "SELECT race_id, gap FROM qualifying WHERE position_text = '2'")
+        if re.fullmatch(r"\+\d+\.\d+", g or "") and float(g[1:]) > 0]
+    lengths = {}
+    raced = {c for (c,) in con.execute(
+        "SELECT circuit_id FROM races WHERE status = 'completed'")}
+    for c, km in con.execute("""SELECT id, length_km FROM circuits
+            UNION ALL SELECT circuit_id, length_km FROM circuit_layouts"""):
+        if km is not None and c in raced:
+            lengths[c] = max(km, lengths.get(c, 0))
+    R["longest-circuit"] = [(c, km, None) for c, km in lengths.items()]
+    # Championships.
+    for kind, key in (("drivers", "most-drivers-titles"),
+                      ("constructors", "most-constructors-titles")):
+        won = [(h, y) for y, h in champions[kind]]
+        R[key] = tally(won)
+        R[f"most-consecutive-{kind}-titles"] = [
+            (h, b - a + 1, ends(a, b, False, "-") if a != b else str(a))
+            for h, ys in grouped(won).items() for a, b, _ in islands(ys, None)]
+        decided = [y for y, _ in champions[kind]]
+        R[f"largest-gap-between-{kind}-titles"] = [
+            (h, sum(a < y < b for y in decided), f"{a} to {b}")
+            for h, ys in grouped(won).items() for a, b in zip(sorted(ys), sorted(ys)[1:])]
+    scored = Counter()
+    champion = dict(champions["drivers"])
+    for e in entries:
+        if champion.get(year[e[0]]) == e[1] and e[7]:
+            scored[e[1], e[2], year[e[0]]] += e[7]
+    R["most-drivers-titles-with-one-constructor"] = [
+        (d, n, f"with {team[c]}") for (d, c), n in
+        Counter((d, c) for d, c, _ in scored).items()]
+    R["most-drivers-titles-by-constructor"] = tally([(c, y) for _, c, y in scored])
+    title = {}
+    for y, d in champions["drivers"]:
+        title.setdefault(d, y)
+    seasons = [(d, sorted(y for y in ys if y <= title[d]))
+               for d, ys in grouped(hits["entry", "d"], lambda r: year[r]).items() if d in title]
+    R["most-seasons-before-first-title"] = [(d, len(ys), f"{ys[0]}-{ys[-1]}" if ys[0] != ys[-1]
+                                             else str(ys[0])) for d, ys in seasons]
+    R["fewest-seasons-before-first-title"] = [
+        (d, len(ys), f"{ys[0]}-{ys[-1]}") for d, ys in seasons if ys[0] > min(held)]
+    R["closest-championship-margin"] = [(d, m, str(y)) for y, d, m in con.execute(
+        "SELECT year, drivers_champion, margin FROM seasons WHERE margin IS NOT NULL")
+        if y in over]
+    R["posthumous-champion"] = [
+        (d, None, str(y)) for y, d, died in con.execute(
+            """SELECT s.year, d.id, d.died FROM seasons s
+                 JOIN drivers d ON d.id = s.drivers_champion WHERE d.died IS NOT NULL""")
+        if died < max(day[r] for r in order if year[r] == y)]
+    for kind, col, key in (("drivers", "driver_id", "most-driver-points-in-a-season"),
+                           ("constructors", "constructor_id",
+                            "most-constructor-points-in-a-season")):
+        best = {}
+        for h, y, p in con.execute(f"""SELECT {col}, year, points FROM v_standings_final
+                WHERE table_type = '{kind}' AND points IS NOT NULL AND {col} IS NOT NULL"""):
+            best[h, y] = max(p, best.get((h, y), p))
+        R[key] = [(h, p, str(y)) for (h, y), p in best.items()]
+    f1db = {"f1db": harvest_module().F1DB_SOURCE}
+    led = {(d, order[g - 1]) for d, g in con.execute(
+        CHAMPIONSHIP_LEADERS + " SELECT d, g FROM led", f1db)}
+    R["most-races-as-championship-leader"] = tally(led)
+    # The ranking holds each driver's every run, so these are not merged.
+    R["most-consecutive-races-as-championship-leader"] = race_runs(led)
+    career = [(d, p, None) for d, p in con.execute(
+        """SELECT driver_id, SUM(points) FROM v_driver_season_points
+            GROUP BY driver_id HAVING SUM(points) > 0""")]
+    R["most-career-points"] = career
+    R["most-points-without-a-win"] = [x for x in career
+                                      if x[0] not in {d for d, _ in hits["win", "d"]}]
+    sprints = con.execute(
+        "SELECT driver_id, race_id, position_text, grid, points FROM sprint_results").fetchall()
+    R["most-sprint-wins"] = tally([s[:2] for s in sprints if s[2] == "1"])
+    R["most-sprint-podiums"] = tally([s[:2] for s in sprints if s[2] in ("1", "2", "3")])
+    R["most-sprint-poles"] = tally([s[:2] for s in sprints if s[3] == 1])
+    points = Counter()
+    for s in sprints:
+        points[s[0]] += s[4] or 0
+    R["most-sprint-points"] = [(d, p, None) for d, p in points.items() if p]
+    # Team-mates: two drivers under one constructor in one race.
+    cars = {}
+    for e in entries:
+        if e[2] is not None:
+            cars.setdefault((e[0], e[2]), []).append(e)
+    together = {}
+    for (r, _), es in cars.items():
+        for i, a in enumerate(es):
+            for b in es[i + 1:]:
+                if a[1] == b[1]:
+                    continue
+                pair, front, first_two = (frozenset((a[1], b[1])), {a[4], b[4]} == {"1", "2"},
+                                          {a[3], b[3]} == {"1", "2"})
+                for key, ok in (("most-races-as-team-mates", True),
+                                ("most-one-two-finishes-as-team-mates", first_two),
+                                ("most-front-rows-as-team-mates", front),
+                                ("most-one-two-finishes-from-the-front-row-as-team-mates",
+                                 front and first_two)):
+                    if ok:
+                        together.setdefault(key, set()).add((pair, r))
+    R.update({key: tally(found) for key, found in together.items()})
+    return R
+
+
+def by_season_of(places, year):
+    """by_season() for a constructor's podium places, each a (race, place)."""
+    return [(h, n, str(y)) for (h, y), n in
+            Counter((h, year[r]) for h, (r, _) in places).items()]
+
+
+def texts_by_race(entries):
+    """{race id: [position_text]}, for every race with an entry."""
+    out = {}
+    for e in entries:
+        out.setdefault(e[0], []).append(e[3])
+    return out
+
+
+@section('THE RANKED LIST BEHIND EACH RECORD, RECOUNTED FROM THE RACE RECORDS')
+def record_rankings_are_recounted():
+    # PD-61. A record's page lists its first ten places, and build.py reads
+    # them off the rows it reads the record off - so a wrong rule would give
+    # a list that agrees with a wrong record. Every list is recounted here by
+    # another route, place by place: whose it is, the figure, the rank, and
+    # the season, race or run it is said to be of.
+    records = {r["key"]: r for r in con.execute("SELECT * FROM records")}
+    lists = {}
+    for p in con.execute("SELECT * FROM record_rankings ORDER BY record_key, place"):
+        lists.setdefault(p["record_key"], []).append(p)
+    none = sorted(set(records) - set(lists))
+    check("every record has a ranked list behind it", bool(records) and not none,
+          f"{len(lists)} of {len(records)}" + (f"; none for {', '.join(none[:5])}" if none else ""))
+    gaps = [k for k, ps in lists.items() if [p["place"] for p in ps] != list(range(1, len(ps) + 1))]
+    check("each list's places run 1, 2, 3 with none missing", not gaps, ", ".join(gaps[:5]))
+
+    # The front of the list is the record: its figure, and its holders in full.
+    names = {t: {str(i): n for i, n in con.execute(f"SELECT id, {col} FROM {t}")}
+             for t, col in (("drivers", "full_name"), ("constructors", "name"),
+                            ("circuits", "name"), ("races", "year || ' ' || name_used"))}
+    apart, misnamed = [], []
+    for k, ps in lists.items():
+        r = records[k]
+        first = [p for p in ps if p["position"] in (1, None)]
+        holders = {h for p in first for h in (p["holder"].split(" and ") if k.endswith("team-mates")
+                                              else [p["holder"]])}
+        figure = {p["value_num"] for p in first}
+        if holders != set(r["holder"].split(", ")) or (
+                figure != {r["value_num"]} if first[0]["position"] else
+                len(ps) != r["value_num"]):
+            apart.append(k)
+        misnamed += [f"{k} {p['place']}" for p in ps if p["holder_id"] is not None
+                     and names[r["holder_table"]].get(p["holder_id"]) != p["holder"]]
+    check("the first place of each list is the record: its figure and every holder",
+          not apart, ", ".join(apart[:5]))
+    check("every place names the holder its holder_id is the row of", not misnamed,
+          ", ".join(misnamed[:5]))
+
+    # What a place shows is its comparable figure: '25.801', '22nd', '47.06%',
+    # and an age or a span in years and days to within the leap days, which
+    # put a count of whole years as much as two days off.
+    def shown(p):
+        spell = re.fullmatch(r"(\d+) years?, (\d+) days?", p["value"])
+        if spell:
+            return abs(int(spell[1]) * 365.25 + int(spell[2]) - p["value_num"]) < 2
+        lead = re.match(r"[\d,]+(?:\.\d+)?", p["value"])
+        return lead is not None and abs(float(lead[0].replace(",", "")) - p["value_num"]) < 0.006
+    unlike = [f"{k} {p['place']}: {p['value']}" for k, ps in lists.items() for p in ps
+              if p["position"] is not None and not shown(p)]
+    check("every place shows the figure it is ranked on", not unlike, "; ".join(unlike[:5]))
+
+    recounted = _record_recounts()
+    missed = sorted(set(records) ^ set(recounted))
+    check("every record's list is recounted, and nothing else is", not missed,
+          ", ".join(missed[:5]))
+
+    def agrees(key):
+        found, ps = recounted.get(key, []), lists.get(key, [])
+        low = key.startswith(("fewest-", "closest-", "youngest-"))
+        # Ten places and all level with the tenth, unless that is past twenty
+        # and there is something ahead of the tie to leave.
+        figures = sorted((round(f, 3) for _, f, _ in found if f is not None), reverse=not low)
+        keep = figures[:10] and [f for f in figures
+                                 if (f <= figures[:10][-1] if low else f >= figures[:10][-1])]
+        if len(keep) > 20:
+            keep = [f for f in keep if f != keep[-1]] or keep
+        want = [(h, None if f is None else round(f, 3), said) for h, f, said in found
+                if f is None or round(f, 3) in set(keep)]
+        ids = {n: i for i, n in names["drivers"].items()}
+        for p in ps:
+            who = p["holder_id"] or frozenset(ids.get(n) for n in p["holder"].split(" and "))
+            figure = None if p["value_num"] is None else round(p["value_num"], 3)
+            rank = None if figure is None else 1 + sum(
+                f < figure if low else f > figure for f in figures)
+            hit = next((w for w in want if w[:2] == (who, figure)
+                        and (w[2] is None or w[2] in (p["note"] or ""))), None)
+            if hit is None or p["position"] != rank:
+                return f"{key} {p['place']}: {p['holder']} {p['value']} ({p['note']})"
+            want.remove(hit)
+        return f"{key}: {len(want)} not listed" if want or not ps else None
+
+    families = {}
+    for k, r in records.items():
+        families.setdefault(r["family"], []).append(k)
+    for family, keys in families.items():
+        wrong = [w for w in map(agrees, keys) if w]
+        check(f"the {len(keys)} ranked lists under {family} are the race records'",
+              not wrong, "; ".join(wrong[:3]))
 
 
 @section('CALENDAR')
