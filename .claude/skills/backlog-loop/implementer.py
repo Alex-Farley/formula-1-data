@@ -14,9 +14,8 @@ THE TRIAL
     The route is a second forked skill, `backlog-item-sonnet`, whose
     frontmatter says `model: sonnet`. That key is live in a fork - probed
     2026-10-27 by the per-model usage `claude -p --output-format json`
-    reports, where the effort key was not (D-35) - so the driver chooses the
-    model per item by choosing the skill, in the session it already runs, and
-    no second process is needed.
+    reports - so the driver chooses the model per item by choosing the skill,
+    in the session it already runs, and no second process is needed.
 
 WHAT KEEPS AN ITEM ON OPUS
     `choose()` below, in the order it asks, which is cheapest first:

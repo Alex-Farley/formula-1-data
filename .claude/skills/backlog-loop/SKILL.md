@@ -223,15 +223,14 @@ with the figures each decision used.
   `Read, Grep, Glob, Bash`, so an MCP server costs them nothing.
   The loop uses none of them either way.
 - The implementer's model is the session's, except where step 2 chooses
-  Sonnet: a forked skill's `model:` key is live where its `effort:` key is
-  not, probed by the per-model usage a headless session reports `[D-60]`.
-- The implementer's effort is the session's: set `CLAUDE_CODE_EFFORT_LEVEL`
-  or `effortLevel` before starting, not during a run, because a change of
-  effort mid-session breaks the prompt cache. `backlog-item/SKILL.md`'s
-  `effort: high` appears not to override it — probed, well-evidenced, not
-  proven `[D-35]`. The pace does not set it; the Agent tool overrides a model
-  per call but not an effort, so a pace picks reviewer *agents*, whose effort
-  and turn cap are in their frontmatter.
+  Sonnet: a forked skill's `model:` key is live, probed by the per-model
+  usage a headless session reports `[D-60]`.
+- The implementer's effort is `backlog-item/SKILL.md`'s `effort:` key, not
+  the session's: probed live `[D-35]`. **Never start the loop with
+  `CLAUDE_CODE_EFFORT_LEVEL` set**: it beats every `effort:` key, so it sets
+  the reviewers' effort as well as the implementer's. The session's own
+  effort reaches only the driver. The pace sets none of them: it picks
+  reviewer *agents*, whose effort and turn cap are in their frontmatter.
 - `fast` is for a run of small, well-specified items while a person is
   around to look at the result: it relaxes the first-pass reviewer for a
   small front-end change and how many routes the brief names, and nothing

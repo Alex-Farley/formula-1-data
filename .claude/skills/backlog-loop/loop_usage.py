@@ -35,6 +35,11 @@
     then the items by size and implementer, and names any start no end line
     has closed.
 
+    The start line also names the effort the fork runs at, since AF-37: the
+    level Claude Code puts in a command's environment as CLAUDE_EFFORT, or
+    `not stated` where the agent running the fork sets no such variable.
+    D-35 is why it is worth a field.
+
     Since AF-162 each reading names the weekly window too, as `week N%
     resets <ISO time>` or `week unreadable`, and the end line its cost in
     points of the week, paired and bounded as the session's is. Those
@@ -962,11 +967,18 @@ def started(lines, item, implementer):
     return reading, True, len(starts), week
 
 
+def effort():
+    """The effort level this command's own context runs at, or `not stated`."""
+    level = os.environ.get("CLAUDE_EFFORT", "")
+    return level if re.fullmatch(r"[a-z]+", level) else "not stated"
+
+
 def fork_line(kind, item, word, size, implementer, reading, why, lines, week=None):
     """The progress.log stage for a fork's start or end reading."""
     here = describe(reading) + (f" ({why})" if why else "")
     if kind == "start":
-        return f"usage start: size {size}, implementer {implementer}, {here}; week {describe_week(week)}"
+        return (f"usage start: size {size}, implementer {implementer}, effort {effort()}, "
+                f"{here}; week {describe_week(week)}")
     before, found, spans, (week_before, week_logged) = started(lines, item, implementer)
     low, high = cost(before, reading)
     crossed = before is not None and reading is not None and abs(reading[1] - before[1]) >= SAME_WINDOW
