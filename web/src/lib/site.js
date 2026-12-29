@@ -598,10 +598,10 @@ export const photographsAll = (n) => `Show ${n === 1 ? 'the photograph' : `the $
 
 /**
  * A circuit's gallery (AF-97): the photographs Commons files under the
- * circuit's own category, after the page's own sections. The photograph
- * that identifies the place is in the header already, so the strip draws
- * none and the disclosure holds them all: a lazy image inside it is not
- * fetched, and a reader who does not open it downloads nothing for it.
+ * circuit's own category, after the page's own sections. The strip draws
+ * none and the disclosure holds them all, whether or not the header has a
+ * photograph: a lazy image inside it is not fetched, and a reader who does
+ * not open it downloads nothing for it.
  */
 export const CIRCUIT_GALLERY_TITLE = 'Photographs of this circuit'
 

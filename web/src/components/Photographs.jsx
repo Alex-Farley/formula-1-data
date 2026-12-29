@@ -57,7 +57,7 @@ const Unchecked = () => (
  *
  * `limit={0}` draws no strip at all and puts every photograph behind the
  * disclosure, whose words then say so: the circuit page's gallery (AF-97),
- * whose identifying photograph is in the header already.
+ * which costs a reader nothing until it is opened.
  */
 export default function Photographs({
   images,

@@ -60,9 +60,37 @@ class TheNameNamesTheCircuit(unittest.TestCase):
                  "car.jpg", "says in its name it is of something else"),
                 ("File:Silverstone 2014 Le Mans Series.jpg",
                  "says in its name it is of something else"),
+                ("File:Sochi-Autodrom Rest on Grass.jpg", "is of a visitor"),
                 ("File:Porsche-911.jpg", "does not name the circuit")):
             self.assertEqual(
                 H.circuit_gallery_name_refusal(name, SILVERSTONE), want, name)
+
+
+class TheCategoryIsTheCircuits(unittest.TestCase):
+    """Wikidata names the category, and its words count among the circuit's
+    names, so a wrong one must not get to vouch for its own files."""
+
+    def refusal(self, cid, category, *names):
+        return H.circuit_gallery_category_refusal(cid, category, *names)
+
+    def test_a_title_that_is_one_of_its_names(self):
+        self.assertIsNone(self.refusal(
+            "monza", "Category:Autodromo Nazionale Monza", "Monza Circuit",
+            "Monza", "Autodromo Nazionale di Monza"))
+
+    def test_a_title_that_is_not(self):
+        for c in ("Category:Villa Borghese gardens",
+                  "Category:Parco della Villa Reale (Monza)",
+                  "Category:Circuit", "", None):
+            self.assertIsNotNone(self.refusal(
+                "monza", c, "Monza Circuit", "Monza", None), c)
+
+    def test_a_declared_one_and_no_other(self):
+        names = ("Circuit de Barcelona-Catalunya",) * 3
+        self.assertIsNone(self.refusal(
+            "catalunya", "Category:Circuit de Catalunya", *names))
+        self.assertIsNotNone(self.refusal(
+            "catalunya", "Category:Catalunya", *names))
 
 
 class FiledUnderNothingElse(unittest.TestCase):
@@ -97,6 +125,12 @@ class TheDescription(unittest.TestCase):
                 "The pit lane , seen from the bridge. Taken on a phone.",
                 MONZA),
             "The pit lane, seen from the bridge.")
+
+    def test_a_stop_after_a_year_ends_it(self):
+        self.assertEqual(
+            H.circuit_gallery_description(
+                "The pit straight in March 2010. It shows the cars.", MONZA),
+            "The pit straight in March 2010.")
 
     def test_a_stop_inside_an_abbreviation_does_not_end_it(self):
         self.assertEqual(

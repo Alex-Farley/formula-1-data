@@ -1365,7 +1365,7 @@ def _stage_11b_circuit_articles_and_photographs(b):
     # circuit's category. The harvest's rules run again here, as far as a
     # row can show them: the category came from the Wikidata item the
     # circuit's mapped article carries, or is the narrower one declared for
-    # it, and is no other circuit's; the file's name names the circuit and
+    # it, is named as the circuit is or declared, and is no other circuit's; the file's name names the circuit and
     # says nothing of being something else; no photograph is kept twice, or
     # is the one the circuit route took; and the licence and credit checks
     # the race route keeps. What else Commons files a file under is the
@@ -1408,6 +1408,10 @@ def _stage_11b_circuit_articles_and_photographs(b):
         name, official = cur.execute(
             "SELECT name, official_name FROM circuits WHERE id = ?",
             (cid,)).fetchone()
+        why = HV.circuit_gallery_category_refusal(cid, category, r["article"],
+                                                  name, official)
+        if why:
+            raise SystemExit(f"{where}'s category {category} {why}.")
         forms = HV.circuit_gallery_forms(category, r["article"], name,
                                          official)
         why = HV.circuit_gallery_name_refusal(f, forms)

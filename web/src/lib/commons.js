@@ -107,10 +107,11 @@ export const fileLinkName = (image) => `${fileTitle(image?.file_name)}, on Wikim
  *
  * A circuit's gallery (AF-97) is of a place, seen from somewhere, and no
  * article names which part of it: its row carries the first sentence of the
- * file's own description on Commons, which does, and never one written here.
+ * file's English description on Commons where that names the circuit or a
+ * part of one, and never one written here.
  *
- * What is left is the fallback — a gallery row whose description Commons has
- * in no English, or a row with no article, which nothing should reach — and
+ * What is left is the fallback — a gallery row with no such description, which
+ * is most of them, or a row with no article, which nothing should reach — and
  * there the file name says something, minus the extension, which is a fact
  * about a file and not about a car. The gallery's names the circuit, by the
  * rule that admits it.

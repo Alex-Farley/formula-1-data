@@ -42,10 +42,11 @@ export const PHOTOGRAPH = `
 
 /**
  * More photographs of the circuit (AF-97), filed under its Commons category
- * by the `circuit_gallery` route: up to eight, or none, in the order Commons
- * lists a category. The pair (circuit_id, file_name) is UNIQUE, so the order
- * is total. Each says what it shows in its own `description` where Commons
- * has one in English, which photoAlt() reads, so no alt is passed for them.
+ * by the `circuit_gallery` route: up to eight, or none, by file name. The
+ * pair (circuit_id, file_name) is UNIQUE, so the order is total. Where
+ * Commons describes one in English and names the circuit or a part of it, the
+ * row holds that in `description`, which photoAlt() reads, so no alt is
+ * passed for them.
  */
 export const GALLERY = `
   SELECT i.* FROM article_images i

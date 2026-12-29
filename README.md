@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->63<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,433<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->63<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,431<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -956,7 +956,7 @@ what is let through, because the names of cars have no end. Files the
 circuit's article uses come first, then those Commons has assessed as featured,
 quality or valued images, then those whose name says which part of the circuit
 they show; no photographer has more than
-two. <!-- fig:images_gallery -->224<!-- /fig --> photographs
+two. <!-- fig:images_gallery -->222<!-- /fig --> photographs
 of <!-- fig:circuits_with_gallery -->53<!-- /fig --> circuits come from it, at
 `catalogued`. The circuits with none are `known_gaps` #27, each named with its
 reason in `CIRCUIT_GALLERY_NONE` (`data/harvest.py`). `description` is the first

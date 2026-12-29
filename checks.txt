@@ -778,7 +778,7 @@ THE FULL CLASSIFICATION
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
   PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
   PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
-  PASS  article_images.circuit_id is filled at least 243 times, as harvest/circuit_images.txt and harvest/circuit_gallery.txt fills it
+  PASS  article_images.circuit_id is filled at least 241 times, as harvest/circuit_images.txt and harvest/circuit_gallery.txt fills it
   PASS  article_images.race_id is filled at least 3,916 times, as harvest/race_images.txt fills it
   PASS  article_images.driver_id is filled at least 25 times, as harvest/driver_images.txt fills it
   PASS  circuits.article is filled at least 79 times, as harvest/circuit_articles.txt fills it
@@ -964,7 +964,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 63
   PASS  fig:views = 44
-  PASS  fig:rows = 190,433
+  PASS  fig:rows = 190,431
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1046,7 +1046,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:images_unnamed = 343
   PASS  fig:images_catalogued = 122
   PASS  fig:images_circuit = 19
-  PASS  fig:images_gallery = 224
+  PASS  fig:images_gallery = 222
   PASS  fig:circuits_with_gallery = 53
   PASS  fig:images_race = 3,916
   PASS  fig:races_with_images = 514
@@ -1088,8 +1088,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 93,185
-  PASS  fig:prose_gap_reader = 9,431
-  PASS  fig:prose_gap_description = 22,592
+  PASS  fig:prose_gap_reader = 9,556
+  PASS  fig:prose_gap_description = 22,700
   PASS  fig:prose_gap_resolution = 7,512
   PASS  fig:prose_gap_area = 1,396
   PASS  fig:prose_kb = 163 KB

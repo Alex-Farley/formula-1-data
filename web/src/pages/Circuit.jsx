@@ -454,9 +454,8 @@ function CircuitBody({ circuit, data }) {
 
       {/* AF-97: more of the place, in the one spot photographs have on
           every page type, straight before where the page comes from (VD-83).
-          Behind a disclosure whole: the photograph that identifies the
-          circuit is in the header, and nothing here is fetched until a
-          reader opens it. */}
+          Behind a disclosure whole, whether or not the header has a
+          photograph: nothing here is fetched until a reader opens it. */}
       <Photographs
         id="photographs"
         images={gallery}

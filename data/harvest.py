@@ -1196,18 +1196,20 @@ KNOWN_GAPS = [
      "photographs of the circuits Wikimedia Commons has nothing usable of",
      "open",
      "{{fig:circuits_without_gallery}} of the {{fig:circuits}} circuits have "
-     "no gallery of photographs. For most, the photographs Wikimedia Commons "
-     "files under the circuit are of cars, people and race meetings rather "
-     "than of the place, or there are none at all. The others have no article "
-     "about the circuit as a whole to find its photographs by, or share one "
-     "set of them with another circuit.",
+     "no gallery of photographs. For most, what Wikimedia Commons files under "
+     "the circuit is of cars, people and race meetings, or there is nothing, "
+     "or there is a photograph of the place that the rules used here cannot "
+     "tell from those. The one photograph of Baku that passes them is "
+     "already at the head of its page. The others have no article about the circuit as a whole to find "
+     "its photographs by, or share one set of them with another circuit.",
      "AF-97 (#978). The gallery takes files filed directly under the Commons "
      "category the circuit's own Wikidata item names, whose name names the "
      "circuit and which Commons files under nothing but places, parts of a "
      "circuit and dates (data/harvest.py, The circuit gallery). It fails "
      "closed: some circuits here have a photograph on Commons that a person "
      "would accept and a rule cannot, such as a grandstand filed as "
-     "'Grand Stand' at Lusail. The Nurburgring's two circuits carry one "
+     "'Grand Stand' at Lusail, 'Nivelles circuit' where the circuit's names "
+     "all say Nivelles-Baulers, or a view of Jeddah's that is a PNG. The Nurburgring's two circuits carry one "
      "Wikidata item; Commons keeps the Nordschleife a category of its own, "
      "which is taken, and keeps the GP-Strecke none. "
      "harvest/circuit_gallery.log gives the reason for every file, and "
@@ -3438,6 +3440,40 @@ CIRCUIT_GALLERY_CATEGORY = {
     "nordschleife": "Category:Nordschleife",
 }
 
+# The categories whose title is not one of the circuit's names here, each
+# read and accepted. Wikidata's P373 is one editor's line, and the words of
+# the category count among the names a file may carry, so a category that
+# named another place would bring in that place's photographs and vouch for
+# them too. Any other category has to be named as the circuit is
+# (circuit_gallery_category_refusal).
+CIRCUIT_GALLERY_CATEGORY_NAMED = {
+    # Commons' title is the track's; the article's is the park's.
+    "albert-park": "Category:Melbourne Grand Prix Circuit",
+    # Without Barcelona, which the article's title and the register carry.
+    "catalunya": "Category:Circuit de Catalunya",
+    # Commons' own titles for these four. None has a photograph the rules
+    # admit so far, and a declared category is what lets one in later.
+    "jeddah": "Category:Jeddah Street Circuit",
+    "las-vegas": "Category:Las Vegas Street Circuit",
+    "lusail": "Category:Losail International Circuit",
+    "yeongam": "Category:Korean International Circuit",
+}
+
+# Files the rules let through that somebody looked at and that are not of
+# the place, or whose credit names nobody. A list, because no word in their
+# names tells them from the files beside them.
+CIRCUIT_GALLERY_NOT_TAKEN = {
+    "File:Sochi-Autodrom Rest on Grass.jpg": "is of a visitor",
+    "File:500 mile race, Indianapolis LCCN2014693034.jpg": "is of a race",
+    "File:Indianapolis 500 - Race Day (5820237056).jpg": "is of a race",
+    "File:Suzuka Circuit Track Action 21-09-2024 (1).jpg":
+        "is of cars waiting to practise",
+    "File:Suzuka Circuit Track Action 21-09-2024.jpg":
+        "is of a practice session",
+    "File:Autodromo oscar y juan galvez gcba.jpg":
+        "is credited to an address and nobody by name",
+}
+
 # The words of a circuit's names that any circuit's may hold. What is left
 # is what tells one from another, and a file must carry it whole.
 CIRCUIT_GENERIC_WORDS = frozenset(
@@ -3511,6 +3547,21 @@ def circuit_gallery_forms(category, article, name, official_name):
     return out
 
 
+def circuit_gallery_category_refusal(cid, category, article, name,
+                                     official_name):
+    """Why a Commons category is not this circuit's by what is held here, or
+    None: its title is one of the circuit's names, set beside them without
+    the words any circuit's may hold, or it is declared for the circuit."""
+    declared = (CIRCUIT_GALLERY_CATEGORY.get(cid)
+                or CIRCUIT_GALLERY_CATEGORY_NAMED.get(cid))
+    if declared:
+        return None if category == declared else f"is not the {declared} declared for it"
+    told = _telling_words((category or "").removeprefix("Category:"))
+    if told and told in {_telling_words(n) for n in (article, name, official_name)}:
+        return None
+    return "is not named as the circuit is, nor declared for it"
+
+
 def circuit_gallery_names(file_name, forms):
     """Does the file's name carry one of `forms`? Whole words, with the
     words any circuit's name may hold set aside in both, or run together as
@@ -3533,6 +3584,8 @@ def circuit_gallery_name_refusal(file_name, forms):
         return "is not a JPEG"
     if CIRCUIT_PHOTOGRAPH_MARKED.search(f):
         return "carries a copyright mark in its name"
+    if f in CIRCUIT_GALLERY_NOT_TAKEN:
+        return CIRCUIT_GALLERY_NOT_TAKEN[f]
     if (CIRCUIT_GALLERY_ELSEWHERE.search(name_words(
             f.removeprefix("File:").rsplit(".", 1)[0]))
             or RACE_PHOTOGRAPH_ELSEWHERE.search(f)):
@@ -3579,7 +3632,7 @@ def circuit_gallery_description(text, forms):
     t = " ".join((text or "").replace("|", " ").split())
     # The space before a comma or a stop is where Commons' markup was.
     t = re.sub(r" (?=[,.;:])", "", t)
-    stop = re.search(r"(?<=[^\W\d_]{3}[.!?])(?= [A-Z])", t)
+    stop = re.search(r"(?:(?<=[^\W\d_]{3}[.!?])|(?<=\d{4}[.!?]))(?= [A-Z])", t)
     t = t[:stop.end()] if stop else t
     if (re.search(r"https?:|www\.|^title:|File:|\.jpe?g\b", t, re.I)
             or not (circuit_gallery_names(t, forms)
@@ -3596,12 +3649,13 @@ def circuit_gallery_description(text, forms):
 # a circuit that has some, so a circuit is never left silently empty;
 # known_gaps #27 is the reader's account of it.
 _NO_FILE = "its Commons category holds no photograph every rule admits"
+_IN_HEADER = "the one file the rules admit already heads its page"
 _NOT_WHOLE = "its mapped article is not about the circuit as a whole"
 CIRCUIT_GALLERY_NONE = {
     "ain-diab": _NO_FILE,
     "aintree": _NO_FILE,
     "anderstorp": _NO_FILE,
-    "baku": _NO_FILE,
+    "baku": _IN_HEADER,
     "bremgarten": _NO_FILE,
     "caesars-palace": _NOT_WHOLE,
     "dallas": _NOT_WHOLE,

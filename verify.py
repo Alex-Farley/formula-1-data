@@ -8207,8 +8207,8 @@ def the_full_classification():
         ("article_images", "chassis_id", 118, "harvest/category_images.txt"),
         # VD-61's two: `circuits.article` is filled from the mapping, and
         # `circuit_id` on the circuit route, 19 rows, and on AF-97's gallery,
-        # 224, so either file lost or short falls under their sum.
-        ("article_images", "circuit_id", 243,
+        # 222, so either file lost or short falls under their sum.
+        ("article_images", "circuit_id", 241,
          "harvest/circuit_images.txt and harvest/circuit_gallery.txt"),
         # PD-64's: `race_id` is filled only on the race route. 3911 -> 3916
         # on LV-09's rerun (2026-10-08): six of 2026 Bahrain, run since, and
@@ -9641,10 +9641,19 @@ def illustration_and_geometry():
         # The circuit gallery (AF-97), from the database and by another road
         # than the harvest's where there is one: the file's name, read as
         # letters run together, holds a word that tells the circuit apart;
-        # the category is held to one circuit and one circuit to it; and the
-        # photograph the page heads itself with is not shown again under it.
-        # The caps, the words any circuit's name may hold and what counts as
-        # one photograph are the harvest's own.
+        # the category's words are one of the circuit's own names', in any
+        # order, or the category is declared, so that it cannot vouch for
+        # itself; one category is one circuit's; and no photograph is shown
+        # twice, the one the page heads itself with included. The caps, the
+        # declared categories, the words any circuit's name may hold, the
+        # words that say a file is of something else and what counts as one
+        # photograph are the harvest's own.
+        declared_for = {**H.CIRCUIT_GALLERY_CATEGORY_NAMED,
+                        **H.CIRCUIT_GALLERY_CATEGORY}
+
+        def telling(text):
+            return frozenset(w for w in H.name_words(text).split()
+                             if w not in H.CIRCUIT_GENERIC_WORDS)
         off_place, gallery = [], {}
         for r in con.execute("""SELECT i.circuit_id, i.file_name, i.category,
                     i.artist, i.credit, i.confidence, i.name_matches,
@@ -9658,17 +9667,25 @@ def illustration_and_geometry():
                 ORDER BY i.circuit_id, i.file_name"""):
             cid, f = r["circuit_id"], r["file_name"]
             gallery.setdefault(cid, []).append(r)
-            told = {w for n in (r["article"], r["name"], r["official_name"],
-                                (r["category"] or "")[len("Category:"):])
-                    for w in H.name_words(n).split()
-                    if len(w) >= 4 and w not in H.CIRCUIT_GENERIC_WORDS}
+            named = [telling(n) for n in (r["article"], r["name"],
+                                          r["official_name"])]
+            title = telling((r["category"] or "")[len("Category:"):])
+            told = {w for n in (*named, title) for w in n if len(w) >= 4}
             letters = re.sub(r"[^a-z0-9]", "", H.name_words(f))
             if r["article"] is None or r["article_section"] is not None \
                     or cid in H.CIRCUIT_ARTICLE_NOT_THE_CIRCUIT:
                 off_place.append(f"{cid}: no article about the circuit as a "
                                  f"whole is mapped to it")
+            elif (r["category"] != declared_for[cid] if cid in declared_for
+                  else not title or title not in named):
+                off_place.append(f"{cid}: {r['category']} is not named as the "
+                                 f"circuit is, nor declared for it")
             elif not any(w in letters for w in told):
                 off_place.append(f"{cid}: {f} does not name the circuit")
+            elif f in H.CIRCUIT_GALLERY_NOT_TAKEN or (
+                    H.CIRCUIT_GALLERY_ELSEWHERE.search(
+                        H.name_words(os.path.splitext(f)[0][len("File:"):]))):
+                off_place.append(f"{cid}: {f} is of something else")
             elif not f.lower().endswith((".jpg", ".jpeg")):
                 off_place.append(f"{cid}: {f} is not a JPEG")
             elif "(c)" in f.lower() or "\u00a9" in f:
@@ -9693,6 +9710,9 @@ def illustration_and_geometry():
         for cid, rs in gallery.items():
             if len(rs) > H.CIRCUIT_GALLERY_KEPT:
                 off_place.append(f"{cid}: {len(rs)} photographs")
+            shots = {H.circuit_gallery_twin_key(r["file_name"]) for r in rs}
+            if len(shots) < len(rs):
+                off_place.append(f"{cid}: two versions of one photograph")
             by = {}
             for r in rs:
                 who = H.circuit_gallery_author(r["artist"], r["credit"])

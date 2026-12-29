@@ -576,7 +576,9 @@ SOURCE_REGISTRY = [
      "{{fig:article_route_images}} car-article rows alone - CC BY-SA at "
      "four versions, CC BY at four more, CC0, public domain and national "
      "variants. There is no blanket credit line, so each "
-     "row carries its own and the build refuses a file that names no author.",
+     "row carries its own and the build refuses a file that names no author. "
+     "The descriptions kept for a circuit's gallery are Commons' own text, "
+     "CC BY-SA 4.0, by the contributors to the page description_url names.",
      "Continuous, by anyone. The lead image of an article is whatever an "
      "editor last put there, which is why the Commons-only and licence "
      "checks run on every build rather than once at harvest.",

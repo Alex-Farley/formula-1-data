@@ -251,7 +251,9 @@ circuits whose article is not about the circuit as a whole take none, as on
 the circuit route. An item two circuits share - the Nurburgring's - names
 neither; a narrower category declared for one of them
 (CIRCUIT_GALLERY_CATEGORY) is taken only where Commons files it directly
-under the item's.
+under the item's. A category has also to be named as the circuit is, or be
+declared (circuit_gallery_category_refusal): the item's line is one editor's,
+and a wrong one would name both the files and what they are checked for.
 
 Of the files filed directly under it, the ones kept are the JPEGs whose name
 names the circuit, carries no copyright mark and says nothing of a map, a
@@ -1608,6 +1610,11 @@ def main_circuit_gallery(args):
             log.append(f"{cid}\tREFUSED\t{category} is the category of "
                        f"{' and '.join(sharing[r['wikidata_id']])}, and says "
                        f"which of them a file is of to neither")
+            continue
+        why = H.circuit_gallery_category_refusal(cid, category, r["article"],
+                                                 *register[cid])
+        if why:
+            log.append(f"{cid}\tREFUSED\t{category} {why}")
             continue
         categories[cid] = category
         own.setdefault(cid, {category})

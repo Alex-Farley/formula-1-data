@@ -1416,11 +1416,11 @@ carry it.
 - **The gallery — provisional (AF-97 #978).** A strip that draws none and puts
   every photograph behind its disclosure: `Photographs` with `limit={0}`,
   and `photographSection` with the same in the static page.
-  - *When:* the page already draws the photograph that identifies its
-    subject, and these are more of it. A circuit's page is the one use:
-    its aerial, where it has one, is in the header, and a reader who came
-    for who wins there should not have to download eight more or scroll
-    past them. A page whose strip is its first photograph draws the strip.
+  - *When:* the photographs are an extra that the page's readers did not
+    come for. A circuit's page is the one use, whether or not its header
+    has an aerial: a reader who came for who wins there should not have to
+    download eight photographs or scroll past them. A car's, a team's, a
+    season's and a race's photographs are drawn as a strip.
   - *Words:* the heading counts them, and the summary is *Show the 8
     photographs* (`photographsAll` in `lib/site.js`), not *8 more*, since
     none is drawn before it.
@@ -1428,7 +1428,8 @@ carry it.
     fetched, so the gallery costs a reader who does not open it no request
     (`smoke.mjs`, `/circuits/silverstone`). With no photograph there is no
     section.
-  - *Alt:* the file's own description on Commons, or the file's title,
+  - *Alt:* the first sentence of the file's English description on Commons
+    where it names the circuit or a part of one, or else the file's title,
     never words written here (`photoAlt` in `lib/commons.js`).
   - *A page of its own* was considered and not built: on a phone the
     photographs are one column behind one tap, and a second address for

@@ -265,7 +265,9 @@ is the first sentence of the file's English description, where it names the
 circuit or a part of one, kept as the photograph's alt text. Text on Commons'
 file pages is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 by the contributors to the page `description_url` names, which is where to
-credit it; the shortening is this project's. `f1.db` is CC BY-SA 4.0, so it
+credit it; the shortening is this project's. Where an uploader copied the
+description from the site the photograph came from, as with Geograph's, the
+words are the photographer's, whom the same row credits. `f1.db` is CC BY-SA 4.0, so it
 carries that text on the same terms, and `f1-facts.db` leaves the whole table
 out.
 
@@ -350,7 +352,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->190,433<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->190,431<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -421,8 +423,8 @@ the share-alike above. First, its account of its own sources and state:
 | Column | What it holds | Chars |
 |---|---|---:|
 | `discrepancies.assessment` | this project's reading of a disagreement between two sources — which figure it takes, and why | <!-- fig:prose_assessment -->93,185<!-- /fig --> |
-| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,431<!-- /fig --> |
-| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->22,592<!-- /fig --> |
+| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,556<!-- /fig --> |
+| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->22,700<!-- /fig --> |
 | `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->7,512<!-- /fig --> |
 | `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,396<!-- /fig --> |
 
