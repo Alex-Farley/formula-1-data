@@ -13,6 +13,7 @@
  */
 import { number, ordinal, percent, roundResult, span, text } from '../lib/format.js'
 import { colourForEntry, colourSource } from '../lib/liveries.js'
+import { CURRENT_SEASON_SQL } from '../lib/season.js'
 import { LABELS, NOT_YET_RUN } from '../lib/site.js'
 
 /**
@@ -104,16 +105,20 @@ export const CIRCUIT_DISAGREEMENTS = `
 `
 
 /**
- * F1DB's outline of every layout raced here (AF-03), with the years and
- * the rounds run on each, counted from the completed races that name it —
- * the same split v_circuits makes for the stats above, so a layout on the
- * calendar and not yet raced is "1 round to come", not a round run at a
- * venue that has never held one. A drawing, not a measurement:
+ * F1DB's outline of every layout raced here (AF-03), with the first and
+ * last year it was raced, from the completed races that name it — the same
+ * split v_circuits makes for the stats above, so a layout on the calendar
+ * and not yet raced has no year, and `scheduled` says it is to come. A drawing, not a measurement:
  * lib/outline.js says how it differs from GEOMETRY.
  *
  * `latest` is the last race that names the layout, run or to come, as one
  * sortable year-and-round (202609): leadOutline draws that layout large
- * (VD-37). The grid keeps the chronological order below. `photo_file` and
+ * (VD-37). The grid keeps the chronological order below. `current` is 1 for
+ * that same layout where the circuit is on the calendar of the season under
+ * way or a later one, and 0 for every other: a circuit the championship has
+ * left has a latest layout and no current one (CD-62). The circuit's place on
+ * the calendar is asked of its races, not the layout's, because F1DB names a
+ * coming race's layout only later. `photo_file` and
  * `photo_transform` place an outline over the circuit's photograph, where
  * one is placed (AF-177, photoOutline in lib/outline.js).
  */
@@ -121,9 +126,12 @@ export const OUTLINES = `
   SELECT o.f1db_layout_id, o.length_km, o.turns, o.path, o.photo_file, o.photo_transform,
          MIN(CASE WHEN r.status = 'completed' THEN r.year END) AS first_year,
          MAX(CASE WHEN r.status = 'completed' THEN r.year END) AS last_year,
-         COUNT(CASE WHEN r.status = 'completed' THEN 1 END) AS rounds,
          COUNT(CASE WHEN r.status != 'completed' THEN 1 END) AS scheduled,
-         MAX(r.year * 100 + r.round) AS latest
+         MAX(r.year * 100 + r.round) AS latest,
+         MAX(r.year * 100 + r.round) = (SELECT MAX(h.year * 100 + h.round) FROM races h
+                                         WHERE h.circuit_id = o.circuit_id AND h.f1db_layout_id IS NOT NULL)
+           AND EXISTS (SELECT 1 FROM races h
+                        WHERE h.circuit_id = o.circuit_id AND h.year >= ${CURRENT_SEASON_SQL}) AS current
     FROM circuit_outlines o
     LEFT JOIN races r ON r.f1db_layout_id = o.f1db_layout_id
    WHERE o.circuit_id = ?

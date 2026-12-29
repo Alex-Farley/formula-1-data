@@ -622,10 +622,9 @@ import { GLOSSARY, GLOSSARY_COLUMNS, PERSONNEL, PERSONNEL_COLUMNS, GLOSSARY_LEDE
 import {
   LAYOUT_RACED,
   NO_LAYOUT_RECORDED,
-  OUTLINE_BY,
+  OUTLINES_BY,
   OUTLINE_CREDIT,
   OUTLINE_REGISTER_NOTE,
-  OUTLINE_RULE,
   OUTLINE_VIEWBOX,
   OUTLINES_NOTE,
   LAYOUT_CARDS,
@@ -640,6 +639,9 @@ import {
   leadOutline,
   otherLayouts,
   outlineCaption,
+  outlineCredit,
+  raceOutline,
+  raceOutlineCaption,
   outlineLabel,
   PHOTO_OUTLINE_BY,
   photoOutline,
@@ -2174,17 +2176,15 @@ const weekendLapHtml = (race, lap) => {
     : `<span>${esc(ALL_STARTED)}</span><span>\u00a0</span><span class="lap-until">\u00a0</span>`
   return `<figure class="${lap.strip ? 'lap lap-strip' : 'lap'}"><div class="lap-stage">${drawing}<p class="lap-next">${next}</p></div><figcaption>${esc(
     lap.strip ? STRIP_NOTE : LAP_NOTE,
-  )}${lap.strip ? '' : `<br><span class="faint">${esc(OUTLINE_BY)}</span>`}</figcaption></figure>`
+  )}${lap.strip ? '' : `<br><span class="faint">${esc(outlineCredit())}</span>`}</figcaption></figure>`
 }
 // The caption as HTML, for one that carries markup of its own (the home
 // page's dates, as a <time>); outlineCard below escapes a plain one.
-const outlineCardHtml = (path, circuit, layoutId, captionHtml, rule = false) =>
+const outlineCardHtml = (path, circuit, layoutId, captionHtml, credit = outlineCredit()) =>
   path
-    ? `<figure class="outline-card">${outlineSvg(path, outlineLabel(circuit, layoutId))}<figcaption>${captionHtml}<br><span class="faint">${esc(OUTLINE_BY)}</span>${
-        rule ? `<br><span class="faint">${esc(OUTLINE_RULE)}</span>` : ''
-      }</figcaption></figure>`
+    ? `<figure class="outline-card">${outlineSvg(path, outlineLabel(circuit, layoutId))}<figcaption>${captionHtml}<br><span class="faint">${esc(credit)}</span></figcaption></figure>`
     : ''
-const outlineCard = (path, circuit, layoutId, caption, rule = false) => outlineCardHtml(path, circuit, layoutId, esc(caption), rule)
+const outlineCard = (path, circuit, layoutId, caption, credit) => outlineCardHtml(path, circuit, layoutId, esc(caption), credit)
 // The opening slot (VD-84), as components/Page.jsx's Slot writes it: a
 // picture beside the header from 1180 px, placed by app.css's grid. Nothing
 // to hold, and there is no slot, so the header keeps the width.
@@ -2228,7 +2228,7 @@ const layoutRows = (circuit, entries) =>
       (entry) =>
         `<article>${
           entry.outline
-            ? outlineCard(entry.outline.path, circuit, entry.outline.f1db_layout_id, outlineCaption(entry.outline))
+            ? outlineCard(entry.outline.path, circuit, entry.outline.f1db_layout_id, outlineCaption(entry.outline), outlineCredit(entry.outline))
             : `<p class="outline-none">${esc(NO_DRAWING)}</p>`
         }<div><h3>${esc(timelineName(entry))}</h3>${layoutFactList(entry)}${
           entry.layout?.change_reason ? `<p>${esc(entry.layout.change_reason)}</p>` : ''
@@ -2434,7 +2434,7 @@ const outlineStrip = (year, calendar) => {
           round.outline ? outlineSvg(round.outline, null) : NO_OUTLINE
         }${winnerMark(round, year)}<b>R${round.round}</b><span>${esc(roundShortName(round.name_used))}</span><small>${esc(STATE_WORDS[states[i]])}</small></a></li>`,
     )
-    .join('')}</ol><p class="faint outline-strip-note">${esc(OUTLINE_RULE)} ${esc(OUTLINE_BY)}.</p></div>`
+    .join('')}</ol><p class="faint outline-strip-note">${esc(OUTLINES_BY)}</p></div>`
 }
 
 // components/Outline.jsx's WonAt (VD-104 (b)): the circuits a driver won
@@ -3658,8 +3658,8 @@ const seasonsTable = (rows) =>
           next.outline,
           next.circuit,
           next.f1db_layout_id,
-          outlineCaption({ f1db_layout_id: next.f1db_layout_id, length_km: next.outline_km, turns: next.outline_turns }),
-          true,
+          raceOutlineCaption(next),
+          outlineCredit(raceOutline(next)),
         )}</div>
         <h2>${esc(WON_HERE_HEADING)}</h2>
         ${note(wonHereNote(next, wonHere))}
@@ -4215,8 +4215,8 @@ const seasonsTable = (rows) =>
               r.outline,
               r.circuit,
               r.f1db_layout_id,
-              outlineCaption({ f1db_layout_id: r.f1db_layout_id, length_km: r.outline_km, turns: r.outline_turns }),
-              true,
+              raceOutlineCaption(r),
+              outlineCredit(raceOutline(r)),
             ),
           )
         }
@@ -4866,7 +4866,7 @@ page({
     // AF-177: F1DB's outline over it, where one was placed on this file.
     const tracesHere = geometryOf.all(c.id)
     const pictureTrace = pictured ? photoOutline(outlinesHere, pictured) : null
-    const card = (row) => outlineCard(row.path, c.name, row.f1db_layout_id, outlineCaption(row))
+    const card = (row) => outlineCard(row.path, c.name, row.f1db_layout_id, outlineCaption(row), outlineCredit(row))
     // VD-83 (SD-41), as Circuit.jsx: what *Every layout raced here* holds -
     // the timeline's rows, or the other drawings, behind one disclosure. The
     // lead is the opening slot's (VD-84), so with neither there is no section.
@@ -4938,12 +4938,11 @@ page({
         <section class="section">${tiles(circuitStrip(cv))}</section>
         ${
           // The opening slot (VD-84), as Circuit.jsx: the current layout
-          // leads every circuit page (VD-74), carrying the rule where no
-          // section below does. Straight after the tiles, as the app writes
+          // leads every circuit page (VD-74). Straight after the tiles, as the app writes
           // it, so below 1180 it is where the app puts it.
           slot(
             outlineSplit.lead
-              ? outlineCard(outlineSplit.lead.path, c.name, outlineSplit.lead.f1db_layout_id, outlineCaption(outlineSplit.lead), !layoutHistory)
+              ? outlineCard(outlineSplit.lead.path, c.name, outlineSplit.lead.f1db_layout_id, outlineCaption(outlineSplit.lead), outlineCredit(outlineSplit.lead))
               : '',
           )
         }

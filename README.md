@@ -634,9 +634,9 @@ circuit has a timeline here; and `circuit_layouts.f1db_layout_id` names the
 outline that draws a timeline row wherever its span ran exactly one. An
 outline is a drawing, not a measurement — no scale, no position, no direction
 of travel. The traced centrelines under *Illustration* have all three and
-exist only for layouts on the ground today. The rule the site prints wherever
-a shape appears: *the outline is F1DB's, for every layout; the trace is
-OpenStreetMap's, where it exists.*
+exist only for layouts on the ground today. Every shape the site draws is the
+outline, and its sources page says which of the two is whose: *the outline is
+F1DB's, for every layout; the trace is OpenStreetMap's, where it exists.*
 
 Filling this in exposed two errors and one modelling failure:
 

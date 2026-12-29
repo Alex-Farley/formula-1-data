@@ -4,11 +4,11 @@ import { TimeText } from './Dates.jsx'
 import { winnerColour } from '../lib/liveries.js'
 import { ALL_STARTED, LAP_NOTE, NEXT_WORD, STRIP_NOTE, STRIP_PATH, lapLabel } from '../lib/lap.js'
 import {
-  OUTLINE_BY,
-  OUTLINE_RULE,
+  OUTLINES_BY,
   OUTLINE_VIEWBOX,
   STATE_WORDS,
   WON_AT_NOTE,
+  outlineCredit,
   outlineLabel,
   roundShortName,
   roundStates,
@@ -74,12 +74,11 @@ export function NoOutline() {
 
 /**
  * An outline with its caption and its credit. `caption` is the figure's own
- * line — the layout id, F1DB's figures, the years it ran; the credit under it
- * is the licence's obligation and travels with every card. `rule` prints the
- * one-line rule too, for a card that stands alone; a grid of cards prints it
- * once, above, instead.
+ * line — what the layout is, in words, and its figures (CD-62); `credit`,
+ * under it, is lib/outline.js outlineCredit()'s, the licence's obligation,
+ * and travels with every card.
  */
-export function OutlineCard({ path, circuit, layoutId, caption, rule = false }) {
+export function OutlineCard({ path, circuit, layoutId, caption, credit = outlineCredit() }) {
   if (!path) return null
   return (
     <figure className="outline-card">
@@ -87,13 +86,7 @@ export function OutlineCard({ path, circuit, layoutId, caption, rule = false }) 
       <figcaption>
         {caption}
         <br />
-        <span className="faint">{OUTLINE_BY}</span>
-        {rule && (
-          <>
-            <br />
-            <span className="faint">{OUTLINE_RULE}</span>
-          </>
-        )}
+        <span className="faint">{credit}</span>
       </figcaption>
     </figure>
   )
@@ -124,9 +117,7 @@ export function OutlineStrip({ year, calendar }) {
           </li>
         ))}
       </ol>
-      <p className="faint outline-strip-note">
-        {OUTLINE_RULE} {OUTLINE_BY}.
-      </p>
+      <p className="faint outline-strip-note">{OUTLINES_BY}</p>
     </div>
   )
 }
@@ -249,7 +240,7 @@ export function WeekendLap({ race, lap, zone, until }) {
         {!lap.strip && (
           <>
             <br />
-            <span className="faint">{OUTLINE_BY}</span>
+            <span className="faint">{outlineCredit()}</span>
           </>
         )}
       </figcaption>

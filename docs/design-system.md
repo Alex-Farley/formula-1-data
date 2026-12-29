@@ -1414,13 +1414,26 @@ carry it.
   comes from*, on every page type. They sat in five places until VD-83;
   `smoke.mjs` holds the place in both halves (§8, test 13).
 
-### Outline card (core) — built: the timeline card's heading (AX-26 #509); provisional: the race thumbnail and the circuits won at (VD-104 #1239); pending: the caption (CD-62 #1041)
+### Outline card (core) — built: the timeline card's heading (AX-26 #509), the caption (CD-62 #1041); provisional: the race thumbnail and the circuits won at (VD-104 #1239)
 
-- **Parts:** the drawing on `--stage`, then a **heading or caption in words**:
-  *Current layout, raced since 2010 · 5.891 km, 18 turns · outline: F1DB (CC
-  BY 4.0), drawn by Jules Roy*. This replaces the schema line *F1DB layout
-  silverstone-8 · …*, and the OpenStreetMap sentence appears only where a
-  trace is drawn (content C10; CD-62 #1041).
+- **Parts:** the drawing on `--stage`, then a **caption in words** and, on a
+  line of its own under it in `--ink-faint`, the credit (built, CD-62; content
+  C10): *Current layout, raced since 2010 · 5.891 km, 18 turns*, then *Outline
+  and figures: F1DB (CC BY 4.0), drawn by Jules Roy*. F1DB's id for the layout
+  is in the drawing's accessible name and in no caption.
+  - A circuit's card says what the layout is to a reader: *Current layout,
+    raced since …* for the one its latest race ran, where the circuit is on
+    the calendar of the season under way or a later one; *Raced in …* or
+    *First raced in …, last in …* for any other; *On the calendar, not yet
+    raced* for one with no race run (`layoutInWords` in `lib/outline.js`).
+  - A race's card says *The layout this race ran*, or *is to run*.
+  - The credit names the figures where the caption prints any, because the
+    length and turns in a circuit's tiles are the register's and at some
+    circuits differ; a caption with none, home's, is credited *Outline: F1DB
+    …* alone (`outlineCredit`).
+  - The sentence telling the outline from the OpenStreetMap trace
+    (`OUTLINE_RULE`) is beside no drawing, because no page draws a trace. It
+    is on `/data/sources`, where both are credited.
 - **Rule, not box** (built, VD-93): the card has no frame. The drawing's
   `--stage` is its ground, the words sit under it on the paper, and the
   gap between cards sets one off from the next. AX-26 landed first, so this

@@ -7,7 +7,7 @@ import DataTable, { cell } from '../components/DataTable.jsx'
 import { FOLD_NOUN, UNFOLDED } from '../lib/table.js'
 import { Dated, RaceDates, TimeText } from '../components/Dates.jsx'
 import { OutlineCard, OutlineStrip } from '../components/Outline.jsx'
-import { outlineCaption } from '../lib/outline.js'
+import { outlineCredit, raceOutline, raceOutlineCaption } from '../lib/outline.js'
 import { measured, odblCredit } from '../lib/trace.js'
 import Figure from '../charts/Figure.jsx'
 import LineChart from '../charts/LineChart.jsx'
@@ -294,8 +294,8 @@ function NextRound({ year, next, sessions, traces, wonHere }) {
               path={next.outline}
               circuit={next.circuit}
               layoutId={next.f1db_layout_id}
-              caption={outlineCaption({ f1db_layout_id: next.f1db_layout_id, length_km: next.outline_km, turns: next.outline_turns })}
-              rule
+              caption={raceOutlineCaption(next)}
+              credit={outlineCredit(raceOutline(next))}
             />
           ) : null}
         </div>

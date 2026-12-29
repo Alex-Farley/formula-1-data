@@ -12,7 +12,7 @@
  */
 import { LABELS } from '../lib/site.js'
 import { inWords, longDate, number, percent, span } from '../lib/format.js'
-import { OUTLINE_BY, roundShortName } from '../lib/outline.js'
+import { OUTLINES_BY, roundShortName } from '../lib/outline.js'
 
 // A race holder is stored by races.id; the page needs year and round to
 // link it, so they ride along (NULL for every other holder).
@@ -706,7 +706,7 @@ export const recordSources = (key) => {
 export const LONGEST_RUNS = 'The longest runs'
 /** The derivation's section, which the runs' rule links to. */
 export const DERIVATION_ID = 'how-it-is-derived'
-export const recordRacesNote = `Outlines: ${OUTLINE_BY}. Each links to its race.`
+export const recordRacesNote = `${OUTLINES_BY} Each links to its race.`
 
 
 // 'May', or 'September 2023' where the run spans seasons; null for a race
