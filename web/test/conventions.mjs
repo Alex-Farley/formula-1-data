@@ -2764,6 +2764,11 @@ describe('one figure grammar: the heading names the figure, and the note goes un
         { year: 2028, rounds: 24, run: 0, indianapolis: 0 },
       ]),
       'chassis named': CHASSIS_NOTE,
+      // CR-100: thirteen level at the cut and one behind them, the longest of the three.
+      "a decade's leaders, a tie at the cut": records.decadeNote(
+        [...Array(13).fill(2), 1].map((wins) => ({ decade: 1980, wins })),
+        '1980',
+      ),
       // AF-133: both kinds of colour and a hollow dot, as Monza's grid has.
       'where winners start, both kinds and a hollow dot': startsNote([{ kind: 'livery' }, { kind: 'national' }, null]),
       'where winners start, no colour': startsNote([null]),
