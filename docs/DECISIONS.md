@@ -1983,29 +1983,35 @@ by reasoning alone. Every run got the count right (2,621).
 | `banana` | default | medium | 557 |
 | `high` | `CLAUDE_CODE_EFFORT_LEVEL=medium` | medium | 500 |
 | none | `CLAUDE_CODE_EFFORT_LEVEL=medium` | medium | 189 |
+| `low` | `CLAUDE_CODE_EFFORT_LEVEL=high` | high | 583 |
+| `low`, with `model: sonnet` | default | low | 144 |
+| `max`, with `model: sonnet` | default | max | 1,832 |
 
 The tokens are the behavioural half this entry asked for. They are the whole
 run's, the parent's one Skill call included, and that call was the same in
 every run but for the skill's name. Every `max` run spent more than three
-times the thinking tokens of any `low` run, or of any with no key. `low` and
-`high` overlap on a task this small, so the figures show that the key reaches
-the model, not what one step of it is worth. A level that does not exist is
-ignored without a word, as probe B found.
+times the thinking tokens of any Opus run at `low`, or with no key, and the
+two Sonnet runs differ as far. `low` and `high` overlap on a task this small,
+so the figures show that the key reaches the model, not what one step of it is
+worth. A level that does not exist is ignored without a word, as probe B
+found.
 
 **The loop has been running on it.** Claude Code writes the effort into each
-transcript line. In all 122 `backlog-item` and `backlog-item-sonnet` forks
-whose transcripts this machine still held, 2026-11-30 to 2026-12-29, the
-session ran at medium and the fork at high. The line this entry kept for want
-of evidence is what holds the implementer at `high`; deleting it would have
-dropped it to medium in silence.
+transcript line. In all 120 `backlog-item` forks whose transcripts this
+machine still held, 2026-11-30 to 2026-12-29, the session ran at medium and
+the fork at high; no `backlog-item-sonnet` fork is that recent. The line this
+entry kept for want of evidence is what holds the implementer at `high`;
+deleting it would have dropped it to medium in silence.
 
-**`CLAUDE_CODE_EFFORT_LEVEL` beats every key, the reviewers' included.** An
-agent whose file says `effort: high` read medium under the variable, and high
-under `--effort medium`. So the experiment as first written, a session
-started with the variable at `medium`, would have lowered the data-integrity,
-licence and security reviewers with the implementer, and weakened the review
-it was measured by. The loop is never started with it set; the key in the
-skill is the lever.
+**`CLAUDE_CODE_EFFORT_LEVEL` beats the key, up or down, in a skill and in an
+agent.** The three rows that name the variable are the skill. An agent whose
+file says `effort: high` read medium with the variable at `medium`, one saying
+`low` read high with it at `high`, and under `--effort`, which is not the
+variable, each kept its own. The agents were read by their shell alone. So the
+experiment as first written, a session started with the variable at `medium`,
+would have lowered the data-integrity, licence and security reviewers with the
+implementer, and weakened the review it was measured by. The loop is never
+started with it set; the key in the skill is the lever.
 
 **The control for a run at medium**, remeasured because the reviewers and the
 models have changed since the one below: the twenty loop pull requests merged
@@ -2116,8 +2122,8 @@ item cannot tell 6 in 10 from 5 in 10, so it is several or it is nothing.
 
 *2026-10-27:* the `model:` key, one key over again, **is** live in a fork,
 established by per-model billing rather than by the fork's metadata
-`[D-60]`. That did not carry over to `effort:`, which waited for the
-behavioural probe above until 2026-12-29.
+`[D-60]`. That does not carry over to `effort:`: the behavioural probe
+above is still the one that would settle it.
 
 ### D-42 · The loop runs from the repository, not from an account — 2026-09-25
 Until this the loop's manager was whichever interactive session typed
