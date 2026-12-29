@@ -17,14 +17,15 @@ asks two things of every one:
 
   the sentence is in the note    a FAIL where it is not: a note reworded
                                  without its claim is no longer checked
-  the query gives that answer    a WARN where it does not: only a new result
-                                 does that, and a race must not wait for its
+  the query gives that answer    a WARN where it does not: a new result does
+                                 that, and a race must not wait for its
                                  prose ([D-56] would hold back the race's own
                                  rows for it). The answer is to reword the
                                  note and its claim together.
 
-A claim `records` already derives reads that row, so there is one derivation
-of it and not two; the rest have a query here.
+A claim that is one holder's record reads the row of `records` that derives
+it. The rest have a query here, a tie included: `records` names the holders
+of one for display and keys none of them.
 
     python3 tools/note_claims.py        print every claim and its answer
 
