@@ -67,6 +67,20 @@ class CountryExceptions(unittest.TestCase):
                             self.assertIn(f"{table}.{column} holds {value!r}",
                                           str(refused.exception))
 
+    def test_each_half_of_a_dual_is_spelled_one_way(self):
+        # "Italy/UK" stood beside "Austria/United Kingdom" until CR-98. A
+        # half is a registry name, bar the one short form build.py declares.
+        registry = {name for _id, name, _a3, _dem
+                    in build.HV.load_f1db_countries()}
+        duals = [value for values in build.COUNTRY_EXCEPTIONS.values()
+                 for value in values if "/" in value]
+        self.assertTrue(duals)
+        spelled = (registry - {"United States of America"}) | {"United States"}
+        for value in duals:
+            for half in value.split("/"):
+                with self.subTest(value=value, half=half):
+                    self.assertIn(half, spelled)
+
     def test_a_driver_cannot_carry_a_persons_exception(self):
         # the case the item was filed on, spelled out rather than derived
         with self.assertRaises(SystemExit):
