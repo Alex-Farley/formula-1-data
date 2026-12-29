@@ -27,6 +27,7 @@ import {
   DESIGNS,
   DESIGN_COLUMNS,
   LINEAGE,
+  LINEAGE_HERE,
   SEASON_COLUMNS,
   STANDINGS,
   WINS,
@@ -35,6 +36,7 @@ import {
   WINS_HEADING,
   constructorSeasons,
   lineageChains,
+  lineageNote,
   recordFigures,
   seasonsFooter,
   teamStrip,
@@ -281,11 +283,7 @@ function ConstructorBody({ team, data }) {
         <Section
           key={steps[0].chain_id}
           title={steps[0].chain_name}
-          note={
-            steps.length > 1
-              ? 'One factory, several names. Each name keeps its own record here; the chain is what connects them.'
-              : undefined
-          }
+          note={lineageNote(steps)}
         >
           <div className="timeline">
             {steps.map((step) => (
@@ -293,7 +291,7 @@ function ConstructorBody({ team, data }) {
                 <h3>
                   {step.entity_name}
                   <span className="years">{span(step.from_year, step.to_year)}</span>
-                  {step.constructor_id === team.id && <span className="pill">this page</span>}
+                  {step.constructor_id === team.id && <span className="pill">{LINEAGE_HERE}</span>}
                 </h3>
                 {step.note && <p>{step.note}</p>}
               </article>

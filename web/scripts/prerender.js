@@ -485,6 +485,8 @@ import {
   DERIVED as TEAM_DERIVED,
   DESIGNS,
   DESIGN_COLUMNS,
+  LINEAGE,
+  LINEAGE_HERE,
   SEASON_COLUMNS as TEAM_SEASON_COLUMNS,
   STANDINGS as TEAM_STANDINGS,
   WINS as TEAM_WINS,
@@ -492,6 +494,8 @@ import {
   WINS_FIGURE_COLUMNS,
   WINS_HEADING,
   constructorSeasons,
+  lineageChains,
+  lineageNote,
   recordFigures,
   seasonsFooter,
   teamStrip,
@@ -4675,6 +4679,21 @@ page({
           table: fromColumns(WINS_FIGURE_COLUMNS, winsChart.rows, {}, { unfolded: UNFOLDED.figure }),
         })
       : ''
+    // Each chain of names the team has a step in (PD-69), a timeline under
+    // the chain's own heading, as Constructor.jsx draws it from the same rows.
+    const lineage = lineageChains(all(LINEAGE, c.id), c)
+      .map((steps) => {
+        const line = lineageNote(steps)
+        return `${heading(steps[0].chain_name)}${line ? `<p class="note">${esc(line)}</p>` : ''}<div class="timeline">${steps
+          .map(
+            (step) =>
+              `<article><h3>${esc(step.entity_name)}<span class="years">${esc(span(step.from_year, step.to_year))}</span>${
+                step.constructor_id === c.id ? `<span class="pill">${esc(LINEAGE_HERE)}</span>` : ''
+              }</h3>${step.note ? `<p>${esc(step.note)}</p>` : ''}</article>`,
+          )
+          .join('')}</div>`
+      })
+      .join('')
     // The description's figures. Wins are the derived count, as the Stats
     // strip gives them (CD-34), and only for a team with a race entry under
     // its own id: rob-walker has none, its wins being credited to Cooper and
@@ -4722,6 +4741,7 @@ page({
         ${opening({ eyebrow: EYEBROWS.constructor(c.country, c.base), title: NAMES.constructor(c.name).headline, lede: c.notes })}
         ${ribbon ? liveryRibbonHtml(ribbon) : liveryBand(identity, constructorBandNote(c, identity))}
         ${opened(`${tiles(teamStrip(c, teamDerived))}${teamFight ? `<p class="note follows">${esc(teamFight)}</p>` : ''}`, winsSection)}
+        ${lineage}
         ${disagree(teamDisagreements.all(c.name), 'this team')}
         <h2>Season by season</h2>
         ${

@@ -485,6 +485,15 @@ export function lineageChains(rows, team) {
     .map(([, steps]) => steps.sort((a, b) => a.sequence - b.sequence))
 }
 
+/** The line under a chain's heading, for a chain with more than one name to connect. */
+export const lineageNote = (steps) =>
+  steps.length > 1
+    ? 'One factory, several names. Each name keeps its own record here; the chain is what connects them.'
+    : null
+
+/** The pill on a step recorded under the page's own constructor. */
+export const LINEAGE_HERE = 'this page'
+
 /**
  * The registry entries behind the rows this page prints, for the citation's
  * second sentence (CD-46, as CD-08 did for races and drivers; site.js's
@@ -494,9 +503,7 @@ export function lineageChains(rows, team) {
  * standings row the championship column is read from, by the rule
  * DRIVER_SOURCES gives for the same view. The lineage is a table with no
  * `source_id`; its whole-table entry in `table_provenance` stands for its
- * rows, read only where the app draws a chain (DRAWN_CHAINS says which).
- * The static page does not draw it yet and names it all the same: the
- * sentence cites the address the two share, and is one sentence in both.
+ * rows, read only where the page draws a chain (DRAWN_CHAINS says which).
  * A name joined in only to label a row - a circuit, a driver - is the
  * label's, not a fact this page states, as on a driver's page. Photographs
  * and the disagreements each say where they come from beside them.
