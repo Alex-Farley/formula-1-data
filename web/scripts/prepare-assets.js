@@ -11,6 +11,8 @@
  *   ATTRIBUTION.md    where the data came from      ~15 KB   that explain the above
  *   LICENSE-DATA      what you may do with it        ~4 KB
  *   checks.txt        what verify.py said of it      ~72 KB
+ *   *.png, manifest.webmanifest                      ~8 KB   the home-screen icons
+ *                     drawn from icons/mark.svg (icons.js)   and what names them
  *
  * WHY A MANIFEST
  *     The database is now twenty megabytes. Downloading that on every visit is
@@ -45,6 +47,7 @@ import { gzipSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SECURITY_HEADERS } from './headers.js'
+import { MANIFEST_FILE, iconFiles, webManifest } from './icons.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const web = join(here, '..')
@@ -252,6 +255,17 @@ const manifest = {
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 console.log(`  public/db-manifest.json  (v${manifest.version ?? '?'}, digest ${digest})`)
 
+// -------------------------------------------------------- home-screen icons
+
+// Not in SHA256SUMS, which is for the files a reader takes away to use.
+const icons = iconFiles()
+for (const [name, png] of icons) writeFileSync(join(publicDir, name), png)
+writeFileSync(
+  join(publicDir, MANIFEST_FILE),
+  `${JSON.stringify(webManifest((process.env.SITE_BASE ?? '/').replace(/\/*$/, '/')), null, 2)}\n`,
+)
+console.log(`  public/${MANIFEST_FILE}  (and ${icons.length} icons)`)
+
 // ---------------------------------------------------------------- the digests
 
 // In sha256sum's own format - hex, two spaces, the name a reader's download
@@ -348,6 +362,10 @@ writeFileSync(
     // otherwise for text/* mangles any name outside ASCII.
     '/f1.ics',
     '  Content-Type: text/calendar; charset=utf-8',
+    '',
+    // The web app manifest (AF-95), whose extension a host may not know.
+    `/${MANIFEST_FILE}`,
+    '  Content-Type: application/manifest+json',
     '',
     '/schema.sql',
     '  Content-Type: text/plain; charset=utf-8',

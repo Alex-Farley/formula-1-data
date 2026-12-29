@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { everyPath } from './scripts/headers.js'
+import { headTags } from './scripts/icons.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-// SITE_BASE is the one place a deploy path is configured, and three things
-// read it: vite (which rewrites asset URLs), the router's basename, and
-// scripts/prerender.js (which writes canonical URLs and the sitemap). It has
+// SITE_BASE is the one place a deploy path is configured. It is read here, by
+// vite (which rewrites asset URLs) and through it the router's basename, and
+// by three scripts: prerender.js (canonical URLs and the sitemap), api.mjs
+// (the API's own addresses) and prepare-assets.js (the web app manifest). It has
 // to be absolute rather than the './' this used to be: prerendering puts real
 // files at /drivers/hamilton/index.html, and a relative asset URL there would
 // resolve to /drivers/hamilton/assets/... and 404 on every deep link.
@@ -85,6 +87,24 @@ const cloudflareHtmlHandling = () => ({
   },
 })
 
+/**
+ * The home-screen tags (AF-95) in the head of the page: the manifest, the
+ * Apple icon, the title under it and the two theme colours. They are put in
+ * here rather than typed into index.html because the colours are tokens.css's
+ * (scripts/icons.js reads them), and prerender.js fills the page this emits,
+ * so every route carries the same ones.
+ */
+const homeScreenTags = () => {
+  let root = base
+  return {
+    name: 'home-screen-tags',
+    configResolved(config) {
+      root = config.base
+    },
+    transformIndexHtml: () => headTags(root).map((tag) => ({ ...tag, injectTo: 'head' })),
+  }
+}
+
 export default defineConfig({
   base,
 
@@ -95,7 +115,7 @@ export default defineConfig({
   // pretending to be a database.
   appType: 'mpa',
 
-  plugins: [react(), cloudflareHtmlHandling()],
+  plugins: [react(), cloudflareHtmlHandling(), homeScreenTags()],
 
   build: {
     // The database, its gzip, the manifest and the wasm are staged into

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The site's mark as an app icon: the tab icon's eight cells of a
+       chequered field, one in accent, on a square field. The tab icon rounds
+       its field by 3; this one does not, because the phone rounds the icon
+       itself. scripts/icons.js draws every PNG from the rectangles below and
+       reads nothing else, so keep them as rectangles filled in #rrggbb. -->
+  <rect width="32" height="32" fill="#14161b"/>
+  <rect width="8" height="8" fill="#ffffff"/>
+  <rect x="16" width="8" height="8" fill="#ffffff"/>
+  <rect x="8" y="8" width="8" height="8" fill="#ffffff"/>
+  <rect x="24" y="8" width="8" height="8" fill="#ffffff"/>
+  <rect y="16" width="8" height="8" fill="#ffffff"/>
+  <rect x="16" y="16" width="8" height="8" fill="#c81028"/>
+  <rect x="8" y="24" width="8" height="8" fill="#ffffff"/>
+  <rect x="24" y="24" width="8" height="8" fill="#ffffff"/>
+</svg>

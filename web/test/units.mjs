@@ -21,6 +21,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
+import { inflateSync } from 'node:zlib'
+import { groundColours, headTags, iconFiles, rectanglesOf, webManifest } from '../scripts/icons.js'
 import { SEASONS_LEDE } from '../src/queries/seasons.js'
 import { CONSTRUCTORS_LEDE } from '../src/queries/constructors.js'
 import { CIRCUITS_LEDE } from '../src/queries/circuits.js'
@@ -7934,6 +7936,101 @@ describe('a constructor’s wins chart, its titles, peak and drought marked (VD-
       assert.ok(dry.cy <= (band.y + baseline) / 2 + 1e-9, `${where(dry)} is lifted halfway up the plot or higher`)
       assert.ok(dry.leader && dry.leader.y1 > dry.cy && Math.abs(dry.leader.y1 - (baseline - MARKER.gap)) < 1e-9, `${where(dry)} has its hairline from the baseline`)
     }
+  })
+})
+
+describe('the home-screen icons, drawn from web/icons/mark.svg (AF-95)', () => {
+  const web = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const read = (...path) => readFileSync(join(web, ...path), 'utf8')
+
+  /** The pixels of a PNG this module wrote: truecolour, filter 0. */
+  const decode = (png) => {
+    const size = png.readUInt32BE(16)
+    assert.equal(png.readUInt32BE(20), size, 'an icon is square')
+    assert.deepEqual([png[24], png[25]], [8, 2], 'eight bits and no alpha channel, so it is opaque')
+    const at = png.indexOf('IDAT', 0, 'latin1')
+    const raw = inflateSync(png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4)))
+    return { size, pixel: (x, y) => `#${raw.subarray(y * (1 + size * 3) + 1 + x * 3).subarray(0, 3).toString('hex')}` }
+  }
+
+  // Written out rather than read from the module, so the drawing is held to
+  // the mark and not to itself: D the field, W a white cell, R the accent.
+  const MARK = ['WDWD', 'DWDW', 'WDRD', 'DWDW']
+  const COLOUR = { D: '#14161b', W: '#ffffff', R: '#c81028' }
+  const files = new Map(iconFiles())
+
+  it('each icon is the mark, cell for cell, at the size its name promises', () => {
+    const expected = { 'apple-touch-icon.png': [180, 0], 'icon-192.png': [192, 0], 'icon-512.png': [512, 0], 'icon-maskable-512.png': [512, 112] }
+    assert.deepEqual([...files.keys()].sort(), Object.keys(expected).sort())
+    for (const [file, [size, inset]] of Object.entries(expected)) {
+      const png = decode(files.get(file))
+      assert.equal(png.size, size, file)
+      const cell = (size - inset * 2) / 4
+      for (const [r, row] of MARK.entries()) {
+        for (const [c, letter] of [...row].entries()) {
+          // Both corners of the cell, so an edge a pixel out is seen.
+          for (const [dx, dy] of [[0, 0], [cell - 1, cell - 1]]) {
+            assert.equal(png.pixel(inset + c * cell + dx, inset + r * cell + dy), COLOUR[letter], `${file}, row ${r}, column ${c}`)
+          }
+        }
+      }
+    }
+  })
+
+  it('no pixel of the maskable mark is outside the circle Android keeps', () => {
+    const { size, pixel } = decode(files.get('icon-maskable-512.png'))
+    let furthest = 0
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (pixel(x, y) !== COLOUR.D) furthest = Math.max(furthest, Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2))
+      }
+    }
+    assert.ok(furthest > size * 0.3, `the mark is drawn at a readable size (${furthest})`)
+    assert.ok(furthest <= size * 0.4, `the mark reaches ${furthest} px from the centre of ${size}`)
+  })
+
+  it('the tab icon and both renderers’ logos are the same cells', () => {
+    const cellsOf = (markup) =>
+      [...markup.matchAll(/<rect\b([^>]*?)\/?>/g)]
+        .map(([, attrs]) => {
+          const get = (name) => new RegExp(`(?:^|\\s)${name}=["']([^"']*)`).exec(attrs)?.[1]
+          const fill = { '#c81028': 'accent', 'var(--accent)': 'accent', '#fff': 'plain', '#ffffff': 'plain', 'var(--panel)': 'plain' }[get('fill')]
+          return { x: get('x') ?? '0', y: get('y') ?? '0', width: get('width'), height: get('height'), fill }
+        })
+        .filter((r) => r.width !== '32')
+    const source = cellsOf(read('icons', 'mark.svg'))
+    assert.equal(source.length, 8)
+    assert.equal(source.filter((r) => r.fill === 'accent').length, 1)
+    assert.equal(source.filter((r) => r.fill === 'plain').length, 7)
+    const tab = decodeURIComponent(/<link rel="icon" href="data:image\/svg\+xml,([^"]*)"/.exec(read('index.html'))[1])
+    const logo = (text, from) => text.slice(text.indexOf('<svg', text.indexOf(from)), text.indexOf('</svg>', text.indexOf(from)))
+    assert.deepEqual(cellsOf(tab), source, 'the tab icon in index.html')
+    assert.deepEqual(cellsOf(logo(read('src', 'App.jsx'), 'function Wordmark')), source, 'the masthead in App.jsx')
+    assert.deepEqual(cellsOf(logo(read('scripts', 'prerender.js'), 'const LOGO')), source, 'the masthead in prerender.js')
+  })
+
+  it('a mark it cannot draw is refused, not drawn in part', () => {
+    const rect = '<rect width="8" height="8" fill="#ffffff"/>'
+    assert.equal(rectanglesOf(`<svg>${rect}</svg>`).length, 1)
+    assert.equal(rectanglesOf(`<svg><!-- <circle r="4"/> ${rect} -->${rect}</svg>`).length, 1, 'a tag in a comment is not one')
+    assert.throws(() => rectanglesOf(`<svg>${rect}<circle r="4"/></svg>`), /<circle>/)
+    assert.throws(() => rectanglesOf('<svg><rect width="8" height="8" rx="3" fill="#ffffff"/></svg>'), /rx/)
+    assert.throws(() => rectanglesOf('<svg><rect width="8" height="8" fill="#fff"/></svg>'), /#rrggbb/)
+  })
+
+  it('the theme colours are the --bg of each theme, and a tokens.css without one stops the build', () => {
+    const css = ":root {\n  --panel: #ffffff;\n  --bg: #aabbcc;\n}\n\n:root[data-theme='dark'] {\n  --bg: #112233;\n}\n"
+    assert.deepEqual(groundColours(`\n${css}`), { light: '#aabbcc', dark: '#112233' })
+    assert.throws(() => groundColours(`\n${css.replace('--bg: #112233', '--ink: #112233')}`), /--bg/)
+    const { light, dark } = groundColours()
+    assert.notEqual(light, dark)
+    const themes = headTags('/').filter((t) => t.attrs.name === 'theme-color').map((t) => [t.attrs.media, t.attrs.content])
+    assert.deepEqual(themes, [['(prefers-color-scheme: light)', light], ['(prefers-color-scheme: dark)', dark]])
+  })
+
+  it('a site under a path names its manifest, icon and start there', () => {
+    assert.deepEqual(headTags('/ledger/').map((t) => t.attrs.href).filter(Boolean), ['/ledger/manifest.webmanifest', '/ledger/apple-touch-icon.png'])
+    assert.equal(webManifest('/ledger/').start_url, '/ledger/')
   })
 })
 
