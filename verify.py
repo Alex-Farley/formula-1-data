@@ -5353,7 +5353,8 @@ def the_chassis_register():
     # reader and two to a query (CR-83). Names are compared with accents,
     # case and punctuation set aside. A role in brackets is not the name: it is
     # taken off from the inside out, "(Chief Designer (chassis))", and one the
-    # page never closed runs to the end of its item.
+    # page never closed runs to the end of its item. Two names a page joins
+    # with "and", or with nothing, are compared as one.
     spelt = {}
     for (held,) in con.execute(
             "SELECT designers FROM chassis WHERE designers IS NOT NULL "

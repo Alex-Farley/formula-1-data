@@ -79,14 +79,16 @@ MUTATIONS = [
     ("a_designer_without_his_accent", "the_chassis_register", ONE_SPELLING,
      "UPDATE chassis SET designers = replace(designers, 'Loïc Bigois', "
      "'Loic Bigois') WHERE id = 'honda-ra108'"),
-    # A role with brackets inside its own, and one the page never closed.
+    # A role with brackets inside its own, and one the page never closed. No
+    # other car gives either man the same role, so a check that left the role
+    # on the name would pass both.
     ("a_designer_split_before_a_nested_role", "the_chassis_register", ONE_SPELLING,
-     "UPDATE chassis SET designers = replace(designers, 'Michel Têtu', "
-     "'Michel Tetu') WHERE id = 'renault-re30'"),
+     "UPDATE chassis SET designers = replace(designers, 'Paul Rosche', "
+     "'Paul Rösche') WHERE id = 'benetton-b186'"),
     ("a_designer_split_before_an_unclosed_role", "the_chassis_register",
      ONE_SPELLING,
-     "UPDATE chassis SET designers = replace(designers, 'Claudio Balestri', "
-     "'Cláudio Balestri') WHERE id = 'toro-rosso-str12'"),
+     "UPDATE chassis SET designers = replace(designers, 'Dave Robson', "
+     "'Dave Róbson') WHERE id = 'williams-fw46'"),
     ("a_designer_without_his_hyphen", "the_chassis_register", ONE_SPELLING,
      "UPDATE chassis SET designers = replace(designers, 'Jean-Jacques His', "
      "'Jean Jacques His') WHERE id = 'renault-r202'"),
