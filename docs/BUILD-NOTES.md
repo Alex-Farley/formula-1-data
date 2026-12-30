@@ -1081,7 +1081,8 @@ it continues is CC BY-**NC**-SA, the most restrictive licence in use here.
 
 ### Still open
 
-- Six curated weights await a sourced limit for their season.
+- Curated weights awaiting a sourced limit for their season: none since the
+  R25's was withdrawn (PM-78).
 - `tools/ergast_load.py` still has not completed a full live run.
 
 ## v2.7 (2026-09-04) — the register and loader for the full classification
