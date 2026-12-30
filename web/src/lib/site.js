@@ -667,8 +667,8 @@ export const UNCHECKED_NOTE = [
 export const UNCHECKED_WHY = {
   how: 'What unchecked means',
   more:
-    'Most are still the right car, filed under the driver rather than the machine — but nobody has ' +
-    'confirmed these one by one.',
+    'Most are still the right car, filed under the driver rather than the machine. An AI model has ' +
+    'looked through them for any with no car in the picture, but nobody has confirmed them one by one.',
 }
 
 /**

@@ -350,6 +350,7 @@ SOURCE_AUTHORITIES = [
     ("official", "The FIA, Formula 1, a team or a circuit, publishing its own record. The only kind of source a row at the confidence 'verified' may rest on."),
     ("reference", "Published, but not by the sport's own bodies as their record: a compiled one such as F1DB or Wikipedia, or a data service such as Open-Meteo. Not official, whatever its standing. This says nothing of whether its data may be reused, or a row here may cite it: source_registry.redistributable does."),
     ("authored", "Written for this project from general knowledge rather than taken from a source; where a part of it does follow one, the registry entry's licence names it. It is not a lesser reference source, and no row of a table that rests on it sits above the confidence 'medium'."),
+    ("model", "An AI model's reading of something, recorded as a model's and never as a person's or a source's. Nothing here can contradict it, so no row of a table that rests on it sits above the confidence 'unverified'."),
     ("forbidden", "Never accepted as the source of a fact, though it may be used to find an official one. No row cites it."),
 ]
 
@@ -590,9 +591,9 @@ SOURCE_REGISTRY = [
      "and there is no second source to disagree. Testing whether the file "
      "name mentions the car finds only {{fig:article_route_named}} of {{fig:article_route_images}}, because most correct "
      "images are filed under the driver, so the test is recorded as "
-     "name_matches and enforced nowhere. The failure it half-detects is "
-     "real: the ATS D5 article leads with a photograph of officials and "
-     "police. These rows are 'unverified' because that is what they are. "
+     "name_matches and enforced nowhere. A model has looked at the ones "
+     "that do not (entry 20); one with no car in it is dropped, and a look "
+     "promotes nothing. These rows are 'unverified' because that is what they are. "
      "For a chassis with no article, a photograph filed under a Commons "
      "category named for it is taken instead and held one rung lower, at "
      "'catalogued' (AF-42). For a circuit (VD-61) the file name test is the "
@@ -733,6 +734,27 @@ SOURCE_REGISTRY = [
      "'medium', and checked against the race article's report: a wet race "
      "on a day the model holds no rain, or a dry one on a day it holds 10 mm "
      "or more, is filed in discrepancies rather than settled."),
+
+    (20, "An AI model's look at the car photographs", None,
+     "Whether a car article's photograph has a car in it, for the "
+     "{{fig:images_looked}} whose file name does not name the car. Feeds "
+     "image_looks (PM-07), one verdict a photograph, each with the model's "
+     "id and the day it looked. The model was Anthropic's Claude, shown the "
+     "Commons thumbnail beside the article's title and the file's name.",
+     "model",
+     "The verdicts and the notes of what was seen are this project's own, "
+     "under the release's CC BY-SA 4.0. No photograph is stored: each stays "
+     "on Wikimedia Commons under its own licence, which article_images "
+     "records.",
+     "When somebody asks for it. A verdict is about one file and lapses when "
+     "the article's photograph changes; v_images_to_check then lists the new "
+     "file with no verdict.",
+     "NOTHING here can contradict it, and it is not a person's look. It can "
+     "say that a picture has a car in it, and often whose colours the car "
+     "is in; it cannot tell one chassis from its sibling, and it was "
+     "shown the names, which may have led it. So a verdict that there is a "
+     "car promotes nothing, and the one consequence it has is to drop a "
+     "photograph with no car in it."),
 ]
 
 # How a free-text `source` resolves to a registry entry. Anchored at the
@@ -913,6 +935,9 @@ TABLE_PROVENANCE = [
      "the article matched to the driver on the date of birth, or on their "
      "Wikidata item, that Commons also files under the driver's name; that "
      "it shows the driver is not established either."),
+    ("image_looks", 20, 1,
+     "A model's look, not a person's, and nothing here can contradict it. "
+     "known_gaps #11."),
     ("circuit_geometry", 16, 0, None),
 ]
 
@@ -999,6 +1024,11 @@ SOURCE_LICENCE = {
     # technical_innovations, still carries the release's CC BY-SA; the prose
     # of the other eleven is CC BY 4.0 (PROJECT_PROSE_COLUMNS, PM-49, PM-67).
     18: ("yes", 1, 1, None),
+
+    # A model's verdicts on the car photographs (PM-07). No upstream and no
+    # domain, like 18, and classed with it: published under the release's
+    # CC BY-SA, because no grant beyond that has been made for them.
+    20: ("yes", 1, 1, None),
 }
 
 # --------------------------------------------------- the project's own prose

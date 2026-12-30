@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,263 checks: 1,257 passed, 6 warned, 0 failed.
+1,275 checks: 1,269 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -701,6 +701,7 @@ PROVENANCE RESOLVES
   PASS  no row cites a forbidden source
   PASS  every table carrying confidence declares a provenance
   PASS  no authored row sits above 'medium'
+  PASS  no row resting on a model's reading sits above 'unverified'
   PASS  every table carrying `source` carries `source_id`
   PASS  every row with a source has its source_id
   PASS  every stored source_id is the entry its source resolves to
@@ -783,7 +784,7 @@ THE FULL CLASSIFICATION
   PASS  driver_relations holds at least the 86 rows of the last release
   PASS  chassis.weight_kg is filled at least 199 times, as harvest/car_specs.txt fills it
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
-  PASS  article_images.article is filled at least 623 times, as harvest/article_images.txt fills it
+  PASS  article_images.article is filled at least 621 times, as harvest/article_images.txt fills it
   PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
   PASS  article_images.circuit_id is filled at least 241 times, as harvest/circuit_images.txt and harvest/circuit_gallery.txt fills it
   PASS  article_images.race_id is filled at least 3,916 times, as harvest/race_images.txt fills it
@@ -902,6 +903,10 @@ ILLUSTRATION AND GEOMETRY
   PASS  every race image is a JPEG filed under its own race's Commons category, of a race that was run
   PASS  every driver portrait is filed on Commons under that driver's name, of a driver of the pilot season, at 'unverified'
   PASS  no article-route image sits at 'catalogued'
+  PASS  every model's look is at the photograph its article carries
+  PASS  the photographs dropped are exactly those a model saw no car in
+  PASS  a model's look has promoted no photograph above 'unverified'
+  PASS  a model has looked at every photograph whose file name does not name the car
   PASS  no image has been promoted above 'unverified' without a person
   PASS  no category image has left 'catalogued' without a person
   PASS  no race image has left 'catalogued' without a person
@@ -969,9 +974,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
-  PASS  fig:tables = 63
+  PASS  fig:tables = 64
   PASS  fig:views = 44
-  PASS  fig:rows = 190,431
+  PASS  fig:rows = 190,792
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1047,10 +1052,13 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:poles = 1,172
   PASS  fig:poles_without_constructor = 11
   PASS  fig:entries_with_car = 2,138
-  PASS  fig:images = 623
+  PASS  fig:images = 621
   PASS  fig:image_licences = 16
   PASS  fig:images_named = 280
-  PASS  fig:images_unnamed = 343
+  PASS  fig:images_unnamed = 341
+  PASS  fig:images_looked = 343
+  PASS  fig:images_no_car = 2
+  PASS  fig:images_cannot_tell = 6
   PASS  fig:images_catalogued = 122
   PASS  fig:images_circuit = 19
   PASS  fig:images_gallery = 222
@@ -1095,9 +1103,9 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:fo_current_season_rows = 172
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 93,185
-  PASS  fig:prose_gap_reader = 9,556
-  PASS  fig:prose_gap_description = 22,700
-  PASS  fig:prose_gap_resolution = 7,512
+  PASS  fig:prose_gap_reader = 9,678
+  PASS  fig:prose_gap_description = 23,135
+  PASS  fig:prose_gap_resolution = 7,573
   PASS  fig:prose_gap_area = 1,396
   PASS  fig:prose_kb = 163 KB
   PASS  fig:authored_tables = 12
@@ -1271,6 +1279,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  source_registry.licence (priority 19) is what the counts say
   PASS  source_registry.cadence (priority 19) is what the counts say
   PASS  source_registry.checkability (priority 19) is what the counts say
+  PASS  source_registry.use (priority 20) is what the counts say
+  PASS  source_registry.licence (priority 20) is what the counts say
+  PASS  source_registry.cadence (priority 20) is what the counts say
+  PASS  source_registry.checkability (priority 20) is what the counts say
   PASS  known_gaps.area (id 1) is what the counts say
   PASS  known_gaps.reader (id 1) is what the counts say
   PASS  known_gaps.description (id 1) is what the counts say

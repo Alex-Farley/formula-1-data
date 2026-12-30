@@ -776,8 +776,11 @@ KNOWN_GAPS = [
      "We cannot confirm that the {{fig:article_route_images}} photographs leading car articles "
      "show the car they are filed under, and {{fig:images_to_check}} of them do not even name "
      "it in their file name. The article is verified; the picture in it is not, and there "
-     "is no second source to check it against - one car article leads with "
-     "a photograph of police officers.",
+     "is no second source to check it against. An AI model has looked at "
+     "{{fig:images_looked}} photographs whose file name does not name the "
+     "car: {{fig:images_no_car}} had no car in them and are not shown, and "
+     "in {{fig:images_cannot_tell}} it could not tell whether the car was "
+     "the right one.",
      "{{fig:article_route_images}} car articles carry a lead photograph from Wikimedia Commons, with "
      "its licence and photographer. The ARTICLE is well constrained - it "
      "passed the constructor, seasons and name checks in "
@@ -792,11 +795,19 @@ KNOWN_GAPS = [
      "images are filed under the driver - "
      "File:Jos_Verstappen_2000_Monza_(cropped).jpg really is an Arrows A21 - "
      "so the test cannot be a rule without discarding half the good rows. "
-     "It is stored as name_matches and enforced nowhere. The failure it "
-     "half-detects is real: the ATS D5 article leads with a photograph of "
-     "officials and police.",
+     "It is stored as name_matches and enforced nowhere. A model has "
+     "looked at the ones it does not pass (image_looks, PM-07, the "
+     "maintainer's ruling of 2026-12-30), and each verdict is recorded as a "
+     "model's. No car in the picture drops the photograph: "
+     "{{fig:images_no_car}}, a drawing and a scale model. A car in it "
+     "promotes nothing, because a model can say that a car is there and not "
+     "which chassis it is. This entry said until then that the ATS D5 "
+     "article leads with a photograph of officials and police. That was "
+     "read off the file's name, which describes other frames of the "
+     "same set; the picture is of two cars.",
      "A person looking. v_images_to_check lists the {{fig:images_to_check}} whose file name does "
-     "not name the car, worst first by how many chassis depend on the "
+     "not name the car, with what the model made of each: the ones it could "
+     "not tell first, then by how many chassis depend on the "
      "article. Every row sits at 'unverified' until then, which is where "
      "this database puts what it cannot prove; a row taken from a Commons "
      "category for a chassis with no article sits lower still, at "
@@ -2338,6 +2349,7 @@ ENTRANTS_FILE = os.path.join(HERE, "..", "harvest", "entrants.txt")
 SPECS_FILE = os.path.join(HERE, "..", "harvest", "car_specs.txt")
 CHASSIS_ROUNDS_FILE = os.path.join(HERE, "..", "harvest", "chassis_rounds.txt")
 IMAGES_FILE = os.path.join(HERE, "..", "harvest", "article_images.txt")
+IMAGE_LOOKS_FILE = os.path.join(HERE, "..", "harvest", "image_looks.txt")
 CIRCUIT_ARTICLES_FILE = os.path.join(HERE, "..", "harvest", "circuit_articles.txt")
 CATEGORY_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "category_images.txt")
 CIRCUIT_IMAGES_FILE = os.path.join(HERE, "..", "harvest", "circuit_images.txt")
@@ -3241,6 +3253,37 @@ def load_article_images():
     was refused at harvest time.
     """
     return _read_named(IMAGES_FILE, "tools/wikimedia_images.py")
+
+
+IMAGE_VERDICTS = ("shows_car", "no_car", "cannot_tell")
+
+
+def load_image_looks(path=IMAGE_LOOKS_FILE):
+    """What a model saw in each car article's photograph (PM-07).
+
+    Kept by hand, so held to its shape here: a verdict outside the three, a
+    second look at one article, a look with no model or no day, or a verdict
+    other than 'shows_car' that does not say what was seen, stops the build.
+    """
+    rows, seen_articles = _read_named(path, "nothing: it is kept by hand"), set()
+    for r in rows:
+        where = f"image_looks: {r['article']}"
+        if not r["article"] or not r["file_name"]:
+            raise SystemExit(f"{where} names no article or no file.")
+        if r["article"] in seen_articles:
+            raise SystemExit(f"{where} has two verdicts.")
+        seen_articles.add(r["article"])
+        if r["verdict"] not in IMAGE_VERDICTS:
+            raise SystemExit(f"{where} has the verdict {r['verdict']!r}, not "
+                             f"one of {', '.join(IMAGE_VERDICTS)}.")
+        if r["verdict"] != "shows_car" and not r["seen"]:
+            raise SystemExit(f"{where} is {r['verdict']} and does not say "
+                             f"what was seen.")
+        if not r["looked_by"] or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}", r["looked_on"] or ""):
+            raise SystemExit(f"{where} does not say which model looked, or "
+                             f"on what day.")
+    return rows
 
 
 def load_category_images():

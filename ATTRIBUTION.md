@@ -40,7 +40,7 @@ the current position from the rows themselves.
 | Entry lists, driver by entrant, <!-- fig:past_entries_span -->1950–2025<!-- /fig --> | <!-- credit:season_entries -->[F1DB](https://github.com/f1db/f1db)<!-- /credit --> | <!-- fig:past_entries -->3,691<!-- /fig --> rows |
 | Circuit outlines, and the layout each race ran | <!-- credit:circuit_outlines -->[F1DB](https://github.com/f1db/f1db), SVG assets drawn by [Jules Roy](https://github.com/julesr0y)<!-- /credit --> | <!-- fig:circuit_outlines -->160<!-- /fig --> layouts, <!-- fig:outline_races -->1,172<!-- /fig --> races |
 | Circuit register and layout timelines | <!-- credit:circuits -->formula1.com's race pages for the circuits raced from 2019, and each other circuit's Wikipedia article<!-- /credit -->; <!-- credit:circuit_layouts -->Wikipedia per-circuit articles<!-- /credit --> for the timelines | <!-- fig:circuits -->80<!-- /fig --> circuits, <!-- fig:wp_layouts -->79<!-- /fig --> layouts |
-| Car photographs (references and credits, not images) | <!-- credit:article_images -->[Wikimedia Commons](https://commons.wikimedia.org/)<!-- /credit --> | <!-- fig:images -->623<!-- /fig --> articles |
+| Car photographs (references and credits, not images) | <!-- credit:article_images -->[Wikimedia Commons](https://commons.wikimedia.org/)<!-- /credit --> | <!-- fig:images -->621<!-- /fig --> articles |
 | Circuit centrelines | [OpenStreetMap](https://www.openstreetmap.org/), ids via [Wikidata](https://www.wikidata.org/) | see `v_geometry_coverage` |
 | Race-day weather: wet or dry as reported, and the day's air temperature, rain and wind as modelled | <!-- credit:race_weather_reported -->Wikipedia per-race articles<!-- /credit -->, for the report; <!-- credit:race_weather_modelled -->[Open-Meteo](https://open-meteo.com/)'s historical weather API, ERA5 reanalysis<!-- /credit -->, for the model | see `race_weather_reported`, `race_weather_modelled` |
 | Notable team radio transcripts | <!-- credit:team_radio -->Wikipedia per-race articles<!-- /credit --> | <!-- fig:notable_radio -->6<!-- /fig --> |
@@ -222,6 +222,10 @@ and under what licence. The pixels are fetched from Wikimedia's media
 servers, `thumb.wikimedia.org` and `upload.wikimedia.org`, by whatever
 renders the page, under Wikimedia's terms.
 
+`image_looks` holds what an AI model saw in some of them, in this project's
+own words and under the release's licence. It names the file and copies nothing
+of Commons' text.
+
 A second set of rows (`route = 'category'`) covers chassis with no article of
 their own: a photograph filed on Commons under a category named for the
 chassis. They are held under the same rules — Commons-hosted, a free licence,
@@ -271,7 +275,7 @@ words are the photographer's, whom the same row credits. `f1.db` is CC BY-SA 4.0
 carries that text on the same terms, and `f1-facts.db` leaves the whole table
 out.
 
-There is **no single licence** covering these files. Across the <!-- fig:images -->623<!-- /fig --> article rows there are
+There is **no single licence** covering these files. Across the <!-- fig:images -->621<!-- /fig --> article rows there are
 sixteen distinct licence strings — CC BY-SA at 1.0, 2.0, 2.5, 3.0 and 4.0,
 CC BY at 2.0, 2.5, 3.0 and 4.0, CC0, public domain, and national variants such
 as CC BY-SA 2.0 de and CC BY-SA 3.0 nl. So there is no blanket credit line you
@@ -352,7 +356,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->190,431<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->190,792<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
@@ -423,9 +427,9 @@ the share-alike above. First, its account of its own sources and state:
 | Column | What it holds | Chars |
 |---|---|---:|
 | `discrepancies.assessment` | this project's reading of a disagreement between two sources — which figure it takes, and why | <!-- fig:prose_assessment -->93,185<!-- /fig --> |
-| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,556<!-- /fig --> |
-| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->22,700<!-- /fig --> |
-| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->7,512<!-- /fig --> |
+| `known_gaps.reader` | what a reader is shown about a gap | <!-- fig:prose_gap_reader -->9,678<!-- /fig --> |
+| `known_gaps.description` | the maintainer's note on it | <!-- fig:prose_gap_description -->23,135<!-- /fig --> |
+| `known_gaps.resolution` | what would close it, or what did | <!-- fig:prose_gap_resolution -->7,573<!-- /fig --> |
 | `known_gaps.area` | the part of the database it falls in | <!-- fig:prose_gap_area -->1,396<!-- /fig --> |
 
 Second, the prose of eleven of the twelve reference tables

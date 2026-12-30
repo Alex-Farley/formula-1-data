@@ -43,7 +43,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->63<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,431<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->64<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,792<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -74,6 +74,7 @@ here is a number the build checked.
 | `harvest/car_specs.log` | Every chassis that was refused, and the reason. **Generated.** |
 | `harvest/chassis_rounds.txt`, `.log` | The results table on each of those car articles: which driver raced the car in which round, with the result. The build takes a row as a race entry's chassis only where its result is the classified one and it narrows F1DB's entry list to one chassis. Every article not read, and every column refused, and why. **Generated** by `tools/wikichassis_fetch.py`. |
 | `harvest/article_images.txt`, `.log` | The photograph of each car article and its licence; every article refused, and why. **Generated** by `tools/wikimedia_images.py`. |
+| `harvest/image_looks.txt` | What an AI model saw in each car article's photograph whose file name does not name the car: a car, no car, or it could not tell, with the model's id and the day. **Kept by hand.** `build.py` drops a photograph with no car in it. |
 | `harvest/category_images.txt`, `.log` | For a chassis with no article, a photograph from the Commons category named for it; every such chassis refused, and why. **Generated** by `tools/wikimedia_images.py --route category`. |
 | `harvest/circuit_geometry.txt`, `.log` | The OSM centrelines and every relation refused. **Generated** by `tools/osm_geometry.py`. |
 | `harvest/circuit_articles.txt`, `.log` | The Wikipedia article that describes each circuit, off the List of Formula One circuits and matched on country, seasons and races held, never on the name; every row and circuit not matched, and why. **Generated** by `tools/circuit_articles.py`. Loaded into `circuits.article` and `circuits.article_section`; `verify.py` checks it against the register. |
@@ -843,7 +844,7 @@ this file". That is the article's lead image, or — where it has none — a
 photograph in its body whose own file name names the car; a body image that
 does not is refused, because the first picture on a page can be a driver,
 an engine or a road car. Rerunning the harvest re-establishes
-it. <!-- fig:images -->623<!-- /fig --> of
+it. <!-- fig:images -->621<!-- /fig --> of
 the <!-- fig:chassis_with_spec -->804<!-- /fig --> articles yield one.
 
 Three things are enforced at harvest and again on every build. The file must
@@ -857,7 +858,7 @@ three is refused and logged in `harvest/article_images.log` with the reason.
 
 There is no single licence covering
 these. <!-- fig:image_licences -->16<!-- /fig --> distinct licence strings appear
-across the <!-- fig:images -->623<!-- /fig --> rows, so every row carries its
+across the <!-- fig:images -->621<!-- /fig --> rows, so every row carries its
 own and any display must show it. The web app's smoke test asserts this: if
 the image renders and the credit does not, the test fails, because that is not
 an ugly page, it is an infringing one.
@@ -865,12 +866,15 @@ an ugly page, it is an infringing one.
 What **cannot** be checked is whether the photograph shows the car. Testing
 whether the file name mentions the chassis
 finds <!-- fig:images_named -->280<!-- /fig -->
-of <!-- fig:images -->623<!-- /fig --> — most correct images are filed under the
+of <!-- fig:images -->621<!-- /fig --> — most correct images are filed under the
 driver, and `File:Jos_Verstappen_2000_Monza_(cropped).jpg` really is an
 Arrows A21 — so the test would discard half the good rows if it were a rule.
-It is stored as `name_matches` and enforced nowhere. The failure it
-half-detects is real: the ATS D5 article leads with a photograph of officials
-and police. Every row sits at `unverified`.
+It is stored as `name_matches` and enforced nowhere. An AI model has looked at
+the <!-- fig:images_looked -->343<!-- /fig --> it does not pass, and `image_looks`
+holds each verdict as a model's. In <!-- fig:images_no_car -->2<!-- /fig --> it saw
+no car — a drawing and a scale model — and those are not in `article_images`;
+in <!-- fig:images_cannot_tell -->6<!-- /fig --> it could not tell whether the car was
+the article's. A look promotes nothing: every row sits at `unverified`.
 
 **A second, weaker
 route.** <!-- fig:chassis_without_article -->349<!-- /fig --> chassis have no article
@@ -1369,7 +1373,7 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   as a `race_entries` row once practice-only and withdrawn entries are
   counted, and points need every season's scoring system applied, including
   the best-N rules that ran until 1990.
-- **What a photograph shows.** <!-- fig:images -->623<!-- /fig --> cars carry
+- **What a photograph shows.** <!-- fig:images -->621<!-- /fig --> cars carry
   a photograph from Wikimedia Commons with its licence and photographer. The
   *article* is well constrained; what the picture depicts is not, and there is
   no second source to disagree with it. This is the only part of the database
@@ -1378,7 +1382,7 @@ queried, not just read here. `./f1 gaps` prints them with the fix for each.
   one only from a Commons category, held a rung lower at `catalogued`, and
   shown, marked so, only where the file's own name names the chassis.
   `./f1 images` lists
-  the <!-- fig:images_unnamed -->343<!-- /fig --> whose file name does not even
+  the <!-- fig:images_unnamed -->341<!-- /fig --> whose file name does not even
   name the car. The <!-- fig:races_with_images -->514<!-- /fig --> races with
   photographs of their own have them because a Commons editor filed them
   under the race's category, also at `catalogued`; that one was taken at

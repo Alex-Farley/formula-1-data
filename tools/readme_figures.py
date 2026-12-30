@@ -490,6 +490,16 @@ class Figures:
         return n(self.count("article_images",
                             "route = 'article' AND name_matches = 0"))
 
+    # What a model made of the unnamed ones (PM-07).
+    def images_looked(self):
+        return n(self.count("image_looks"))
+
+    def images_no_car(self):
+        return n(self.count("image_looks", "verdict = 'no_car'"))
+
+    def images_cannot_tell(self):
+        return n(self.count("image_looks", "verdict = 'cannot_tell'"))
+
     def images_catalogued(self):
         return n(self.count("article_images", "route = 'category'"))
 
