@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Explain from '../components/Explain.jsx'
 import { staticFaceFoldOpen } from '../lib/handover.js'
 import { faceColours } from './own.js'
 
@@ -44,7 +45,7 @@ export default function FaceOffs({ faceOff }) {
           ))}
         </details>
       )}
-      <p className="faint face-key">{note}</p>
+      <Explain text={note} className="faint face-key" />
     </>
   )
 }

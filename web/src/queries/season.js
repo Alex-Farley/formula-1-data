@@ -755,9 +755,13 @@ export const GRID_HEADING = 'On the grid'
  * line-up does not move and need not in one whose does, so the difference
  * is said above the table rather than under it.
  */
-export const GRID_NOTE =
-  'The entry list as the season declared it, one row per driver. The count above is taken from the race ' +
-  'entries — the drivers entered for a round — so in a season whose line-up moves the two need not agree.'
+export const GRID_NOTE = {
+  line: 'The entry list as the season declared it, one row per driver.',
+  how: 'Why the count above can differ',
+  more:
+    'The count above is taken from the race entries — the drivers entered for a round — so in a season ' +
+    'whose line-up moves the two need not agree.',
+}
 
 export const GRID_FOOTER =
   'A driver named as a reserve or a substitute carries that word: this is not a count of who has started. ' +

@@ -87,6 +87,25 @@ export const LAYOUT_COVERAGE = `
          (SELECT COUNT(*) FROM circuits) AS circuits
 `
 
+/**
+ * Under the races of a circuit with no layout timeline, whose lengths it
+ * qualifies (PD-60, AF-98); null at one with a timeline, or with one race or
+ * none. `more` is in three parts around its link to the known gaps.
+ */
+export const noTimelineNote = ({ layouts, races, coverage }) =>
+  layouts > 0 || !(races > 1)
+    ? null
+    : {
+        line: 'No layout timeline for this circuit, so an early race here is reported at the length the circuit is today.',
+        how: 'What is known of its layouts',
+        more: [
+          `Only ${coverage.dated} of the ${coverage.circuits} circuits have a timeline. The outlines above are the shapes F1DB distinguishes; ` +
+            'nothing here dates a change or says why — see the ',
+          'known gaps',
+          '.',
+        ],
+      }
+
 export const LAYOUTS = `
   SELECT * FROM circuit_layouts WHERE circuit_id = ? ORDER BY from_year
 `

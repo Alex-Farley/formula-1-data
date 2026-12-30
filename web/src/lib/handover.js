@@ -51,6 +51,8 @@ const opened = new Set()
 // The team-mates face-off's disclosure (VD-130), one to a page, in the same Set.
 const FACE_FOLD = Symbol('the face-off disclosure')
 const DISAGREEMENTS = Symbol("a race's folded disagreements")
+// The explanations (AF-98) the reader had opened there, by the disclosure's name.
+const explained = new Set()
 
 /**
  * Count the static page's tables. Call this while it is still in the document
@@ -63,6 +65,7 @@ export function captureStaticTables() {
   if (!pre) return
   drawn.clear()
   opened.clear()
+  explained.clear()
   drawn.set(ARRIVAL, location.pathname)
   for (const table of pre.querySelectorAll('table')) {
     const name = key(table.querySelector('caption')?.textContent)
@@ -109,6 +112,7 @@ export function staticRows(name) {
 export function captureOpenFolds() {
   if (typeof document === 'undefined') return
   opened.clear()
+  explained.clear()
   const pre = document.getElementById('prerendered')
   if (!pre) return
   for (const table of pre.querySelectorAll('table')) {
@@ -117,6 +121,9 @@ export function captureOpenFolds() {
   }
   if (pre.querySelector('details.face-fold')?.open) opened.add(FACE_FOLD)
   if (pre.querySelector('aside.disagreement > details')?.open) opened.add(DISAGREEMENTS)
+  for (const details of pre.querySelectorAll('details.explain[open]')) {
+    explained.add(key(details.querySelector('summary')?.textContent))
+  }
 }
 
 /**
@@ -153,6 +160,17 @@ export function staticDisagreementsOpen() {
   const at = drawn.get(ARRIVAL)
   if (at === undefined || location.pathname !== at) return false
   return opened.has(DISAGREEMENTS)
+}
+
+/**
+ * Whether the reader opened this explanation (AF-98) on the static page, by
+ * its disclosure's name, on the route it was written for: what they were
+ * reading stays open at the handover.
+ */
+export function staticExplanationOpen(name) {
+  const at = drawn.get(ARRIVAL)
+  if (at === undefined || location.pathname !== at) return false
+  return explained.has(key(name))
 }
 
 /**

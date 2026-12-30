@@ -4982,6 +4982,21 @@ figure.figure > .figure-note:first-child {
   max-width: var(--measure);
 }
 
+/* An explanation (AF-98): its disclosure stands under the line it finishes,
+   and the block's own space below follows it rather than parting the two. */
+.section > p:has(+ .explain),
+p:has(+ .explain) {
+  margin-bottom: 0;
+}
+
+.explain {
+  margin: var(--space-2) 0 var(--space-6);
+}
+
+.livery-ribbon .explain {
+  margin-bottom: 0;
+}
+
 .figure details > summary {
   cursor: pointer;
   padding: var(--space-4) var(--space-7);

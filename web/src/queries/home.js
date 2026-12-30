@@ -184,7 +184,8 @@ export const SEASON_LEAD = `
  * began counting arrivals (PD-0, #261). It now claims only what the searching
  * and the SQL are, which is the part of the sentence this page is about and
  * the part that is still true; IN_THIS_TAB carries the whole of it, including
- * what does leave, on /data, where every page's footer links (IA-31).
+ * what does leave, on /data, where every page's footer links (IA-31). The
+ * clause left this sentence with AF-98: the footer under it says the same.
  *
  * It opened on the number of seasons, typed, until SD-44: a count in words is
  * right only until the next season is registered. The pit stops carry their own
@@ -192,8 +193,7 @@ export const SEASON_LEAD = `
  */
 export const LEDE =
   'Results, grids and championship tables, season by season, from Silverstone in May 1950 to the ' +
-  'calendar still to be run, and pit stops since 1994. Search it, sort it, or write your own ' +
-  'SQL. It all runs in this tab, so it is quick, and nothing you search for is sent as you type it.'
+  'calendar still to be run, and pit stops since 1994. Search it, sort it, or write your own SQL.'
 
 /**
  * What the database holds, as one quiet line under the season plate
@@ -671,7 +671,7 @@ export const reading = (shape) => [
   {
     head: 'Disagreements and gaps are published as they stand.',
     body: [
-      'Where two sources conflict you see both: there are ',
+      'Where two sources conflict, or a stored figure and a counted one, you see both, ',
       ', and what is missing is published too, with what would close it.',
     ],
     link: { to: '/data/quality', text: `${number(shape.discrepancies)} on record` },
@@ -687,8 +687,7 @@ export const reading = (shape) => [
     head: 'Some of it looks wrong on purpose.',
     body: [
       'A finishing position that appears twice is a shared drive. A championship margin before 1991 ' +
-        'is net of dropped scores. Where a stored figure and a counted one disagree, you get both. ' +
-        'Each is explained on the page that shows it.',
+        'is net of dropped scores. Each is explained on the page that shows it.',
     ],
   },
 ]

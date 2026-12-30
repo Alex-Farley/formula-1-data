@@ -98,4 +98,14 @@ export const CHASSIS_FOOTER =
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const CARS_LEDE =
-  'Twenty-nine designs with a page of their own, and behind them every chassis with a championship entry — 1,153 of them, most raced by a privateer for a single weekend. Filter the register by constructor or era, or to race winners, landmark designs and the ones with a published specification. A blank is a figure nobody published, not a car with no wheelbase.'
+  'Twenty-nine designs with a page of their own, and behind them every chassis with a championship entry: 1,153 of them, some seen at a single race.'
+
+/** Over the cars with a page of their own (AF-98), oldest first as GALLERY lists them. */
+export const GALLERY_NOTE = 'The landmark designs in the register, oldest first, and what each was for.'
+
+/** Over the register, on what its Seasons column counts (AF-98). */
+export const CHASSIS_SEASONS_NOTE = {
+  line: '“Seasons” are the years a chassis was entered for a championship race, which can run past the works team’s own.',
+  how: 'Why a car can outlast its team’s use of it',
+  more: 'Privateers were still running the Ferrari 500 in 1957, years after Ferrari had moved on.',
+}

@@ -335,6 +335,10 @@ export const VARIANT_COLUMNS = [
   { key: 'wins', label: 'Wins', align: 'num' },
 ]
 
+/** Over the variants, in both renderers (AF-98). */
+export const VARIANTS_NOTE =
+  'A race entry names a variant, so the figures above are these rows added together. Each variant has a page of its own.'
+
 export const VARIANTS_FOOTER =
   'Races and wins here belong to that particular variant. The published figure covers the whole car and is shown once, below.'
 
@@ -382,12 +386,16 @@ export const WHY_PARAGRAPHS = [
   ['outcome', 'What it did.'],
 ]
 export const specificationTitle = (several, chassis) => (several ? `Specification — ${chassis.name}` : 'Specification')
-/** The sentence under the fields, in three parts around its link to the regulation limits. */
-export const SPECIFICATION_NOTE = [
-  'A blank is a figure nobody published for this car. Where several teams quote the same number in a season it is usually the rule they were all built to rather than a measurement, so it is kept with the ',
-  'regulation limits',
-  ' instead of here.',
-]
+/** Under the fields (AF-98): `more` is in three parts around its link to the regulation limits. */
+export const SPECIFICATION_NOTE = {
+  line: 'A blank is a figure nobody published for this car.',
+  how: 'Why a quoted figure can be missing here',
+  more: [
+    'Where several teams quote the same number in a season it is usually the rule they were all built to rather than a measurement, so it is kept with the ',
+    'regulation limits',
+    ' instead of here.',
+  ],
+}
 
 /**
  * What the Specification section says where there is no specification (CD-37).
@@ -409,7 +417,7 @@ export const NO_SPECIFICATION =
 export const specified = (fields) => fields.some(({ value }) => !missing(value))
 
 export const NO_ENTRIES =
-  'No race entry in this database resolves here. That is usually a constructor that ran several designs in a season and no source saying which raced when, not a car that never raced.'
+  'No race entry here names this car. It may still have raced: usually its constructor ran several designs in a season and no source says which raced when.'
 
 /**
  * What a car page counts from its rows: the seasons its variants raced, and

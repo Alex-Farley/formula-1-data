@@ -17,7 +17,7 @@
  */
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
@@ -283,6 +283,7 @@ import { seasonSources, teamsByDriver } from '../src/queries/season.js'
 import {
   NEXT,
   NO_TIMELINE_ROW,
+  OUTLINE_FIGURES_LINE,
   OUTLINE_FIGURES_NOTE,
   OUTLINE_LEAD_NOTE,
   RUN,
@@ -3297,15 +3298,17 @@ describe('the circuit outlines (AF-03)', () => {
     assert.deepEqual(ids(leadOutline(undefined)), [null, []])
   })
   it('says why one outline is larger only where there is another to compare', () => {
-    assert.ok(circuitOutlinesNote(8).endsWith(OUTLINE_LEAD_NOTE))
-    assert.ok(!circuitOutlinesNote(1).includes(OUTLINE_LEAD_NOTE))
-    assert.ok(circuitOutlinesNote(1).includes('not to scale'))
+    assert.ok(circuitOutlinesNote(8).more.endsWith(OUTLINE_LEAD_NOTE))
+    assert.ok(!circuitOutlinesNote(1).more.includes(OUTLINE_LEAD_NOTE))
+    assert.ok(circuitOutlinesNote(1).line.includes('not to scale'))
     // Whose lengths are whose, only where the register's sit beside F1DB's.
-    assert.ok(!circuitOutlinesNote(8).includes(OUTLINE_FIGURES_NOTE))
-    assert.ok(circuitOutlinesNote(8, true).endsWith(OUTLINE_FIGURES_NOTE))
+    assert.ok(!circuitOutlinesNote(8).more.includes(OUTLINE_FIGURES_NOTE))
+    assert.ok(circuitOutlinesNote(8, true).more.endsWith(OUTLINE_FIGURES_NOTE))
+    assert.ok(circuitOutlinesNote(8, true).line.endsWith(OUTLINE_FIGURES_LINE), 'and in place, not only behind the disclosure (AF-98)')
+    assert.ok(!circuitOutlinesNote(8).line.includes(OUTLINE_FIGURES_LINE))
     // VD-83: the large lead sits in the timeline's section too, so it is named there.
-    assert.ok(circuitOutlinesNote(8, true).includes(OUTLINE_LEAD_NOTE))
-    assert.ok(!circuitOutlinesNote(1, true).includes(OUTLINE_LEAD_NOTE))
+    assert.ok(circuitOutlinesNote(8, true).more.includes(OUTLINE_LEAD_NOTE))
+    assert.ok(!circuitOutlinesNote(1, true).more.includes(OUTLINE_LEAD_NOTE))
   })
   it("lists a timeline card's facts under its heading, and a missing length as not established (AX-26)", () => {
     const facts = (entry) => layoutFacts(entry).map(({ label, value }) => `${label}=${value}`)
@@ -3442,13 +3445,15 @@ describe('a constructor ribbon draws every season from 2010 in its own scheme (V
         if (/wikipedia\.org/.test(url)) assert.ok(links.includes(url), `${url} is linked`)
         else assert.ok(text(mclaren.note).includes(new URL(url).hostname.replace(/^www\./, '')), `${url} is named`)
     assert.ok(links.includes('https://creativecommons.org/licenses/by-sa/4.0/'), 'with the licence')
-    assert.match(text(mclaren.note), /Tarocco orange and Papaya are the team's own names, the rest the sources' description\./)
-    assert.match(text(mclaren.note), /Before 2010 this site has no sourced livery to draw\./)
+    assert.match(mclaren.why.more, /^Tarocco orange and Papaya are the team's own names, the rest the sources' description\./)
+    assert.match(mclaren.why.more, /Before 2010 this site has no sourced livery to draw\./)
     const tr = liveryRibbon({ id: 'toro-rosso', name: 'Toro Rosso', last_entry: 2019 }, seasons(2006, 2019))
-    assert.match(text(tr.note), /The plates for 2010–16 also carry red and silver, which no page cited here states/)
+    assert.match(text(tr.note), /Some accents are this site's addition\.$/, 'said where they are drawn')
+    assert.doesNotMatch(text(mclaren.note), /addition/)
+    assert.match(tr.why.more, /The plates for 2010–16 also carry red and silver, which no page cited here states/)
     const aston = liveryRibbon({ id: 'aston-martin', name: 'Aston Martin', last_entry: null }, seasons(2021, 2026))
-    assert.match(text(aston.note), /each name is the team's own\./)
-    assert.doesNotMatch(text(aston.note), /Before 2010/)
+    assert.match(aston.why.more, /^Each name is the team's own\./)
+    assert.doesNotMatch(aston.why.more, /Before 2010/)
   })
 })
 
@@ -5615,6 +5620,60 @@ describe('the counts the register ledes spell out (VD-79)', () => {
   })
 })
 
+/*
+ * The word budgets (AF-98; docs/design-system.md section 5). An explanation
+ * is an exported { line, how, more }, whichever module holds it, so every
+ * module is read and one written tomorrow is held as well; the ones a
+ * function builds are called here. The pages as drawn, notes that are not
+ * explanations included, are smoke.mjs's.
+ */
+describe('an explanation is a line in place and the rest behind it (AF-98)', async () => {
+  const { LEDE_WORDS, OPEN_WORDS, UNCHECKED_NOTE } = await import('../src/lib/site.js')
+  const words = (value) => value.trim().split(/\s+/).length
+  const explains = (value) => value !== null && typeof value === 'object' && typeof value.how === 'string' && 'more' in value
+  const found = []
+  const ledes = []
+  // The method pages, whose subject is the method.
+  const METHOD = new Set(['ABOUT_LEDE', 'CHANGES_LEDE', 'QUALITY_LEDE', 'SOURCES_LEDE', 'NOT_FOUND_LEDE'])
+  for (const folder of ['queries', 'lib']) {
+    for (const file of readdirSync(join(web, 'src', folder)).filter((name) => name.endsWith('.js'))) {
+      const module = await import(`../src/${folder}/${file}`)
+      for (const [name, value] of Object.entries(module)) {
+        if (explains(value)) found.push([name, value])
+        if (typeof value === 'string' && /(?:^|_)(?:LEDE|STANDFIRST)$/.test(name) && !METHOD.has(name)) ledes.push([`${file} ${name}`, value])
+      }
+    }
+  }
+  const { noTimelineNote } = await import('../src/queries/circuit.js')
+  const { traceRegisterNote } = await import('../src/lib/trace.js')
+  const bare = noTimelineNote({ layouts: 0, races: 2, coverage: { dated: 13, circuits: 80 } })
+  found.push(['circuitOutlinesNote', circuitOutlinesNote(8, true)], ['noTimelineNote', bare], ['traceRegisterNote', traceRegisterNote(null)])
+
+  it('finds them, so the budgets below are of something', () => {
+    assert.ok(found.length >= 13, `${found.length} explanations: ${found.map(([name]) => name).join(', ')}`)
+    assert.ok(ledes.length >= 11, `${ledes.length} ledes: ${ledes.map(([name]) => name).join(', ')}`)
+  })
+  it(`keeps the line to ${OPEN_WORDS} words, and puts something behind it`, () => {
+    for (const [name, { line, how, more }] of found) {
+      // UNCHECKED_WHY's line is UNCHECKED_NOTE, split around its mark.
+      const open = line ?? (name === 'UNCHECKED_WHY' ? UNCHECKED_NOTE.join(' ') : '')
+      assert.ok(open.length > 0 && words(open) <= OPEN_WORDS, `${name} says ${words(open)} words in place: ${open}`)
+      const rest = [more].flat().join('')
+      assert.ok(rest.length > 0 && how.length > 0, `${name} opens something, and says what`)
+      assert.ok(!rest.includes(open), `${name} does not say its line twice`)
+    }
+  })
+  it(`keeps a register's lede to ${LEDE_WORDS} words`, () => {
+    for (const [name, lede] of ledes) assert.ok(words(lede) <= LEDE_WORDS, `${name} is ${words(lede)} words`)
+  })
+  it('says a circuit has no timeline only where that is so, and counts the ones that have', () => {
+    assert.match(bare.more.join(''), /Only 13 of the 80 circuits have a timeline\./)
+    assert.equal(noTimelineNote({ layouts: 1, races: 2, coverage: {} }), null)
+    assert.equal(noTimelineNote({ layouts: 0, races: 1, coverage: {} }), null)
+    assert.equal(noTimelineNote({ layouts: 0, races: null, coverage: {} }), null)
+  })
+})
+
 describe('dates are words on the page and ISO in the data (CD-57)', () => {
   // Intl puts a thin or narrow no-break space round a range's dash in some
   // locales; the words are what is being checked.
@@ -6606,7 +6665,7 @@ describe("the home page's reading section (CD-14)", () => {
     const text = panels.map((p) => p.body.join('')).join(' ')
     assert.match(text, /appears twice is a shared drive/)
     assert.match(text, /before 1991 is net of dropped scores/)
-    assert.match(text, /stored figure and a counted one disagree, you get both/)
+    assert.match(text, /a stored figure and a counted one, you see both/)
   })
 
   it('keeps the discrepancy count as a link to the audit page, and still says the gaps are published', () => {
@@ -7134,8 +7193,8 @@ describe('the outline as a thumbnail, the circuits won at and the season plate (
     assert.equal(wonAtCount(cards), '3 circuits')
     assert.equal(wonAtCount([cards[0]]), '1 circuit')
     assert.equal(winsAt(1), '1 win')
-    assert.match(WON_AT_NOTE, /not to scale/)
-    assert.match(WON_AT_NOTE, /Jules Roy/)
+    assert.match(WON_AT_NOTE.line, /not to scale/)
+    assert.match(WON_AT_NOTE.line, /Jules Roy/, 'the credit stays in place (AF-98)')
   })
 
   it('draws a plate for a concluded season with a champion, and the strip leaves out what it says', () => {
@@ -7682,7 +7741,7 @@ describe("the team-mates face-off (VD-122), on rows written out", async () => {
   it('shows the latest team-mate and the others with the most Grands Prix together, latest first', () => {
     assert.equal(FACE_OFFS, 3)
     assert.deepEqual(face.blocks.map((b) => b.mate_id), ['late', 'long', 'mid'])
-    assert.match(face.note, /Shown first: the latest team-mate and the two others with the most Grands Prix together; the other one follows under “Show all 4 team-mates”, latest first, and the table has every pairing\./)
+    assert.match(face.note.more, /Shown first: the latest team-mate and the two others with the most Grands Prix together; the other one follows under “Show all 4 team-mates”, latest first, and the table has every pairing\./)
   })
   // VD-130: every other team-mate has a block, behind one disclosure.
   it('puts every other team-mate behind the disclosure, latest first, and names it for the whole count', () => {
@@ -7699,10 +7758,10 @@ describe("the team-mates face-off (VD-122), on rows written out", async () => {
     assert.deepEqual(many.blocks.map((b) => b.mate_id), ['late', 'long', 'mid'])
     assert.deepEqual(many.more.map((b) => b.mate_id), ['few', 'fewer', 'fewest'], 'the rest by their last round together, newest first')
     assert.equal(new Set([...many.blocks, ...many.more].map((b) => b.mate_id)).size, 6, 'every team-mate once')
-    assert.match(many.note, /the other three follow under “Show all 6 team-mates”/)
+    assert.match(many.note.more, /the other three follow under “Show all 6 team-mates”/)
     const few = faceOffs('A Driver', rows.slice(0, 4))
     assert.deepEqual([few.more, few.fold], [[], null], 'three team-mates or fewer have no disclosure')
-    assert.match(few.note, / The table has every pairing\.$/)
+    assert.match(few.note.more, / The table has every pairing\.$/)
   })
   it('keys the colours of the blocks behind the disclosure as well', () => {
     const hidden = faceOffs('A Driver', [
@@ -7712,7 +7771,7 @@ describe("the team-mates face-off (VD-122), on rows written out", async () => {
       row(1955, 'D', [1, 0, 1], [1, 0, 1], [1, 0], { races: 1, team: 'maserati', name: 'Maserati', country: 'Italy' }),
     ])
     assert.deepEqual(hidden.more.map((b) => b.mate_id), ['d'])
-    assert.match(hidden.note, /or in ink where it has none/, 'the national colour with no second is only behind the disclosure')
+    assert.match(hidden.note.more, /or in ink where it has none/, 'the national colour with no second is only behind the disclosure')
   })
   it('sums the table\'s own columns, and says who led with the leader\'s figure first', () => {
     const long = face.blocks[1]

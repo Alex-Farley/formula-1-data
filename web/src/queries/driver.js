@@ -1059,7 +1059,9 @@ function headline(block) {
  * summed over the year's rows where the two shared more than one team - and the
  * `colour` its last season's team wears), `more` (every other team-mate's
  * block, latest first, behind the disclosure), `fold` (the disclosure's
- * faces, or null where there is no `more`) and `note`, the key under them.
+ * faces, or null where there is no `more`) and `note`, the key under them as
+ * an explanation (AF-98): how to read a duel in place, the colours and the
+ * order behind it.
  */
 export function faceOffs(name, rows) {
   if (!rows.length) return null
@@ -1127,13 +1129,18 @@ export function faceOffs(name, rows) {
   const some = fold
     ? ` Shown first: the latest team-mate and the ${inWords(blocks.length - 1)} ${blocks.length === 2 ? 'other' : 'others'} with the most Grands Prix together; the other ${inWords(more.length)} ${more.length === 1 ? 'follows' : 'follow'} under “${fold.more}”, latest first, and the table has every pairing.`
     : ' The table has every pairing.'
+  // The key (AF-98): how to read a duel in place, the rest behind it.
   return {
     headline: headline(first),
     standfirst: `${together}${across}`,
     blocks,
     more,
     fold,
-    note: `${colourKey(a, [...blocks, ...more])} The larger figure is the one ahead, and the tick marks level.${some}`,
+    note: {
+      line: 'The larger figure is the one ahead, and the tick marks level.',
+      how: fold ? 'What the colours mean, and who is shown first' : 'What the colours mean',
+      more: `${colourKey(a, [...blocks, ...more])}${some}`,
+    },
   }
 }
 

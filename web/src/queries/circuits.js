@@ -128,4 +128,4 @@ export const circuitsFooter = (register) =>
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const CIRCUITS_LEDE =
-  'Eighty venues, from airfield perimeters to street courses laid out for a single season. Drawn below, then listed by races held: open one for how its shape changed, who has won there most, and every Grand Prix it has staged.'
+  'Eighty venues, from airfield perimeters to street courses laid out for a single season. Open one for how its shape changed, who has won there most, and every Grand Prix it has staged.'

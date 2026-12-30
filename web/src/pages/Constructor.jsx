@@ -1,7 +1,8 @@
 import { Fragment } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Disagreement, { CONSTRUCTOR_DISAGREEMENTS } from '../components/Disagreement.jsx'
-import { Confidence, Fields, Note, Onward, Page, Section, Stats } from '../components/Page.jsx'
+import Explain from '../components/Explain.jsx'
+import { Confidence, Fields, Onward, Page, Section, Stats } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import Figure from '../charts/Figure.jsx'
@@ -28,6 +29,7 @@ import {
   DESIGN_COLUMNS,
   LINEAGE,
   LINEAGE_HERE,
+  PUBLISHED_NOTE,
   SEASON_COLUMNS,
   STANDINGS,
   WINS,
@@ -354,11 +356,7 @@ function ConstructorBody({ team, data }) {
 
       <Section title={LABELS.provenance}>
         {team.confidence === 'medium' && (
-          <Note>
-            <strong>Trust the counted figures.</strong> Where this panel gives a figure twice, the
-            derived one is counted from the race records above and carries more weight than the
-            published one beside it, which is why both are shown.
-          </Note>
+          <Explain text={PUBLISHED_NOTE} />
         )}
         <Fields
           items={[

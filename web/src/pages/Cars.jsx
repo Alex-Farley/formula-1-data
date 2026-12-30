@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Note, Onward, Page, Section } from '../components/Page.jsx'
+import Explain from '../components/Explain.jsx'
+import { Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { Chips, Filters, NoMatch, SearchField, Select } from '../components/Filters.jsx'
@@ -14,7 +15,7 @@ import { colourForEntry } from '../lib/liveries.js'
 import { oneOf, useUrlState } from '../lib/urlstate.js'
 import { anyThisSeason, gridLabel, seasonOf } from '../lib/season.js'
 import { LANDMARK, NAMES } from '../lib/site.js'
-import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, GALLERY, CARS_LEDE } from '../queries/cars.js'
+import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, CHASSIS_SEASONS_NOTE, GALLERY, GALLERY_NOTE, CARS_LEDE } from '../queries/cars.js'
 import { ERAS, eraByKey, eraKey, eraOptions, eraWhen, touchesEra } from '../queries/eras.js'
 
 import { ONWARD, TRAIL } from '../lib/wayfinding.js'
@@ -78,13 +79,10 @@ export default function Cars() {
             <Section
               title="The cars with a page of their own"
               count={`${pick(data, 'gallery').length} designs, in order`}
+              note={GALLERY_NOTE}
             >
-              <p className="note">
-                Every one of these is flagged a landmark in the register, so the flag is not
-                drawn: it would sit on all {pick(data, 'gallery').length} and mean nothing. What
-                each card carries instead is the line the database holds on what the design was
-                actually for.
-              </p>
+              {/* Every one of these is flagged a landmark in the register, so
+                  the flag is not drawn on the cards: it would sit on them all. */}
               <Gallery cars={pick(data, 'gallery')} />
             </Section>
             <Section
@@ -252,12 +250,7 @@ function Register({ rows, eras }) {
 
   return (
     <>
-      <Note>
-        <strong>“Seasons” is not the same as a car's design life.</strong> These years are the
-        seasons the chassis actually entered a championship race, which usually runs longer than
-        the works team's own dates: privateers were still running the Ferrari 500 in 1957, years
-        after Ferrari had moved on.
-      </Note>
+      <Explain text={CHASSIS_SEASONS_NOTE} />
 
       <Filters showing={filtered.length} of={rows.length} noun="chassis">
         <SearchField

@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Confidence, FigurePart, Note, OnThisPage, Onward, Page, Section } from '../components/Page.jsx'
+import Explain from '../components/Explain.jsx'
+import { Confidence, FigurePart, OnThisPage, Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { FOLD_NOUN } from '../lib/table.js'
@@ -40,7 +41,7 @@ import {
   POLE_TO_WIN_NOTE,
   POLE_TO_WIN_TITLE,
   RECORDS,
-  RECORDS_LEDE,
+  RECORDS_NOTE,
   TIER_AFTER,
   TITLE_COLUMNS,
   TITLES,
@@ -310,20 +311,30 @@ function Body({ data }) {
             authored rows that could disagree with the leaderboards below, and
             sat 1,900 px under them; the rows are now derived from the same
             tables, so the sentence says that instead. */}
-        <p className="note">
-          {RECORDS_LEDE}
-          {asOf && (
+        <Explain
+          text={RECORDS_NOTE}
+          line={
             <>
-              {' '}
-              <Dated>{asOfLine(asOf)}</Dated>
+              {RECORDS_NOTE.line}
+              {asOf && (
+                <>
+                  {' '}
+                  <Dated>{asOfLine(asOf)}</Dated>
+                </>
+              )}
             </>
-          )}
-          {tiers.length === 1 && (
+          }
+          more={
             <>
-              {' '}{tierBefore(records.length)}<Confidence value={tiers[0]} />{TIER_AFTER}
+              {RECORDS_NOTE.more}
+              {tiers.length === 1 && (
+                <>
+                  {' '}{tierBefore(records.length)}<Confidence value={tiers[0]} />{TIER_AFTER}
+                </>
+              )}
             </>
-          )}
-        </p>
+          }
+        />
         <RecordCards rows={headline} extras={extras} />
         {families.length > 0 && (
           <nav className="note" aria-label="Records by family">
@@ -477,9 +488,7 @@ function Body({ data }) {
       </Section>
 
       <Section id="grand-slams" title={GRAND_SLAMS_TITLE} count={`${grandSlams.length}`}>
-        <Note>
-          <strong>{GRAND_SLAM_NOTE.head}</strong> {GRAND_SLAM_NOTE.body}
-        </Note>
+        <Explain text={GRAND_SLAM_NOTE} />
         <DataTable
           fold={FOLD_NOUN.grandSlams}
           rows={grandSlams}

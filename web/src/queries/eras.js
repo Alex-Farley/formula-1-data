@@ -180,8 +180,11 @@ export const LIMIT_COLUMNS = [
   { key: 'note', label: 'Note', align: 'prose' },
 ]
 
-export const LIMITS_NOTE =
-  'The numeric limits the regulations set for a season — on the car, and on the weekend: tyre sets, classification, the 107% rule, the cost cap. They are kept here rather than on each car, because a rule several teams quote is not a measurement of any one of them.'
+export const LIMITS_NOTE = {
+  line: 'The numeric limits the regulations set for a season — on the car, and on the weekend: tyre sets, classification, the 107% rule, the cost cap.',
+  how: 'Why these are not on each car’s page',
+  more: 'They are kept here rather than on each car, because a rule several teams quote is not a measurement of any one of them.',
+}
 
 export const INNOVATION_COLUMNS = [
   { key: 'year', label: 'Year', align: 'num', text: (year) => String(year) },
@@ -212,4 +215,4 @@ export const TYRE_COLUMNS = [
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const ERAS_LEDE =
-  'Formula One is a rule set that keeps being rewritten, and most of what changed about the cars follows from that. Here is the chronology: what the rules were, what someone invented to get round them, and what was banned afterwards.'
+  'Formula One keeps rewriting its rules, and the cars follow: what the rules were, what someone invented to get round them, and what was banned afterwards.'

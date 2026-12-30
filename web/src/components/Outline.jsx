@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { TimeText } from './Dates.jsx'
+import Explain from './Explain.jsx'
 import { winnerColour } from '../lib/liveries.js'
 import { ALL_STARTED, LAP_NOTE, NEXT_WORD, STRIP_NOTE, STRIP_PATH, lapLabel } from '../lib/lap.js'
 import {
@@ -154,7 +155,7 @@ export function WonAt({ name, circuits }) {
           </li>
         ))}
       </ol>
-      <p className="faint outline-strip-note">{WON_AT_NOTE}</p>
+      <Explain text={WON_AT_NOTE} className="faint outline-strip-note" />
     </>
   )
 }

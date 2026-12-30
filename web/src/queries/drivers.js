@@ -134,4 +134,4 @@ export const DRIVER_COLUMNS = [
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const DRIVERS_LEDE =
-  'Every driver the championship has recorded an entry for, from 1950 to now, and the Friday drivers who ran in practice and never started a race. Filter by nationality or era, narrow to champions or race winners, then open anyone for their record.'
+  'Every driver entered for a championship race since 1950, and the Friday drivers who ran in practice and never started one. Open anyone for their record.'

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Confidence, Fields, Note, Onward, Page, Section, Slot, Stats } from '../components/Page.jsx'
 import CommonsImage from '../components/CommonsImage.jsx'
+import Explain from '../components/Explain.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { FOLD_NOUN } from '../lib/table.js'
@@ -24,6 +25,7 @@ import {
   SPECIFICATION_NOTE,
   VARIANTS,
   VARIANTS_FOOTER,
+  VARIANTS_NOTE,
   VARIANT_COLUMNS,
   WHY_PARAGRAPHS,
   WHY_TITLE,
@@ -201,7 +203,7 @@ function CarBody({ id, chassis, variants, data }) {
         <Section
           title="Variants"
           count={`${variants.length}`}
-          note="Every race entry names a variant rather than the car as a whole, so the figures above are these rows added together. Each variant has a page of its own."
+          note={VARIANTS_NOTE}
         >
           <DataTable
             rows={variants}
@@ -222,11 +224,17 @@ function CarBody({ id, chassis, variants, data }) {
               <Fields items={specChassis} />
               <Fields items={specEngine} />
             </div>
-            <p className="source-note">
-              {SPECIFICATION_NOTE[0]}
-              <Link to="/eras">{SPECIFICATION_NOTE[1]}</Link>
-              {SPECIFICATION_NOTE[2]}
-            </p>
+            <Explain
+              text={SPECIFICATION_NOTE}
+              className="source-note"
+              more={
+                <>
+                  {SPECIFICATION_NOTE.more[0]}
+                  <Link to="/eras">{SPECIFICATION_NOTE.more[1]}</Link>
+                  {SPECIFICATION_NOTE.more[2]}
+                </>
+              }
+            />
           </>
         ) : (
           <p className="source-note">{NO_SPECIFICATION}</p>

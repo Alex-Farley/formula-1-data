@@ -137,6 +137,7 @@ import {
   REPLACED,
   SLOT_MARKS,
   SO_FAR,
+  OPEN_WORDS,
   UNCHECKED_MARK,
   licenceTerms,
   photographsAll,
@@ -2578,9 +2579,11 @@ try {
     // ENTRIES_NOTE under "On the record" used to say that telling a start
     // from an entry needs a reason "no source here supplies", which the tile
     // forty pixels above now contradicts. It states the rule instead.
-    const note = (await text('#root main .source-note')) ?? ''
-    truthy(!note.includes('no source here supplies'), 'the note no longer denies the Starts tile above it')
-    truthy(note.includes('did not qualify'), 'and says what the site counts as a start')
+    // The rule itself is behind the line's disclosure (AF-98).
+    const note = (await text('#root main .source-note:has(+ .explain)')) ?? ''
+    const rule = (await text('#root main .source-note + .explain')) ?? ''
+    truthy(!`${note} ${rule}`.includes('no source here supplies'), 'the note no longer denies the Starts tile above it')
+    truthy(note.includes('Starts leaves out') && rule.includes('did not qualify'), 'and says what the site counts as a start')
 
     // A PIT-LANE START IS NOT A MISSING GRID, checked through the real query
     // rather than a fixture, because the fixtures cannot reach the SQL. All
@@ -8168,6 +8171,12 @@ try {
       const early = await waiting.newPage()
       await early.goto(`${BASE}/constructors/ferrari`, { waitUntil: 'domcontentloaded' })
       await under(early, '#prerendered').locator('details.table-fold > summary').click()
+      // AF-98: an explanation, opened from the keyboard.
+      const explanation = early.locator('#prerendered details.explain > summary').first()
+      const explained = await explanation.textContent()
+      await explanation.focus()
+      await early.keyboard.press('Enter')
+      truthy(await early.locator('#prerendered details.explain').first().evaluate((n) => n.open), `the static page's “${explained}” opens from the keyboard`)
       const before = await early.evaluate(fold, { root: '#prerendered', heading: 'Every win' })
       is(before?.open, true, 'the static fold is opened before the database arrives')
       release()
@@ -8185,6 +8194,9 @@ try {
       is(after?.shown, wins, `showing all ${wins} rows`)
       const shut = await early.evaluate(fold, { root: '#root main', heading: 'Cars built' })
       is(shut?.open, false, 'while a fold the reader left closed stays closed')
+      const explanations = await early.$$eval('#root main details.explain', (all) => all.map((n) => [n.querySelector('summary').textContent, n.open]))
+      is(explanations.filter(([, open]) => open).map(([name]) => name).join(' | '), explained, 'and the explanation they opened is the one open in the app (AF-98)')
+      truthy(explanations.some(([, open]) => !open), 'with another on the page left closed')
     } finally {
       await waiting.close()
     }
@@ -8793,7 +8805,7 @@ try {
       .get()
     await go(`/circuits/${bare.id}`, bare.name)
     const note = (await page.textContent('#root main')).replace(/\s+/g, ' ')
-    truthy(note.includes(`No layout timeline for this circuit. Only ${dated} of the ${venues} have one,`), `/circuits/${bare.id}: and a circuit without one counts them the same`)
+    truthy(note.includes(`Only ${dated} of the ${venues} circuits have a timeline.`), `/circuits/${bare.id}: and a circuit without one counts them the same`)
   })
 
   /*
@@ -11599,11 +11611,10 @@ try {
         .get()
       if (two) {
         await go(`/drivers/${two.id}`)
+        // Behind the provenance note's line (AF-98), which says both are shown.
         const says = 'both are shown and neither is corrected'
-        // Any source note, not the first: since DA-43 the explained-readings
-        // aside, with a source note of its own, stands above the provenance one.
         const appSays = await page
-          .waitForFunction((text) => [...document.querySelectorAll('#root main .source-note')].some((n) => n.textContent.includes(text)), says, { timeout: 20000 })
+          .waitForFunction((text) => [...document.querySelectorAll('#root main .source-note + .explain')].some((n) => n.textContent.includes(text)), says, { timeout: 20000 })
           .then(() => true, () => false)
         truthy(appSays, `the app says why ${two.id} has two counts of the same thing`)
         const html = await (await fetch(`${BASE}/drivers/${two.id}`)).text()
@@ -14123,6 +14134,11 @@ try {
             for (const face of copy.querySelectorAll('.fold-less')) face.remove()
             return flatten(copy)
           }),
+          // AF-98: the notes that stand in the open, outside every
+          // disclosure, table and recorded disagreement.
+          notes: [...(main?.querySelectorAll('p.note, p.source-note, p.faint, p.muted') ?? [])]
+            .filter((note) => !note.closest('details, table, aside, .note-box'))
+            .map(flatten),
           links: [...(main?.querySelectorAll('a[href]') ?? [])].filter((a) => !a.closest('table')).map((a) => [
             (a.getAttribute('aria-label') ?? flatten(a)).replace(/\s+/g, ' ').trim(),
             a.getAttribute('href'),
@@ -14413,19 +14429,14 @@ try {
       ],
       '/seasons/1976': [{ half: 'app', section: '', drop: 'The grid: ', why: PROSE_DRIFT }],
       '/races': [{ half: 'static', section: '', drop: /^[\d,]+ championship Grands Prix\. The \d+ most recently run/, why: SLICE }],
-      '/constructors/ferrari': [{ half: 'app', section: LABELS.provenance, drop: 'Trust the counted figures.', why: PROSE_DRIFT }],
       '/compare': [{ half: 'static', section: '', drop: 'Choosing the two drivers needs JavaScript', why: SAYS_WHY }],
       '/circuits/monza': [{ half: 'static', section: '', drop: characteristics('monza'), why: PROSE_DRIFT }],
       '/circuits/monaco': [
         { half: 'static', section: '', drop: characteristics('monaco'), why: PROSE_DRIFT },
-        { half: 'app', section: 'Every race here', drop: 'No layout timeline for this circuit.', why: PROSE_DRIFT },
       ],
       '/cars': [
         { half: 'both', section: 'The cars with a page of their own', why: PROSE_DRIFT },
-        { half: 'static', section: 'The chassis register', drop: 'Every chassis that has started', why: PROSE_DRIFT },
-        { half: 'app', section: 'The chassis register', drop: '“Seasons” is not the same as a car', why: PROSE_DRIFT },
       ],
-      '/cars/lotus-72': [{ half: 'app', section: 'Variants', drop: 'Every race entry names a variant', why: PROSE_DRIFT }],
       '/cars/lotus-72b': [{ half: 'static', section: '', drop: 'One of the design family', why: PROSE_DRIFT }],
       '/records': [
         { half: 'static', section: LEADERBOARDS, at: DRIVER_WINS_FIGURE.note, trim: LEADERS_LINE, why: AS_TABLE },
@@ -14513,6 +14524,53 @@ try {
     }
     for (const message of proseWrong.slice(0, 8)) fail(message)
     if (proseWrong.length > 8) fail(`…and ${proseWrong.length - 8} more`)
+
+    // THE NOTES IN THE OPEN (AF-98; docs/design-system.md section 5): on a
+    // reader's page, in each half, a note is OPEN_WORDS words at most, and
+    // what it leaves out is behind its disclosure. The method pages are
+    // where the full accounts stand. Then every prerendered page of those
+    // types, since a generated note is as long as the row behind it.
+    const METHOD_PAGE = /^\/(?:data|about|changes)(?:\/|$)/
+    const wordsIn = (text) => text.split(/\s+/).length
+    const notesLong = []
+    let notesRead = 0
+    for (const { route, fromStatic, fromApp } of drawn) {
+      if (METHOD_PAGE.test(route)) continue
+      for (const [half, read] of [['app', fromApp], ['static', fromStatic]]) {
+        notesRead += read.notes.length
+        for (const words of read.notes) {
+          if (wordsIn(words) > OPEN_WORDS) notesLong.push(`${route} (${half}): ${wordsIn(words)} words in the open — “${words}”`)
+        }
+      }
+    }
+    atLeast(notesRead, 100, 'notes standing in the open, read on the smoke routes')
+    let sheets = 0
+    const shutAway = /<(details|table|aside)\b(?:(?!<\1\b)[\s\S])*?<\/\1>|<div class="note-box"[\s\S]*?<\/div>/g
+    const sweep = (dir) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry)
+        if (statSync(full).isDirectory()) {
+          if (!(dir === join(web, 'dist') && ['api', 'data', 'about', 'changes', 'assets'].includes(entry))) sweep(full)
+          continue
+        }
+        if (!entry.endsWith('.html')) continue
+        sheets += 1
+        let body = (readFileSync(full, 'utf8').split('<div id="prerendered">')[1] ?? '').split('</main>')[0]
+        for (let before = null; before !== body; ) {
+          before = body
+          body = body.replace(shutAway, '')
+        }
+        for (const [, inner] of body.matchAll(/<p class="(?:note|source-note|faint|muted)\b[^"]*">([\s\S]*?)<\/p>/g)) {
+          const words = flat(inner)
+          if (wordsIn(words) > OPEN_WORDS) notesLong.push(`${relative(join(web, 'dist'), full)}: ${wordsIn(words)} words in the open — “${words}”`)
+        }
+      }
+    }
+    sweep(join(web, 'dist'))
+    atLeast(sheets, 3000, 'prerendered pages read for long notes')
+    if (notesLong.length === 0) pass(`no note in the open is over ${OPEN_WORDS} words on a reader's page: ${notesRead} on the smoke routes, and all ${sheets} prerendered pages`)
+    for (const message of notesLong.slice(0, 8)) fail(message)
+    if (notesLong.length > 8) fail(`…and ${notesLong.length - 8} more`)
 
     // A DISCLOSURE OR A LINK SAYS WHAT IT OPENS (DP-30, DP-31): no two
     // disclosures on a page share a name, and no name is given to two links
