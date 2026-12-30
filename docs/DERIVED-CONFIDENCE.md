@@ -505,7 +505,7 @@ what they are. These are derived from `claims`:
 loader may write a figure to its column and claim it in the next statement.
 It holds the figures and `other_chassis` equal to their claims in both
 directions, and `corroborated` to `other_chassis`; `external_source` is words,
-and nothing in `verify.py` reads it. The other two encodings are not derived
+and nothing in `verify.py` compares it with them. The other two encodings are not derived
 from `claims`, for the reasons in the table above.
 
 **A definition names the sources its rows cite** (`DA-05`). The

@@ -450,7 +450,7 @@ CREATE TABLE drivers (
     -- does not record which it filled. Where F1DB gives a date, the two are
     -- equal, and verify.py holds them so.
     born            TEXT,
-    died            TEXT,                      -- likewise, and it may be F1DB's as born may
+    died            TEXT,                      -- ISO date where known; may be F1DB's, as born may
     -- What F1DB publishes about a person, which the harvest used to read and
     -- drop (PD-17): f1db_id, abbreviation, permanent_number, place_of_birth
     -- and country_of_birth.
@@ -460,8 +460,9 @@ CREATE TABLE drivers (
     -- formula1.com or Wikipedia keeps that citation, and these are filled in
     -- beside it from the one CC BY 4.0 register; none is derived here.
     -- verify.py holds the rule to every row. column_origin leaves the five
-    -- NULL, because the declaration it is read from does not reach them, so
-    -- this is where it is said.
+    -- NULL, not established: it is read from the parts of the facts
+    -- artefact's declaration its own comment lists, and none of those reaches
+    -- them. So this is where it is said.
     --
     -- f1db_id is the reconciliation key: the id this driver resolves to in
     -- F1DB, stored rather than recomputed from a name match every time
@@ -556,8 +557,8 @@ CREATE TABLE drivers (
     -- URL or citation where the driver was checked. It does not stand behind
     -- every column: f1db_id, abbreviation, permanent_number, place_of_birth
     -- and country_of_birth are F1DB's whatever it cites, as nationality_code
-    -- is and born and died may be (DA-23), and each *_external figure is its
-    -- claim's.
+    -- is bar one declared exception and born and died may be (DA-23), and
+    -- each *_external figure is its claim's.
     source          TEXT
 );
 
@@ -1266,8 +1267,8 @@ CREATE TABLE chassis (
     -- Each is derived from `claims` (PM-56): the figure is the value_given of
     -- the claim on this chassis and column, which cites spec_source.
     published_races INTEGER,                   -- the article's subject's, not only this chassis's
-    published_wins  INTEGER,                   -- likewise: the wins of the article's subject
-    published_poles INTEGER,                   -- likewise: the poles of the article's subject
+    published_wins  INTEGER,                   -- likewise: the wins of the article's subject, from `claims`
+    published_poles INTEGER,                   -- likewise: the poles of the article's subject, from `claims`
     -- derived at build time from race_entries, never stored by hand
     races           INTEGER NOT NULL DEFAULT 0,
     wins            INTEGER NOT NULL DEFAULT 0,
