@@ -863,10 +863,11 @@ def main():
               f"{named} name the car in the file name.")
         print(f"  The other {total - named} may still be correct - most "
               f"correct images are filed under the driver - but nothing")
-        print("  here can tell. All sit at 'unverified'. A model has looked, "
-              "not a person: the ones it")
-        print("  could not tell come first, then by how many chassis depend "
-              "on the article:\n")
+        print("  here can tell. All sit at 'unverified'. The verdict is a "
+              "model's, not a person's: any it")
+        print("  has not looked at come first, then the ones it could not "
+              "tell, then by how many chassis")
+        print("  depend on the article:\n")
         table(rows)
         print(f"\n  {catalogued} more, for chassis with no article, come from a "
               f"Commons category and sit a rung lower,\n  at 'catalogued': "

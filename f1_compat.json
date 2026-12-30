@@ -1037,7 +1037,7 @@
       "priority": 20,
       "source": "An AI model's look at the car photographs",
       "url": null,
-      "use": "Whether a car article's photograph has a car in it, for the 343 whose file name does not name the car. Feeds image_looks (PM-07), one verdict a photograph, each with the model's id and the day it looked. The model was Anthropic's Claude, shown the Commons thumbnail beside the article's title and the file's name.",
+      "use": "Whether a car article's photograph has a car in it, asked where the file name does not name the car: 343 looked at. Feeds image_looks (PM-07), one verdict a photograph, each with the model's id and the day it looked. The model was Anthropic's Claude, shown the Commons thumbnail beside the article's title and the file's name.",
       "authority": "model",
       "licence": "The verdicts and the notes of what was seen are this project's own, under the release's CC BY-SA 4.0. No photograph is stored: each stays on Wikimedia Commons under its own licence, which article_images records for every one it still holds.",
       "cadence": "When somebody asks for it. A verdict is about one file and lapses when the article's photograph changes; v_images_to_check then lists the new file with no verdict.",

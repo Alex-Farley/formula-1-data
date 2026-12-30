@@ -869,9 +869,9 @@ finds <!-- fig:images_named -->280<!-- /fig -->
 of <!-- fig:images -->621<!-- /fig --> — most correct images are filed under the
 driver, and `File:Jos_Verstappen_2000_Monza_(cropped).jpg` really is an
 Arrows A21 — so the test would discard half the good rows if it were a rule.
-It is stored as `name_matches` and enforced nowhere. On 2026-12-30 an AI model
-looked at the ones it did not pass, and `image_looks` holds each verdict as a
-model's: <!-- fig:images_looked -->343<!-- /fig --> photographs, of
+It is stored as `name_matches` and enforced nowhere. An AI model looks at the
+ones it does not pass, and `image_looks` holds each verdict as a model's. It
+has looked at <!-- fig:images_looked -->343<!-- /fig --> photographs, of
 which <!-- fig:images_no_car -->2<!-- /fig --> had no car in them and are not in
 `article_images`, and <!-- fig:images_cannot_tell -->6<!-- /fig --> it could not
 tell. A look promotes nothing: every row sits at `unverified`.

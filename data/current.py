@@ -736,8 +736,8 @@ SOURCE_REGISTRY = [
      "or more, is filed in discrepancies rather than settled."),
 
     (20, "An AI model's look at the car photographs", None,
-     "Whether a car article's photograph has a car in it, for the "
-     "{{fig:images_looked}} whose file name does not name the car. Feeds "
+     "Whether a car article's photograph has a car in it, asked where the "
+     "file name does not name the car: {{fig:images_looked}} looked at. Feeds "
      "image_looks (PM-07), one verdict a photograph, each with the model's "
      "id and the day it looked. The model was Anthropic's Claude, shown the "
      "Commons thumbnail beside the article's title and the file's name.",
