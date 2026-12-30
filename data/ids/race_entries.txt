@@ -1,7 +1,7 @@
-# The integer ids of `race_entries` that releases up to 2.28 published, by natural key.
+# The integer ids of `race_entries` that releases up to 2.29 published, by natural key.
 # Written by tools/id_ledger.py --write after a release is tagged, read by build.py and
 # verify.py, and never edited by hand (DA-55).
-# release: 2.28
+# release: 2.29
 # key: race_id, driver_id
 1|[1,"farina"]
 2|[2,"fangio"]
