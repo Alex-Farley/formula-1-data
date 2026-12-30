@@ -531,6 +531,9 @@ class EntrantsForConstructor(unittest.TestCase):
                 # a customer's entry beside the works one
                 ("[[McLaren]]<br>[[BS Fabrications]]", None),
                 ("[[McLaren]]<br>{{ill|BS Fabrications|de}}", None),
+                ("[[McLaren]]<br>{{Interlanguage_link|BS Fabrications|de}}",
+                 None),
+                ("[[McLaren]]<br>{{interlanguage link multi|BS|de}}", None),
                 # the title contains the name and is not the name
                 ("[[McLaren in Formula One|McLaren]]", None),
                 # the text shown is not evidence, nor is a field with no link
@@ -585,6 +588,10 @@ class EntrantsForConstructor(unittest.TestCase):
         rows, log = self.harvest("constructor = [[Lola Cars|Lola]]", self.WORKS)
         self.assertEqual(rows, [])
         self.assertIn("|constructor disagrees|", log[0])
+        # a constructor norm_team() reduces to nothing is still one named
+        self.assertEqual(
+            self.harvest("constructor = Racing Team", self.WORKS),
+            ([], ["mclaren-mcl40|infobox names no constructor|McLaren MCL40"]))
 
     def test_an_entrant_who_is_not_the_constructor_is_refused(self):
         self.assertEqual(
