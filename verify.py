@@ -8367,6 +8367,10 @@ def the_full_classification():
     COLUMN_FLOORS = (
         ("chassis", "weight_kg", 194, "harvest/car_specs.txt"),
         ("chassis", "wheelbase_mm", 346, "harvest/car_specs.txt"),
+        # DA-59's: the infobox renamed `engine name`, and a harvest that
+        # looked only for the old name would have emptied this column on
+        # nearly every chassis, with the two above still at their floors.
+        ("chassis", "engine_name", 796, "harvest/car_specs.txt"),
         # `article` is filled only on the article route, `chassis_id` only on
         # the category route (AF-42), so each floor names one harvest.
         # PM-07 lowered it 623 -> 621, by the maintainer's ruling of

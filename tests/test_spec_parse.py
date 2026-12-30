@@ -3,8 +3,9 @@
 How tools/wikispec_fetch.py reads an infobox's single `track` field and its
 list templates, tested directly (PM-68), its footnotes (CR-76), which
 `Category` it admits (PM-75), which `power` it drops (AF-67), which chassis a
-regulation limit is taken from (DA-47), and which career figures a page
-states (DA-38).
+regulation limit is taken from (DA-47), which career figures a page states
+(DA-38), the names its parameters go by (DA-59), and when the entrants stand
+in for a constructor the page does not name (PM-81).
 
 WHY THIS FILE EXISTS
     The parse runs only against the live API, and the committed harvest shows
@@ -460,6 +461,152 @@ class CareerFigures(unittest.TestCase):
                     # read as its last parameter, 4039
                     "40{{#tag:ref|39 starts}}", "", None, "TBD"):
             self.assertIsNone(WS.career(raw), raw)
+
+
+class ParameterNames(unittest.TestCase):
+    """The template renamed its parameters with underscores; both spellings
+    are the same field (DA-59)."""
+
+    # Parameters as Template:Infobox racing car now spells them, and the
+    # column each fills, with a value that column reads.
+    RENAMED = {
+        "engine_name": ("engine_name", "Cosworth DFV"),
+        "engine_position": ("engine_position", "mid-engine"),
+        "gearbox_name": ("gearbox", "Hewland FG 400"),
+        "front_suspension": ("susp_front", "Double wishbone"),
+        "rear_suspension": ("susp_rear", "Twin link"),
+        "fastest_laps": ("fastest_laps", "7"),
+        "drivers_championships": ("drivers_titles", "2"),
+        "constructors_championships": ("constructors_titles", "3"),
+    }
+
+    def box(self, *lines):
+        return WS.parse_infobox("{{Infobox racing car\n"
+                                + "".join(f"| {k} = {v}\n" for k, v in lines)
+                                + "}}")
+
+    def test_each_name_is_read_in_either_spelling(self):
+        keys = {c: k for c, k in WS.TEXT_FIELDS + WS.CAREER_FIELDS}
+        for name, (column, value) in self.RENAMED.items():
+            for spelt in (name, name.replace("_", " ")):
+                self.assertEqual(
+                    WS.first(self.box((spelt, value)), keys[column]),
+                    value, spelt)
+
+    def test_every_key_looked_for_is_one_the_parse_can_give(self):
+        fields = [k for _c, k in WS.TEXT_FIELDS + WS.CAREER_FIELDS]
+        fields += [k for _c, k, _u in WS.NUM_FIELDS]
+        for key in (k for keys in fields for k in keys):
+            self.assertIn(key, self.box((key, "x")), key)
+
+    def test_an_empty_spelling_does_not_hide_a_filled_one(self):
+        for pair in ((("engine_name", "DFV"), ("engine name", "")),
+                     (("engine name", ""), ("engine_name", "DFV"))):
+            self.assertEqual(self.box(*pair), {"engine name": "DFV"})
+
+    def test_the_kind_of_transmission_is_not_read_as_the_gearbox(self):
+        # "Type" until the rename, and never read then either
+        box = self.box(("gearbox_name", ""), ("transmission_type", "manual"))
+        self.assertIsNone(WS.first(box, dict(WS.TEXT_FIELDS)["gearbox"]))
+
+
+class EntrantsForConstructor(unittest.TestCase):
+    """Check 1 reads `entrants` only where the page names no constructor, and
+    only when every article linked is the constructor's own (PM-81)."""
+
+    MCLAREN = ("McLaren", "McLaren Racing")
+
+    def test_every_link_must_be_exactly_the_constructor(self):
+        for raw, want in (
+                ("[[McLaren|McLaren Mastercard F1 Team]]", ["McLaren"]),
+                ("{{ubl|[[McLaren]]|[[McLaren#Racing|Works]]}}",
+                 ["McLaren", "McLaren"]),
+                # a footnote or a comment is not the field's value
+                ("[[McLaren]]<ref>[[Autosport]]</ref><!-- [[Lola]] -->",
+                 ["McLaren"]),
+                # the MP4-26 and MP4-27, as they read on 2026-12-30
+                ("[[Vodafone]] [[McLaren]] [[Mercedes-Benz "
+                 "HighPerformanceEngines|Mercedes]]", None),
+                ("[[Vodafone McLaren Mercedes]]", None),
+                # a customer's entry beside the works one
+                ("[[McLaren]]<br>[[BS Fabrications]]", None),
+                ("[[McLaren]]<br>{{ill|BS Fabrications|de}}", None),
+                ("[[McLaren]]<br>{{Interlanguage_link|BS Fabrications|de}}",
+                 None),
+                # a template nobody has listed may link anywhere
+                ("[[McLaren]]<br>{{Illm|BS Fabrications|de}}", None),
+                ("{{nowrap|[[McLaren]] {{Illm|BS Fabrications|de}}}}", None),
+                # the flag links to the country's article
+                ("{{flagicon|GBR}} [[McLaren]]", None),
+                ("{{ Unbulleted_list |{{small|[[McLaren]]}}}}", ["McLaren"]),
+                # the title contains the name and is not the name
+                ("[[McLaren in Formula One|McLaren]]", None),
+                # the text shown is not evidence, nor is a field with no link
+                ("[[Mastercard|McLaren]]", None),
+                ("McLaren", None), ("", None), (None, None)):
+            self.assertEqual(
+                WS.entrants_name_constructor(raw, self.MCLAREN), want, raw)
+
+    def test_a_name_that_normalises_to_nothing_matches_nothing(self):
+        self.assertIsNone(WS.entrants_name_constructor("[[Racing Team]]",
+                                                       ("Racing", "")))
+
+    def harvest(self, *lines):
+        page = ("{{Racing car\n| category = [[Formula One]]\n"
+                + "".join(f"| {line}\n" for line in lines) + "}}")
+        inputs = {
+            "chassis.txt": "mclaren-mcl40|mclaren|MCL40|McLaren MCL40\n",
+            "f1db_constructors.txt":
+                "mclaren|McLaren|McLaren Racing|united-kingdom\n",
+            "entrants.txt": "# year|chassis_ids\n2026|mclaren-mcl40\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in inputs.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            with mock.patch.object(WS, "HARVEST", tmp), \
+                    mock.patch.object(WS, "fetch", lambda title: page), \
+                    mock.patch.object(WS, "search", lambda term: []), \
+                    mock.patch.object(WS, "limits", dict), \
+                    mock.patch.object(sys, "argv", ["wikispec_fetch.py"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                WS.main()
+                _cols, rows = WS.read_pipe_named("car_specs.txt")
+            with open(os.path.join(tmp, "car_specs.log"),
+                      encoding="utf-8") as f:
+                log = [line.rstrip("\n") for line in f if line[0] != "#"]
+        return [r["article"] for r in rows], log
+
+    WORKS = "entrants = [[McLaren|McLaren Mastercard F1 Team]]"
+
+    def test_a_page_accepted_by_its_entrants_is_logged(self):
+        used = ["mclaren-mcl40|constructor read from entrants|McLaren MCL40: "
+                "links to McLaren"]
+        for constructor in ((), ("constructor = ",),
+                            ("constructor = <!-- TBC -->",)):
+            self.assertEqual(self.harvest(*constructor, self.WORKS),
+                             (["McLaren MCL40"], used), constructor)
+
+    def test_a_constructor_the_page_names_is_the_one_read(self):
+        self.assertEqual(self.harvest("constructor = [[McLaren]]", self.WORKS),
+                         (["McLaren MCL40"], []))
+        rows, log = self.harvest("constructor = [[Lola Cars|Lola]]", self.WORKS)
+        self.assertEqual(rows, [])
+        self.assertIn("|constructor disagrees|", log[0])
+        # a constructor norm_team() reduces to nothing is still one named
+        self.assertEqual(
+            self.harvest("constructor = Racing Team", self.WORKS),
+            ([], ["mclaren-mcl40|infobox names no constructor|McLaren MCL40"]))
+
+    def test_an_entrant_who_is_not_the_constructor_is_refused(self):
+        self.assertEqual(
+            self.harvest("entrants = [[BS Fabrications]]"),
+            ([], ["mclaren-mcl40|infobox names no constructor|McLaren MCL40"]))
+
+    def test_the_years_are_still_checked(self):
+        rows, log = self.harvest(self.WORKS, "debut = 1988")
+        self.assertEqual(rows, [])
+        self.assertIn("|years disagree|", log[0])
 
 
 class CategoryGate(unittest.TestCase):

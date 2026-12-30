@@ -714,7 +714,10 @@ Guessing that "Ferrari 312T2" is the article for the chassis F1DB calls
 page is read only if it agrees with three things established elsewhere:
 
 1. the **constructor** its infobox names must be the one F1DB gives that
-   chassis;
+   chassis. Where the infobox names none, its `entrants` stand in only if
+   every article they link to has for its title a name F1DB holds for that
+   constructor, give or take a word such as "Team" or "Racing", because an
+   entrant need not have built the car;
 2. the **years** it reports must fall inside the seasons F1DB records that
    chassis as entered;
 3. the **title** must be a form of the constructor followed by the
