@@ -1819,8 +1819,9 @@ AF-133's grid — and these are new:
     and `plateStrip` in `queries/home.js`; round two). With every round of
     the season run, the next panel names the next season's first race and
     counts the days to it in the display face at `--size-11` — *90 days to
-    the first race of 2027* — at the reader's date in the app and the
-    build's on the static page, and says nothing of a day that has come
+    the first race of 2027* — at the reader's date, in the app alone: the
+    static page holds the line's height, empty, since a count from its
+    build's day goes stale; it says nothing of a day that has come
     (`OPENER`, `daysUntil`). Then, and only with a photograph `canShow()`
     allows, **the champion's band** (round two, `[D-53]` §8): the champion's
     car in their last race of the season (`CHAMPION_CAR`, under the car

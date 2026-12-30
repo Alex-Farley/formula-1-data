@@ -902,8 +902,8 @@ export const OPENER = `
 `
 
 /**
- * Whole days from `today` (an ISO day: the reader's in the app, the build's
- * on the static page) to the race's day; null where either is missing or
+ * Whole days from `today` (an ISO day: the reader's in the app; the static
+ * page asks only whether there is a line to hold) to the race's day; null where either is missing or
  * the day has come, so no countdown reads zero or less.
  */
 export const daysUntil = (raceDay, today) => {
