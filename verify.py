@@ -5017,6 +5017,24 @@ def the_driver_register():
             and not {n, _countries.get(f1db[f][7])} <= _two.get(d, set())]
     check("every driver's nationality is F1DB's, or the difference is declared",
           not _off, "; ".join(_off[:4]))
+    # schema.sql tells a reader that the columns F1DB fills are F1DB's on
+    # every row, whatever the row cites (DA-23). Held here from the harvest
+    # file: what the register gives for the driver the row is keyed to, and
+    # nothing on a row keyed to none. The key itself is held above. A number
+    # F1DB contradicts itself on is withheld, and held above too.
+    _theirs = []
+    for r in con.execute("""SELECT id, f1db_id, abbreviation, permanent_number,
+            place_of_birth, country_of_birth FROM drivers"""):
+        m = f1db.get(r["f1db_id"])
+        given = (None, None, None, None) if m is None else (
+            m[6] or None,
+            int(m[10]) if m[10] and r["id"] not in _unsettled else None,
+            m[8] or None, _countries.get(m[9]))
+        if tuple(r)[2:] != given:
+            _theirs.append(f"{r['id']}: {tuple(r)[2:]}, F1DB {given}")
+    check("the code, number and place and country of birth on every driver are "
+          "F1DB's, whatever the row cites", bool(f1db) and not _theirs,
+          "; ".join(_theirs[:3]))
     _lic = {r[0]: tuple(r[1:]) for r in con.execute("""SELECT row_key,
         stored_value, derived_value, status FROM discrepancies
         WHERE kind = 'licence-nationality'""")}
