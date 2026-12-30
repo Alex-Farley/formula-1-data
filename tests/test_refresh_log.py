@@ -80,6 +80,20 @@ class WhatARefreshMoved(unittest.TestCase):
         self.assertEqual(found["results"], ["2030 São Paulo Grand Prix"])
         self.assertEqual(found["moved"], {"race_entries": 1, "pit_stops": 2, "standings": 2})
 
+    def test_a_result_that_lands_in_two_parts_on_one_day_reads_as_one(self):
+        # A hold (AF-90) keeps back part of a race and lifts the same day.
+        # Whichever part lands first, none of it is another race's.
+        rows = {"entries": ENTRIES + [(4, 3, "alpha", None)], "stops": [(1, 3, "alpha", 20)],
+                "standings": STANDINGS + [(3, 2030, 2, "alpha", 50)]}
+        whole = self.write("whole.db", **rows)
+        at_once = log.recorded(module(), log.entry(self.old, whole, "v2030.2.0", module()))
+        self.assertEqual(log.parse(at_once)[0]["moved"], {})
+        for held in rows:
+            with self.subTest(held=held):
+                part = self.write(f"without-{held}.db", **{k: v for k, v in rows.items() if k != held})
+                first = log.recorded(module(), log.entry(self.old, part, "v2030.2.0", module()))
+                self.assertEqual(log.recorded(first, log.entry(part, whole, "v2030.2.0", first)), at_once)
+
     def test_a_removed_row_counts(self):
         new = self.write("new.db", [ENTRIES[0], ENTRIES[2]])
         self.assertEqual(log.moved(self.old, new), {"race_entries": 1})
@@ -147,6 +161,19 @@ class WhatMayLand(unittest.TestCase):
         self.refused(module())
         self.refused(module(entry("2030-01-22"), entry("2030-01-15"), entry("2030-01-08"), entry("2030-01-01")))
 
+    def test_the_day_s_first_refresh_is_added_to_and_not_rewritten(self):
+        top = entry("2030-01-08", ["2030 A Grand Prix"], {"pit_stops": 2})
+        old = module(top, entry("2030-01-01"))
+        for results, counts, lands in (
+                (["2030 A Grand Prix", "2030 B Grand Prix"], {"pit_stops": 3}, True),
+                (["2030 Forged Grand Prix"], {"pit_stops": 2}, False),
+                ([], {"pit_stops": 2}, False),
+                (["2030 A Grand Prix"], {"pit_stops": 1}, False),
+                (["2030 A Grand Prix"], {}, False)):
+            with self.subTest(results=results, counts=counts):
+                new = module(entry("2030-01-08", results, counts), entry("2030-01-01"))
+                self.assertEqual(log.problem(new, old) is None, lands)
+
     def test_a_line_that_is_not_the_data_the_tool_writes(self):
         good = log.line(entry("2030-01-15", ["2030 A Grand Prix"], {"practice": 2}))
         self.assertIsNone(log.problem(self.OLD.replace(log.OPEN, f"{log.OPEN}\n{good}"), self.OLD))
@@ -156,6 +183,9 @@ class WhatMayLand(unittest.TestCase):
                     good.replace("2030 A Grand Prix", "2030 <script>"),
                     good.replace('"practice": 2', '"practice": true'),
                     good.replace('"practice": 2', '"practice": -2'),
+                    good.replace('"practice": 2', f'"practice": {log.MOST_ROWS + 1}'),
+                    good.replace("2030-01-15", "2030-99-99"),
+                    log.line(entry("2030-01-15", ["2030 A Grand Prix"] * (log.MOST_RACES + 1))),
                     good.replace('"practice"', '"__proto__"'),
                     good.replace('"moved": {', '"extra": 1, "moved": {'),
                     good.replace('"version": "2.27", ', ""),

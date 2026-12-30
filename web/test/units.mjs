@@ -8409,7 +8409,7 @@ describe('the refreshes the feed keeps (SD-23)', () => {
     )
     assert.equal(
       refreshMoved(refresh('1.0', '2030-01-01')),
-      'No new race result, and no row of a session or the standings moved.',
+      'No new race result, and no change to an earlier one.',
     )
     assert.equal(refreshEntry(refresh('1.0', '2030-01-01')).title, 'Data refreshed 2030-01-01: no new race result')
   })
@@ -8437,6 +8437,7 @@ describe('the refreshes the feed keeps (SD-23)', () => {
     assert.equal(entries[1].title, 'Data refreshed 2030-02-01: 2030 B Grand Prix')
     assert.equal(entries[1].summary, 'Refreshed from F1DB v2030.1.0. Result of the 2030 B Grand Prix.')
     assert.equal(entries[2].title, 'v1.0')
+    assert.equal(entries[2].moved, 'Result of the 2030 A Grand Prix.')
   })
 
   it('dates the current build by its release where it is one, and says nothing moved where no refresh made it', () => {

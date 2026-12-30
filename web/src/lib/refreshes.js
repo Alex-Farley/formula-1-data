@@ -4,14 +4,15 @@
  * WRITTEN BY A TOOL. refresh.yml runs tools/refresh_log.py once a refreshed
  * database has passed every check, and it puts one line on top and drops the
  * oldest past the window. Nobody edits the list: the workflow refuses to land
- * this file if anything but that one line has changed, so a line stays as it
- * was written and a change to the text around it is a pull request like any
- * other. A refresh landed by hand runs the same tool.
+ * this file if anything but the top line has changed, and a second refresh on
+ * one day may only add to the first's, so a line stays as it was written. A
+ * change to the text around it is a pull request like any other. A refresh
+ * landed by hand runs the same tool.
  *
  * Each line is what that refresh moved, read from the two databases either
  * side of it: `results`, the races whose result arrived, and `moved`, by
- * table, the rows added, changed or removed for every other race. The words a
- * reader is given for them are lib/changes.js's.
+ * table, the rows added, changed or removed for races that had one already.
+ * The words a reader is given for them are lib/changes.js's.
  *
  * Tagged releases are not here. They are kept for good, in lib/changes.js.
  */

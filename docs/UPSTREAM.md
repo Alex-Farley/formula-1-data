@@ -91,10 +91,11 @@ site keeps the last good snapshot.
 **Each refresh that lands is recorded (SD-23).** Before the pull request,
 `tools/refresh_log.py` compares the rebuilt `f1.db` with the one it replaces
 and writes one line on top of `web/src/lib/refreshes.js`: the F1DB release,
-the races whose result arrived, and how many rows of other races moved.
+the races whose result arrived, and how many rows moved for the races that
+had one already.
 `/changes` and `feed.xml` list the last thirty; tagged releases are kept for
-good in `web/src/lib/changes.js`. A refresh landed by hand runs the same
-tool, once the database is rebuilt; `tests/test_refresh_log.py` fails while
+good in `web/src/lib/changes.js`. A refresh landed by hand dates
+`BUILT` and runs the same tool once the database is rebuilt; `tests/test_refresh_log.py` fails while
 the harvest is from a release the newest line does not name.
 
 **One race's failing rows are held back, not the whole refresh (AF-90,

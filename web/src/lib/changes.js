@@ -21,8 +21,9 @@
  *         refresh.yml dates the build on the one morning the data genuinely
  *         changed. It commits nothing when F1DB matches the harvest already.
  *
- *     So a refresh that changed something always produces an entry with an id
- *     no previous entry had, and a refresh that changed nothing produces no
+ *     So a refresh that changed something produces an entry with an id no
+ *     previous entry had - a second one on the same day adds to the first's,
+ *     the build date being a day - and a refresh that changed nothing produces no
  *     entry at all — which is the behaviour SD-20 asks for, obtained from the
  *     dating rule that was already there rather than from a second record that
  *     could disagree with it.
@@ -44,8 +45,9 @@
  *
  *     A refresh is recorded on the morning it lands, so the newest one is
  *     normally the current build too. The feed gives a pair one entry: the
- *     current build's, then a release's, then a refresh's - and the current
- *     build's says what its refresh moved, so nothing is lost to the overlap.
+ *     current build's, then a release's, then a refresh's - and the
+ *     current build's and a release's each say what their refresh moved, so
+ *     nothing is lost to the overlap.
  *
  * A RACE HAS AN ENTRY OF ITS OWN (SD-28)
  *     A build's entry says how many rows there are, which is what a
@@ -84,10 +86,11 @@ import { REFRESHES } from './refreshes.js'
  * v2.22 is absent because it was never tagged: this lists what was published,
  * not what the version counter passed through.
  *
- * The current build is NOT here: `currentBuild()` composes it from the
- * database. Appending a release to the top of this list, once it is tagged,
- * is how it becomes part of the permanent record; test/conventions.mjs fails
- * when the id ledger has taken in a release this list has not.
+ * The current build is here only when it is a release. Its feed entry is
+ * `currentBuild()`'s either way, composed from the database. Appending a
+ * release to the top of this list, once it is tagged, is how it becomes part
+ * of the permanent record; test/conventions.mjs fails when the id ledger has
+ * taken in a release this list has not.
  */
 export const RELEASES = [
   {
@@ -242,7 +245,7 @@ export const MOVED_NOUNS = {
 /** What a refresh moved, in words: a line of refreshes.js, said once for /changes and the feed. */
 export const refreshMoved = ({ results, moved }) => {
   const rows = Object.entries(moved).map(([table, n]) => counted(n, MOVED_NOUNS[table]))
-  if (!results.length && !rows.length) return 'No new race result, and no row of a session or the standings moved.'
+  if (!results.length && !rows.length) return 'No new race result, and no change to an earlier one.'
   const arrived = results.length
     ? `Result${results.length === 1 ? '' : 's'} of the ${listed(results)}.`
     : 'No new race result.'
@@ -284,15 +287,19 @@ export const feedEntries = (now, { refreshes = REFRESHES, releases = RELEASES } 
   const same = (entry) => entryId(entry) === id
   const release = releases.find(same)
   const refresh = refreshes.find(same)
+  const movedBy = (refresh) => refresh && { moved: refreshMoved(refresh) }
   const kept = new Set([id, ...releases.map(entryId)])
   return [
     {
       ...now,
       published: release?.published ?? now.published,
-      ...(refresh && { title: refreshTitle(refresh), moved: refreshMoved(refresh) }),
+      ...(refresh && { title: refreshTitle(refresh) }),
+      ...movedBy(refresh),
     },
     ...refreshes.filter((r) => !kept.has(entryId(r))).map(refreshEntry),
-    ...releases.filter((r) => !same(r)),
+    ...releases
+      .filter((r) => !same(r))
+      .map((r) => ({ ...r, ...movedBy(refreshes.find((e) => entryId(e) === entryId(r))) })),
   ]
 }
 
@@ -322,9 +329,8 @@ export const REFRESHES_HEADING = 'Refreshes that moved data'
 
 export const REFRESHES_NOTE =
   'Up to the last thirty refreshes that brought something new from F1DB, each with the F1DB release it came '
-  + 'from. “Also moved” counts the rows added, changed or removed for races other than '
-  + 'those whose results arrived; what follows from a result, such as a driver’s career total, is not '
-  + 'counted. A morning that found nothing new is not listed.'
+  + 'from. “Also moved” counts the session and standings rows added, changed or removed for races that '
+  + 'had a result already; a change anywhere else, such as to a driver’s career total, is not counted. A morning that found nothing new is not listed.'
 
 export const HISTORY_HEADING = 'Released versions'
 
@@ -368,7 +374,7 @@ export const FEED_SUBTITLE =
 /** The columns of the table of refreshes, shared by the app and the prerenderer. */
 export const REFRESH_COLUMNS = [
   { key: 'built', rowHeader: true, label: 'Built', date: 'short' },
-  { key: 'moved', label: 'What moved' },
+  { key: 'moved', label: 'What moved', align: 'prose' },
   { key: 'f1db', label: 'F1DB release' },
 ]
 
@@ -376,5 +382,5 @@ export const REFRESH_COLUMNS = [
 export const RELEASE_COLUMNS = [
   { key: 'version', rowHeader: true, label: 'Version' },
   { key: 'published', label: 'Published', date: 'short' },
-  { key: 'title', label: 'What changed' },
+  { key: 'title', label: 'What changed', align: 'prose' },
 ]

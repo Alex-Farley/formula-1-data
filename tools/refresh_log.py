@@ -18,10 +18,13 @@ WHAT A LINE SAYS
     built, version    the pair that identifies a published state
     f1db              the F1DB release the harvest was fetched from
     results           each race that has a result now and had none at REV
-    moved             for every other race, how many rows of each session
-                      table (and of the standings) were added, changed or
-                      removed - so a correction to 1956 is said, and the new
-                      race's own rows, which are its result, are not
+    moved             for the races that had a result already, how many rows
+                      of each session table, and of the standings up to them,
+                      were added, changed or removed - so a correction to
+                      1956 is said, and the new race's own rows, which come
+                      with its result, are not. Nor are the rows of a race
+                      still without one: they are its result arriving in
+                      parts, as when a hold keeps back some of it (AF-90)
 
     `moved` is the larger of the rows only the new database holds and the
     rows only the old one held: the fewest edits that turn one into the
@@ -33,13 +36,21 @@ WHAT A LINE SAYS
     so running it twice writes the same file.
 
 A second refresh on one day carries the first one's pair - the build date is
-a day - so its line replaces the first's and holds what both moved.
+a day - so its line replaces the first's and holds what both moved, a race
+the first brought in still counting as new. A refresh landed by hand has to
+move BUILT in build.py for the same reason: left alone, it reads as a second
+one on the last refresh's day, and this says so when it happens.
+
+A release of F1DB's that changed none of these rows is recorded too. The
+harvest moved, so the build was dated and published again, which is what
+refresh.yml means by a refresh that moved data.
 
 The lines are JSON, which is also JavaScript. refresh_tree.py lets the file
 cross to the job that lands it only where problem() below finds nothing: the
 module's own text unchanged, and the lines REV's with one more on top.
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -70,6 +81,8 @@ DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)+")
 F1DB = re.compile(r"v[0-9]+(?:\.[0-9]+)+")
 RACE = re.compile(r"[0-9]{4} [^\W_][\w .'’-]{0,79}")
+# More than a line can truthfully hold: a season's races, and a table's rows.
+MOST_RACES, MOST_ROWS = 40, 9_999_999
 
 
 # ------------------------------------------------------------------ the file
@@ -93,7 +106,14 @@ def parse(text):
 
 
 def _count(value):
-    return type(value) is int and value > 0
+    return type(value) is int and 0 < value <= MOST_ROWS
+
+
+def _day(text):
+    try:
+        return datetime.date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
 
 
 def _valid(row):
@@ -108,8 +128,10 @@ def _valid(row):
     texts = ((DAY, entry["built"]), (VERSION, entry["version"]), (F1DB, entry["f1db"]))
     if not all(isinstance(text, str) and shape.fullmatch(text) for shape, text in texts):
         return None
+    if not _day(entry["built"]):
+        return None
     results, moved = entry["results"], entry["moved"]
-    if not (isinstance(results, list) and isinstance(moved, dict)):
+    if not (isinstance(results, list) and len(results) <= MOST_RACES and isinstance(moved, dict)):
         return None
     if not all(isinstance(race, str) and RACE.fullmatch(race) for race in results):
         return None
@@ -120,6 +142,12 @@ def _valid(row):
 
 def _pair(entry):
     return entry["version"], entry["built"]
+
+
+def _adds_to(entry, same):
+    """Whether `entry` holds all that `same`, the line it replaces, held."""
+    return (entry["results"][:len(same["results"])] == same["results"]
+            and all(entry["moved"].get(table, 0) >= n for table, n in same["moved"].items()))
 
 
 def problem(new, old):
@@ -136,7 +164,10 @@ def problem(new, old):
     if first is None:
         return "records a refresh in a line tools/refresh_log.py does not write"
     kept = old_rows
-    if old_rows and _pair(json.loads(old_rows[0].strip().removesuffix(","))) == _pair(first):
+    top = _valid(old_rows[0]) if old_rows else None
+    if top is not None and _pair(top) == _pair(first):
+        if not _adds_to(first, top):
+            return "takes back what the day's first refresh recorded"
         kept = old_rows[1:]
     if rows[1:] != kept[:WINDOW - 1]:
         return "changes a refresh already recorded"
@@ -145,32 +176,40 @@ def problem(new, old):
 
 # --------------------------------------------------------------- what moved
 
-def _elsewhere(con, table, fresh):
-    """The WHERE that leaves out the rows of the races in `fresh`, a list of
-    (race id, year, round), and its parameters. Of the standings it leaves
-    out the season's tables from that round on, which are the new result's."""
-    if not fresh:
-        return "", []
+def _settled(table, arriving):
+    """The WHERE that keeps the rows of races that had a result already, and
+    its parameters. `arriving` is a list of (race id, year, round) whose
+    result this day brought. Of the standings it keeps a season's tables up
+    to the last round with a result already, and none from an arriving one."""
+    known = "SELECT race_id FROM old.race_entries"
+    if arriving:
+        known += f" WHERE race_id NOT IN ({', '.join('?' * len(arriving))})"
+    values = [race for race, _, _ in arriving]
     if table != "standings":
-        return (f" WHERE race_id NOT IN ({', '.join('?' * len(fresh))})",
-                [race for race, _, _ in fresh])
+        return f" WHERE race_id IN ({known})", values
     first = {}
-    for _, year, round_ in fresh:
+    for _, year, round_ in arriving:
         first[year] = min(round_, first.get(year, round_))
-    return (" WHERE " + " AND ".join(
-        "NOT (year = ? AND after_round >= ?)" for _ in first),
-            [value for pair in sorted(first.items()) for value in pair])
+    where = (" WHERE EXISTS (SELECT 1 FROM main.races r WHERE r.year = t.year"
+             f" AND r.round >= t.after_round AND r.id IN ({known}))")
+    for year, round_ in sorted(first.items()):
+        where += " AND NOT (t.year = ? AND t.after_round >= ?)"
+        values += [year, round_]
+    return where, values
 
 
-def moved(old_path, new_path):
+def moved(old_path, new_path, named=()):
     """{table: rows added, changed or removed} for the races that already
-    had a result, or have none yet; a table with none is left out."""
+    had a result; a table with none is left out. `named` is the races an
+    earlier refresh of the same day brought, which count as arriving."""
     con = sqlite3.connect(f"file:{new_path}?mode=ro", uri=True)
     try:
         con.execute("ATTACH DATABASE ? AS old", (f"file:{old_path}?mode=ro",))
-        fresh = con.execute(
-            "SELECT id, year, round FROM main.races WHERE id IN (SELECT race_id FROM main.race_entries"
-            " EXCEPT SELECT race_id FROM old.race_entries)").fetchall()
+        had = {r[0] for r in con.execute("SELECT DISTINCT race_id FROM old.race_entries")}
+        has = {r[0] for r in con.execute("SELECT DISTINCT race_id FROM main.race_entries")}
+        arriving = [(race, year, round_) for race, year, round_, name in con.execute(
+            "SELECT id, year, round, name_used FROM main.races ORDER BY id")
+            if race in has - had or f"{year} {name}" in named]
         stable = release_due._stable(con)
         both = set(release_due._tables(con, "old")) & set(release_due._tables(con, "main"))
         out = {}
@@ -182,10 +221,10 @@ def moved(old_path, new_path):
             own = release_due._surrogate(con, "main", table)
             cols = ", ".join(release_due._q(c) for c in release_due._compared(
                 con, table, [c for c in before if c in after], stable) if c != own)
-            where, values = _elsewhere(con, table, fresh)
+            where, values = _settled(table, arriving)
             only = [con.execute(
-                f"SELECT COUNT(*) FROM (SELECT {cols} FROM {a}.{table}{where} "
-                f"EXCEPT SELECT {cols} FROM {b}.{table}{where})", values * 2).fetchone()[0]
+                f"SELECT COUNT(*) FROM (SELECT {cols} FROM {a}.{table} t{where} "
+                f"EXCEPT SELECT {cols} FROM {b}.{table} t{where})", values * 2).fetchone()[0]
                 for a, b in (("old", "main"), ("main", "old"))]
             if max(only):
                 out[table] = max(only)
@@ -194,7 +233,9 @@ def moved(old_path, new_path):
         con.close()
 
 
-def entry(old_path, new_path, f1db):
+def entry(old_path, new_path, f1db, text=None):
+    """The refresh between the two databases. `text` is the module at REV,
+    whose top line says what the same day has already brought."""
     results = data_changelog.new_races(old_path, new_path)
     if results is None:
         raise SystemExit("::error::the two databases' races could not be compared")
@@ -203,8 +244,10 @@ def entry(old_path, new_path, f1db):
         meta = dict(con.execute("SELECT key, value FROM meta WHERE key IN ('built', 'version')"))
     finally:
         con.close()
+    top = parse(text)[:1] if text else []
+    named = top[0]["results"] if top and _pair(top[0]) == _pair(meta) else ()
     return {"built": meta["built"], "version": meta["version"], "f1db": f1db,
-            "results": results, "moved": moved(old_path, new_path)}
+            "results": results, "moved": moved(old_path, new_path, named)}
 
 
 def recorded(text, new):
@@ -247,8 +290,12 @@ def main(argv):
         old = os.path.join(temp, "old.db")
         if not release_due.tag_database(since, old):
             raise SystemExit(f"::error::git cannot give f1.db at {since}")
-        new = entry(old, os.path.join(ROOT, "f1.db"), f1db)
-    text = recorded(done.stdout.decode("utf-8"), new)
+        before = done.stdout.decode("utf-8")
+        new = entry(old, os.path.join(ROOT, "f1.db"), f1db, before)
+    if any(_pair(e) == _pair(new) for e in parse(before)[:1]):
+        print(f"added to the refresh already recorded for the build of {new['built']}; if this one "
+              "is another day's, date BUILT in build.py, rebuild and run this again")
+    text = recorded(before, new)
     with open(os.path.join(ROOT, FILE), "w", encoding="utf-8") as f:
         f.write(text)
     print(f"recorded in {FILE}: {split(text)[1][0].strip()}")

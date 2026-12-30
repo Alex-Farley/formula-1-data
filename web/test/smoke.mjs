@@ -10909,6 +10909,11 @@ try {
       )
       is(staticCells.length, expected, `the prerendered page lists every one of the ${what} on record (${expected})`)
       is(appCells.join('\n'), staticCells.join('\n'), `and the app shows the same ${what}, cell for cell`)
+      // The text matches whether or not a sentence wraps, so the wrapping is
+      // asked for by itself: without it the static table ran off a desktop.
+      const from = changesHtml.indexOf(`<h2>${heading}`)
+      const staticTable = changesHtml.slice(from, changesHtml.indexOf('</table>', from))
+      is((staticTable.match(/<td class="[^"]*\bprose\b/g) ?? []).length, expected, `and the prerendered ${what} wrap their sentences`)
     }
 
     // The feed.

@@ -254,9 +254,10 @@ def next_version(version, tag):
 
 
 # The step after the tag: the ids the release published go into the ledger
-# the next one is held to (tools/id_ledger.py, DA-55).
-AFTER_THE_TAG = ("; after the tag, `python3 tools/id_ledger.py --write`, `make all` "
-                 "and merge, so the next release keeps the ids this one published")
+# the next one is held to (tools/id_ledger.py, DA-55), and the release onto
+# the site's list of them, which web/test/conventions.mjs holds to the ledger.
+AFTER_THE_TAG = ("; after the tag, `python3 tools/id_ledger.py --write`, add the "
+                 "release to RELEASES in web/src/lib/changes.js, `make all` and merge, so the next release keeps the ids this one published")
 
 
 def advice(version, tag):

@@ -1452,11 +1452,12 @@ of it rather than a live feed. Until the snapshot is refreshed the database
 still describes the world as it was when somebody last ran the fetch tool — a
 race that has been run keeps showing as scheduled.
 
-Refreshing it is one command:
+Refreshing it by hand:
 
 ```bash
 pip install pyyaml                 # the fetch tool needs it; the build does not
 python3 tools/f1db_fetch.py        # rewrites harvest/ from the current F1DB
+$EDITOR build.py                   # date BUILT today, if the harvest moved
 python3 build.py && python3 verify.py
 python3 tools/refresh_log.py       # records what moved, for /changes and the feed
 ```

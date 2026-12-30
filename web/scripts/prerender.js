@@ -6281,7 +6281,7 @@ page({
     <summary>${esc(
       e.summary ? e.summary : e.isCurrent
         ? `Database v${e.version}, built ${e.built}: ${e.figures.races_run.toLocaleString()} races run of ${e.figures.races.toLocaleString()} on the calendar, ${e.figures.entries.toLocaleString()} race entries, ${e.figures.qualifying.toLocaleString()} qualifying rows, ${e.figures.open_discrepancies.toLocaleString()} open disagreements and ${e.figures.open_gaps.toLocaleString()} known gaps.${e.moved ? ` ${e.moved}` : ''}`
-        : `Released ${e.published}, built ${e.built}.`,
+        : `Released ${e.published}, built ${e.built}.${e.moved ? ` ${e.moved}` : ''}`,
     )}</summary>
   </entry>`
 
