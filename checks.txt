@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.29, built 2026-12-07
-1,281 checks: 1,275 passed, 6 warned, 0 failed.
+1,282 checks: 1,276 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -502,6 +502,7 @@ THE DRIVER REGISTER
   PASS  every entry number is the driver's permanent number, or the reigning champion's 1
   PASS  every number F1DB contradicts itself on is withheld and filed open
   PASS  every driver's nationality is F1DB's, or the difference is declared
+  PASS  the code, number and place and country of birth on every driver are F1DB's, whatever the row cites
   PASS  every driver declared to have raced on a second country's licence has it filed beside the nationality held
   PASS  no two register rows share a driver's full name
   PASS  no driver note opens with how the row entered the register

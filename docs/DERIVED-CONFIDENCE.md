@@ -169,6 +169,9 @@ K — how many independent sources hold a value, and whether they agree — is
 then a `GROUP BY` rather than a column somebody remembered to add. The five
 existing encodings stay as views over `claims` so nothing downstream breaks.
 
+*(Built otherwise: three of the five stay as columns, derived from `claims`,
+and no view replaces them. See* What shipped after v2.24 *below.)*
+
 `source_registry` also needs to be **joinable**, which it currently is not: its
 `url` is one example page, not a namespace. `https://en.wikipedia.org/wiki/List_of_Formula_One_polesitters`
 does not prefix-match `https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship`,
@@ -377,7 +380,7 @@ declared by the check's author rather than inferred later.
    (`PM-16`), as the ruling at the end has it: the tier from the source's
    authority, and `cross_checked` beside it.
 
-Step 3 was worth doing whether or not 4 and 5 ever happened: it retires five ad-hoc encodings of the same idea and makes
+Step 3 was worth doing whether or not 4 and 5 ever happened: it gives the ad-hoc encodings of one idea one shape and makes
 corroboration expressible at all, which is the precondition for a new source
 adding *constraint* rather than only rows — and that, rather than breadth, is
 the case for adding one.
@@ -451,7 +454,8 @@ to be argued over. `as_of` is kept for the one source that dates its figures.
 | `circuit_geometry` | **no** | `measured_km` is OpenStreetMap's, and `f1.db` carries no OpenStreetMap data |
 | `article_images.name_matches` | **no** | a string test of a row's own file name, not a second source |
 
-The encodings stay where they were, so nothing reading them changes.
+The encodings stay where they were, so nothing reading them changes, and
+that is settled: see *The columns stay* below.
 `verify.py` holds each back-filled column to be exactly its claims in both
 directions, and holds the driver claims to exactly the figures the data
 modules name a source for, each citing that source. The four `races` columns
@@ -464,7 +468,8 @@ Two things the field grain showed straight away:
 
 - Four current drivers' fastest-lap totals were dated by `external_source`
   to a formula1.com fetch that never gave them; they were typed in by hand,
-  and they carry no claim.
+  and they carried no claim until `PM-57` checked each against F1DB's
+  published total.
 - Russell's pole total is Wikipedia's 11, the figure that corrected
   formula1.com's 12, and the row-grain column credited formula1.com with it.
   The claim cites Wikipedia.
@@ -482,9 +487,26 @@ Two things the claims deliberately do not say:
   cannot tell a family article from a single-chassis one, so the claim is
   what the column always was: the article's figure for its subject.
 
-Still ahead on this step: retiring the `*_external` and `published_*` columns
-onto views over `claims`, which is a schema change for every reader of them.
-It is `PM-56` (#621).
+**The columns stay, derived from `claims`** (`PM-56`, #621). The sketch
+would have retired them onto views. The maintainer ruled on 2026-12-30 that
+every published column is kept, because a table's shape is what the site, the
+JSON export and every outside reader see, and that the schema says instead
+what they are. These are derived from `claims`:
+
+| column | what it is |
+|---|---|
+| `drivers.wins_external`, `poles_external`, `fastest_laps_external`, `podiums_external` | the value its claim gives |
+| `drivers.external_source` | the sources of that row's claims in one line of words, written by `build.py`; the claim is what names the source of one figure |
+| `chassis.published_races`, `published_wins`, `published_poles` | the value its claim gives |
+| `car_seasons.other_chassis` | the value its claim gives |
+| `car_seasons.corroborated` | 1 exactly where `other_chassis` is NULL |
+
+"Derived" is what `verify.py` holds and not the order the build works in: a
+loader may write a figure to its column and claim it in the next statement.
+It holds the figures and `other_chassis` equal to their claims in both
+directions, and `corroborated` to `other_chassis`; `external_source` is words,
+and nothing in `verify.py` reads it. The other two encodings are not derived
+from `claims`, for the reasons in the table above.
 
 **A definition names the sources its rows cite** (`DA-05`). The
 `reference` definition named Wikipedia's season tables for a tier F1DB

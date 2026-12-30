@@ -181,12 +181,14 @@ CREATE TABLE table_provenance (
 -- A claim is the value, as text, that `source` gave for column `field` of
 -- the row of `tbl` whose key is `row_key`. So the source of a single value
 -- - and so the terms it may be reused on - is a lookup, and agreement
--- between sources is a comparison. The columns stay where they were, so
--- nothing reading them changes; verify.py holds each one to be exactly its
--- claims, in both directions, which makes it a view of them rather than a
--- second record - bar the driver figures no source is named for, which
--- have none and are counted, and the columns marked BY EXCEPTION below, where
--- only the values the row's own source does not give have one. data/current.py
+-- between sources is a comparison. The columns stay where they were, for
+-- good (PM-56): drivers.*_external and external_source, chassis.published_*,
+-- and car_seasons.other_chassis and corroborated are derived from the claims
+-- and kept so that nothing reading them changes. verify.py holds each column
+-- a claim backs to be exactly its claims, in both directions, which makes it
+-- a view of them rather than a second record - bar the columns marked BY
+-- EXCEPTION below, where only the values the row's own source does not give
+-- have one. data/current.py
 -- CLAIM_FIELDS and CLAIM_EXCEPTIONS name every column a claim may back, and
 -- the build refuses any other.
 --
@@ -440,12 +442,26 @@ CREATE TABLE drivers (
     id              TEXT PRIMARY KEY,          -- slug, e.g. 'juan-manuel-fangio'
     full_name       TEXT NOT NULL,
     nationality     TEXT,
+    -- The code F1DB's country registry gives the nationality, whatever the
+    -- row's `source` cites; a declared exception, Rhodesia, keeps its own.
     nationality_code TEXT,
-    born            TEXT,                      -- ISO date where known
-    died            TEXT,
+    -- ISO date where known. On a row whose `source` is not F1DB this may
+    -- still be F1DB's: build.py fills a missing date from F1DB (PM-73) and
+    -- does not record which it filled. Where F1DB gives a date, the two are
+    -- equal, and verify.py holds them so.
+    born            TEXT,
+    died            TEXT,                      -- likewise, and it may be F1DB's as born may
     -- What F1DB publishes about a person, which the harvest used to read and
-    -- drop (PD-17). All five come from one CC BY 4.0 register and none is
-    -- derived here.
+    -- drop (PD-17): f1db_id, abbreviation, permanent_number, place_of_birth
+    -- and country_of_birth.
+    --
+    -- THE RULE (DA-23): these five are F1DB's on every row that holds them,
+    -- WHATEVER THE ROW'S `source` CITES. A driver entered here from
+    -- formula1.com or Wikipedia keeps that citation, and these are filled in
+    -- beside it from the one CC BY 4.0 register; none is derived here.
+    -- verify.py holds the rule to every row. column_origin leaves the five
+    -- NULL, because the declaration it is read from does not reach them, so
+    -- this is where it is said.
     --
     -- f1db_id is the reconciliation key: the id this driver resolves to in
     -- F1DB, stored rather than recomputed from a name match every time
@@ -457,15 +473,19 @@ CREATE TABLE drivers (
     -- VER, HAM. Not unique - three letters are reused across eras - and not
     -- an identifier the sport issued: F1DB gives one to every driver it
     -- holds, so Fangio carries FAN for a championship that never used codes.
+    -- F1DB's, whatever `source` cites.
     abbreviation    TEXT,
     -- The number the driver races under, where the era has one: 28 of F1DB's
     -- 917 drivers, all distinct. NOT the number on the car in a given season,
     -- which is season_entries.car_number - the reigning champion may carry 1
-    -- instead, and build.py holds the two to exactly that rule.
+    -- instead, and build.py holds the two to exactly that rule. F1DB's,
+    -- whatever `source` cites.
     permanent_number INTEGER,
-    place_of_birth  TEXT,                      -- the town, as F1DB writes it
+    -- The town, as F1DB writes it. F1DB's, whatever `source` cites.
+    place_of_birth  TEXT,
     -- The country, in the one country vocabulary: normalise_countries() holds
     -- this column to the F1DB registry the same way it holds nationality.
+    -- F1DB's, whatever `source` cites.
     country_of_birth TEXT,
     -- The career block below mixes figures counted here with figures stored
     -- as a source gave them, and the two read alike (DA-16). Which is which:
@@ -517,10 +537,15 @@ CREATE TABLE drivers (
     -- The *_external columns hold the separately sourced figure for the same
     -- statistic, so the two can be compared. Where they disagree, the
     -- difference is recorded in the discrepancies table rather than hidden.
+    -- Each is derived from `claims` (PM-56): the figure is the value_given of
+    -- the claim on this driver and column, and that claim names its source.
     wins_external           INTEGER,
-    poles_external          INTEGER,
-    fastest_laps_external   INTEGER,
-    podiums_external        INTEGER,
+    poles_external          INTEGER,           -- derived from `claims`, as wins_external is
+    fastest_laps_external   INTEGER,           -- derived from `claims`, as wins_external is
+    podiums_external        INTEGER,           -- derived from `claims`, as wins_external is
+    -- The sources of the row's *_external figures in one line of words,
+    -- which build.py writes from their claims. For the source of one figure,
+    -- read its claim.
     external_source         TEXT,
     notes           TEXT,                      -- about the driver; the page's lede
     -- How the row entered the register, where that was a harvest rather than
@@ -528,6 +553,11 @@ CREATE TABLE drivers (
     -- page lede and the meta description, and 111 of them opened with it.
     provenance      TEXT,
     confidence      TEXT NOT NULL DEFAULT 'medium' REFERENCES provenance(confidence),
+    -- URL or citation where the driver was checked. It does not stand behind
+    -- every column: f1db_id, abbreviation, permanent_number, place_of_birth
+    -- and country_of_birth are F1DB's whatever it cites, as nationality_code
+    -- is and born and died may be (DA-23), and each *_external figure is its
+    -- claim's.
     source          TEXT
 );
 
@@ -1233,6 +1263,8 @@ CREATE TABLE chassis (
     -- linked to a chassis here. One below the count of races its chassis
     -- started, won or took pole in is a `discrepancies` row of kind
     -- 'published-figure' (DA-38).
+    -- Each is derived from `claims` (PM-56): the figure is the value_given of
+    -- the claim on this chassis and column, which cites spec_source.
     published_races INTEGER,                   -- the article's subject's, not only this chassis's
     published_wins  INTEGER,                   -- likewise: the wins of the article's subject
     published_poles INTEGER,                   -- likewise: the poles of the article's subject
@@ -1446,8 +1478,11 @@ CREATE UNIQUE INDEX idx_article_images_circuit ON article_images(circuit_id)
 CREATE TABLE car_seasons (
     car_id          TEXT NOT NULL REFERENCES cars(id),
     year            INTEGER NOT NULL,
+    -- Both are derived from `claims` (PM-56): other_chassis is the
+    -- value_given of this row's claim, which cites F1DB, and corroborated is
+    -- 1 exactly where that is NULL.
     corroborated    INTEGER NOT NULL,
-    other_chassis   TEXT,                      -- '+'-separated, when not
+    other_chassis   TEXT,                      -- '+'-separated, when not; from `claims`
     PRIMARY KEY (car_id, year)
 );
 

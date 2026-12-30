@@ -75,6 +75,9 @@ CREDIT_CLAIMS = ("every pole and fastest lap a race entry's own source does not 
 KEY_MARKS = ("meta.id_stability_keys marks `?` on each key column that holds "
              "NULL, and no other")
 
+F1DB_COLUMNS = ("the code, number and place and country of birth on every driver "
+                "are F1DB's, whatever the row cites")
+
 PARTED_ONE_WAY = "every list in a chassis field is separated by '; ' alone"
 
 ONE_SPELLING = ("no designer is spelt two ways that differ only by an accent, a "
@@ -274,6 +277,14 @@ MUTATIONS = [
      "no column the declarations do not name has an origin",
      "UPDATE column_origin SET origin = 'project', rule = 'APPARATUS' "
      "WHERE tbl = 'circuits' AND col = 'circuit_type'"),
+    # DA-23. A value typed over F1DB's on a row that cites another source, and
+    # one on the row F1DB's register does not reach.
+    ("a_place_of_birth_f1db_does_not_give", "the_driver_register", F1DB_COLUMNS,
+     "UPDATE drivers SET place_of_birth = 'Elsewhere' WHERE id = "
+     "(SELECT MIN(id) FROM drivers WHERE source LIKE '%formula1.com%' "
+     "AND place_of_birth IS NOT NULL)"),
+    ("a_code_on_a_driver_keyed_to_nobody", "the_driver_register", F1DB_COLUMNS,
+     "UPDATE drivers SET abbreviation = 'XXX' WHERE f1db_id IS NULL"),
     ("a_relation_f1db_does_not_state", "driver_relations",
      "every relation F1DB states between two drivers of the register is held, and no other",
      "INSERT INTO driver_relations (driver_id, related_driver_id, relation, source) "
