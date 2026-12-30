@@ -410,7 +410,8 @@ MUTATIONS = [
     ("a_record_with_no_ranking", "record_rankings_are_recounted",
      "every record has a ranked list behind it",
      "DELETE FROM record_rankings WHERE record_key = 'longest-circuit'"),
-    # CR-109. An input changed after stage 31 derived the records. The first is
+    # CR-109. Two inputs changed after stage 31 derived the records, and a
+    # stored record renamed to one the build does not derive. The first is
     # the kind #1170's review found: a birth date no record or ranked list
     # turns on, so all that is stale is the count of drivers without one, in
     # the age records' `detail`.
