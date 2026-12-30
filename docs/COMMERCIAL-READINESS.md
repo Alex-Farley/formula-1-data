@@ -87,9 +87,11 @@ compilation whose value lies in the collecting; each start is a single fact
 the FIA's own event timetable states in the same terms; and the per-season
 refresh reads the schedule as published, five rows an event, nothing else
 from the pages. On that reading the rows are facts restated, and the FIA
-timetable is the independent check still owed (`known_gaps` #15). If the
-reading is ever doubted, the fallback is the FIA's per-event documents, which
-carry the same figures.
+timetable is the independent check still owed (`known_gaps` #15). The same
+reading covers `/f1.ics` (`SD-28`, #489), which offers those rows and the next
+season's announced weekends as a calendar to subscribe to: ruled by the
+maintainer on 2026-12-30 (`PM-102`, #1605). If the reading is ever doubted,
+the fallback is the FIA's per-event documents, which carry the same figures.
 
 ### The <!-- fig:fo_current_season_rows -->172<!-- /fig --> rows that look redundant and are not
 

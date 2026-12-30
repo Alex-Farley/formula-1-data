@@ -222,7 +222,7 @@ CONSTRUCTORS = [
 # period LINEAGE_ENTRANTS declares, of those and its entrants' seasons.
 # ---------------------------------------------------------------------
 LINEAGE = [
-    ("enstone", "The Enstone team", 1, "Toleman", "toleman", 1981, 1985, "Founded by a Essex-based haulage group; Senna's first F1 seat."),
+    ("enstone", "The Enstone team", 1, "Toleman", "toleman", 1981, 1985, "Founded by an Essex-based haulage group; Senna's first F1 seat."),
     ("enstone", "The Enstone team", 2, "Benetton", "benetton", 1986, 2001, "Two drivers' titles (1994, 1995) and one constructors' (1995)."),
     ("enstone", "The Enstone team", 3, "Renault", "renault", 2002, 2011, "Doubles in 2005 and 2006 with Alonso."),
     ("enstone", "The Enstone team", 4, "Lotus F1 Team", "lotus-f1", 2012, 2015, "Name licensed from Group Lotus; two wins with Raikkonen."),
@@ -426,7 +426,8 @@ ENGINE_ERAS = [
      "150-225", "up to 12,000 rpm", "Unpopular on introduction for cutting power, but produced light, nimble cars and Clark's Lotus 25 monocoque."),
     (5, 1966, 1976, "The return of power", "3.0 L naturally aspirated or 1.5 L forced induction", "naturally aspirated", "V8 / V12 / flat-12",
      "400-500", "10,000-12,500 rpm", "The Cosworth DFV arrived in 1967 and made the independent constructor viable."),
-    (6, 1977, 1988, "The turbo era", "3.0 L naturally aspirated or 1.5 L turbocharged", "both", "Turbo I4 / V6",
+    (6, 1977, 1988, "The turbo era",
+     "3.0 L naturally aspirated or 1.5 L turbocharged; in 1986 1.5 L only, turbocharging permitted; from 1987 3.5 L naturally aspirated or 1.5 L turbocharged", "both", "Turbo I4 / V6",
      "600-900 race, 1,000-1,400+ qualifying", "11,000-12,000 rpm",
      "Renault's RS01 introduced turbocharging in 1977. Qualifying boost produced the highest power outputs in the sport's history before boost limits (4.0 bar in 1987, 2.5 bar in 1988) closed the era."),
     (7, 1989, 1994, "The 3.5-litre naturally aspirated formula", "3.5 L naturally aspirated", "naturally aspirated", "V8 / V10 / V12",
