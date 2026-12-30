@@ -6466,10 +6466,6 @@ a.button.secondary:hover {
   margin: 0 0 var(--space-6);
 }
 
-#prerendered .photo-grid + .source-note {
-  margin-bottom: var(--space-8);
-}
-
 #prerendered .cards {
   list-style: none;
   display: flex;

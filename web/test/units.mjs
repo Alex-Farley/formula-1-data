@@ -5647,6 +5647,16 @@ describe('an explanation is a line in place and the rest behind it (AF-98)', asy
   const { noTimelineNote } = await import('../src/queries/circuit.js')
   const { traceRegisterNote } = await import('../src/lib/trace.js')
   const bare = noTimelineNote({ layouts: 0, races: 2, coverage: { dated: 13, circuits: 80 } })
+  const { liveryRibbon } = await import('../src/lib/liveries.js')
+  const { faceOffs } = await import('../src/queries/driver.js')
+  const together = {
+    year: 2024, constructor_id: 'mclaren', constructor: 'McLaren', constructor_country: 'United Kingdom', mate_id: 'mate', mate: 'A Mate', last_round: 202410,
+    races: 10, both_qualified: 10, qualified_ahead: 3, qualified_behind: 7, both_classified: 6, finished_ahead: 2, finished_behind: 4, points: 20, mate_points: 40,
+  }
+  found.push(
+    ['liveryRibbon', liveryRibbon({ id: 'toro-rosso', name: 'Toro Rosso', last_entry: 2019 }, [2010, 2011]).why],
+    ['faceOffs', faceOffs('A Driver', [together]).note],
+  )
   found.push(['circuitOutlinesNote', circuitOutlinesNote(8, true)], ['noTimelineNote', bare], ['traceRegisterNote', traceRegisterNote(null)])
 
   it('finds them, so the budgets below are of something', () => {
@@ -5656,7 +5666,8 @@ describe('an explanation is a line in place and the rest behind it (AF-98)', asy
   it(`keeps the line to ${OPEN_WORDS} words, and puts something behind it`, () => {
     for (const [name, { line, how, more }] of found) {
       // UNCHECKED_WHY's line is UNCHECKED_NOTE, split around its mark.
-      const open = line ?? (name === 'UNCHECKED_WHY' ? UNCHECKED_NOTE.join(' ') : '')
+      // The ribbon's is its licence credit, whole at any length (section 5).
+      const open = line ?? (name === 'UNCHECKED_WHY' ? UNCHECKED_NOTE.join(' ') : name === 'liveryRibbon' ? 'its credit' : '')
       assert.ok(open.length > 0 && words(open) <= OPEN_WORDS, `${name} says ${words(open)} words in place: ${open}`)
       const rest = [more].flat().join('')
       assert.ok(rest.length > 0 && how.length > 0, `${name} opens something, and says what`)

@@ -8172,6 +8172,17 @@ try {
       await early.goto(`${BASE}/constructors/ferrari`, { waitUntil: 'domcontentloaded' })
       await under(early, '#prerendered').locator('details.table-fold > summary').click()
       // AF-98: an explanation, opened from the keyboard.
+      // Each stands as close under its line in both halves, or the page moves
+      // at the handover: the unchecked caveat's stood 24 px off here alone.
+      const gaps = (root) =>
+        early.$$eval(`${root} details.explain`, (all) =>
+          all
+            .filter((n) => n.checkVisibility())
+            .map((n) => `${n.querySelector('summary').textContent}: ${Math.round(n.getBoundingClientRect().top - n.previousElementSibling.getBoundingClientRect().bottom)} px`)
+            .join(' | '),
+        )
+      const staticGaps = await gaps('#prerendered')
+      truthy(staticGaps.includes('What unchecked means'), 'the static page has the unchecked caveat, to measure')
       const explanation = early.locator('#prerendered details.explain > summary').first()
       const explained = await explanation.textContent()
       await explanation.focus()
@@ -8194,6 +8205,7 @@ try {
       is(after?.shown, wins, `showing all ${wins} rows`)
       const shut = await early.evaluate(fold, { root: '#root main', heading: 'Cars built' })
       is(shut?.open, false, 'while a fold the reader left closed stays closed')
+      is(await gaps('#root main'), staticGaps, 'and each explanation stands as far under its line as on the static page')
       const explanations = await early.$$eval('#root main details.explain', (all) => all.map((n) => [n.querySelector('summary').textContent, n.open]))
       is(explanations.filter(([, open]) => open).map(([name]) => name).join(' | '), explained, 'and the explanation they opened is the one open in the app (AF-98)')
       truthy(explanations.some(([, open]) => !open), 'with another on the page left closed')

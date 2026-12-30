@@ -307,10 +307,10 @@ function Body({ data }) {
       <OnThisPage sections={recordsSections(families)} />
 
       <Section id="headline" title={HEADLINE} count={`${headline.length}`}>
-        {/* This sentence stays ABOVE the figures. Its predecessor caveated
+        {/* This line stays ABOVE the figures. Its predecessor caveated
             authored rows that could disagree with the leaderboards below, and
             sat 1,900 px under them; the rows are now derived from the same
-            tables, so the sentence says that instead. */}
+            tables, which the explanation behind the line says (AF-98). */}
         <Explain
           text={RECORDS_NOTE}
           line={

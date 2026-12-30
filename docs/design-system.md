@@ -1515,8 +1515,9 @@ read the thing beside it, and may want the rest of.
   (decorative, the layout of the latest win there that F1DB draws), the
   circuit's name as a link, the count, and each win's year as a link to its
   race with the race's name read with it. Most wins first, a tie to the
-  circuit won at last; under the grid, once, the drawing rule, the scale
-  caveat and the credit (`WON_AT_NOTE`). The years' lines are 24 px. A
+  circuit won at last; under the grid, once, that the drawings are not to
+  scale and the credit, with the drawing rule and the scale caveat whole
+  behind them as an *Explanation* (`WON_AT_NOTE`). The years' lines are 24 px. A
   driver who never won has no section. `wonAt` in `lib/outline.js` lays it
   out for both renderers; `units.mjs` holds the grouping and the order, and
   `smoke.mjs` the cards and race links against the database in both halves.
@@ -2289,7 +2290,9 @@ puts the classification before the outline (visual defect 7).
     Formula One, with at most a second on what to open; a control beside it
     says what it does itself;
   - a note standing in the open is `OPEN_WORDS`, 30 at most, and what it
-    leaves out goes behind it (§3 *Explanation*);
+    leaves out goes behind it (§3 *Explanation*). A licence credit stands
+    whole at whatever length its sources make it: the livery ribbon's names
+    every article a plate was read from, 39 words on Force India's page;
   - a figure's note keeps its 50, above.
 - **Fold buttons and counts:** count the same unit in the heading and the
   button.
@@ -2515,10 +2518,12 @@ Built in VD-91: 16. Built in VD-93: 17. Built in VD-96: 18.
     line is `OPEN_WORDS` at most with something behind it, and every
     register's lede `LEDE_WORDS` (`units.mjs`, *an explanation is a line in
     place*); on the smoke routes in both halves, and on every prerendered
-    page but the method pages, no note in the open is over `OPEN_WORDS`
-    (`smoke.mjs`, *Both renderers draw one page*); and one opened from the
-    keyboard on the static page is open in the app (`smoke.mjs`, the held
-    handover on Ferrari's page).
+    page but the method pages, no `.note`, `.source-note`, `.faint` or
+    `.muted` paragraph in the open is over `OPEN_WORDS` (`smoke.mjs`, *Both
+    renderers draw one page*), which leaves out the livery ribbon's credit
+    (§5); and on Ferrari's page, held before the handover, one opened from
+    the keyboard is open in the app, and each disclosure stands as close
+    under its line in the static page as in the app (`smoke.mjs`).
 
 ### How a change to the system is made
 
