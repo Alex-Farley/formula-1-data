@@ -38,8 +38,9 @@ WHAT A LINE SAYS
 A second refresh on one day carries the first one's pair - the build date is
 a day - so its line replaces the first's and holds what both moved, a race
 the first brought in still counting as new. A refresh landed by hand has to
-move BUILT in build.py for the same reason: left alone, it reads as a second
-one on the last refresh's day, and this says so when it happens.
+move BUILT in build.py for the same reason: left alone, its line carries a
+pair already published. Where that is the top line's, this adds to it and says
+so; where it is a release's, nothing here can tell.
 
 A release of F1DB's that changed none of these rows is recorded too. The
 harvest moved, so the build was dated and published again, which is what
@@ -47,7 +48,8 @@ refresh.yml means by a refresh that moved data.
 
 The lines are JSON, which is also JavaScript. refresh_tree.py lets the file
 cross to the job that lands it only where problem() below finds nothing: the
-module's own text unchanged, and the lines REV's with one more on top.
+module's own text unchanged, and the lines REV's with one more on top, or
+with the top one added to by a second refresh on its day.
 """
 import argparse
 import datetime

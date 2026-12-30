@@ -4,8 +4,9 @@
  * WRITTEN BY A TOOL. refresh.yml runs tools/refresh_log.py once a refreshed
  * database has passed every check, and it puts one line on top and drops the
  * oldest past the window. Nobody edits the list: the workflow refuses to land
- * this file if anything but the top line has changed, and a second refresh on
- * one day may only add to the first's, so a line stays as it was written. A
+ * this file if anything but the top line, and the oldest one leaving a full
+ * window, has changed, and a second refresh on one day may only add to the
+ * first's. So a line stays as it was written once its day is over. A
  * change to the text around it is a pull request like any other. A refresh
  * landed by hand runs the same tool.
  *

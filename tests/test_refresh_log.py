@@ -94,6 +94,14 @@ class WhatARefreshMoved(unittest.TestCase):
                 first = log.recorded(module(), log.entry(self.old, part, "v2030.2.0", module()))
                 self.assertEqual(log.recorded(first, log.entry(part, whole, "v2030.2.0", first)), at_once)
 
+    def test_a_result_that_arrives_after_a_later_round_s_takes_its_standings_with_it(self):
+        later = [e for e in ENTRIES if e[1] != 2] + [(4, 3, "alpha", None)]
+        old = self.write("later.db", later, standings=[STANDINGS[0], (3, 2030, 2, "alpha", 25)])
+        new = self.write("both.db", later + [(3, 2, "alpha", None)],
+                         standings=[STANDINGS[0], (2, 2030, 1, "alpha", 25), (3, 2030, 2, "alpha", 50)])
+        found = log.entry(old, new, "v2030.2.0")
+        self.assertEqual((found["results"], found["moved"]), (["2030 Bahrain Grand Prix"], {}))
+
     def test_a_removed_row_counts(self):
         new = self.write("new.db", [ENTRIES[0], ENTRIES[2]])
         self.assertEqual(log.moved(self.old, new), {"race_entries": 1})
