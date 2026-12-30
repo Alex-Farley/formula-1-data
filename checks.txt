@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,258 checks: 1,252 passed, 6 warned, 0 failed.
+1,261 checks: 1,255 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -378,6 +378,11 @@ THE RANKED LIST BEHIND EACH RECORD, RECOUNTED FROM THE RACE RECORDS
   PASS  the 8 ranked lists under Points are the race records'
   PASS  the 4 ranked lists under Races and circuits are the race records'
   PASS  the 4 ranked lists under Sprints are the race records'
+
+RECORDS ARE WHAT THE FINISHED DATABASE DERIVES
+  PASS  the records stored are the records the finished database derives
+  PASS  every record's holder, value and detail are what the finished database derives
+  PASS  every place in a record's ranked list is what the finished database derives
 
 CALENDAR
   PASS  2026 calendar rounds are 1..23

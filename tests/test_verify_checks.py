@@ -410,6 +410,19 @@ MUTATIONS = [
     ("a_record_with_no_ranking", "record_rankings_are_recounted",
      "every record has a ranked list behind it",
      "DELETE FROM record_rankings WHERE record_key = 'longest-circuit'"),
+    # CR-109. An input changed after stage 31 derived the records. The first is
+    # the kind #1170's review found: a birth date no record or ranked list
+    # turns on, so all that is stale is the count of drivers without one, in
+    # the age records' `detail`.
+    ("a_birth_date_changed_after_the_records_were_derived", "records_are_current",
+     "every record's holder, value and detail are what the finished database derives",
+     "UPDATE drivers SET born = NULL WHERE id = 'bottas'"),
+    ("a_win_total_changed_after_the_records_were_ranked", "records_are_current",
+     "every place in a record's ranked list is what the finished database derives",
+     "UPDATE drivers SET wins = wins - 1 WHERE id = 'hamilton'"),
+    ("a_record_the_build_does_not_derive", "records_are_current",
+     "the records stored are the records the finished database derives",
+     "UPDATE records SET key = 'most-something-else' WHERE key = 'longest-circuit'"),
     # DA-38. A published total moved below the records' with no row; a filed
     # one whose figure moved; and one filed where the article is not below.
     ("a_published_total_below_the_records_not_filed", "the_chassis_register",
