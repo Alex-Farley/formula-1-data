@@ -1527,6 +1527,12 @@ read the thing beside it, and may want the rest of.
 - **One name, *Where this comes from*,** on every page type, from
   `LABELS.provenance` in both renderers. It had three names, and "On the
   record" collided with `/records` (VD-81).
+- **What was checked stands beside the tier** (provisional, PM-16): on a
+  driver, constructor, circuit, car or season, the row after *Confidence* is
+  *Cross-checked*, naming the figures of that row another
+  publisher gave too, or *no agreement recorded*. Words, never a second pill: it
+  is a list of figures, not a level. `lib/crossChecked.js` words it for both
+  renderers.
 - **The citation** carries the *Behind this page* sentence on a page about
   one thing - a race, a driver, a constructor, a circuit, a car, a Grand Prix,
   a season, a record: the registry entries the page's rows resolve to, each
@@ -2147,7 +2153,9 @@ it shows, then the note where one is written (CD-49: `grandPrixLede` in
   figures, counted from the rows below it (`qualityHeadline` in
   `queries/quality.js`, which both renderers print), then how the rows are
   distributed across the confidence ladder. The ladder's definitions, the
-  gaps and the disagreements follow in that order.
+  gaps and the disagreements follow in that order. Under the definitions, in
+  the same section and under an h3 of its own, is the table of how many rows
+  of each table a second source agreed with (provisional, PM-16).
 
 `/on-this-day` (provisional, PD-42) leads with the races run on the
 reader's date in earlier seasons, as a line list (§3, *Line list*), then

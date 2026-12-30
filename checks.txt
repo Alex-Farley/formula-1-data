@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.29, built 2026-12-07
-1,276 checks: 1,270 passed, 6 warned, 0 failed.
+1,280 checks: 1,274 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -709,6 +709,11 @@ PROVENANCE RESOLVES
   PASS  no sourced row in f1.db cites OpenStreetMap
   PASS  every formula1.com season page is cited by its own season's rows
 
+A TIER IS WHAT ITS SOURCE SUPPORTS
+  PASS  no row stands above the tier its source supports
+  PASS  every row below the tier its source supports is declared, with why
+  PASS  every tier declared below its source's is one some row stands at
+
 TIER DEFINITIONS NAME THEIR SOURCES
   PASS  every tier declaring its sources is on the ladder
   PASS  every source a tier declares is named in its definition
@@ -977,7 +982,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 64
   PASS  fig:views = 44
-  PASS  fig:rows = 190,792
+  PASS  fig:rows = 190,812
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1410,3 +1415,4 @@ THE CHECKS SAY WHICH ROWS THEY COVER
   PASS  a declared check covers no row only where data/checks.py says why
   PASS  every cross check compares two publishers, neither of them this project
   PASS  every row a cross check covers cites the source its value is said to stand on
+  PASS  every row says which of its columns a second source agreed with

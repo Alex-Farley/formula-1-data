@@ -2,8 +2,12 @@
 
 A sketch, first written against v2.15. **Steps 1 and 2 of the order of work
 are now implemented in v2.16, step 3 after v2.24 and step 4 after v2.28** —
-see *What shipped* at the end. Step 5 is still a sketch; `tools/confidence_rule.py` runs the
-whole rule read-only and reports what it would change.
+see *What shipped* at the end. Step 5 shipped after v2.29 (`PM-16`) and not as
+sketched: the maintainer ruled that a second source's agreement is published
+beside the tier and does not set it, so the two halves of *The rule* below
+that turn on it were not built. *What shipped after v2.29* says what was. The
+figures in between are the sketch's, from `tools/confidence_rule.py`, which
+ran the rule read-only and was removed with step 5.
 
 ## The problem
 
@@ -368,11 +372,12 @@ declared by the check's author rather than inferred later.
 4. ~~**`checks`**, with `kind` and `constrains`~~ — **done after v2.28**
    (`PM-15`): each check that compared a value with a second source declares
    the two sources and the rows they agreed on, and is held to them.
-5. **Derivation in `build.py`**, `confidence_basis`, and the check that says
-   no stored confidence differs from the derived one.
+5. ~~**Derivation in `build.py`**, `confidence_basis`, and the check that says
+   no stored confidence differs from the derived one~~ — **done after v2.29**
+   (`PM-16`), as the ruling at the end has it: the tier from the source's
+   authority, and `cross_checked` beside it.
 
-Step 5 is still ahead, and step 4's measurement changes what it would do: see
-the end. Step 3 was worth doing whether or not 4 and 5 ever happened: it retires five ad-hoc encodings of the same idea and makes
+Step 3 was worth doing whether or not 4 and 5 ever happened: it retires five ad-hoc encodings of the same idea and makes
 corroboration expressible at all, which is the precondition for a new source
 adding *constraint* rather than only rows — and that, rather than breadth, is
 the case for adding one.
@@ -564,6 +569,41 @@ first", and the rule would put it on nearly every fourth place this database
 holds, because nothing here compares a fourth place with a second source. Whether that is what
 the ladder should say, or `reference` already says it — its definition has said
 since `DA-05` that not every table at the tier has a second source — is a
-choice about what the tiers mean, and it is `PM-16`'s (#248) to put to a person
-before anything is derived. So is the grain: a tier is a row's and a check is a
+choice about what the tiers mean, and `PM-16` (#248) put it to a person before
+anything was derived. So was the grain: a tier is a row's and a check is a
 column's, and the figures above let one column speak for its whole row.
+
+## What shipped after v2.29
+
+**The ruling** (`PM-16`, 2026-12-30): F1DB's unchecked rows keep `reference`,
+the per-row coverage is published beside the tier, and nothing is moved to
+`medium`. So the tier answers one question, what kind of source the row came
+from, and a second column answers the other, what was checked.
+
+**The tier follows the source.** `AUTHORITY_TIERS` in `data/current.py` gives
+the tiers each authority supports: an official source `verified` or `high`,
+which differ in whether the row was read there directly; a published secondary
+one `reference`; this project's own writing `medium`; a model's reading
+`unverified`, and so is any table marked `unconstrained`. A late build stage
+lowers a row typed above that and raises none. It moved 58 rows from `high` to
+`reference`, every one resting on a Wikipedia article: the 29 `cars`, 23
+`circuits` that cite their own, and the six `team_radio` quotations. `high`
+is defined by official publication, and the quality page already said
+Wikipedia reaches `reference` and no further. Both tiers are `may_publish = 1`.
+
+**What stands lower is declared.** A tier below its source's is somebody's
+doubt about the row, and a source cannot settle it, so it is kept. `TIERS_BELOW`
+names each kind of row that does, by table, authority and tier, with why;
+`verify.py` fails on one it does not name and on an entry no row stands at. A
+row above its source's tier cannot be declared at all.
+
+**`cross_checked`** on the ten tables a cross check covers: the columns of the
+row a second source gave too and agreed on, NULL where no agreement is
+recorded. It
+answers the grain question by not rounding: a winner's row says
+`finish_position` and claims nothing of its points. It is read from `checks`,
+so it is a floor as that table is, and `verify.py` holds every row of it to the
+rows those checks compared. It is not called `confidence_basis`, as the sketch
+had it, because the tier does not rest on it. The quality page counts it by
+table, and a driver, constructor, circuit, car and season page prints its own
+beside the tier. The facts artefact leaves it out, as it does `checks`.

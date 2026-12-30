@@ -24,6 +24,7 @@ HEAD = """-- =====================
 --               it is
 --   source      where it was checked
 --   source_id   the entry it resolves to
+--   cross_checked  what was checked
 --
 --   high = sure
 -- =====================

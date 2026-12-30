@@ -4,10 +4,11 @@
 championship, <!-- fig:season_span -->1950–2027<!-- /fig --> — every race,
 entry, qualifying session and standings table so far, and the calendar still
 to run — as one normalised, queryable SQLite database. It is rebuilt from
-its sources and cross-checked against independent ones on every build;
-each race, entry, qualifying and standings row carries a `confidence` level
-saying how far it was checked, and where two sources disagree the
-disagreement is kept on the record rather than settled quietly. The JSON is
+its sources on every build and compared with independent ones where they are
+held; each race, entry, qualifying and standings row carries a `confidence`
+level saying what kind of source it came from, an entry, qualifying or
+standings row says which of its columns a second source agreed with, and where
+two sources disagree the disagreement is kept on the record rather than settled quietly. The JSON is
 a generated export of the same tables.
 
 **What changed in every version**, what each one exposed, and what was
@@ -43,7 +44,7 @@ here is a number the build checked.
 
 | File | What it is |
 |---|---|
-| `f1.db` | The SQLite database. <!-- fig:tables -->64<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,792<!-- /fig --> rows. This is the artefact. |
+| `f1.db` | The SQLite database. <!-- fig:tables -->64<!-- /fig --> tables, <!-- fig:views -->44<!-- /fig --> views, <!-- fig:rows -->190,812<!-- /fig --> rows. This is the artefact. |
 | `f1-geometry.db` | The OpenStreetMap circuit centrelines (ODbL), shipped beside `f1.db` and never merged into it. See *Illustration*. |
 | `f1` | Command-line query tool. `./f1` with no arguments prints the commands. |
 | `f1_database.json` | Full JSON export of every table. **Not committed** — `make export` writes it in about a second, and each release carries a copy. |
@@ -1255,6 +1256,17 @@ every sourced row, so a row's licence is a join to `source_registry`, and
 column that can come from somewhere other than the rest of its row. `checks`
 records which rows a second source agreed with, and on which column: the two
 publishers a check compared, and the SQL that returns the rows they agreed on.
+
+The tier says what kind of source a row came from, and the build holds it to
+that: no row stands above what its source's authority supports
+(`AUTHORITY_TIERS` in `data/current.py`), and one that stands below is declared
+with the reason (`TIERS_BELOW`). That is of `confidence` alone:
+`cars.spec_confidence` uses the same words for how well a car's figures were
+read, and is typed. The tier does not say the row was checked. That is
+published beside it: on the tables a check compares with a second source,
+`cross_checked` names the columns of each row one agreed with, and is NULL
+where no agreement is recorded. A row of F1DB's that nothing here checks stays at
+`reference` (`PM-16`).
 See `docs/DERIVED-CONFIDENCE.md`, and `./f1
 licences` for what each source permits.
 

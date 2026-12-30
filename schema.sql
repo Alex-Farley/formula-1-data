@@ -14,6 +14,14 @@
 --               at source_patterns, so the answer to "which source, under
 --               what licence" is a join rather than ten regular expressions
 --               (DA-03). A table given `source` gets it with no edit here.
+--   cross_checked  the columns of this row a second source gave too, and
+--               agreed on, as names separated by ', '; NULL where no
+--               agreement is recorded for the row: nobody compared it, or
+--               the two sources differ. Read from `checks`, so
+--               it is a floor, and only on the tables a check there compares
+--               with a second source. It is beside the tier and not part of
+--               it: a tier says what kind of source the row came from
+--               (PM-16). Not written out below, as source_id is not.
 --
 --   verified   = checked this session against fia.com / formula1.com
 --   high       = well-established record, stable across decades of
@@ -281,6 +289,9 @@ CREATE TABLE claims (
 --
 --   SELECT id FROM checks WHERE tbl = 'seasons' AND field = 'champion_points'
 --      AND kind = 'cross';   -- then run its `constrains`
+--
+-- and the answer for each row, over every such check, is the row's own
+-- `cross_checked`.
 --
 -- Only 'cross' is evidence about a value. The other kinds hold the database
 -- to itself, and a database can agree with itself and be wrong throughout.

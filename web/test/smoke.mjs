@@ -10696,6 +10696,47 @@ try {
       'the recorded disagreements are published',
     )
 
+    // PM-16: what a second source agreed with stands beside the tier, in both
+    // halves - the table under the ladder, and the row after Confidence.
+    {
+      const live = await browser.newContext()
+      const noJs = await browser.newContext({ javaScriptEnabled: false })
+      try {
+        for (const [half, context, root] of [['the app', live, '#root main'], ['the static page', noJs, '#prerendered main']]) {
+          const tab = await context.newPage()
+          await tab.goto(`${BASE}/data/quality`, { waitUntil: 'load' })
+          await tab.waitForSelector(`${root} .figure-part table`)
+          const cells = await tab.$$eval(`${root} .figure-part`, (parts) => {
+            const part = parts.find((at) => at.querySelector('h3')?.textContent.trim() === 'What a second source agreed with')
+            return [...(part?.querySelectorAll('tbody tr:first-child > *') ?? [])].map((c) => c.textContent.trim())
+          })
+          const agreed = count('SELECT COUNT(*) FROM race_entries WHERE cross_checked IS NOT NULL')
+          is(cells[0], 'race_entries', `/data/quality, ${half}: the table most agreed with comes first`)
+          is(cells[2], agreed.toLocaleString('en-GB'), `/data/quality, ${half}: and counts its cross-checked rows`)
+          for (const [route, said] of [
+            ['/drivers/clark', ['wins, poles, fastest laps']],
+            ['/constructors/brabham', ['no agreement recorded']],
+            ['/circuits/spa', ['length']],
+            ['/seasons/1988', ['champion, champion\u2019s points, champion\u2019s wins, runner-up']],
+            // The design, then its chassis: four, and the 72E has none on record.
+            ['/cars/lotus-72', ['no agreement recorded', 'aspiration (3 of 4)']],
+            ['/cars/brawn-bgp001', ['wins', 'aspiration, published wins']],
+          ]) {
+            await tab.goto(`${BASE}${route}`, { waitUntil: 'load' })
+            await tab.waitForSelector(`${root} dl.fields`)
+            const terms = await tab.$$eval(`${root} dl.fields dt`, (at) =>
+              at.map((t) => [t.textContent.trim(), t.nextElementSibling.textContent.trim()]),
+            )
+            const beside = terms.filter(([label], i) => label === 'Cross-checked' && terms[i - 1]?.[0] === 'Confidence')
+            is(beside.map(([, value]) => value).join(' | '), said.join(' | '), `${route}, ${half}: what was checked follows the tier`)
+          }
+        }
+      } finally {
+        await live.close()
+        await noJs.close()
+      }
+    }
+
     // PD-62: what the page opens on, in both halves - the figure first, under
     // a sentence whose counts are read here from the tables themselves, and
     // the figure's top on the first screen of a 1440 by 900 window.

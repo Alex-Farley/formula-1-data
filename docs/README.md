@@ -10,7 +10,7 @@ nothing here is needed to query the database.
 | `BUILD-NOTES.md` | What changed in each version, what it exposed, what was deliberately not done. Newest first. | Current, but written by hand, so its newest entry can lag the latest release. |
 | `COMMERCIAL-READINESS.md` | Which rows this project may publish, and the licence reading that rests on. | Current; `verify.py` checks every count it marks as a figure. |
 | `DECISIONS.md` | The full reason behind each `[D-nn]` rule in `AGENTS.md`, `CONTRIBUTING.md` and the loop's skills. | Current. Nothing is deleted; a reversed decision says so. |
-| `DERIVED-CONFIDENCE.md` | How `confidence` is derived rather than declared. | Partly built; its opening says which steps shipped. |
+| `DERIVED-CONFIDENCE.md` | What a `confidence` tier rests on, and what was checked beside it. | Built; its opening says what shipped and what was ruled out. |
 | `GITHUB-SETUP.md` | The repository's description, website and topics on GitHub. | Current. |
 | `LANDED.md` | What landed and what was declined before the queue moved to GitHub Issues on 2026-09-13. | Closed: since then, closed issues and merged pull requests are the record. |
 | `LOCAL-SETUP.md` | Running the backlog loop on your own machine. | Current. |

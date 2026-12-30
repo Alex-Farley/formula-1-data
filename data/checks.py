@@ -8,7 +8,8 @@ anywhere else. `checks` in f1.db says both, one row per column a check
 constrains, and this is where the rows are declared. build.py writes them,
 and the count of what each covers; verify.py collects the rows each check
 really compared as it runs, and fails unless they are the rows `constrains`
-returns (its last section).
+returns (its last section). build.py writes the same answer on each row, as
+`cross_checked` beside its confidence (PM-16).
 
     id              table.column.what_it_is_held_to
     name            the check, word for word as verify.py prints it

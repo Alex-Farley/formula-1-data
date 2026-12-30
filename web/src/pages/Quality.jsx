@@ -11,6 +11,10 @@ import { rows, useQueries } from '../data/useQuery.js'
 import { number } from '../lib/format.js'
 
 import {
+  AGREEMENT,
+  AGREEMENT_COLUMNS,
+  AGREEMENT_NOTE,
+  AGREEMENT_TITLE,
   AMBIGUOUS,
   AMBIGUOUS_COLUMNS,
   AMBIGUOUS_NOTE,
@@ -55,6 +59,7 @@ import { ONWARD, TRAIL } from '../lib/wayfinding.js'
 import { NAMES } from '../lib/site.js'
 const SPEC = {
   provenance: [PROVENANCE],
+  agreement: [AGREEMENT],
   gaps: [GAPS],
   discrepancies: [DISCREPANCIES],
   reconciliation: [RECONCILIATION],
@@ -181,6 +186,16 @@ function Body({ data }) {
           columns={withRenders(PROVENANCE_COLUMNS, PROVENANCE_APP)}
           footer={LADDER_NOTE}
         />
+        <FigurePart title={AGREEMENT_TITLE}>
+          <p className="note">{AGREEMENT_NOTE}</p>
+          <DataTable
+            unfolded={UNFOLDED.reference}
+            rows={rows(data, 'agreement')}
+            rowKey={(row) => row.tbl}
+            sortable={false}
+            columns={AGREEMENT_COLUMNS}
+          />
+        </FigurePart>
       </Section>
 
       {GAP_GROUPS.map(({ state, title, note }) => (

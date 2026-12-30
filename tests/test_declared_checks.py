@@ -1,7 +1,7 @@
 """The `checks` table is held to what the checks compared (PM-15).
 
 A row of `checks` says that a second source agreed with these rows of this
-column, and a confidence tier is to be derived from it, so a row that says
+column, and each row's `cross_checked` is read from it, so a row that says
 more than its check did is worse than none. verify.py's last section is what
 refuses one. Each test here copies the database the build last wrote, makes
 one change that section exists to refuse, runs it with the section whose
@@ -116,6 +116,8 @@ class TheDeclarationsAreHeld(unittest.TestCase):
                     "tbl = 'drivers' AND field = 'podiums_external' AND row_key IN "
                     f"(SELECT id FROM drivers WHERE {still})")
         con.execute(f"UPDATE drivers SET podiums_external = podiums - 1 WHERE {still}")
+        # What the build would then write beside his tier (PM-16).
+        con.execute("UPDATE drivers SET cross_checked = replace(cross_checked, 'podiums, ', '')")
         con.execute("UPDATE checks SET rows_covered = 0 "
                     "WHERE id = 'drivers.podiums.vs_official_total'")
         con.commit()

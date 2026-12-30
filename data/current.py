@@ -1018,7 +1018,7 @@ SOURCE_LICENCE = {
 
     # The project's own writing. It has no upstream to be licensed FROM and no
     # domain to match a URL against. Nothing here may sit above 'medium' - see
-    # the authored ceiling in build.py and docs/DERIVED-CONFIDENCE.md - but
+    # AUTHORITY_TIERS below and docs/DERIVED-CONFIDENCE.md - but
     # that is a confidence question, not a redistribution one: it is ours to
     # publish. share_alike stays set because one of its twelve tables,
     # technical_innovations, still carries the release's CC BY-SA; the prose
@@ -1343,7 +1343,7 @@ ID_STABILITY_NOTE = (
 PROVENANCE = [
     ("verified", 1, "Checked directly against an official FIA or Formula 1 source during database construction. Safe to state as fact and to cite.", 1),
     ("high", 2, "A well-established record, consistently published in official sources over many years. Safe to rely on; cite the official archive if publishing.", 1),
-    ("reference", 3, "Taken from a published secondary record rather than an official one: F1DB for almost all of it, and for most of the rest Wikipedia's season results tables or its per-car and per-topic articles. A few regulation limits read from the FIA's own regulations sit here too, and the qualifying formats, read from those regulations and from Formula 1's own history of qualifying. Where a second source held here covers the same fact the two are compared on load - a race's winner, where one is already held from another source, against F1DB's, for one - but some tables at this tier, the entrant, engine and sprint registers among them, have no second source, so the tier alone does not say a row was cross-checked. Reliable; not official under this database's policy, so cite the FIA/F1 archive if publishing.", 1),
+    ("reference", 3, "Taken from a published secondary record rather than an official one: F1DB for almost all of it, and for most of the rest Wikipedia's season results tables or its per-car, per-circuit and per-topic articles. A few regulation limits read from the FIA's own regulations sit here too, and the qualifying formats, read from those regulations and from Formula 1's own history of qualifying. Where a second source held here covers the same fact the two are compared on load - a race's winner, where one is already held from another source, against F1DB's, for one - but some tables at this tier, the entrant, engine and sprint registers among them, have no second source, so the tier alone does not say a row was cross-checked. Where a table has a `cross_checked` column, it names the columns of each row that a second source is recorded as agreeing with. Reliable; not official under this database's policy, so cite the FIA/F1 archive if publishing.", 1),
     ("medium", 4, "Correct in substance. An exact figure or date may have drifted or may move with the current season. Confirm before publication.", 0),
     ("unverified", 5, "Placeholder, disputed, or known to be incomplete. Never state as fact.", 0),
     # AF-42. Below unverified because it is not even a claim this database
@@ -1369,13 +1369,69 @@ PROVENANCE_SOURCES = {
     "reference": {
         10: "F1DB",
         8:  "Wikipedia's season results tables",
-        11: "per-car and per-topic articles",
+        11: "per-car, per-circuit and per-topic articles",
+        17: "per-circuit",
         1:  "the FIA's own regulations",
         3:  "Formula 1's own history",
     },
     "catalogued": {
         15: "Wikimedia Commons",
     },
+}
+
+
+# PM-16. The tiers a row can stand at on its source alone, by the authority of
+# that source, highest first. build.py lowers a row typed above the first of
+# them, and never raises one. Whether a second source agreed with the row is
+# not part of this: the maintainer ruled on 2026-12-30 that a row of F1DB's
+# nothing here checks stays at `reference`, and that what was checked is
+# published beside the tier, in `cross_checked`. An official source supports two, because the
+# definitions of `verified` and `high` both name one and differ in whether the
+# row was read there directly, which is the loader's to say.
+AUTHORITY_TIERS = {
+    "official":  ("verified", "high"),
+    "reference": ("reference",),
+    "authored":  ("medium",),
+    "model":     ("unverified",),
+}
+# The one for a table marked `unconstrained` in table_provenance, whatever its
+# source's standing.
+UNCONSTRAINED_TIERS = ("unverified",)
+
+# The rows standing lower than that, by table and authority, each with why.
+# verify.py fails on a tier neither the source gives nor this names, and on an
+# entry here no row stands at.
+TIERS_BELOW = {
+    ("article_images", "reference", "catalogued"):
+        "filed by Commons editors under a category named for the subject, and the picture "
+        "checked by nobody",
+    ("circuit_layouts", "reference", "medium"):
+        "the column's default in schema.sql: the table is sourced to Wikipedia's circuit "
+        "articles as a whole, and no row names the page its figures are on",
+    ("circuits", "official", "medium"):
+        "typed at `medium` in data/circuits.py: the length was read again from the page "
+        "the row cites, and columns that page does not give kept the register's value",
+    ("circuits", "reference", "medium"):
+        "as the circuits above, with the circuit's article for the page",
+    ("constructors", "official", "medium"):
+        "typed at `medium` in data/teams.py, whose word is kept until a person raises it",
+    ("constructors", "reference", "medium"):
+        "typed at `medium` in data/results.py, whose word is kept until a person raises it",
+    ("drivers", "official", "medium"):
+        "typed at `medium` in data/drivers.py, whose word is kept until a person raises it",
+    ("drivers", "reference", "medium"):
+        "added from the pole and fastest-lap harvest, with a nationality typed by hand "
+        "(data/harvest.py)",
+    ("qualifying_formats", "official", "reference"):
+        "a period of the format in this project's words, citing one document for a span "
+        "that is often read in several",
+    ("race_weather_modelled", "reference", "medium"):
+        "a model's figure for a grid cell, not a measurement at the track",
+    ("regulation_limits", "official", "reference"):
+        "the table is typed at one tier, and some of its limits are a Wikipedia article's; "
+        "a row from the FIA's regulations cites one page, often for a span read in several",
+    ("tie_breaks", "official", "reference"):
+        "the rule in this project's words, citing the first issue of the span it was read in",
 }
 
 
