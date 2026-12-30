@@ -982,7 +982,9 @@ disagreed.
 Guessing that "Ferrari 312T2" is the article for `ferrari-312t2` is inference,
 and inference is what produced the invented Ferrari 125. A title is only a
 candidate; a page is read only if it agrees with facts established elsewhere:
-the **constructor** its infobox names must be the one F1DB gives the chassis;
+the **constructor** its infobox names must be the one F1DB gives the chassis
+(where it names none, its `entrants` may stand in, under the rule in
+`tools/wikispec_fetch.py`);
 the **years** it reports must fall inside the seasons F1DB records it entered;
 and the **title** must be a form of the chassis's own name.
 

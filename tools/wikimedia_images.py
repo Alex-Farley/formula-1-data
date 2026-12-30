@@ -88,7 +88,8 @@ The article is the constraint. These are not images found by searching for a
 car's name - that would be inference of exactly the kind that put an invented
 "Ferrari 125 F2" into the abandoned 1952 harvest. Every article read here has
 already passed the three checks in tools/wikispec_fetch.py: its infobox names
-the constructor F1DB assigns the chassis, the years it reports fall inside the
+the constructor F1DB assigns the chassis, or, naming none, links only to that
+constructor as the car's entrant; the years it reports fall inside the
 seasons F1DB records it entered, and its title is a form of that constructor
 followed by the chassis's designation. The claim recorded is therefore "the article that was proved to describe
 this chassis carries this file", which a rerun of this tool re-establishes.

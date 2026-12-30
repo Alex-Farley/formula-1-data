@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.29, built 2026-12-07
-1,282 checks: 1,276 passed, 6 warned, 0 failed.
+1,283 checks: 1,277 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -791,6 +791,7 @@ THE FULL CLASSIFICATION
   PASS  driver_relations holds at least the 86 rows of the last release
   PASS  chassis.weight_kg is filled at least 194 times, as harvest/car_specs.txt fills it
   PASS  chassis.wheelbase_mm is filled at least 346 times, as harvest/car_specs.txt fills it
+  PASS  chassis.engine_name is filled at least 796 times, as harvest/car_specs.txt fills it
   PASS  article_images.article is filled at least 621 times, as harvest/article_images.txt fills it
   PASS  article_images.chassis_id is filled at least 118 times, as harvest/category_images.txt fills it
   PASS  article_images.circuit_id is filled at least 241 times, as harvest/circuit_images.txt and harvest/circuit_gallery.txt fills it

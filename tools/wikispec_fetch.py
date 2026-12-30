@@ -8,7 +8,8 @@ Harvest Formula One car specifications from the per-car Wikipedia articles.
 
 Reads:   harvest/chassis.txt, harvest/f1db_constructors.txt, harvest/entrants.txt
 Writes:  harvest/car_specs.txt      the accepted rows
-         harvest/car_specs.log      every chassis, and why it was refused
+         harvest/car_specs.log      every chassis refused, and why, with the
+                                    values dropped from those that were not
 
 There is no unified Formula One car specification dataset anywhere. F1DB's
 chassis register is complete and carries no technical data at all. The
@@ -29,6 +30,17 @@ this database already holds and did not get from Wikipedia:
      constructor F1DB assigns that chassis. This is the check the 1952
      harvest was missing: it constrains the identity of the car being
      described, which a race winner does not.
+
+     Some articles leave that field out and name only who entered the car
+     (`entrants`): the McLaren MCL40's did by 2026-12-30. An entrant is not
+     a constructor - a customer team enters a car somebody else built - so
+     it stands in only when `Constructor` is absent or empty, and only when
+     every article `entrants` links to is, by its title, exactly a name F1DB
+     holds for this chassis's constructor (compared by norm_team(), which
+     sets aside words such as "Team" and "Engineering"). The sponsor's name
+     in the text shown is never read, an `entrants` that links to nothing
+     proves nothing, and each chassis accepted this way is logged (PM-81,
+     ruled 2026-12-30).
   2. **Years.** The years the infobox reports - `Debut`, and the seasons named
      in its championship fields - must fall inside the seasons F1DB records
      that chassis as entered, allowing one year either side for a car
@@ -151,7 +163,12 @@ RAW = "https://en.wikipedia.org/w/index.php?title={}&action=raw"
 URL = "https://en.wikipedia.org/wiki/{}"
 
 # Fields taken off the infobox, in the order they are written out.
-# infobox key(s) -> output column
+# infobox key(s) -> output column. Keys are written with spaces: between
+# 2026-10-26 and 2026-12-26 the articles' parameters were renamed, many only
+# from a space to an underscore ("engine name" to "engine_name"), and
+# parse_infobox() folds the two together (DA-59). "Type" became
+# "transmission_type"; neither is read, because it says "manual" or
+# "Longitudinal" of the gearbox and does not name it.
 TEXT_FIELDS = [
     ("designers",    ["designer", "designers"]),
     ("chassis_type", ["chassis"]),
@@ -188,10 +205,11 @@ NUM_FIELDS = [
 # is what proves a linkage rather than assuming it.
 CAREER_FIELDS = [("races", ["races"]), ("wins", ["wins"]),
                  ("poles", ["poles"]),
-                 ("fastest_laps", ["fastest_laps", "fastest laps"]),
+                 ("fastest_laps", ["fastest laps"]),
                  ("podiums", ["podiums"]),
-                 ("drivers_titles", ["drivers_champ", "drivers champ"]),
-                 ("constructors_titles", ["cons_champ", "cons champ"])]
+                 ("drivers_titles", ["drivers champ", "drivers championships"]),
+                 ("constructors_titles", ["cons champ",
+                                          "constructors championships"])]
 
 COLUMNS = (["article", "chassis_ids", "constructor_id", "first_year", "last_year"]
            + [c for c, _ in TEXT_FIELDS]
@@ -492,7 +510,12 @@ def track_ends(raw):
 
 def parse_infobox(text):
     """Return the {{Racing car}} / {{Infobox racing car}} parameters, lowercased
-    keys to raw values, or None if the article has no such infobox."""
+    keys to raw values, or None if the article has no such infobox.
+
+    An underscore in a key is read as a space, so `engine_name` and
+    `engine name` are one field (DA-59). Where a page gives both, an empty
+    one does not hide a filled one.
+    """
     m = re.search(r"\{\{\s*(Infobox[ _]racing[ _]car|Racing[ _]car)\s*(\||\n)",
                   text, re.I)
     if not m:
@@ -538,7 +561,10 @@ def parse_infobox(text):
         if "=" not in p:
             continue
         key, _, val = p.partition("=")
-        out[key.strip().lower()] = val.strip()
+        key = " ".join(key.replace("_", " ").lower().split())
+        val = val.strip()
+        if val or key not in out:
+            out[key] = val
     return out
 
 
@@ -659,6 +685,31 @@ def norm_team(s):
     s = re.sub(r"[^a-z0-9 ]", " ", s)
     s = _DROP.sub(" ", s)
     return " ".join(s.split())
+
+
+# An article a value links to, by its title: [[Title]], [[Title|text]],
+# [[Title#Section]], and the first parameter of {{ill}}, which links the
+# English article or its place.
+_LINKED = re.compile(r"\[\[\s*:?([^\]|#]*)"
+                     r"|\{\{\s*(?:ill|interlanguage link)\s*\|([^|}]*)", re.I)
+
+
+def entrants_name_constructor(raw, names):
+    """Check 1 where the infobox has no constructor: the titles `entrants`
+    links to, or None where they do not all name this one.
+
+    `raw` is the field as the page wrote it and `names` every name F1DB holds
+    for the constructor. Every article linked must be exactly one of them
+    after norm_team(); a field that links to none is no evidence (PM-81).
+    """
+    raw = re.sub(r"<!--.*?-->", "", raw or "", flags=re.S)
+    raw = re.sub(r"<ref[^>]*/>", "", raw, flags=re.I)
+    raw = re.sub(r"<ref.*?</ref>", "", raw, flags=re.S | re.I)
+    linked = [(a or b).strip() for a, b in _LINKED.findall(raw)]
+    want = {norm_team(n) for n in names} - {""}
+    if linked and all(norm_team(t) in want for t in linked):
+        return linked
+    return None
 
 
 def read_pipe_named(name):
@@ -1011,12 +1062,18 @@ def main():
         # ---- check 1: the constructor the page names must be the one F1DB
         # gives this chassis. This is the constraint the abandoned chassis
         # harvest lacked.
-        page_team = norm_team(strip(first(box, ["constructor"])))
+        page_says = strip(first(box, ["constructor"]))
+        page_team = norm_team(page_says)
         want = {norm_team(v) for v in cons_name.get(con_id, ())} - {""}
-        if not page_team:
+        by_entrants = None
+        if not page_says:
+            by_entrants = entrants_name_constructor(
+                first(box, ["entrants"]), cons_name.get(con_id, ()))
+        if not page_team and not by_entrants:
             log.append(f"{cid}|infobox names no constructor|{title}")
             continue
-        if not any(w and (w in page_team or page_team in w) for w in want):
+        if not by_entrants and not any(
+                w and (w in page_team or page_team in w) for w in want):
             log.append(f"{cid}|constructor disagrees|{title}: page says "
                        f"'{page_team}', F1DB says {sorted(want)}")
             continue
@@ -1028,6 +1085,10 @@ def main():
             log.append(f"{cid}|years disagree|{title}: page debut "
                        f"{sorted(page_years)}, F1DB entered {lo}-{hi}")
             continue
+
+        if by_entrants:
+            log.append(f"{cid}|constructor read from entrants|{title}: links "
+                       f"to {', '.join(by_entrants)}")
 
         row = {"article": title, "constructor_id": con_id,
                "first_year": lo, "last_year": hi}
@@ -1091,7 +1152,9 @@ def main():
     with open(os.path.join(HARVEST, "car_specs.log"), "w", encoding="utf-8") as f:
         f.write("# Generated by tools/wikispec_fetch.py on %s.\n" % stamp)
         f.write("# chassis_id|reason|detail — every chassis not written to "
-                "car_specs.txt, and why.\n")
+                "car_specs.txt, and why; every value dropped from one that "
+                "was;\n# and every one whose constructor was read from "
+                "`entrants`.\n")
         for line in log:
             f.write(line + "\n")
     print(f"{len(accepted)} articles accepted from {len(chassis)} chassis; "
