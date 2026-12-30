@@ -38,7 +38,7 @@ export const AGREED = {
   'seasons.champion_wins': 'champion\u2019s wins',
   'seasons.runner_up': 'runner-up',
   'standings.position': 'the top two of the final drivers\u2019 table',
-  'standings.points': 'points of the champion, and in the tables after one round',
+  'standings.points': 'points of the champion and in two mid-season tables',
 }
 
 /** A row's `cross_checked`, or a list of a table's columns written the same way, in words. */
@@ -52,10 +52,16 @@ export const agreedOn = (table, columns) =>
 
 /**
  * The same for several rows under one field list, as a car page of several
- * variants has: the columns agreed on for every one of them, so that it never
- * says of one variant what is on record for another.
+ * variants has: each column agreed on for any of them, and for how many where
+ * that is not all: "aspiration (3 of 4)".
  */
-export const agreedOnEvery = (table, rows) => {
-  const named = rows.map((row) => (missing(row.cross_checked) ? [] : row.cross_checked.split(', ')))
-  return agreedOn(table, (named[0] ?? []).filter((column) => named.every((columns) => columns.includes(column))).join(', '))
+export const agreedOnAcross = (table, rows) => {
+  const named = rows.flatMap((row) => (missing(row.cross_checked) ? [] : row.cross_checked.split(', ')))
+  if (!named.length) return NOTHING_AGREED
+  return [...new Set(named)]
+    .map((column) => {
+      const n = named.filter((name) => name === column).length
+      return n === rows.length ? agreedOn(table, column) : `${agreedOn(table, column)} (${n} of ${rows.length})`
+    })
+    .join(', ')
 }

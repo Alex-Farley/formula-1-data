@@ -4,7 +4,7 @@ import CommonsImage from '../components/CommonsImage.jsx'
 import Explain from '../components/Explain.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
-import { AGREED_LABEL, agreedOn, agreedOnEvery } from '../lib/crossChecked.js'
+import { AGREED_LABEL, agreedOn, agreedOnAcross } from '../lib/crossChecked.js'
 import { FOLD_NOUN } from '../lib/table.js'
 import Photographs from '../components/Photographs.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
@@ -322,7 +322,7 @@ function CarBody({ id, chassis, variants, data }) {
             { label: 'Wins (published)', value: number(published) },
             { label: 'Poles (published)', value: number(chassis.published_poles) },
             { label: 'Confidence', value: <Confidence value={chassis.confidence} /> },
-            { label: AGREED_LABEL, value: agreedOnEvery('chassis', variants) },
+            { label: AGREED_LABEL, value: agreedOnAcross('chassis', variants) },
             {
               label: 'Specification source',
               value: chassis.spec_source ? (

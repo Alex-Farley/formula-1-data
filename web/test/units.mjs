@@ -162,7 +162,7 @@ import { BAR_LABEL_WIDTH, barLayout, barMargin, textRoom } from '../src/charts/b
 import { clinchLayout } from '../src/charts/clinchStrip.js'
 import { SEASONS_COLUMNS, soFar } from '../src/queries/seasons.js'
 import { entryColumns, entryOut, entryResult } from '../src/queries/car.js'
-import { AGREED, NOTHING_AGREED, agreedOn, agreedOnEvery } from '../src/lib/crossChecked.js'
+import { AGREED, NOTHING_AGREED, agreedOn, agreedOnAcross } from '../src/lib/crossChecked.js'
 import { AGREED_TABLES, AGREEMENT, disagrees, qualityHeadline, safeToQuote } from '../src/queries/quality.js'
 import { eraCell } from '../src/queries/eras.js'
 import { RACE_COLUMNS as RACES_COLUMNS, raceWinner } from '../src/queries/races.js'
@@ -752,10 +752,12 @@ describe('what a second source agreed with (PM-16)', () => {
     assert.equal(agreedOn('drivers', null), NOTHING_AGREED)
   })
 
-  it('says of several variants only what is on record for every one', () => {
-    const at = (...values) => agreedOnEvery('chassis', values.map((cross_checked) => ({ cross_checked })))
-    assert.equal(at('aspiration, published_wins', 'aspiration'), 'aspiration')
-    assert.equal(at('aspiration', null), NOTHING_AGREED)
+  it('says of several variants how many each column is on record for', () => {
+    const at = (...values) => agreedOnAcross('chassis', values.map((cross_checked) => ({ cross_checked })))
+    assert.equal(at('aspiration, published_wins', 'aspiration'), 'aspiration, published wins (1 of 2)')
+    assert.equal(at('aspiration', null), 'aspiration (1 of 2)')
+    assert.equal(at('aspiration'), 'aspiration')
+    assert.equal(at(null, null), NOTHING_AGREED)
     assert.equal(at(), NOTHING_AGREED)
   })
 })

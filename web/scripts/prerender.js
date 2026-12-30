@@ -69,7 +69,7 @@ import {
 } from '../src/lib/format.js'
 import { TILE_JOIN, TILE_STRIP_NAME, tileSegments, unestablished } from '../src/lib/tiles.js'
 import { slab } from '../src/lib/podium.js'
-import { AGREED_LABEL, agreedOn, agreedOnEvery } from '../src/lib/crossChecked.js'
+import { AGREED_LABEL, agreedOn, agreedOnAcross } from '../src/lib/crossChecked.js'
 import {
   FOLD_LESS,
   FOLD_NOUN,
@@ -5313,7 +5313,7 @@ page({
         ['Wins (published)', esc(number(publishedWins(variants)))],
         ['Poles (published)', esc(number(chassis?.published_poles))],
         ['Confidence', confidencePill(chassis?.confidence)],
-        [AGREED_LABEL, esc(agreedOnEvery('chassis', variants))],
+        [AGREED_LABEL, esc(agreedOnAcross('chassis', variants))],
         ['Specification source', external(chassis?.spec_source)],
         ['Register source', external(chassis?.source)],
       ])}`

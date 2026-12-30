@@ -10719,7 +10719,7 @@ try {
             ['/circuits/spa', ['length']],
             ['/seasons/1988', ['champion, champion\u2019s points, champion\u2019s wins, runner-up']],
             // The design, then its chassis: four, and the 72E has none on record.
-            ['/cars/lotus-72', ['no agreement recorded', 'no agreement recorded']],
+            ['/cars/lotus-72', ['no agreement recorded', 'aspiration (3 of 4)']],
           ]) {
             await tab.goto(`${BASE}${route}`, { waitUntil: 'load' })
             await tab.waitForSelector(`${root} dl.fields`)
