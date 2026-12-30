@@ -180,6 +180,8 @@ import { LATEST as LATEST_RUN } from '../src/queries/races.js'
 import { dateSegments, houseDate, raceDates } from '../src/lib/format.js'
 import { TILE_STRIP_NAME } from '../src/lib/tiles.js'
 import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
+import { HISTORY_HEADING, REFRESHES_HEADING, RELEASES, entryId } from '../src/lib/changes.js'
+import { REFRESHES } from '../src/lib/refreshes.js'
 import { POLICY, POLICY_HEADER } from '../scripts/headers.js'
 import { EXAMPLES } from '../src/lib/questions.js'
 import {
@@ -10872,15 +10874,16 @@ try {
     )
     truthy(shown.includes(run.toLocaleString()), `and how many races it holds the classification of (${run.toLocaleString()})`)
 
-    // The release table is a committed record, not a query, so the one thing
-    // worth checking is that the two renderers show the same rows: a release
-    // added to lib/changes.js reaches the app and the prerendered page alike.
+    // The two tables are committed records, not queries, so the one thing
+    // worth checking is that the two renderers show the same rows: a refresh
+    // or a release on the record reaches the app and the prerendered page alike.
     //
     // Compared cell by cell rather than by row count, and located by its own
     // heading rather than by being the first table in the document, so that a
     // table added above it moves neither the assertion nor its meaning.
-    const cells = (html) => {
-      const after = html.slice(html.indexOf('Released versions'))
+    const cells = (html, heading) => {
+      const at = html.indexOf(`<h2>${heading}`)
+      const after = at < 0 ? '' : html.slice(at)
       const body = (after.match(/<tbody>[\s\S]*?<\/tbody>/) ?? [''])[0]
       return [...body.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((tr) =>
         [...tr[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)]
@@ -10888,20 +10891,25 @@ try {
           .join(' | '),
       )
     }
-    const staticCells = cells(await (await fetch(`${BASE}/changes`)).text())
-    const appCells = await page.$$eval('#root main table tbody tr', (trs) =>
-      trs.map((tr) =>
-        [...tr.querySelectorAll('td, th')]
-          .map((td) => td.textContent.replace(/\s+/g, ' ').trim())
-          .join(' | '),
-      ),
-    )
-    atLeast(staticCells.length, 1, 'the prerendered release table has rows')
-    is(
-      appCells.join('\n'),
-      staticCells.join('\n'),
-      'and the app shows the same releases, cell for cell',
-    )
+    for (const [heading, expected, what] of [
+      [REFRESHES_HEADING, REFRESHES.length, 'refreshes'],
+      [HISTORY_HEADING, RELEASES.length, 'releases'],
+    ]) {
+      const staticCells = cells(changesHtml, heading)
+      const appCells = await page.$$eval(
+        '#root main section.section',
+        (sections, title) =>
+          [...(sections.find((s) => s.querySelector('h2')?.textContent.trim() === title)?.querySelectorAll('tbody tr') ?? [])].map(
+            (tr) =>
+              [...tr.querySelectorAll('td, th')]
+                .map((td) => td.textContent.replace(/\s+/g, ' ').trim())
+                .join(' | '),
+          ),
+        heading,
+      )
+      is(staticCells.length, expected, `the prerendered page lists every one of the ${what} on record (${expected})`)
+      is(appCells.join('\n'), staticCells.join('\n'), `and the app shows the same ${what}, cell for cell`)
+    }
 
     // The feed.
     const feed = await fetch(`${BASE}/feed.xml`)
@@ -10925,6 +10933,12 @@ try {
       xml.includes(`${run.toLocaleString()} races run`),
       'and its summary carries the figure the database gives, not a stored copy',
     )
+
+    // SD-23: each refresh on the record is still in the feed once another has
+    // superseded it, unless the entry with its id is a release's.
+    for (const r of REFRESHES) {
+      truthy(ids.includes(entryId(r)), `the feed keeps the refresh of ${r.built} (${r.f1db})`)
+    }
 
     // SD-28: an entry for each race of the latest season with a result, and
     // the figures in it are the database's.

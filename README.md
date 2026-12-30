@@ -1458,6 +1458,7 @@ Refreshing it is one command:
 pip install pyyaml                 # the fetch tool needs it; the build does not
 python3 tools/f1db_fetch.py        # rewrites harvest/ from the current F1DB
 python3 build.py && python3 verify.py
+python3 tools/refresh_log.py       # records what moved, for /changes and the feed
 ```
 
 `.github/workflows/refresh.yml` does exactly that every day at 06:00 UTC,
