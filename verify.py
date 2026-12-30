@@ -5864,6 +5864,20 @@ def the_chassis_register():
                         leaked.append(f"{tbl}.{cid} {col} {v} = the {y} {field}")
     check("no regulation limit is stored as a car's own figure", not leaked,
           "; ".join(leaked[:4]))
+    # And the record says so the other way round: a row filed as withdrawn
+    # from one car or chassis is NULL there. The check above cannot see a
+    # figure withdrawn because it was another season's (CHASSIS_WITHDRAWN in
+    # data/cars.py), since no limit of the chassis's own season equals it.
+    gone = con.execute("""SELECT tbl, row_key, field FROM discrepancies
+        WHERE kind = 'regulation' AND status_note = 'withdrawn'
+          AND row_key IS NOT NULL""").fetchall()
+    back = []
+    for tbl, rk, field in gone:
+        held = con.execute(f"SELECT {field} FROM {tbl} WHERE id = ?", (rk,)).fetchone()
+        if held is None or held[0] is not None:
+            back.append(f"{tbl}.{rk} {field}: " + ("no such row" if held is None else str(held[0])))
+    check("every figure withdrawn as the regulations' own is gone from its row",
+          gone and not back, f"{len(gone)} withdrawn" + ("; " if back else "") + "; ".join(back[:4]))
     # The harvested power note is the article's own `power` field, which is
     # meant to state a figure. One with no digit in it states none - the
     # {{Racing car}} template's unfilled `NNN hp` placeholder, or a "See
@@ -8326,8 +8340,14 @@ def the_full_classification():
     # 550 kg, the 1972 minimum, and the Ligier JS17 (1981) its 580, 1982's
     # and 5 kg under its own season's: what the page gives, not proved a
     # measurement.
+    # Lowered 199 -> 194 by the maintainer's rulings of 2026-12-30, five
+    # weights that are a season's minimum: on #1086 (PM-78) the 605 kg of
+    # renault-r25 and ferrari-f2004m, 2005's in qualifying; on #1163 (PM-82)
+    # the 752 kg of aston-martin-amr21, 2021's, and the 746 of mclaren-mcl35m,
+    # 2020's; on #1088 (CR-101) the 691 of marussia-mr03b, 2014's. The harvest
+    # still carries all five; it has not shrunk.
     COLUMN_FLOORS = (
-        ("chassis", "weight_kg", 199, "harvest/car_specs.txt"),
+        ("chassis", "weight_kg", 194, "harvest/car_specs.txt"),
         ("chassis", "wheelbase_mm", 346, "harvest/car_specs.txt"),
         # `article` is filled only on the article route, `chassis_id` only on
         # the category route (AF-42), so each floor names one harvest.

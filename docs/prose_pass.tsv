@@ -905,6 +905,8 @@ regulation_limits	50	note	original	auto	original	4	0.03	Formula One regulations	
 regulation_limits	51	note	original	auto	original	4	0.02	Formula One	1393604530			4e17fd85a51d
 regulation_limits	52	note	original	auto	original	4	0.02	2026 FIA F4 World Cup	1393541007			cf4d978e3364
 regulation_limits	53	note	original	read	paraphrased	5	0.03	Formula One	1393604530	the fastest time in q1	stock: the shared words are a stock phrase of English or of the sport	4f922cd28f36
+regulation_limits	54	note	original	auto	original	2	0.00	Formula One car	1391643104			327cde03caa2
+regulation_limits	55	note	original	auto	original	3	0.00	History of Formula One regulations	1390483197			67b2e7182c1f
 qualifying_formats	1	note	original	auto	original	4	0.03	Formula One race weekend	1376657454			853b01a75fc2
 qualifying_formats	2	note	original	auto	original	4	0.03	Formula One race weekend	1388145061			4422d08a1de8
 qualifying_formats	3	note	original	auto	original	2	0.00	2026 Formula One World Championship	1393699454			c0bf06748876
