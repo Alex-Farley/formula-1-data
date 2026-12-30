@@ -14443,6 +14443,17 @@ try {
     // still match - its paragraph there, its phrase in it - or it fails and
     // asks to be deleted, but for `optional`, which the data decides.
     const PROSE = {
+      // Between seasons only: the days to the opener are counted at the
+      // reader's date, which the static page does not know (#1694).
+      '/': [
+        {
+          half: 'app',
+          section: homePlateNow()?.name ?? '',
+          drop: /^\d+ days? to the first race of \d{4}$/,
+          why: 'a count of days is the reader’s, not the build’s',
+          optional: true,
+        },
+      ],
       '/seasons/2026': [
         { half: 'app', section: '', drop: 'The grid: ', why: PROSE_DRIFT },
         // While a round is next, and where its circuit has a trace: the
