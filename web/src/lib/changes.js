@@ -4,7 +4,7 @@
  * WHY THIS FILE EXISTS
  *     `refresh.yml` rebuilds the harvest from F1DB every morning at 06:00 UTC
  *     and commits the result when, and only when, the rebuilt database has
- *     passed every check. Until now that was invisible from outside. There was
+ *     passed every check. Until SD-20 that was invisible from outside. There was
  *     no feed, no page saying what had moved, and nothing a reader could
  *     subscribe to — so the one genuinely recurring reason to come back, that
  *     the data changed, was the one thing the site never said. The facts an
@@ -21,25 +21,33 @@
  *         refresh.yml dates the build on the one morning the data genuinely
  *         changed. It commits nothing when F1DB matches the harvest already.
  *
- *     So a refresh that changed something always produces an entry with an id
- *     no previous entry had, and a refresh that changed nothing produces no
+ *     So a refresh that changed something produces an entry with an id no
+ *     previous entry had - a second one on the same day adds to the first's,
+ *     the build date being a day - and a refresh that changed nothing produces no
  *     entry at all — which is the behaviour SD-20 asks for, obtained from the
  *     dating rule that was already there rather than from a second record that
  *     could disagree with it.
  *
  * WHERE THE CURRENT ENTRY COMES FROM
- *     Not from this file. It is composed at build time from the database's own
+ *     Not from a list. It is composed at build time from the database's own
  *     `meta` table and counted from its own rows, by `currentBuild()` below,
  *     so it cannot describe a version other than the one it ships with and no
- *     morning's refresh needs a human to write it down. This file holds only
- *     what is already PAST — releases that have been tagged — because those
- *     are the entries the current database can no longer be asked about.
+ *     morning's refresh needs a human to write it down.
  *
- *     The consequence, stated rather than hidden: when a refresh supersedes the
- *     current build, that build's entry is replaced rather than kept, and the
- *     durable record is the release history below. A subscriber is still told
- *     each time the data moves, which is what the feed is for; the permanent
- *     account of a given day's rows is the git history and the release assets.
+ * WHERE THE EARLIER ONES COME FROM (SD-23)
+ *     Two lists, because the current database can no longer be asked about
+ *     them. RELEASES, below, is every tagged release, appended by hand and
+ *     kept for good. REFRESHES, in lib/refreshes.js, is the last thirty
+ *     refreshes that moved data, each with what it moved, written by
+ *     tools/refresh_log.py as refresh.yml lands it: a window and not the whole
+ *     history, by the maintainer's ruling on #412. A refresh older than that
+ *     is in the git history and in the release after it.
+ *
+ *     A refresh is recorded on the morning it lands, so the newest one is
+ *     normally the current build too. The feed gives a pair one entry: the
+ *     current build's, then a release's, then a refresh's - and the
+ *     current build's and a release's each say what their refresh moved, so
+ *     nothing is lost to the overlap.
  *
  * A RACE HAS AN ENTRY OF ITS OWN (SD-28)
  *     A build's entry says how many rows there are, which is what a
@@ -57,6 +65,7 @@
  */
 
 import { raceDay } from './refresh.js'
+import { REFRESHES } from './refreshes.js'
 
 /**
  * Every tagged release, newest first.
@@ -70,17 +79,46 @@ import { raceDay } from './refresh.js'
  * were not all made the same way. Whichever of these the release actually has,
  * in this order: the annotated tag's own subject; the release commit's subject
  * where the tag points at a merge whose body carries it; the version-bump
- * commit's subject otherwise. Adding a row means reading that release's
- * history, not inventing a line that reads like the others.
+ * commit's subject otherwise, without the item id in front of it. Adding a row
+ * means reading that release's history, not inventing a line that reads like
+ * the others.
  *
  * v2.22 is absent because it was never tagged: this lists what was published,
  * not what the version counter passed through.
  *
- * The current build is NOT here: `currentBuild()` composes it from the
- * database. Appending a superseded build to the top of this list is how one
- * becomes part of the permanent record.
+ * The current build is here only when it is a release. Its feed entry is
+ * `currentBuild()`'s either way, composed from the database. Appending a
+ * release to the top of this list, once it is tagged, is how it becomes part
+ * of the permanent record; test/conventions.mjs fails when the id ledger has
+ * taken in a release this list has not.
  */
 export const RELEASES = [
+  {
+    version: '2.29',
+    built: '2026-12-07',
+    published: '2026-12-30',
+    title:
+      'Every past season’s entry list, which drivers are related, a data dictionary, and the chassis for 4,470 race entries that had none; no race result, grid, points, standing or qualifying row has changed since v2.28.',
+  },
+  {
+    version: '2.28',
+    built: '2026-12-07',
+    published: '2026-12-15',
+    title:
+      'The Qatar and Abu Dhabi Grands Prix, the 2026 season’s last two rounds, and 341 corrected rows: 232 drivers, 56 race entries, 49 circuits, 2 constructors, 2 races.',
+  },
+  {
+    version: '2.27',
+    built: '2026-11-22',
+    published: '2026-11-24',
+    title: 'v2.27 - VERSION 2.26 -> 2.27, for the release after the Las Vegas GP',
+  },
+  {
+    version: '2.26',
+    built: '2026-10-14',
+    published: '2026-10-16',
+    title: 'v2.26: the CC BY 4.0 facts artefact, and results through the latest refresh',
+  },
   {
     version: '2.25',
     built: '2026-09-28',
@@ -187,18 +225,83 @@ export const currentBuild = ({ version, built, figures }) => ({
   isCurrent: true,
 })
 
+/** One of `forms`, singular or plural, with its count. */
+const counted = (n, [one, many]) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
+
+/** `a`, `a and b`, `a, b and c`. */
+const listed = (items) => [items.slice(0, -1).join(', '), items.at(-1)].filter(Boolean).join(' and ')
+
+/** What a row of each table tools/refresh_log.py counts is, to a reader. */
+export const MOVED_NOUNS = {
+  race_entries: ['race entry', 'race entries'],
+  qualifying: ['qualifying row', 'qualifying rows'],
+  sprint_qualifying: ['sprint qualifying row', 'sprint qualifying rows'],
+  sprint_results: ['sprint result', 'sprint results'],
+  practice: ['practice row', 'practice rows'],
+  pit_stops: ['pit stop', 'pit stops'],
+  standings: ['standings row', 'standings rows'],
+}
+
+/** What a refresh moved, in words: a line of refreshes.js, said once for /changes and the feed. */
+export const refreshMoved = ({ results, moved }) => {
+  const rows = Object.entries(moved).map(([table, n]) => counted(n, MOVED_NOUNS[table]))
+  if (!results.length && !rows.length) return 'No new race result, and no change to an earlier one.'
+  const arrived = results.length
+    ? `Result${results.length === 1 ? '' : 's'} of the ${listed(results)}.`
+    : 'No new race result.'
+  return rows.length ? `${arrived} Also moved: ${listed(rows)}.` : arrived
+}
+
+/** The rows of /changes' table of refreshes. */
+export const refreshRows = (refreshes = REFRESHES) =>
+  refreshes.map((r) => ({ built: r.built, moved: refreshMoved(r), f1db: r.f1db }))
+
+/** What a feed reader lists a refresh as: the races it brought, where it brought one. */
+const refreshTitle = ({ built, results }) =>
+  `Data refreshed ${built}: ${results.length ? listed(results) : 'no new race result'}`
+
 /**
- * The feed's build entries: the current build, then every release before it.
- *
- * A release whose pair matches the current build is dropped rather than shown
- * twice — that is the normal state between a tag and the next refresh, when
- * the tagged release IS the current build. The current entry wins because it
- * is the one carrying the figures.
+ * A refresh as a feed entry. Its id is its build's, so it is the entry a
+ * subscriber was shown when it was the current build, and not a second one.
  */
-export const feedEntries = (now) => [
-  now,
-  ...RELEASES.filter((r) => !(r.version === now.version && r.built === now.built)),
-]
+export const refreshEntry = (r) => ({
+  version: r.version,
+  built: r.built,
+  published: r.built,
+  title: refreshTitle(r),
+  summary: `Refreshed from F1DB ${r.f1db}. ${refreshMoved(r)}`,
+})
+
+/**
+ * The feed's build entries: the current build, the refreshes before it, and
+ * every release.
+ *
+ * A pair is one published state and has one entry. The current build's wins,
+ * because it is the one carrying the figures - it is a tagged release between
+ * a tag and the next refresh, and a recorded refresh until something is
+ * tagged - and it takes the release's day and the refresh's words. Then a
+ * release's, which is kept for good where a refresh leaves with the window.
+ */
+export const feedEntries = (now, { refreshes = REFRESHES, releases = RELEASES } = {}) => {
+  const id = entryId(now)
+  const same = (entry) => entryId(entry) === id
+  const release = releases.find(same)
+  const refresh = refreshes.find(same)
+  const movedBy = (refresh) => refresh && { moved: refreshMoved(refresh) }
+  const kept = new Set([id, ...releases.map(entryId)])
+  return [
+    {
+      ...now,
+      published: release?.published ?? now.published,
+      ...(refresh && { title: refreshTitle(refresh) }),
+      ...movedBy(refresh),
+    },
+    ...refreshes.filter((r) => !kept.has(entryId(r))).map(refreshEntry),
+    ...releases
+      .filter((r) => !same(r))
+      .map((r) => ({ ...r, ...movedBy(refreshes.find((e) => entryId(e) === entryId(r))) })),
+  ]
+}
 
 /**
  * Builds and races as one feed, newest first. The sort is stable, so on a day
@@ -212,7 +315,7 @@ export const feedTimeline = (builds, races) =>
 export const CHANGES_TITLE = 'What changed'
 
 export const CHANGES_DESCRIPTION =
-  'What this database holds today, when it last moved, and every released version before it — with an Atom feed and a calendar of the season’s sessions, so you do not have to keep checking.'
+  'What this database holds today, when it last moved, the refreshes that moved it and every released version — with an Atom feed and a calendar of the season’s sessions, so you do not have to keep checking.'
 
 export const CHANGES_LEDE =
   'This database is rebuilt from its sources every morning, and published again when something has actually changed. This page is what it holds now and what moved before it.'
@@ -221,6 +324,13 @@ export const CURRENT_HEADING = 'The database as it stands'
 
 export const CURRENT_NOTE =
   'Counted from the database this page was built from, not stored anywhere: every figure here is its own answer to the question.'
+
+export const REFRESHES_HEADING = 'Refreshes that moved data'
+
+export const REFRESHES_NOTE =
+  'Up to the last thirty refreshes that brought something new from F1DB, each with the F1DB release it came '
+  + 'from. “Also moved” counts the session and standings rows added, changed or removed for races that '
+  + 'had a result already; a change anywhere else, such as to a driver’s career total, is not counted. A morning that found nothing new is not listed.'
 
 export const HISTORY_HEADING = 'Released versions'
 
@@ -259,11 +369,18 @@ export const feedRights = (sourcesUrl) =>
   `full attribution at ${sourcesUrl}. Unaffiliated with Formula One, the FIA or any team.`
 
 export const FEED_SUBTITLE =
-  'Every published state of the Lap Ledger Formula One database: what it holds, and when it last moved. And the result of each race of the latest season, once it is here.'
+  'What the Lap Ledger Formula One database holds, when it last moved, what each of the last thirty refreshes moved, and every release. And the result of each race of the latest season, once it is here.'
+
+/** The columns of the table of refreshes, shared by the app and the prerenderer. */
+export const REFRESH_COLUMNS = [
+  { key: 'built', rowHeader: true, label: 'Built', date: 'short' },
+  { key: 'moved', label: 'What moved', align: 'prose' },
+  { key: 'f1db', label: 'F1DB release' },
+]
 
 /** The columns of the release table, shared by the app and the prerenderer. */
 export const RELEASE_COLUMNS = [
   { key: 'version', rowHeader: true, label: 'Version' },
   { key: 'published', label: 'Published', date: 'short' },
-  { key: 'title', label: 'What changed' },
+  { key: 'title', label: 'What changed', align: 'prose' },
 ]

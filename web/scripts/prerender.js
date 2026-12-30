@@ -192,6 +192,9 @@ import {
   FEED_TITLE,
   HISTORY_HEADING,
   HISTORY_NOTE,
+  REFRESHES_HEADING,
+  REFRESHES_NOTE,
+  REFRESH_COLUMNS,
   RELEASES,
   RELEASE_COLUMNS,
   currentBuild,
@@ -200,6 +203,7 @@ import {
   feedRights,
   feedTimeline,
   raceEntry,
+  refreshRows,
 } from '../src/lib/changes.js'
 import {
   CALENDAR_FILE,
@@ -6197,12 +6201,12 @@ page({
   // is this day's midnight); the app reads the reader's date instead.
   const late = lateNotice(lateRaces(all(UNRESULTED), BUILT))
   const now = currentBuild({ version: META.version, built: META.built, figures })
-  // The feed's entries and the table's rows are deliberately not the same
-  // list. The table is the release history - every tagged release, including
-  // the one the current build happens to be - and Changes.jsx renders exactly
-  // the same array, so the static page and the app agree row for row. The feed
-  // drops a release that IS the current build, because the current entry
-  // already carries that pair and a reader would otherwise be told twice.
+  // The feed's entries and the tables' rows are deliberately not the same
+  // list. The tables are the refreshes and the release history - each whole,
+  // including the one the current build happens to be - and Changes.jsx
+  // renders exactly the same arrays, so the static page and the app agree row
+  // for row. The feed gives a build one entry, so a refresh or a release that
+  // IS the current build is said in the current entry (feedEntries, SD-23).
   // The races of the latest season join the builds here and only here
   // (SD-28): lib/changes.js says why the page does not list them.
   const timeline = feedTimeline(feedEntries(now), all(RACE_RESULTS).map(raceEntry))
@@ -6249,6 +6253,8 @@ page({
       <h2>${esc(FEED_HEADING)}</h2>
       <p class="measure">${esc(FEED_NOTE)} <a href="${esc(href(FEED_FILE))}">${esc(FEED_LINK_TEXT)}</a>.</p>
       ${calendarNote()}
+      <h2>${esc(REFRESHES_HEADING)}</h2>
+      ${fromColumns(REFRESH_COLUMNS, refreshRows(), {}, { unfolded: UNFOLDED.reference, footer: REFRESHES_NOTE })}
       <h2>${esc(HISTORY_HEADING)}</h2>
       ${fromColumns(RELEASE_COLUMNS, RELEASES, {}, { unfolded: UNFOLDED.reference, footer: HISTORY_NOTE })}`,
   })
@@ -6274,8 +6280,8 @@ page({
     <link rel="alternate" type="text/html" href="${esc(e.path ? `${ORIGIN}${href(e.path)}` : changesUrl)}" />
     <summary>${esc(
       e.summary ? e.summary : e.isCurrent
-        ? `Database v${e.version}, built ${e.built}: ${e.figures.races_run.toLocaleString()} races run of ${e.figures.races.toLocaleString()} on the calendar, ${e.figures.entries.toLocaleString()} race entries, ${e.figures.qualifying.toLocaleString()} qualifying rows, ${e.figures.open_discrepancies.toLocaleString()} open disagreements and ${e.figures.open_gaps.toLocaleString()} known gaps.`
-        : `Released ${e.published}, built ${e.built}.`,
+        ? `Database v${e.version}, built ${e.built}: ${e.figures.races_run.toLocaleString()} races run of ${e.figures.races.toLocaleString()} on the calendar, ${e.figures.entries.toLocaleString()} race entries, ${e.figures.qualifying.toLocaleString()} qualifying rows, ${e.figures.open_discrepancies.toLocaleString()} open disagreements and ${e.figures.open_gaps.toLocaleString()} known gaps.${e.moved ? ` ${e.moved}` : ''}`
+        : `Released ${e.published}, built ${e.built}.${e.moved ? ` ${e.moved}` : ''}`,
     )}</summary>
   </entry>`
 

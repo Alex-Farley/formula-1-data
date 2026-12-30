@@ -27,7 +27,9 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { COLOURS } from '../src/lib/racingColours.js'
+import { REFRESHES_NOTE, RELEASES } from '../src/lib/changes.js'
 import { LAST_CHECKED } from '../src/lib/refresh.js'
+import { REFRESHES } from '../src/lib/refreshes.js'
 import { DOCUMENTS, FOOTER_PRIVACY, FOOTER_PRIVACY_LINK, IN_THIS_TAB, LABELS, REPLACED } from '../src/lib/site.js'
 import { FOLD_NOUN, FOLD_TO, UNFOLDED, groupFault, groupRuns } from '../src/lib/table.js'
 import { measurement } from '../scripts/measurement.js'
@@ -1786,6 +1788,38 @@ describe('the workflow can still stamp the check date it publishes (SD-25)', () 
   it('and what is committed today is an ISO day, not a placeholder', () => {
     assert.match(LAST_CHECKED, /^\d{4}-\d{2}-\d{2}$/)
     assert.ok(!Number.isNaN(Date.parse(`${LAST_CHECKED}T00:00:00Z`)), `${LAST_CHECKED} is not a date`)
+  })
+})
+
+/*
+ * SD-23. The record behind /changes and the feed: refreshes in a window the
+ * tool keeps, releases for good. The page says "thirty" and the tool counts
+ * it; and a release is appended by hand, which four were not between v2.26
+ * and v2.29, so the id ledger - which every tagged release is written into
+ * before the next can go out - says which is the newest.
+ */
+describe('the record of refreshes and releases (SD-23)', () => {
+  it('holds no more refreshes than the tool keeps, which is the number the page says', () => {
+    const window = read(join(web, '..', 'tools', 'refresh_log.py')).match(/^WINDOW = (\d+)$/m)
+    assert.equal(window?.[1], '30')
+    assert.match(REFRESHES_NOTE, /^Up to the last thirty refreshes/)
+    assert.ok(REFRESHES.length >= 1 && REFRESHES.length <= 30, `${REFRESHES.length} refreshes`)
+  })
+
+  it('has each build once, newest first', () => {
+    const pairs = REFRESHES.map((r) => `${r.version}/${r.built}`)
+    assert.equal(new Set(pairs).size, pairs.length)
+    const days = REFRESHES.map((r) => r.built)
+    assert.deepEqual(days, [...days].sort().reverse())
+  })
+
+  it('has every release the id ledger has taken in', () => {
+    const ledger = read(join(web, '..', 'data', 'ids', 'races.txt')).match(/^# release: (\S+)$/m)
+    assert.ok(ledger, 'data/ids/races.txt no longer names its release')
+    assert.ok(
+      RELEASES.some((r) => r.version === ledger[1]),
+      `v${ledger[1]} is tagged and is not in RELEASES: append it to web/src/lib/changes.js`,
+    )
   })
 })
 

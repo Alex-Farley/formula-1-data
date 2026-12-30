@@ -30,6 +30,8 @@ change a refresh makes:
   file that is code (harvest/append.py) is on the list.
 - build.py and web/src/lib/refresh.js only where the one dated line differs
   and the rest of the file is the checkout's, byte for byte.
+- web/src/lib/refreshes.js only as the checkout's list with one refresh
+  recorded on top (tools/refresh_log.py, SD-23), in a line that tool writes.
 - the documents tools/readme_figures.py writes only where the text outside
   its figure spans is unchanged; verify.py checks what is inside them.
 
@@ -45,6 +47,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import readme_figures  # noqa: E402  (the documents it writes, and its span syntax)
+import refresh_log  # noqa: E402  (the file it writes, and what one refresh may change in it)
 
 ARTEFACTS = ("f1.db", "f1-geometry.db", "f1_compat.json", "checks.txt")
 HARVEST = re.compile(r"harvest/[A-Za-z0-9_-]+\.txt")
@@ -63,7 +66,7 @@ TREE = "tree"
 
 def allowed(path):
     return (path in ARTEFACTS or path in DOCUMENTS or path in ONE_LINE
-            or HARVEST.fullmatch(path) is not None)
+            or path == refresh_log.FILE or HARVEST.fullmatch(path) is not None)
 
 
 def _blank_spans(text):
@@ -75,7 +78,7 @@ def problem(path, new, old):
     the checkout does not have) at `path`, or None if it may."""
     if not allowed(path):
         return "is not a path a refresh writes"
-    if path not in ONE_LINE and path not in DOCUMENTS:
+    if path in ARTEFACTS or HARVEST.fullmatch(path):
         return None
     if old is None:
         return "is new, and a refresh only rewrites it"
@@ -83,6 +86,8 @@ def problem(path, new, old):
         new_text, old_text = new.decode("utf-8"), old.decode("utf-8")
     except UnicodeDecodeError:
         return "is not UTF-8"
+    if path == refresh_log.FILE:
+        return refresh_log.problem(new_text, old_text)
     if path in ONE_LINE:
         line = ONE_LINE[path]
         a, b = old_text.split("\n"), new_text.split("\n")

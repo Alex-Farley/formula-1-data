@@ -18,8 +18,12 @@ import {
   FEED_NOTE,
   HISTORY_HEADING,
   HISTORY_NOTE,
+  REFRESHES_HEADING,
+  REFRESHES_NOTE,
+  REFRESH_COLUMNS,
   RELEASES,
   RELEASE_COLUMNS,
+  refreshRows,
 } from '../lib/changes.js'
 import { LATEST, SHAPE, UNRESULTED } from '../queries/changes.js'
 
@@ -28,8 +32,8 @@ import { ONWARD, TRAIL } from '../lib/wayfinding.js'
  * What changed (SD-20).
  *
  * The app's half of the page scripts/prerender.js writes. Both read the same
- * figures out of queries/changes.js and the same words and the same release
- * record out of lib/changes.js, so the page a crawler is served and the page a
+ * figures out of queries/changes.js and the same words and the same record of
+ * refreshes and releases out of lib/changes.js, so the page a crawler is served and the page a
  * reader ends up looking at cannot say different things.
  *
  * The feed itself is a build artefact — prerender writes dist/feed.xml — so
@@ -136,6 +140,10 @@ export default function Changes() {
           {FEED_NOTE} <a href={`${import.meta.env.BASE_URL}${FEED_FILE}`}>{FEED_LINK_TEXT}</a>.
         </p>
         <CalendarNote />
+      </Section>
+
+      <Section title={REFRESHES_HEADING}>
+        <DataTable unfolded={UNFOLDED.reference} columns={REFRESH_COLUMNS} rows={refreshRows()} footer={REFRESHES_NOTE} />
       </Section>
 
       <Section title={HISTORY_HEADING}>

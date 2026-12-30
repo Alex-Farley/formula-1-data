@@ -245,6 +245,15 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: python3 tools/refresh_hold.py
 
+      # THE RECORD (SD-23). One line in web/src/lib/refreshes.js saying what
+      # this refresh moved - the races whose result arrived, and the rows
+      # that moved for races that had one - read from the f1.db just verified and the
+      # one HEAD holds. /changes and feed.xml list the last thirty; without it
+      # the next refresh would replace this one's entry and leave no trace.
+      - name: Record what the refresh moved
+        if: steps.hold.outputs.changed == 'true'
+        run: python3 tools/refresh_log.py
+
       - name: Unit-test the loaders
         if: steps.hold.outputs.changed == 'true'
         run: python3 -m unittest discover -s tests

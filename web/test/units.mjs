@@ -311,7 +311,16 @@ import { GRACE_DAYS, LATE_NOTE, lateDays, lateLine, lateNotice, lateRaces, raceD
 import { RACE_RESULTS, UNRESULTED } from '../src/queries/changes.js'
 import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS } from '../src/queries/sessions.js'
 import { seasonCalendar, subscribeUrl } from '../src/lib/calendar.js'
-import { currentBuild, entryId, feedEntries, feedTimeline, raceEntry } from '../src/lib/changes.js'
+import {
+  MOVED_NOUNS,
+  currentBuild,
+  entryId,
+  feedEntries,
+  feedTimeline,
+  raceEntry,
+  refreshEntry,
+  refreshMoved,
+} from '../src/lib/changes.js'
 import {
   DECADE_DRAWN,
   LEADERS_DRAWN,
@@ -8381,5 +8390,61 @@ describe('which rounds the calendar and the feed carry (SD-28), on a database wr
     const timeline = feedTimeline(feedEntries(now), races)
     assert.deepEqual(timeline.slice(0, 3).map((e) => e.id ?? entryId(e)), [entryId(now), 'same-day', 'before'])
     assert.deepEqual(timeline.map((e) => e.published), timeline.map((e) => e.published).sort().reverse())
+  })
+})
+
+describe('the refreshes the feed keeps (SD-23)', () => {
+  const refresh = (version, built, results = [], moved = {}) => ({ version, built, f1db: 'v2030.1.0', results, moved })
+  const release = (version, built, published) => ({ version, built, published, title: `v${version}` })
+
+  it('says what one moved: the results, the rows of other races, both or neither', () => {
+    assert.equal(refreshMoved(refresh('1.0', '2030-01-01', ['2030 A Grand Prix'])), 'Result of the 2030 A Grand Prix.')
+    assert.equal(
+      refreshMoved(refresh('1.0', '2030-01-01', ['2030 A Grand Prix', '2030 B Grand Prix'], { race_entries: 1 })),
+      'Results of the 2030 A Grand Prix and 2030 B Grand Prix. Also moved: 1 race entry.',
+    )
+    assert.equal(
+      refreshMoved(refresh('1.0', '2030-01-01', [], { qualifying: 1, pit_stops: 1072, standings: 23 })),
+      'No new race result. Also moved: 1 qualifying row, 1,072 pit stops and 23 standings rows.',
+    )
+    assert.equal(
+      refreshMoved(refresh('1.0', '2030-01-01')),
+      'No new race result, and no change to an earlier one.',
+    )
+    assert.equal(refreshEntry(refresh('1.0', '2030-01-01')).title, 'Data refreshed 2030-01-01: no new race result')
+  })
+
+  it('has a noun for every table the tool counts, and no other', () => {
+    const tool = readFileSync(new URL('../../tools/refresh_log.py', import.meta.url), 'utf8')
+    const sessions = tool.match(/^SESSIONS = \(([\s\S]*?)\)$/m)[1]
+    assert.match(tool, /^TABLES = \(\*SESSIONS, "standings"\)$/m)
+    assert.deepEqual(Object.keys(MOVED_NOUNS), [...[...sessions.matchAll(/"(\w+)"/g)].map((m) => m[1]), 'standings'])
+  })
+
+  it('keeps each superseded refresh, and gives a build that is also a release or the current one a single entry', () => {
+    const refreshes = [
+      refresh('1.1', '2030-03-01', ['2030 C Grand Prix']),
+      refresh('1.1', '2030-02-01', ['2030 B Grand Prix']),
+      refresh('1.0', '2030-01-01', ['2030 A Grand Prix']),
+    ]
+    const releases = [release('1.0', '2030-01-01', '2030-01-05')]
+    const now = currentBuild({ version: '1.1', built: '2030-03-01', figures: {} })
+    const entries = feedEntries(now, { refreshes, releases })
+    assert.deepEqual(entries.map(entryId), [entryId(now), entryId(refreshes[1]), entryId(releases[0])])
+    assert.equal(entries[0].isCurrent, true)
+    assert.equal(entries[0].moved, 'Result of the 2030 C Grand Prix.')
+    assert.equal(entries[0].title, refreshEntry(refreshes[0]).title)
+    assert.equal(entries[1].title, 'Data refreshed 2030-02-01: 2030 B Grand Prix')
+    assert.equal(entries[1].summary, 'Refreshed from F1DB v2030.1.0. Result of the 2030 B Grand Prix.')
+    assert.equal(entries[2].title, 'v1.0')
+    assert.equal(entries[2].moved, 'Result of the 2030 A Grand Prix.')
+  })
+
+  it('dates the current build by its release where it is one, and says nothing moved where no refresh made it', () => {
+    const now = currentBuild({ version: '1.2', built: '2030-03-01', figures: {} })
+    const [entry] = feedEntries(now, { refreshes: [], releases: [release('1.2', '2030-03-01', '2030-03-09')] })
+    assert.equal(entry.published, '2030-03-09')
+    assert.equal(entry.title, 'Database v1.2, built 2030-03-01')
+    assert.equal(entry.moved, undefined)
   })
 })

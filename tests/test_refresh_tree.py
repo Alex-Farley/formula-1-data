@@ -6,8 +6,9 @@ WHY THIS FILE EXISTS
     build's changes only through .github/scripts/refresh_tree.py. That
     script is the whole of the boundary, so these tests are about what it
     refuses: a path a refresh does not write, a dated file changed beyond
-    its date, a document changed outside its figure spans, a symlink, a
-    file the list does not name. And about what it must let through, read
+    its date, a document changed outside its figure spans, a record of
+    refreshes changed beyond its newest line, a symlink, a file the list
+    does not name. And about what it must let through, read
     against the real files, so a refresh is never refused for being one.
 
     The last class reads the workflow: no job that runs npm may hold the
@@ -48,6 +49,14 @@ def stamped(path, day="2099-12-31"):
                   f"export const LAST_CHECKED = '{day}'", text).encode()
 
 
+def recorded():
+    """The record of refreshes with another on it, as the workflow leaves it."""
+    log = tree.refresh_log
+    return log.recorded(real(log.FILE).decode("utf-8"), {
+        "built": "2099-12-31", "version": "9.9", "f1db": "v2099.1.0",
+        "results": ["2099 Monaco Grand Prix"], "moved": {"pit_stops": 2}}).encode()
+
+
 class WhatARefreshChangesIsLetThrough(unittest.TestCase):
     def test_the_dated_lines_as_the_workflow_writes_them(self):
         for path in DATED:
@@ -63,6 +72,10 @@ class WhatARefreshChangesIsLetThrough(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertGreater(n, 0, "no figure spans; is this still a document the tool writes?")
                 self.assertIsNone(tree.problem(path, moved.encode(), real(path)))
+
+    def test_the_refresh_recorded_on_top(self):
+        path = tree.refresh_log.FILE
+        self.assertIsNone(tree.problem(path, recorded(), real(path)))
 
     def test_the_harvest_and_the_artefacts_whole(self):
         for path in ("harvest/race_results.txt", "harvest/a_new_file.txt", *tree.ARTEFACTS):
@@ -88,6 +101,13 @@ class WhatARefreshDoesNotChangeIsRefused(unittest.TestCase):
                 lines = stamped(path).split(b"\n")
                 lines[0] += b" "
                 self.assertIsNotNone(tree.problem(path, b"\n".join(lines), real(path)))
+
+    def test_the_record_of_refreshes_changed_beyond_its_newest_line(self):
+        # What a line may hold is tests/test_refresh_log.py's.
+        path = tree.refresh_log.FILE
+        self.assertIsNotNone(tree.problem(path, recorded() + b"alert(1)\n", real(path)))
+        self.assertIsNotNone(tree.problem(path, recorded(), None))
+        self.assertIsNotNone(tree.problem(path, b"\xff", real(path)))
 
     def test_a_document_changed_outside_its_spans(self):
         text = real("README.md").decode("utf-8")
@@ -202,6 +222,19 @@ class PackThenApply(unittest.TestCase):
             with open(os.path.join(self.pack, tree.LIST), "a") as f:
                 f.write("web/package.json\n")
         self.tampered(relist)
+
+
+class TheRefreshIsRecorded(unittest.TestCase):
+    """SD-23. After the rebuild it reads, and before the pack it crosses in."""
+
+    def test_the_step_runs_between_the_rebuild_and_the_pack(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "refresh.yml"), encoding="utf-8") as f:
+            text = f.read()
+        steps = [text.index(f"run: python3 {command}") for command in (
+            "tools/refresh_hold.py", "tools/refresh_log.py", "-B .github/scripts/refresh_tree.py pack")]
+        self.assertEqual(steps, sorted(steps))
+        step = text[:steps[1]].rsplit("- name:", 1)[1]
+        self.assertIn("if: steps.hold.outputs.changed == 'true'", step)
 
 
 class NoJobThatRunsNpmHoldsTheToken(unittest.TestCase):
