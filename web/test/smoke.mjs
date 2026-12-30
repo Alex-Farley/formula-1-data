@@ -165,6 +165,8 @@ import {
   SEASON_NOW,
   THIS_WEEKEND,
   chartNotes,
+  countdownWords,
+  daysUntil,
   dbLine,
   homeAhead,
   homeCycle,
@@ -2036,7 +2038,7 @@ try {
           heading: flat(more?.querySelector(':scope > .eyebrow')),
           labels: [...(more?.querySelectorAll(':scope dl.stats dt') ?? [])].map(flat),
           opener: flat(more?.querySelector('.round-panel > h3')),
-          countdown: Boolean(more?.querySelector('.round-panel .countdown .countdown-n')),
+          countdown: flat(more?.querySelector('.round-panel .countdown')),
           band: Boolean(band),
           name: flat(band?.querySelector('.champion-band-text .season-plate-name')),
           credit: flat(band?.querySelector('figure.photo figcaption')),
@@ -2058,7 +2060,15 @@ try {
         }
         if (opener) {
           is(got.opener, `${opener.year} ${opener.name_used}`, `/, ${half}: with every round run, the next panel names the next season's first race`)
-          if (half === 'the app') truthy(got.countdown, `/, ${half}: and counts the days to it`)
+          // The app counts at the reader's date; the static page, which only
+          // knows its build's, states no number that would go stale.
+          if (half === 'the app') {
+            const days = daysUntil(opener.date_iso, await page.evaluate(() => {
+              const d = new Date()
+              return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+            }))
+            is(got.countdown, days ? `${days} ${countdownWords(days, opener.year)}` : '', `/, ${half}: and counts the days to it from the reader's date`)
+          } else is(got.countdown, '', `/, ${half}: and states no count of days, which would be the build's`)
         }
         is(got.band, shown, `/, ${half}: the champion's band stands only with no round left and a photograph that may be shown`)
         if (shown) {
@@ -14448,6 +14458,17 @@ try {
     // still match - its paragraph there, its phrase in it - or it fails and
     // asks to be deleted, but for `optional`, which the data decides.
     const PROSE = {
+      // Between seasons only: the days to the opener are counted at the
+      // reader's date, which the static page does not know (#1694).
+      '/': [
+        {
+          half: 'app',
+          section: homePlateNow()?.name ?? '',
+          drop: /^\d+ days? to the first race of \d{4}$/,
+          why: 'a count of days is the reader’s, not the build’s',
+          optional: true,
+        },
+      ],
       '/seasons/2026': [
         { half: 'app', section: '', drop: 'The grid: ', why: PROSE_DRIFT },
         // While a round is next, and where its circuit has a trace: the
