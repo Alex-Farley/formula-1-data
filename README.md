@@ -1260,10 +1260,12 @@ publishers a check compared, and the SQL that returns the rows they agreed on.
 The tier says what kind of source a row came from, and the build holds it to
 that: no row stands above what its source's authority supports
 (`AUTHORITY_TIERS` in `data/current.py`), and one that stands below is declared
-with the reason (`TIERS_BELOW`). It does not say the row was checked. That is
+with the reason (`TIERS_BELOW`). That is of `confidence` alone:
+`cars.spec_confidence` uses the same words for how well a car's figures were
+read, and is typed. The tier does not say the row was checked. That is
 published beside it: on the tables a check compares with a second source,
 `cross_checked` names the columns of each row one agreed with, and is NULL
-where none is recorded. A row of F1DB's that nothing here checks stays at
+where no agreement is recorded. A row of F1DB's that nothing here checks stays at
 `reference` (`PM-16`).
 See `docs/DERIVED-CONFIDENCE.md`, and `./f1
 licences` for what each source permits.

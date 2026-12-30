@@ -174,7 +174,7 @@ export const PROVENANCE_COLUMNS = [
 ]
 
 export const LADDER_NOTE =
-  'Only an official source — the FIA or formula1.com — carries a row to “verified”. Wikipedia and F1DB reach “reference”, which is not a criticism of either: it means something else would have to check them.'
+  'Only an official source — the FIA or formula1.com — carries a row to “verified”. Wikipedia and F1DB reach “reference”, which is not a criticism of either: neither is the sport\u2019s own record. A second source agreeing with a row does not move it, and is counted under this table instead.'
 
 /**
  * What a second source agreed with, under the ladder (PM-16): for each table
@@ -200,7 +200,7 @@ export const AGREEMENT = `
 `
 export const AGREEMENT_TITLE = 'What a second source agreed with'
 export const AGREEMENT_NOTE =
-  'A level says what kind of source a row came from, not that anything checked it. These are the rows where a second publisher gives at least one of the same facts and agrees. The count is a floor: a comparison nobody recorded is not in it, and a table not listed here has none recorded.'
+  'A level says what kind of source a row came from, not whether a second one agreed. These are the rows where a second publisher gives at least one of the same facts and agrees. The count is a floor: a comparison nobody recorded is not in it, and a table not listed here has none recorded.'
 export const AGREEMENT_COLUMNS = [
   { key: 'tbl', rowHeader: true, label: 'Table' },
   { key: 'held', label: 'Rows', align: 'num' },

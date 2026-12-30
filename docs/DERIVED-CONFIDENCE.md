@@ -598,7 +598,8 @@ names each kind of row that does, by table, authority and tier, with why;
 row above its source's tier cannot be declared at all.
 
 **`cross_checked`** on the ten tables a cross check covers: the columns of the
-row a second source gave too and agreed on, NULL where none is recorded. It
+row a second source gave too and agreed on, NULL where no agreement is
+recorded. It
 answers the grain question by not rounding: a winner's row says
 `finish_position` and claims nothing of its points. It is read from `checks`,
 so it is a floor as that table is, and `verify.py` holds every row of it to the

@@ -1530,7 +1530,7 @@ read the thing beside it, and may want the rest of.
 - **What was checked stands beside the tier** (provisional, PM-16): on a
   driver, constructor, circuit, car or season, the row after *Confidence* is
   *Cross-checked*, naming the figures of that row another
-  publisher gave too, or *nothing recorded*. Words, never a second pill: it
+  publisher gave too, or *no agreement recorded*. Words, never a second pill: it
   is a list of figures, not a level. `lib/crossChecked.js` words it for both
   renderers.
 - **The citation** carries the *Behind this page* sentence on a page about

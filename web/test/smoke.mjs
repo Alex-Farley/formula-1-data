@@ -10714,16 +10714,20 @@ try {
           is(cells[0], 'race_entries', `/data/quality, ${half}: the table most agreed with comes first`)
           is(cells[2], agreed.toLocaleString('en-GB'), `/data/quality, ${half}: and counts its cross-checked rows`)
           for (const [route, said] of [
-            ['/drivers/clark', 'wins, poles, fastest laps'],
-            ['/constructors/brabham', 'nothing recorded'],
+            ['/drivers/clark', ['wins, poles, fastest laps']],
+            ['/constructors/brabham', ['no agreement recorded']],
+            ['/circuits/spa', ['length']],
+            ['/seasons/1988', ['champion, champion\u2019s points, champion\u2019s wins, runner-up']],
+            // The design, then its chassis: four, and the 72E has none on record.
+            ['/cars/lotus-72', ['no agreement recorded', 'no agreement recorded']],
           ]) {
             await tab.goto(`${BASE}${route}`, { waitUntil: 'load' })
             await tab.waitForSelector(`${root} dl.fields`)
             const terms = await tab.$$eval(`${root} dl.fields dt`, (at) =>
               at.map((t) => [t.textContent.trim(), t.nextElementSibling.textContent.trim()]),
             )
-            const tier = terms.findIndex(([label]) => label === 'Confidence')
-            is(terms[tier + 1]?.join(': '), `Cross-checked: ${said}`, `${route}, ${half}: what was checked follows the tier`)
+            const beside = terms.filter(([label], i) => label === 'Cross-checked' && terms[i - 1]?.[0] === 'Confidence')
+            is(beside.map(([, value]) => value).join(' | '), said.join(' | '), `${route}, ${half}: what was checked follows the tier`)
           }
         }
       } finally {

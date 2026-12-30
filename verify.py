@@ -10807,8 +10807,8 @@ def note_claims():
 @section('THE CHECKS SAY WHICH ROWS THEY COVER')
 def checks_say_what_they_cover():
     """`checks` (PM-15) against the checks. A row there says that a second
-    source agreed with these rows of this column, which is what a confidence
-    tier will be derived from (PM-16), so nothing in it is taken on trust: the
+    source agreed with these rows of this column, which is what each row's
+    `cross_checked` is read from (PM-16), so nothing in it is taken on trust: the
     declaration is data/checks.py's, the rows are the ones the check compared
     on this run, and the two sources are two publishers.
 

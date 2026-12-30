@@ -16,7 +16,8 @@
 --               (DA-03). A table given `source` gets it with no edit here.
 --   cross_checked  the columns of this row a second source gave too, and
 --               agreed on, as names separated by ', '; NULL where no
---               comparison is recorded for the row. Read from `checks`, so
+--               agreement is recorded for the row: nobody compared it, or
+--               the two sources differ. Read from `checks`, so
 --               it is a floor, and only on the tables a check there compares
 --               with a second source. It is beside the tier and not part of
 --               it: a tier says what kind of source the row came from

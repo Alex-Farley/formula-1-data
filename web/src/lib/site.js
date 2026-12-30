@@ -503,8 +503,8 @@ export const SELF_DESCRIBING =
  */
 export const CROSS_CHECKED =
   'Figures are compared with an independent source where one is held, and the data says what ' +
-  'that covers: a confidence tier on every row, which columns a second source agreed with, both ' +
-  'readings where a disagreement is recorded, and a register of what nobody has established.'
+  'that covers: a confidence tier on every row, which columns a second source agreed with, each ' +
+  'disagreement on record, and a register of what nobody has established.'
 
 /**
  * Why four tables are empty, stated as the position it is rather than as an
