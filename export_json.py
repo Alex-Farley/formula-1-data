@@ -186,6 +186,9 @@ def main(argv=None):
         "article_images": dump(con, "article_images",
                                "route, article, chassis_id, circuit_id, "
                                "race_id, driver_id, file_name"),
+        # A model's look at the car photographs (PM-07): what article_images
+        # dropped for having no car in it, and what a model could not tell.
+        "image_looks": dump(con, "image_looks", "article"),
         "grands_prix": dump(con, "grands_prix", "first_held"),
         "eras": dump(con, "eras", "from_year"),
         "regulation_changes": dump(con, "regulation_changes", "year, category"),

@@ -89,7 +89,7 @@ already silently dropped three columns once `[D-02]`.
 
 ## Licence classes are machine-readable
 
-`SOURCE_LICENCE` in `data/current.py` classifies all 16 sources as `yes`,
+`SOURCE_LICENCE` in `data/current.py` classifies every source as `yes`,
 `facts-only` or `no`. The build **refuses an unclassified source**, and
 `verify.py` fails on any row citing a `no` source `[D-08]`. `./f1 licences`
 prints the current position. Adding a source means classifying it; there is

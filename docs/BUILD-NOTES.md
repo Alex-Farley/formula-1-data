@@ -424,13 +424,33 @@ disagree. Testing whether the file name mentions the chassis finds 265 of 602,
 because most correct images are filed under the driver —
 `File:Jos_Verstappen_2000_Monza_(cropped).jpg` really is an Arrows A21 — so as
 a rule it would throw away half the good rows. It is stored as `name_matches`
-and **enforced nowhere**. The failure it half-detects is real: the ATS D5
-article leads with
+and **enforced nowhere**. Every row is `unverified`, and `./f1 images` lists
+the ones it does not pass.
+
+**A model has looked at those** (PM-07, 2026-12-30; the maintainer's ruling on
+#241). `harvest/image_looks.txt` holds one verdict a photograph — a car, no
+car, or it could not tell — with the model's id and the day, and
+`source_registry` gives them an entry of their own, of authority `model`. It
+saw them nine to a sheet, each under 500 px wide.
+*No car* drops the photograph from `article_images`; there were two, a drawing
+of the Coloni C3 and a scale model of the Renault RE20. *A car* promotes
+nothing, because a model can see that a car is there and cannot tell one
+chassis from its sibling. A verdict is about one file, so it lapses when the
+article's photograph changes, and `verify.py` warns until the new one has been
+looked at.
+
+The first thing it found was an error of this project's own. These notes, the
+README, `known_gaps` and `source_registry` all said the ATS D5 article leads
+with a photograph of officials and police. The claim was read off the file's
+name:
 
     File:Grand_Prix_van_NL_op_circuit_van_Zandvoort_nr._10_,_11_officials_en_politie...
 
-which is a photograph of officials and police. Every row is `unverified`, and
-`./f1 images` lists the 337 for someone to look at.
+The name is the archive's caption for a set of frames, in which 10 and 11 are
+the officials. The picture itself is of two cars in a corner, which
+Commons describes as Slim Borgudd ahead of Eliseo Salazar at the 1981 Dutch
+Grand Prix. The D5 is held here as a 1982 car, so whether the yellow one is a
+D5 is still not established.
 
 ### Centrelines: the check fired on the first circuit tried
 

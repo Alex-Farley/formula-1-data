@@ -103,6 +103,11 @@ FIGURES = {
     # the view known_gaps #11 sends the reader to - counted off the view so
     # the sentence and the list it names cannot part.
     "images_to_check": "SELECT COUNT(*) FROM v_images_to_check",
+    # What a model has looked at (PM-07), and the two verdicts that say
+    # something other than that a car is there.
+    "images_looked": "SELECT COUNT(*) FROM image_looks",
+    "images_no_car": "SELECT COUNT(*) FROM image_looks WHERE verdict = 'no_car'",
+    "images_cannot_tell": "SELECT COUNT(*) FROM image_looks WHERE verdict = 'cannot_tell'",
     # The complement of known_gaps #3's measure in data/harvest.py GAP_RACES:
     # a completed race no winner of which lacks a chassis. The gap's
     # races_affected and this sum to races_completed, so the page's two
@@ -135,7 +140,7 @@ FIGURES = {
 # source_authorities' values, which source_registry.authority may hold. It sits at index 4
 # of every SOURCE_REGISTRY tuple, which is what makes it the cheapest proof
 # that the prose indices below still point where they say.
-AUTHORITY = ("official", "reference", "authored", "forbidden")
+AUTHORITY = ("official", "reference", "authored", "model", "forbidden")
 
 
 def _source_registry_literals():

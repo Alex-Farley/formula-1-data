@@ -7433,6 +7433,20 @@ def provenance_resolves():
             over.append(f"{t}: {n}")
     check("no authored row sits above 'medium'", not over, "; ".join(over))
 
+    # PM-07. The same of a model's reading, one rung lower.
+    over, read = [], 0
+    for (t,) in con.execute("""SELECT tp.tbl FROM table_provenance tp
+            JOIN source_registry s ON s.id = tp.source_id
+            WHERE s.authority = 'model'"""):
+        n, high = con.execute(f"""SELECT COUNT(*), COALESCE(SUM(confidence IN
+            (SELECT confidence FROM provenance WHERE rank < 5)), 0)
+            FROM "{t}\"""").fetchone()
+        read += n
+        if high:
+            over.append(f"{t}: {high}")
+    check("no row resting on a model's reading sits above 'unverified'",
+          read > 0 and not over, "; ".join(over) or f"{read} rows")
+
     auth = con.execute("""SELECT s.authority, COUNT(*) n FROM table_provenance tp
         JOIN source_registry s ON s.id = tp.source_id
         GROUP BY 1 ORDER BY n DESC""").fetchall()
@@ -7644,8 +7658,9 @@ def tier_sources():
 def vocabulary_definitions():
     # DA-41. The foreign keys hold the spelling of an authority and of a
     # circuit type. These hold the definitions to the rows, where one says
-    # something of them. provenance_resolves holds the other two authorities'
-    # (nothing cites a forbidden source, nothing authored is above 'medium').
+    # something of them. provenance_resolves holds the other three authorities'
+    # (nothing cites a forbidden source, nothing authored is above 'medium',
+    # nothing a model read is above 'unverified').
     from data.circuits import CIRCUIT_TYPES_NAME as named
     over, read = [], 0
     for (t,) in con.execute("""SELECT name FROM sqlite_master WHERE type='table'
@@ -8269,7 +8284,10 @@ def the_full_classification():
         ("chassis", "wheelbase_mm", 346, "harvest/car_specs.txt"),
         # `article` is filled only on the article route, `chassis_id` only on
         # the category route (AF-42), so each floor names one harvest.
-        ("article_images", "article", 623, "harvest/article_images.txt"),
+        # PM-07 lowered it 623 -> 621, by the maintainer's ruling of
+        # 2026-12-30 on #241: a photograph a model saw no car in is dropped,
+        # and there were two. The harvest still carries both.
+        ("article_images", "article", 621, "harvest/article_images.txt"),
         ("article_images", "chassis_id", 118, "harvest/category_images.txt"),
         # VD-61's two: `circuits.article` is filled from the mapping, and
         # `circuit_id` on the circuit route, 19 rows, and on AF-97's gallery,
@@ -9966,6 +9984,48 @@ def illustration_and_geometry():
         unnamed = con.execute("SELECT COUNT(*) FROM article_images "
                               "WHERE route = 'article' "
                               "AND name_matches = 0").fetchone()[0]
+        # PM-07. A model looked at the ones whose file name does not name the
+        # car, and its verdict has one consequence: no car, no photograph.
+        # Read against the harvest, not against build.py's own arithmetic:
+        # each verdict is on the file the harvest gives the article, and the
+        # article route holds every harvested file but the ones with no car.
+        harvested = {r["article"]: r["file_name"] for r in H.load_article_images()
+                     if con.execute("SELECT 1 FROM chassis WHERE article = ?",
+                                    (r["article"],)).fetchone()}
+        held = dict(con.execute("SELECT article, file_name FROM article_images "
+                                "WHERE route = 'article'").fetchall())
+        looked = con.execute("SELECT article, file_name, verdict "
+                             "FROM image_looks").fetchall()
+        off = [f"{r['article']}: the look was at {r['file_name']}"
+               for r in looked if harvested.get(r["article"]) != r["file_name"]]
+        check("every model's look is at the photograph its article carries",
+              not off, "; ".join(off[:3]) or f"{len(looked)} looked at")
+        # And each stored verdict is the file's, word for word: one changed in
+        # the database alone would otherwise say something no model said.
+        columns = ("article", "file_name", "verdict", "seen", "looked_by",
+                   "looked_on")
+        given = {tuple(r[c] for c in columns) for r in H.load_image_looks()
+                 if harvested.get(r["article"]) == r["file_name"]}
+        stored = {tuple(r) for r in con.execute(
+            f"SELECT {', '.join(columns)} FROM image_looks")}
+        off = sorted({r[0] for r in given ^ stored})
+        check("every model's verdict is the one harvest/image_looks.txt gives",
+              not off, "; ".join(off[:3]) or f"{len(stored)} verdicts")
+        empty = {r["article"] for r in looked if r["verdict"] == "no_car"}
+        off = sorted(a for a in set(harvested) | set(held)
+                     if held.get(a) != (None if a in empty else harvested.get(a)))
+        check("the photographs dropped are exactly those a model saw no car in",
+              not off, "; ".join(off[:3]) or f"{len(empty)} dropped")
+        raised = [a for (a,) in con.execute(
+            "SELECT i.article FROM article_images i JOIN image_looks l "
+            "ON l.article = i.article WHERE i.confidence <> 'unverified'")]
+        check("a model's look has promoted no photograph above 'unverified'",
+              not raised, "; ".join(raised[:3]))
+        unlooked = con.execute("SELECT COUNT(*) FROM v_images_to_check "
+                               "WHERE model_verdict IS NULL").fetchone()[0]
+        warn("a model has looked at every photograph whose file name does "
+             "not name the car", unlooked == 0, f"{unlooked} not looked at")
+
         warn("no image has been promoted above 'unverified' without a person",
              promoted == 0,
              f"{unnamed} of {narticle} do not name the car in the file name; "

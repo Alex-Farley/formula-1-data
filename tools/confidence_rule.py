@@ -61,7 +61,7 @@ LADDER = ["verified", "high", "reference", "medium", "unverified",
 
 
 def authority(con, source, tbl):
-    """A: official | reference | authored | forbidden | None.
+    """A: official | reference | authored | model | forbidden | None.
 
     A row's own `source` first, by longest matching registry url then by
     source_patterns; failing that, the provenance declared for its table.

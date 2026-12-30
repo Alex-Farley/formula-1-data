@@ -2936,10 +2936,9 @@ const CARD_WIDTH = 1200
  *
  * Only a `name_matches = 1` photograph becomes the card. `name_matches = 0`
  * means the file name does not name the car, and while most of those are still
- * the right car filed under the driver, one of them leads its article with a
- * picture of police officers. On the page that is a labelled risk the reader
- * can see; on a share card it is the whole impression, unlabelled, in somebody
- * else's feed.
+ * the right car filed under the driver, nobody has confirmed which. On the
+ * page that is a labelled risk the reader can see; on a share card it is the
+ * whole impression, unlabelled, in somebody else's feed.
  */
 /**
  * The photographs section itself, as components/Photographs.jsx draws it.

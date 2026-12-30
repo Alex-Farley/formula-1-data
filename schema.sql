@@ -1251,7 +1251,9 @@ CREATE TABLE chassis (
 -- source to disagree. Testing whether the file name mentions the chassis
 -- finds under half the correct images - most are filed under the driver -
 -- so name_matches is RECORDED AND ENFORCED NOWHERE. These rows are
--- 'unverified' because that is what they are.
+-- 'unverified' because that is what they are. What a model saw in the ones
+-- the test does not pass is in image_looks, below: a photograph it saw no
+-- car in is not here, and every other stays where it was, at 'unverified'.
 --
 -- A second route (AF-42) reaches the chassis no article describes: a
 -- Wikimedia Commons category named for the chassis. Its claim is weaker -
@@ -1372,6 +1374,41 @@ CREATE TABLE article_images (
     UNIQUE (race_id, file_name),
     -- And a circuit's, across its two routes.
     UNIQUE (circuit_id, file_name)
+);
+
+-- What a MODEL saw in a car article's photograph (PM-07). Not a person's
+-- look, and recorded as a model's: `looked_by` is the model's own id, and the
+-- table's source is a registry entry of its own, of authority 'model'. It
+-- was shown the file's thumbnail beside the article's title and the file's
+-- name, for the photographs whose file name does not name the car.
+--
+-- A verdict changes one thing. 'no_car' drops the photograph: build.py keeps
+-- it out of article_images, and the row here is the record of why. Nothing
+-- is promoted by a look, so a photograph with a car in it stays at
+-- 'unverified' in article_images, and so does the verdict itself.
+--
+-- A verdict is about one file. When an article's photograph changes, the
+-- verdict on the old one lapses and has no row here until something looks
+-- at the new one.
+--
+-- Grain: one row per car article whose photograph a model has looked at.
+-- Key: article.
+CREATE TABLE image_looks (
+    article         TEXT PRIMARY KEY,          -- joins chassis.article
+    file_name       TEXT NOT NULL,             -- the file looked at, 'File:...' as Commons spells it
+    -- 'shows_car': a car is the subject and nothing seen says it is not the
+    -- article's. NOT that it is that chassis: a model cannot tell one from
+    -- its sibling. 'no_car': no actual car is in it - people, a place, a
+    -- drawing, a scale model. 'cannot_tell': a car is in it, and whether it
+    -- is the article's could not be told.
+    verdict         TEXT NOT NULL CHECK (verdict IN ('shows_car', 'no_car', 'cannot_tell')),
+    -- What was in the picture, in the model's words. NULL only on
+    -- 'shows_car': the other two have to say why.
+    seen            TEXT,
+    looked_by       TEXT NOT NULL,             -- the model's id
+    looked_on       TEXT NOT NULL,             -- YYYY-MM-DD
+    confidence      TEXT NOT NULL DEFAULT 'unverified' REFERENCES provenance(confidence),
+    CHECK (verdict = 'shows_car' OR seen IS NOT NULL)
 );
 
 -- The circuit route keeps one photograph a circuit, which the page heads
@@ -3074,14 +3111,22 @@ WHERE ch.car_id IS NOT NULL AND i.route = 'article';
 
 -- The images whose file name does not mention the car. NOT a list of wrong
 -- images - most are correct and simply filed under the driver - but it is
--- where a wrong one will be, and it is the only handle there is. The
--- article route only: every category-route row needs a person anyway.
+-- where a wrong one will be. The article route only: every category-route
+-- row needs a person anyway. `model_verdict` and `model_saw` are what a model
+-- made of the picture (image_looks), and a row stays here whatever it said,
+-- because a model's look is not a person's. Worst first: a file no model has
+-- looked at, then one it could not tell, then the rest, each by how many
+-- chassis depend on the article.
 CREATE VIEW v_images_to_check AS
 SELECT i.article, i.file_name, i.licence, i.description_url,
-       (SELECT COUNT(*) FROM chassis ch WHERE ch.article = i.article) AS chassis
+       (SELECT COUNT(*) FROM chassis ch WHERE ch.article = i.article) AS chassis,
+       l.verdict AS model_verdict, l.seen AS model_saw
 FROM article_images i
+LEFT JOIN image_looks l ON l.article = i.article AND l.file_name = i.file_name
 WHERE i.name_matches = 0 AND i.route = 'article'
-ORDER BY chassis DESC, i.article;
+ORDER BY CASE WHEN l.verdict IS NULL THEN 0
+              WHEN l.verdict = 'cannot_tell' THEN 1 ELSE 2 END,
+         chassis DESC, i.article;
 
 -- Countries ranked by how much championship racing they have held.
 CREATE VIEW v_circuits_by_country AS

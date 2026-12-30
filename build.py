@@ -1162,8 +1162,23 @@ def _stage_11_car_photographs(b):
     # only where it was written.
     known_articles = {r[0] for r in cur.execute(
         "SELECT DISTINCT article FROM chassis WHERE article IS NOT NULL")}
+    article_images = HV.load_article_images()
+
+    # What a model saw in the ones whose file name does not name the car
+    # (PM-07). A verdict is about one file, so one on a file the article no
+    # longer carries has lapsed: it is passed over and counted, never a stop,
+    # because an article changing its photograph is an ordinary day.
+    carried = {im.get("article"): im.get("file_name") for im in article_images
+               if im.get("article") in known_articles}
+    looks = [r for r in HV.load_image_looks()
+             if carried.get(r["article"]) == r["file_name"]]
+    cur.executemany("""INSERT INTO image_looks (article, file_name, verdict,
+        seen, looked_by, looked_on) VALUES (:article, :file_name, :verdict,
+        :seen, :looked_by, :looked_on)""", looks)
+    no_car = {r["article"] for r in looks if r["verdict"] == "no_car"}
+
     img_rows = img_skipped = 0
-    for im in HV.load_article_images():
+    for im in article_images:
         article = im.get("article")
         # An image for an article no chassis claims describes nothing this
         # database holds. That is not an error in the file - the spec harvest
@@ -1171,6 +1186,10 @@ def _stage_11_car_photographs(b):
         # but it is not a row either.
         if article not in known_articles:
             img_skipped += 1
+            continue
+        # Nothing to show the reader of a car: the maintainer's ruling on
+        # PM-07. image_looks keeps the file and what was seen in it.
+        if article in no_car:
             continue
         # A local en.wikipedia.org upload is local BECAUSE it is non-free.
         if im.get("repository") != "shared":
@@ -1205,7 +1224,8 @@ def _stage_11_car_photographs(b):
                             ).fetchone()[0]
         print(f"  article images: {img_rows} rows, {img_skipped} for "
               f"articles no chassis claims; {named} name the car in the "
-              f"file name and {img_rows - named} do not")
+              f"file name and {img_rows - named} do not; {len(no_car)} "
+              f"dropped, a model having seen no car in them")
 
     # --- the category route (AF-42): a chassis no article describes
     #

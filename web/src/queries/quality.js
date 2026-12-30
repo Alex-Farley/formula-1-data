@@ -83,7 +83,7 @@ export const PHOTOGRAPH_STATS = [
 ]
 
 export const PHOTOGRAPHS_UNNAMED_NOTE =
-  'A photograph whose file name does not name the car is not necessarily the wrong photograph \u2014 most are filed under the driver. But nothing in the database can tell which are not, and one article leads with a picture of police officers, so all of them are held at unverified until someone looks.'
+  'A photograph whose file name does not name the car is not necessarily the wrong photograph \u2014 most are filed under the driver. But nothing in the database can tell which are not. In December 2026 an AI model looked through the ones car articles lead with, and two with no car in them were removed. It could not say which chassis a car is, so the rest are held at unverified until a person looks.'
 
 export const photographsCatalogued = (shown, held) =>
   `Of the photographs counted here, ${shown} are for chassis with no article of their own: Commons editors filed them under a category named for the car, and the file's own name names it too. A category also holds replicas and show cars, so those sit a rung lower, at catalogued, and the car's page marks them so. The category route's other ${held} files do not name the car, and none of them is shown.`

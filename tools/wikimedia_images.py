@@ -137,10 +137,10 @@ source to disagree with. Testing whether the file name mentions the chassis
 finds only 294 of 610, because most correct images are filed under the driver
 - `File:Jos_Verstappen_2000_Monza_(cropped).jpg` really is an Arrows A21 - so
 the test cannot be a rule without discarding half the good rows. It is
-recorded as `name_matches` and enforced nowhere. The failure it half-detects
-is real: the lead image of the ATS D5 article is
-`File:Grand_Prix_van_NL_op_circuit_van_Zandvoort_nr._10_,_11_officials_en_politie...`,
-which is a photograph of officials and police.
+recorded as `name_matches` and enforced nowhere. What a model saw in the
+ones it does not pass is harvest/image_looks.txt (PM-07), and build.py drops one
+it saw no car in; this tool does not read those verdicts and still harvests
+the file.
 
 So these rows enter at `unverified`, which is where this database puts what it
 cannot prove, and `./f1 unverified` lists them for a person to look at. That is

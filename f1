@@ -849,8 +849,9 @@ def main():
     elif cmd == "images":
         # Photographs cannot be verified from inside this database: nothing
         # here constrains what an image shows. This lists the ones whose file
-        # name does not even name the car, which is the only handle there is.
-        rows = c.execute("""SELECT article, file_name, licence, chassis
+        # name does not even name the car, with what a model made of each.
+        rows = c.execute("""SELECT article, file_name, licence, chassis,
+                   model_verdict
             FROM v_images_to_check LIMIT 40""").fetchall()
         total = c.execute("SELECT COUNT(*) FROM article_images "
                           "WHERE route='article'").fetchone()[0]
@@ -862,8 +863,11 @@ def main():
               f"{named} name the car in the file name.")
         print(f"  The other {total - named} may still be correct - most "
               f"correct images are filed under the driver - but nothing")
-        print("  here can tell. All sit at 'unverified'. Worst first by how "
-              "many chassis depend on the article:\n")
+        print("  here can tell. All sit at 'unverified'. The verdict is a "
+              "model's, not a person's: any it")
+        print("  has not looked at come first, then the ones it could not "
+              "tell, then by how many chassis")
+        print("  depend on the article:\n")
         table(rows)
         print(f"\n  {catalogued} more, for chassis with no article, come from a "
               f"Commons category and sit a rung lower,\n  at 'catalogued': "
