@@ -12686,7 +12686,22 @@ try {
       'the first index query failed, and the palette finds no driver',
     )
     await tab.keyboard.press('Escape')
+    // PM-101: the reopened palette used to arrive holding the last search and
+    // clear itself a moment later, taking with it a term filled in between:
+    // three red builds on the check below. So what the field holds is read as
+    // it is put on the page, before a later render can empty it.
+    await tab.evaluate(() => {
+      window.__reopenedWith = null
+      const watch = new MutationObserver(() => {
+        const field = document.querySelector('.palette input')
+        if (!field) return
+        window.__reopenedWith = JSON.stringify(field.value)
+        watch.disconnect()
+      })
+      watch.observe(document.body, { subtree: true, childList: true })
+    })
     await openPalette(tab)
+    is(await tab.evaluate(() => window.__reopenedWith), '""', 'opened again, the field is empty from the moment it appears')
     await tab.fill('.palette input', 'rindt')
     truthy(
       await tab
