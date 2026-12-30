@@ -90,4 +90,4 @@ export const RACES_FOOTER =
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const RACES_LEDE =
-  'Every round of every championship, back to Silverstone in May 1950. Search for a Grand Prix, a circuit or a winner, or pick a decade — then open a race for its full classification, qualifying sheet and, from 1994, its pit stops.'
+  'Every round of every championship, back to Silverstone in May 1950. Open a race for its full classification, its qualifying sheet and, from 1994, its pit stops.'

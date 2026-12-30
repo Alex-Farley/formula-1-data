@@ -87,6 +87,14 @@ export const OUTLINE_SCALE_NOTE =
   'and none of them carries a direction, a position or a start line.'
 
 /**
+ * The line that caveat leaves in place (AF-98), and the name of the
+ * disclosure that holds the rest of it: one name, as a page has one grid of
+ * outlines that needs it.
+ */
+export const OUTLINE_SCALE_LINE = 'These drawings are not to scale.'
+export const OUTLINE_SCALE_HOW = 'What the drawings show'
+
+/**
  * A circuit page's outlines, split into the one it leads with and the rest
  * (VD-37). The lead is the layout of the latest race that names one, run or
  * to come - the one a reader arriving today is looking for - and is drawn
@@ -112,10 +120,11 @@ export const leadOutline = (rows) => {
  * note points there rather than at a drawing in its own section.
  */
 export const OUTLINE_LEAD_NOTE = 'The drawing that opens the page is the latest layout raced or on the calendar here, not the longest.'
-export const circuitOutlinesNote = (count, timeline = false) =>
-  [OUTLINE_SCALE_NOTE, count > 1 ? OUTLINE_LEAD_NOTE : null, timeline ? OUTLINE_FIGURES_NOTE : null]
-    .filter(Boolean)
-    .join(' ')
+export const circuitOutlinesNote = (count, timeline = false) => ({
+  line: timeline ? `${OUTLINE_SCALE_LINE} ${OUTLINE_FIGURES_LINE}` : OUTLINE_SCALE_LINE,
+  how: OUTLINE_SCALE_HOW,
+  more: [OUTLINE_SCALE_NOTE, count > 1 ? OUTLINE_LEAD_NOTE : null, timeline ? OUTLINE_FIGURES_NOTE : null].filter(Boolean).join(' '),
+})
 
 /** The sources page's paragraph: the credit, what it obliges, and what was changed. */
 export const OUTLINES_NOTE = `${OUTLINE_CREDIT}. Carry that credit with any outline you take. Shown here in the site’s own ink at a constant stroke, otherwise as drawn. ${OUTLINE_RULE}`
@@ -129,7 +138,7 @@ export const OUTLINES_NOTE = `${OUTLINE_CREDIT}. Carry that credit with any outl
  * way, and a circuit's own page, where each card carries figures of its own,
  * credits them card by card.
  */
-export const OUTLINE_REGISTER_NOTE = `${OUTLINE_SCALE_NOTE} ${OUTLINES_BY}`
+export const OUTLINE_REGISTER_NOTE = { line: `${OUTLINE_SCALE_LINE} ${OUTLINES_BY}`, how: OUTLINE_SCALE_HOW, more: OUTLINE_SCALE_NOTE }
 
 /**
  * Over a circuit's timeline, where the register's length sits beside F1DB's
@@ -138,6 +147,7 @@ export const OUTLINE_REGISTER_NOTE = `${OUTLINE_SCALE_NOTE} ${OUTLINES_BY}`
  * 10 metres or a turn is a discrepancies row (AF-05), and CIRCUIT_DISAGREEMENTS
  * (queries/circuit.js) puts the open ones over this section.
  */
+export const OUTLINE_FIGURES_LINE = 'Each layout’s listed length is this register’s; the figures under its drawing are F1DB’s.'
 export const OUTLINE_FIGURES_NOTE = 'The length listed with each layout is this register’s, from its own sources; the figures under its drawing are F1DB’s, and at some circuits the two disagree.'
 
 /**
@@ -404,7 +414,11 @@ export const WON_AT_HEADING = 'Circuits won at'
 export const wonAtCount = (circuits) => `${circuits.length} ${circuits.length === 1 ? 'circuit' : 'circuits'}`
 export const winsAt = (n) => `${n} ${n === 1 ? 'win' : 'wins'}`
 export const WON_AT_DRAWN = 'Each drawing is the layout of the latest win there that F1DB draws.'
-export const WON_AT_NOTE = `${WON_AT_DRAWN} ${OUTLINE_SCALE_NOTE} ${OUTLINES_BY}`
+export const WON_AT_NOTE = {
+  line: `${OUTLINE_SCALE_LINE} ${OUTLINES_BY}`,
+  how: OUTLINE_SCALE_HOW,
+  more: `${WON_AT_DRAWN} ${OUTLINE_SCALE_NOTE}`,
+}
 export const wonAtLabel = (name) => `The circuits ${name} won at, most wins first`
 
 export const wonAt = (rows) => {

@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
-import { Confidence, Fields, Note, Onward, Page, Section, Slot, Stats } from '../components/Page.jsx'
+import Explain from '../components/Explain.jsx'
+import { Confidence, Fields, Onward, Page, Section, Slot, Stats } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import WinnerStarts from '../components/WinnerStarts.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
@@ -61,6 +62,7 @@ import {
   GRANDS_PRIX,
   LAYOUTS,
   LAYOUT_COVERAGE,
+  noTimelineNote,
   OUTLINES,
   PHOTOGRAPH,
   RACES,
@@ -186,8 +188,8 @@ function CircuitBody({ circuit, data }) {
   // worker returns null when the file did not arrive.
   const overlay = currentProgress().manifest?.geometry ?? null
   const coverage = firstRow(data, 'coverage')
-  const layoutCoverage = firstRow(data, 'layoutCoverage')
   const layouts = rows(data, 'layouts')
+  const noTimeline = noTimelineNote({ layouts: layouts.length, races: circuit.races, coverage: firstRow(data, 'layoutCoverage') })
   const outlines = rows(data, 'outlines')
   const { lead, rest } = leadOutline(outlines)
   const timeline = layouts.length > 0 ? layoutTimeline(layouts, outlines) : []
@@ -424,18 +426,21 @@ function CircuitBody({ circuit, data }) {
           page={100}
           columns={withRenders(RACE_COLUMNS, RACE_APP)}
         />
+        {/* PD-60: after the races, whose lengths it qualifies. */}
+        {noTimeline && (
+          <Explain
+            text={noTimeline}
+            className="note follows"
+            more={
+              <>
+                {noTimeline.more[0]}
+                <Link to="/data/quality">{noTimeline.more[1]}</Link>
+                {noTimeline.more[2]}
+              </>
+            }
+          />
+        )}
       </Section>
-
-      {/* PD-60: after the races, whose lengths it qualifies. */}
-      {layouts.length === 0 && circuit.races > 1 && (
-        <Note>
-          <strong>No layout timeline for this circuit.</strong> Only{' '}
-          {layoutCoverage.dated} of the {layoutCoverage.circuits} have one, so an early race here is
-          reported at the length the circuit is today. The outlines above are the shapes F1DB
-          distinguishes; nothing here dates a change or says why — see the{' '}
-          <Link to="/data/quality">known gaps</Link>.
-        </Note>
-      )}
 
       {/* PD-60: the trace is method rather than content, so it comes last. */}
       {geometry.length > 0 ? (

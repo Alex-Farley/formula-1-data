@@ -1,4 +1,5 @@
 import CommonsImage from './CommonsImage.jsx'
+import Explain from './Explain.jsx'
 import { Section } from './Page.jsx'
 import { canShow } from '../lib/commons.js'
 import {
@@ -7,15 +8,22 @@ import {
   PHOTOGRAPH_WIDTH,
   UNCHECKED_MARK,
   UNCHECKED_NOTE,
+  UNCHECKED_WHY,
   photographsAll,
   photographsMore,
 } from '../lib/site.js'
 
-/** The caveat under the `unchecked` mark, as one paragraph. */
+/** The caveat under the `unchecked` mark: what it says in place, what it means behind it. */
 const Unchecked = () => (
-  <p className="source-note">
-    {UNCHECKED_NOTE[0]} <span className="pill pill-unverified">{UNCHECKED_MARK}</span> {UNCHECKED_NOTE[1]}
-  </p>
+  <Explain
+    text={UNCHECKED_WHY}
+    className="source-note"
+    line={
+      <>
+        {UNCHECKED_NOTE[0]} <span className="pill pill-unverified">{UNCHECKED_MARK}</span> {UNCHECKED_NOTE[1]}
+      </>
+    }
+  />
 )
 
 /**

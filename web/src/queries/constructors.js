@@ -91,4 +91,4 @@ export const CONSTRUCTORS_FOOTER =
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const CONSTRUCTORS_LEDE =
-  'A hundred and fifty constructors, from the ones that defined an era to the ones that entered a handful of races and disappeared. Sorted by race entries, with alphabetical a click away: filter by country or era, or narrow to race winners, champions and this season’s grid. Each page carries the team’s record, the cars it built, and the names it raced under before and after.'
+  'A hundred and fifty constructors, from the ones that defined an era to the ones that entered a handful of races and disappeared. Open one for its record, its cars and its other names.'

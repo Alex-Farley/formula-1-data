@@ -49,4 +49,4 @@ export const PERSONNEL_COLUMNS = [
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const GLOSSARY_LEDE =
-  'What the words on a classification actually mean, what this database means by words of its own such as entry and known gap — and the designers, administrators and team principals whose decisions are behind most of the rest of this site.'
+  'What the words on a classification mean, and this database’s own, such as entry and known gap; then the designers, administrators and team principals whose decisions are behind most of this site.'

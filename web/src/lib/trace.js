@@ -49,10 +49,13 @@ export const TRACE_HEADING = 'Traced and measured'
  * the browser reads the figures from the file once it has merged it in, and
  * the static page was written from the same file (CR-33).
  */
-export const TRACE_RULE =
-  'Traced from OpenStreetMap and measured against the length this register publishes. The ' +
-  'centrelines ship as a separate file under ODbL, and these figures are read from it. ' +
-  'F1DB\u2019s outlines are the drawing of this circuit; the trace is what they cannot carry.'
+export const TRACE_RULE = {
+  line: 'Traced from OpenStreetMap and measured against the length this register publishes.',
+  how: 'Where the trace comes from',
+  more:
+    'The centrelines ship as a separate file under ODbL, and these figures are read from it. ' +
+    'F1DB\u2019s outlines are the drawing of this circuit; the trace is what they cannot carry.',
+}
 
 /**
  * What the trace measures, as the label and words of each field: the
@@ -104,9 +107,11 @@ export const traceFields = (geometry, direction) =>
  * being shown, the same way the circuit page takes it from the row it prints,
  * so one page cannot end up naming it differently from the other.
  */
-export const traceRegisterNote = (licence) =>
-  `What each traced centreline measures, against the length this register publishes. A circuit\u2019s ` +
-  `shape is drawn on its own page, from F1DB\u2019s outlines; the trace is the measurement beside it. ${odblCredit(licence)}`
+export const traceRegisterNote = (licence) => ({
+  line: `What each traced centreline measures, against the length this register publishes. ${odblCredit(licence)}`,
+  how: 'Where the shapes are drawn',
+  more: 'A circuit\u2019s shape is drawn on its own page, from F1DB\u2019s outlines; the trace is the measurement beside it.',
+})
 
 /**
  * IX-31: a circuit with no trace and a trace that did not arrive rendered

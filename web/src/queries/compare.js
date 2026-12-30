@@ -50,9 +50,8 @@ export const compareSearch = (a, b) => {
 export const comparePath = (a, b) => `/compare${compareSearch(a, b)}`
 
 export const COMPARE_LEDE =
-  'Two careers side by side, counted from the race records the driver pages use, and — where the two ever drove ' +
-  'for the same constructor — how they fared against each other in the same Grands Prix. Choose two drivers; ' +
-  'the address carries both, so a comparison can be shared.'
+  'Two careers side by side and, where the two ever drove for the same constructor, how they fared against ' +
+  'each other in the same Grands Prix. Choose two drivers, and share the address.'
 
 /** Said on the static page, where the pickers cannot run. */
 export const COMPARE_NOSCRIPT =

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import Explain from '../components/Explain.jsx'
 import Outline from '../components/Outline.jsx'
 import { Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
@@ -280,9 +281,7 @@ function Register({ rows, traces, shapes }) {
         {/* One credit for the set, from the rows themselves: every row of
             circuit_geometry states the same licence today, and a circuit's
             own page prints its own row's. */}
-        <p className="note">
-          {overlay ? traceRegisterNote(traces[0]?.licence) : TRACE_NOT_LOADED}
-        </p>
+        {overlay ? <Explain text={traceRegisterNote(traces[0]?.licence)} /> : <p className="note">{TRACE_NOT_LOADED}</p>}
         {overlay &&
           (shown.length > 0 ? (
             <ul className="lapgrid">

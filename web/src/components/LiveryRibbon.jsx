@@ -1,3 +1,5 @@
+import Explain from './Explain.jsx'
+
 /**
  * A constructor's livery ribbon (VD-115, docs/design-system.md section 3,
  * Page header): a plate for each season raced from 2010, in that season's
@@ -58,8 +60,10 @@ export default function LiveryRibbon({ ribbon }) {
       <p className="livery-ribbon-list" aria-hidden="true">
         {ribbon.list}
       </p>
-      <p className="livery-ribbon-credit">
-        {ribbon.note.map((part) =>
+      <Explain
+        text={ribbon.why}
+        className="livery-ribbon-credit"
+        line={ribbon.note.map((part) =>
           typeof part === 'string' ? (
             part
           ) : (
@@ -70,7 +74,7 @@ export default function LiveryRibbon({ ribbon }) {
             </a>
           ),
         )}
-      </p>
+      />
     </div>
   )
 }

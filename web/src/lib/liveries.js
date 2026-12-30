@@ -1807,7 +1807,7 @@ export function liveryRibbon(team, years) {
     const span = runYears({ from: drawn[0], to: drawn[drawn.length - 1] })
     const them = added.length === 1 ? 'it' : 'them'
     return [
-      ` The ${drawn.length === 1 ? 'plate' : 'plates'} for ${span} also ${drawn.length === 1 ? 'carries' : 'carry'} ${colourList(added)},` +
+      `The ${drawn.length === 1 ? 'plate' : 'plates'} for ${span} also ${drawn.length === 1 ? 'carries' : 'carry'} ${colourList(added)},` +
         ` which no page cited here states: this site added ${them} because the car is recognised by ${them},` +
         ' not because a source names the colour.',
     ]
@@ -1824,9 +1824,18 @@ export function liveryRibbon(team, years) {
     note: [
       'Colour names from ',
       ...credit,
-      `; ${claim}. The shades are this site's rendering, not a measurement.`,
-      ...(all[0] < LIVERY_ERA ? [` Before ${LIVERY_ERA} this site has no sourced livery to draw.`] : []),
-      ...chosen,
+      `; the shades are this site's rendering.`,
+      // A colour no source states is said to be this site's where it is drawn.
+      ...(chosen.length ? [" Some accents are this site's addition."] : []),
     ],
+    // Behind the credit (AF-98): whose word each name is, and what is not sourced.
+    why: {
+      how: 'Whose colour names these are',
+      more: [
+        `${claim.charAt(0).toUpperCase()}${claim.slice(1)}. The shades are not a measurement.`,
+        ...(all[0] < LIVERY_ERA ? [`Before ${LIVERY_ERA} this site has no sourced livery to draw.`] : []),
+        ...chosen,
+      ].join(' '),
+    },
   }
 }

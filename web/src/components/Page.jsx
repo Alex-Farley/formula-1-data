@@ -3,6 +3,7 @@ import { currentProgress } from '../data/client.js'
 import { Link, useLocation } from 'react-router-dom'
 import { EMPTY, missing, text } from '../lib/format.js'
 import { DateText, Dated, RaceDates } from './Dates.jsx'
+import Explain from './Explain.jsx'
 import { TILE_JOIN, TILE_STRIP_NAME, tileSegments, unestablished } from '../lib/tiles.js'
 import { arrived } from '../lib/handover.js'
 import { SITE, SOURCES_LINK, behindThisPage, titled, citation } from '../lib/site.js'
@@ -278,7 +279,8 @@ export function Section({ title, count, note, children, id, lead = false }) {
             )}
           </h2>
         )}
-        {note && <p className="note">{note}</p>}
+        {/* A string, or an explanation (AF-98): its line here, the rest behind it. */}
+        {note && (note.how ? <Explain text={note} /> : <p className="note">{note}</p>)}
         {children}
       </section>
     </SectionTitle.Provider>

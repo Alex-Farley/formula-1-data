@@ -8,6 +8,7 @@ import { Confidence, Fields, Note, Onward, Page, Section, Stats } from '../compo
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { DateText, Dated } from '../components/Dates.jsx'
+import Explain from '../components/Explain.jsx'
 import Disagreement, { DRIVER_DISAGREEMENTS } from '../components/Disagreement.jsx'
 import Figure from '../charts/Figure.jsx'
 import DotPlot from '../charts/DotPlot.jsx'
@@ -555,7 +556,7 @@ function DriverBody({ driver, data }) {
             },
           ]}
         />
-        <p className="source-note">{ENTRIES_NOTE}</p>
+        <Explain text={ENTRIES_NOTE} className="source-note" />
       </Section>
 
       <Onward {...ONWARD.driver({ results, bySeason })} />

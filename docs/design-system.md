@@ -433,9 +433,10 @@ string runs past.
       is hidden from it.
     - The **credit** under it at `--measure-small`, in the prose voice at
       `--size-3` faint: every page any plate was read from, each Wikipedia
-      article by title and link with its licence (AF-19), whose word each
-      name is, that the shades are this site's rendering, and an accent this
-      site chose named as its own, as the band's `bandWords()` names one. Colour stays
+      article by title and link with its licence (AF-19), that the shades
+      are this site's rendering, and that some accents are its addition where
+      one is. Whose word each name is, and which accents on which plates, are
+      behind it as an *Explanation* (AF-98). Colour stays
       identity beside a name (§2 *Colour*): every plate's name is in the
       runs and in its tooltip.
   - The **driver's portrait** (provisional, PD-18 #267) tells a reader they
@@ -1398,6 +1399,29 @@ the row, so it is text that belongs to a box (kind 2).
 The mark is in the column's `text` too, so both renderers and a copied file
 carry it.
 
+### Explanation — provisional (AF-98 #980)
+
+A method, a caveat or a source's account that a reader needs one line of to
+read the thing beside it, and may want the rest of.
+
+- **Parts:** one **line in place**, in the note's voice, and a closed
+  disclosure under it (`.table-how.explain`) whose name says what it opens:
+  *How entries and starts are counted*, *What the drawings show*. The
+  control is a `<details>`, so it opens on a tap, from the keyboard and for a
+  screen reader alike; never a hover tooltip, which a phone cannot open.
+- **One shape, `{ line, how, more }`,** held in a `queries/` or `lib/`
+  module. `Explain` in `components/` and `explain()` in `prerender.js` draw
+  the same block from it, and a section takes one as its `note`.
+- **The line holds what stops a misreading** and the licence credit, whole
+  (CC BY and ODbL ask for it in place). A recorded disagreement, a gap on the
+  row it concerns and an em dash's meaning are not explanations: they stay in
+  the open.
+- **States:** closed on arrival, and open at the handover where the reader
+  opened it on the static page (`lib/handover.js`).
+- **Where the whole account stands:** `/data` and the pages under it,
+  `/about` and `/changes`, and a section headed for it after a page's
+  figures, as a record page's *How it is derived* is.
+
 ### Photo strip (core) — built: the place (VD-83) and the columns (VD-86); provisional: the gallery (AF-97)
 
 - **Job:** what something looked like, credited.
@@ -1491,8 +1515,9 @@ carry it.
   (decorative, the layout of the latest win there that F1DB draws), the
   circuit's name as a link, the count, and each win's year as a link to its
   race with the race's name read with it. Most wins first, a tie to the
-  circuit won at last; under the grid, once, the drawing rule, the scale
-  caveat and the credit (`WON_AT_NOTE`). The years' lines are 24 px. A
+  circuit won at last; under the grid, once, that the drawings are not to
+  scale and the credit, with the drawing rule and the scale caveat whole
+  behind them as an *Explanation* (`WON_AT_NOTE`). The years' lines are 24 px. A
   driver who never won has no section. `wonAt` in `lib/outline.js` lays it
   out for both renderers; `units.mjs` holds the grouping and the order, and
   `smoke.mjs` the cards and race links against the database in both halves.
@@ -2259,6 +2284,16 @@ puts the classification before the outline (visual defect 7).
   beside what it explains. Its shape is §3's *Site footer*.
 - **Captions:** at most 50 words. A caption explains how to read the figure
   and does not repeat what the figure shows.
+- **Word budgets** (provisional, AF-98 #980), on every page but the method
+  pages (`/data` and the pages under it, `/about`, `/changes`):
+  - a register's lede is `LEDE_WORDS`, 35 at most, and is a sentence about
+    Formula One, with at most a second on what to open; a control beside it
+    says what it does itself;
+  - a note standing in the open is `OPEN_WORDS`, 30 at most, and what it
+    leaves out goes behind it (§3 *Explanation*). A licence credit stands
+    whole at whatever length its sources make it: the livery ribbon's names
+    every article a plate was read from, 39 words on Force India's page;
+  - a figure's note keeps its 50, above.
 - **Fold buttons and counts:** count the same unit in the heading and the
   button.
 
@@ -2478,6 +2513,17 @@ Built in VD-91: 16. Built in VD-93: 17. Built in VD-96: 18.
     leads with the face chosen (`conventions.mjs`, VD-96). Both renderers
     share the stylesheet, so the static page and the app agree by
     construction.
+
+19. **A line in place, the rest behind it.** Every exported explanation's
+    line is `OPEN_WORDS` at most with something behind it, and every
+    register's lede `LEDE_WORDS` (`units.mjs`, *an explanation is a line in
+    place*); on the smoke routes in both halves, and on every prerendered
+    page but the method pages, no `.note`, `.source-note`, `.faint` or
+    `.muted` paragraph in the open is over `OPEN_WORDS` (`smoke.mjs`, *Both
+    renderers draw one page*), which leaves out the livery ribbon's credit
+    (§5); and on Ferrari's page, held before the handover, one opened from
+    the keyboard is open in the app, and each disclosure stands as close
+    under its line in the static page as in the app (`smoke.mjs`).
 
 ### How a change to the system is made
 

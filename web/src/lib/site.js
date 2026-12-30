@@ -192,6 +192,17 @@ export const REPLACED = {
 }
 
 /**
+ * How much prose may stand in the open on a reader's page (AF-98;
+ * docs/design-system.md section 5): a register's lede, and a note beside
+ * what it explains. The rest goes behind the note's disclosure
+ * (components/Explain.jsx). Method pages - /data and the pages under it,
+ * /about and /changes - are where the full accounts stand, and are not held
+ * to it. test/units.mjs reads the strings, test/smoke.mjs the pages.
+ */
+export const LEDE_WORDS = 35
+export const OPEN_WORDS = 30
+
+/**
  * Why a driver's page can show two entry counts, and two start counts. Said
  * once, in both renderers: the review of #75 found fourteen pages printing
  * 393 beside 392 with nothing between them.
@@ -209,15 +220,19 @@ export const REPLACED = {
  * that the race records do not reach, and a page showing both with nothing
  * between them is the defect #75 found.
  */
-export const ENTRIES_NOTE =
-  'Entries is counted here from the race records, one for every race a driver was entered for, and ' +
-  'wins, podiums and poles are counted the same way and checked against the published totals on every ' +
-  'build. Starts is counted from those records too: an entry is a start unless the result the source ' +
-  'printed says it never was - did not qualify, pre-qualify, start or practise, or excluded before the ' +
-  'start - so a pit-lane start counts and so does a retirement on the first lap. The published entry ' +
-  'and start figures are a separate count kept for the few drivers who have one, reached by rules this ' +
-  'database does not hold. Where a published figure and the counted one disagree, both are shown and ' +
-  'neither is corrected.'
+export const ENTRIES_NOTE = {
+  line: 'Entries counts every race a driver was entered for; Starts leaves out the ones they never started. Where a published figure differs, both are shown.',
+  how: 'How entries and starts are counted',
+  more:
+    'Entries is counted here from the race records, one for every race a driver was entered for, and ' +
+    'wins, podiums and poles are counted the same way and checked against the published totals on every ' +
+    'build. Starts is counted from those records too: an entry is a start unless the result the source ' +
+    'printed says it never was - did not qualify, pre-qualify, start or practise, or excluded before the ' +
+    'start - so a pit-lane start counts and so does a retirement on the first lap. The published entry ' +
+    'and start figures are a separate count kept for the few drivers who have one, reached by rules this ' +
+    'database does not hold. Where a published figure and the counted one disagree, both are shown and ' +
+    'neither is corrected.',
+}
 
 /**
  * The site's whole account of where the reading happens, and what leaves.
@@ -606,8 +621,8 @@ export const photographsAll = (n) => `Show ${n === 1 ? 'the photograph' : `the $
 export const CIRCUIT_GALLERY_TITLE = 'Photographs of this circuit'
 
 export const CIRCUIT_GALLERY_NOTE =
-  "Filed on Wikimedia Commons under this circuit's own category, each shown with the photographer " +
-  "and licence its terms require. The filing is the Commons editors' and has not been checked here."
+  "Filed on Wikimedia Commons under this circuit's own category. " +
+  "The filing is the Commons editors' and has not been checked here."
 
 /** How many of them the page draws before the disclosure: none. */
 export const CIRCUIT_GALLERY_SHOWN = 0
@@ -626,8 +641,8 @@ export const CIRCUIT_GALLERY_SHOWN = 0
 export const RACE_PHOTOGRAPHS_TITLE = 'Photographs from this race'
 
 export const RACE_PHOTOGRAPHS_NOTE =
-  "Filed on Wikimedia Commons under this race's own category, each shown with the photographer " +
-  "and licence its terms require. The filing is the Commons editors' and has not been checked here."
+  "Filed on Wikimedia Commons under this race's own category. " +
+  "The filing is the Commons editors' and has not been checked here."
 
 export const RACE_CARS_TITLE = 'The cars in this race'
 
@@ -645,9 +660,16 @@ export const UNCHECKED_MARK = 'unchecked'
 
 export const UNCHECKED_NOTE = [
   'A photograph marked',
-  'has a file name that does not name the car it is shown for. Most are still the right car, ' +
-    'filed under the driver rather than the machine — but nobody has confirmed these one by one.',
+  'has a file name that does not name the car it is shown for.',
 ]
+
+/** What the mark means, behind the caveat's line (AF-98). */
+export const UNCHECKED_WHY = {
+  how: 'What unchecked means',
+  more:
+    'Most are still the right car, filed under the driver rather than the machine — but nobody has ' +
+    'confirmed these one by one.',
+}
 
 /**
  * Where the project itself is, and the one way back into it.

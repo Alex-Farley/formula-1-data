@@ -161,6 +161,7 @@ import {
   TWO_FILES,
   UNCHECKED_MARK,
   UNCHECKED_NOTE,
+  UNCHECKED_WHY,
   NOT_FOUND_LEDE,
   titled,
 } from '../src/lib/site.js'
@@ -408,7 +409,7 @@ import {
   CIRCUITS_LEDE,
   circuitsFooter,
 } from '../src/queries/circuits.js'
-import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, GALLERY, GALLERY_COLUMNS, CARS_LEDE } from '../src/queries/cars.js'
+import { CHASSIS, CHASSIS_COLUMNS, CHASSIS_FOOTER, CHASSIS_SEASONS_NOTE, GALLERY, GALLERY_COLUMNS, GALLERY_NOTE, CARS_LEDE } from '../src/queries/cars.js'
 import {
   ENTRY_NOTE_MARK,
   ENTRY_NOTE_SPOKEN,
@@ -491,6 +492,7 @@ import {
   DESIGN_COLUMNS,
   LINEAGE,
   LINEAGE_HERE,
+  PUBLISHED_NOTE,
   SEASON_COLUMNS as TEAM_SEASON_COLUMNS,
   STANDINGS as TEAM_STANDINGS,
   WINS as TEAM_WINS,
@@ -514,6 +516,8 @@ import {
   GEOMETRY,
   GRANDS_PRIX as CIRCUIT_GRANDS_PRIX,
   LAYOUTS as CIRCUIT_LAYOUTS,
+  LAYOUT_COVERAGE,
+  noTimelineNote,
   RACES as CIRCUIT_RACES,
   RACES_HEADING as CIRCUIT_RACES_HEADING,
   RACE_COLUMNS as CIRCUIT_RACE_COLUMNS,
@@ -577,6 +581,7 @@ import {
   SPECIFICATION_NOTE,
   VARIANTS,
   VARIANTS_FOOTER,
+  VARIANTS_NOTE,
   VARIANT_COLUMNS,
   WHY_PARAGRAPHS,
   WHY_TITLE,
@@ -805,7 +810,7 @@ import {
   RECORD,
   RECORD_RANKING,
   RECORDS,
-  RECORDS_LEDE,
+  RECORDS_NOTE,
   TIER_AFTER,
   TITLE_COLUMNS,
   TITLES,
@@ -1125,6 +1130,16 @@ const dateCellHtml = (column, row) => {
 /** prose(), with the ISO days in it drawn as dates. */
 const datedProse = (value) => (value ? `<p class="measure">${dated(value)}</p>` : '')
 const note = (value) => (value ? `<p class="faint">${esc(value)}</p>` : '')
+
+/**
+ * An explanation (AF-98), as components/Explain.jsx draws it: `text.line` in
+ * place and the rest behind a disclosure named `text.how`. `line` and `more`
+ * are the markup of a sentence with a link or a pill in it.
+ */
+const explain = (text, { className = 'note', line = esc(text.line), more = esc(text.more) } = {}) =>
+  `<p class="${className}">${line}</p><details class="table-how explain"><summary>${esc(text.how)}</summary><p>${more}</p></details>`
+/** A `more` in three parts around its link, as the app's pages draw theirs. */
+const around = ([before, label, after], path) => `${esc(before)}${link(path, label)}${esc(after)}`
 
 // `aligns` is the class per column — 'num', 'prose', a column's own
 // `cellClass`, or nothing — the same classes DataTable puts on its cells, so a
@@ -2321,7 +2336,7 @@ const faceOffHtml = (faceOff) =>
         faceOff.fold
           ? `<details class="face-fold"><summary><span class="fold-more">${esc(faceOff.fold.more)}</span><span class="fold-less">${esc(faceOff.fold.less)}</span></summary>${faceOff.more.map(faceBlock).join('')}</details>`
           : ''
-      }<p class="faint face-key">${esc(faceOff.note)}</p>`
+      }${explain(faceOff.note, { className: 'faint face-key' })}`
     : ''
 
 // components/ValueBar.jsx: a figure and its bar, `share` of the leader's, in
@@ -2414,7 +2429,7 @@ const liveryRibbonHtml = (ribbon) => {
     ribbon.label,
   )}</p><div class="livery-ribbon-figure" role="img" aria-label="${esc(ribbon.aria)}" style="--plates:${ribbon.plates.length}"><div class="livery-ribbon-plates">${plates}</div><div class="livery-ribbon-years">${years}</div>${names}</div><p class="livery-ribbon-list" aria-hidden="true">${esc(
     ribbon.list,
-  )}</p><p class="livery-ribbon-credit">${creditParts(ribbon.note)}</p></div>`
+  )}</p>${explain(ribbon.why, { className: 'livery-ribbon-credit', line: creditParts(ribbon.note) })}</div>`
 }
 
 // A driver's or a constructor's livery band, as components/LiveryScheme.jsx
@@ -2465,7 +2480,7 @@ const wonAtList = (name, circuits) =>
               )
               .join(' · ')}</p></li>`,
         )
-        .join('')}</ol><p class="faint outline-strip-note">${esc(WON_AT_NOTE)}</p>`
+        .join('')}</ol>${explain(WON_AT_NOTE, { className: 'faint outline-strip-note' })}`
     : ''
 
 /**
@@ -2983,9 +2998,10 @@ const photographSection = (
   // explains nothing - and inside the disclosure when only its photographs
   // do. A caveat in one renderer and not the other is worse than either.
   const marked = (list) => checks && list.some((image) => image.name_matches === 0)
-  const unchecked = `\n      <p class="source-note">${esc(UNCHECKED_NOTE[0])} <span class="pill pill-unverified">${esc(
-    UNCHECKED_MARK,
-  )}</span> ${esc(UNCHECKED_NOTE[1])}</p>`
+  const unchecked = `\n      ${explain(UNCHECKED_WHY, {
+    className: 'source-note',
+    line: `${esc(UNCHECKED_NOTE[0])} <span class="pill pill-unverified">${esc(UNCHECKED_MARK)}</span> ${esc(UNCHECKED_NOTE[1])}`,
+  })}`
   return `<h2${anchored(id)}>${esc(title)}</h2>
       <p class="note">${esc(lede)}</p>
       ${drawn.length ? `<div class="photo-grid">${figures(drawn)}</div>` : ''}${marked(drawn) ? unchecked : ''}${
@@ -3277,7 +3293,7 @@ const structure = (body, tail = '') => {
   // a constructor's livery ribbon in the band's place (VD-115). So is a
   // race's weather line (AF-142), which Race.jsx passes in its aside too.
   const head = body.match(
-    /^\s*(<p class="eyebrow">[\s\S]*?<\/p>\s*)?(<h1\b[\s\S]*?<\/h1>)(\s*<p class="lede">[\s\S]*?<\/p>)?(\s*<div class="race-weather">[\s\S]*?<\/div>)?(\s*<nav class="stepper"[\s\S]*?<\/nav>)?(\s*<div class="page-photo">[\s\S]*?<\/figure>\s*<\/div>)?(\s*<p class="livery-band">[\s\S]*?<\/p>|\s*<div class="livery-ribbon[ "][\s\S]*?<p class="livery-ribbon-credit">[\s\S]*?<\/p><\/div>)?(\s*<div class="page-photo page-portrait">[\s\S]*?<\/figure>\s*<\/div>)?/,
+    /^\s*(<p class="eyebrow">[\s\S]*?<\/p>\s*)?(<h1\b[\s\S]*?<\/h1>)(\s*<p class="lede">[\s\S]*?<\/p>)?(\s*<div class="race-weather">[\s\S]*?<\/div>)?(\s*<nav class="stepper"[\s\S]*?<\/nav>)?(\s*<div class="page-photo">[\s\S]*?<\/figure>\s*<\/div>)?(\s*<p class="livery-band">[\s\S]*?<\/p>|\s*<div class="livery-ribbon[ "][\s\S]*?<p class="livery-ribbon-credit">[\s\S]*?<\/details><\/div>)?(\s*<div class="page-photo page-portrait">[\s\S]*?<\/figure>\s*<\/div>)?/,
   )
   if (!head) die('prerender: a page body that does not open on an h1')
   return `<article class="page"><header>${head.slice(1).map((part) => part?.trim() ?? '').join('')}</header>${sectioned(
@@ -3871,7 +3887,7 @@ const seasonsTable = (rows) =>
         ${live ? seasonCalendar + seasonStandings : seasonStandings + seasonCalendar}
         ${
           currentGrid.length
-            ? `<h2>${esc(GRID_HEADING)}</h2>${note(GRID_NOTE)}${fromColumns(GRID_COLUMNS, currentGrid, {
+            ? `<h2>${esc(GRID_HEADING)}</h2>${explain(GRID_NOTE)}${fromColumns(GRID_COLUMNS, currentGrid, {
                 driver: (name, row) =>
                   `${row.driver_id ? link(`drivers/${row.driver_id}`, name) : text(name)}${
                     row.role && row.role !== 'race' ? ` ${tag(row.role)}` : ''
@@ -4588,7 +4604,7 @@ const seasonsTable = (rows) =>
           ['Confidence', d.confidence ? link('data/quality', d.confidence) : text(d.confidence)],
           ['Source', d.source ? `<a href="${esc(d.source)}">${esc(d.source)}</a>` : text(d.source)],
         ])}
-        <p class="source-note">${esc(ENTRIES_NOTE)}</p>`,
+        ${explain(ENTRIES_NOTE, { className: 'source-note' })}`,
     })
   }
 }
@@ -4805,6 +4821,7 @@ page({
         }
         ${photographSection(all(CONSTRUCTOR_IMAGES, c.id), { subjects: true })}
         <h2>${esc(LABELS.provenance)}</h2>
+        ${c.confidence === 'medium' ? explain(PUBLISHED_NOTE) : ''}
         ${fields([
           // What the old opening list said that the strip above does not
           // (VD-49): the span, the entries and the titles are
@@ -4851,6 +4868,7 @@ page({
   // there and the circuits in the register.
   const geometryOf = geo.prepare(GEOMETRY)
   const coverage = { traced: traced.size, circuits: circuits.length }
+  const layoutCoverage = one(LAYOUT_COVERAGE)
   for (const row of register) row.traced = traced.has(row.id) ? 1 : 0
 
   // VD-50: one outline per venue, the app's own query, so the static register
@@ -4866,7 +4884,7 @@ page({
     body: `
       ${opening({ title: NAMES.circuits().headline, lede: CIRCUITS_LEDE })}
       ${heading(SHAPES, `${shapes.length} of ${register.length}`)}
-      ${note(OUTLINE_REGISTER_NOTE)}
+      ${explain(OUTLINE_REGISTER_NOTE)}
       ${
         shapes.length
           ? `<ul class="lapgrid">${shapes
@@ -4929,8 +4947,9 @@ page({
     // with the ODbL credit under them, or the line a circuit without one
     // shows. The app's third state - the file did not load - cannot happen
     // here, since a build without f1-geometry.db has stopped above.
+    const noTimeline = noTimelineNote({ layouts: layoutsHere.length, races: cv.races, coverage: layoutCoverage })
     const traceSection = tracesHere.length
-      ? `${heading(TRACE_HEADING)}<p class="note">${esc(TRACE_RULE)}</p>${tracesHere
+      ? `${heading(TRACE_HEADING)}${explain(TRACE_RULE)}${tracesHere
           .map(
             (g) =>
               `${fields(
@@ -5012,7 +5031,7 @@ page({
         ${
           // VD-83 (SD-41), as Circuit.jsx: after the winners on all 80.
           layoutHistory
-            ? `${heading('Every layout raced here', layoutsCount(layoutsHere, outlinesHere))}${note(
+            ? `${heading('Every layout raced here', layoutsCount(layoutsHere, outlinesHere))}${explain(
                 circuitOutlinesNote(outlinesHere.length, layoutsHere.length > 0),
               )}${layoutHistory}`
             : ''
@@ -5033,6 +5052,7 @@ page({
               }, { fold: FOLD_NOUN.races })}`
             : EMPTY_STATE
         }
+        ${noTimeline ? explain(noTimeline, { className: 'note follows', more: around(noTimeline.more, 'data/quality') }) : ''}
         ${traceSection}
         ${circuitGallery(all(CIRCUIT_GALLERY, c.id))}
         <h2>${esc(LABELS.provenance)}</h2>
@@ -5229,9 +5249,10 @@ page({
       : ''
     const specification = `<h2>${esc(specificationTitle(several, chassis))}</h2>${
       specified([...specChassis, ...specEngine])
-        ? `<div class="split">${specFields(specChassis)}${specFields(specEngine)}</div><p class="source-note">${esc(
-            SPECIFICATION_NOTE[0],
-          )}${link('eras', SPECIFICATION_NOTE[1])}${esc(SPECIFICATION_NOTE[2])}</p>`
+        ? `<div class="split">${specFields(specChassis)}${specFields(specEngine)}</div>${explain(SPECIFICATION_NOTE, {
+            className: 'source-note',
+            more: around(SPECIFICATION_NOTE.more, 'eras'),
+          })}`
         : `<p class="source-note">${esc(NO_SPECIFICATION)}</p>`
     }`
     const external = (url) => (url ? `<a href="${esc(url)}">${esc(url)}</a>` : null)
@@ -5242,7 +5263,7 @@ page({
       ${why}
       ${
         several
-          ? `${heading('Variants', variants.length)}${fromColumns(VARIANT_COLUMNS, variants, {
+          ? `${heading('Variants', variants.length)}<p class="note">${esc(VARIANTS_NOTE)}</p>${fromColumns(VARIANT_COLUMNS, variants, {
               name: (name, row) => link(`cars/${row.id}`, name),
             }, { footer: VARIANTS_FOOTER })}`
           : ''
@@ -5297,10 +5318,10 @@ page({
     body: `
       ${opening({ title: NAMES.cars().headline, lede: CARS_LEDE })}
       <h2>The cars with a page of their own</h2>
+      <p class="note">${esc(GALLERY_NOTE)}</p>
       ${fromColumns(GALLERY_COLUMNS, all(GALLERY), { car: (name, row) => link(`cars/${row.id}`, name) }, { unfolded: UNFOLDED.figure })}
       <h2>The chassis register</h2>
-      <p class="measure">Every chassis that has started a championship Grand Prix, whether or not anybody
-        has published a specification for it.</p>
+      ${explain(CHASSIS_SEASONS_NOTE)}
       ${fromColumns(
         CHASSIS_COLUMNS,
         all(CHASSIS),
@@ -5531,11 +5552,14 @@ page({
       ${opening({ title: NAMES.records().headline, lede: RECORDS_STANDFIRST })}
       ${onThisPage(recordsSections(families))}
       ${heading(HEADLINE, headline.length, 'headline')}
-      <p class="note">${esc(RECORDS_LEDE)}${asOf ? ` ${dated(asOfLine(asOf))}` : ''}${
+      ${explain(RECORDS_NOTE, {
+        line: `${esc(RECORDS_NOTE.line)}${asOf ? ` ${dated(asOfLine(asOf))}` : ''}`,
+        more: `${esc(RECORDS_NOTE.more)}${
           tiers.length === 1
             ? ` ${esc(tierBefore(records.length))}${link('data/quality', tiers[0])}${esc(TIER_AFTER)}`
             : ''
-        }</p>
+        }`,
+      })}
       ${recordCards(headline)}
       ${
         families.length
@@ -5587,7 +5611,7 @@ page({
         fromColumns(POLE_TO_WIN_COLUMNS, poleToWinRows(all(POLE_TO_WIN)), {}, { unfolded: UNFOLDED.figure }),
       )}
       ${heading(GRAND_SLAMS_TITLE, grandSlams.length, 'grand-slams')}
-      ${noteBox(GRAND_SLAM_NOTE.head, GRAND_SLAM_NOTE.body)}
+      ${explain(GRAND_SLAM_NOTE)}
       ${fromColumns(GRAND_SLAM_COLUMNS, grandSlams, {
         year: (year) => link(`seasons/${year}`, year),
         gp_name: (name, row) => link(`races/${row.year}/${row.round}`, name),
@@ -5722,7 +5746,7 @@ page({
       <h2>Regulation changes</h2>
       ${fromColumns(REGULATION_COLUMNS, all(REGULATIONS), {}, { unfolded: UNFOLDED.reference })}
       <h2>Regulation limits</h2>
-      <p class="note">${esc(LIMITS_NOTE)}</p>
+      ${explain(LIMITS_NOTE)}
       ${fromColumns(LIMIT_COLUMNS, all(LIMITS), {}, { unfolded: UNFOLDED.reference })}
       <h2>Technical innovations</h2>
       ${fromColumns(INNOVATION_COLUMNS, all(INNOVATIONS), {}, { unfolded: UNFOLDED.reference })}

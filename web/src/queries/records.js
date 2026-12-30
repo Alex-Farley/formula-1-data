@@ -499,7 +499,7 @@ export function recordColumns(records) {
 }
 
 /** The date, said once, where every record shares it. */
-// It follows RECORDS_LEDE, which has just named that race, so it does not
+// It follows RECORDS_NOTE's line, which has just named that race, so it does not
 // name it again.
 export const asOfLine = (date) => `That race was run on ${date}.`
 
@@ -566,8 +566,9 @@ export const poleToWinRows = (rows) => rows.map((r) => ({ ...r, share: percent(r
 
 export const GRAND_SLAMS_TITLE = 'Grand slams'
 export const GRAND_SLAM_NOTE = {
-  head: 'Pole, win and fastest lap in the same Grand Prix.',
-  body: 'The stricter definition also asks for every lap led, which is not checked here — there is no lap-by-lap data for most of these races — so this is the three-part version.',
+  line: 'Pole, win and fastest lap in the same Grand Prix. Whether every lap was led is not checked.',
+  how: 'Why laps led are left out',
+  more: 'The stricter definition also asks for every lap led, which is not checked here — there is no lap-by-lap data for most of these races — so this is the three-part version.',
 }
 
 export const GRAND_SLAM_COLUMNS = [
@@ -577,9 +578,18 @@ export const GRAND_SLAM_COLUMNS = [
   { key: 'constructor', label: 'Constructor' },
 ]
 
-/** The sentence both renderers open the headline records with; CR-22's claim rests on it. */
-export const RECORDS_LEDE =
-  'Every record here is derived from the same tables as the leaderboards on every build, as of the last completed race the database holds, and each one says how.'
+/**
+ * What both renderers open the headline records with (AF-98): when they are
+ * true to, and behind it where they come from, which CR-22's claim rests on.
+ * `more` is followed by the tier they share (tierBefore / TIER_AFTER).
+ */
+export const RECORDS_NOTE = {
+  line: 'Every record here is as of the last completed race the database holds.',
+  how: 'Where these records come from',
+  more:
+    'Each is derived from the same tables as the leaderboards below on every build, and says how; the ' +
+    'leaderboards are counted from the race records as this page loads.',
+}
 
 /**
  * The page's lede, under its h1 in both renderers (VD-79): the app's words,
@@ -587,7 +597,7 @@ export const RECORDS_LEDE =
  * used to open on a sentence of its own and swap it at the handover.
  */
 export const RECORDS_STANDFIRST =
-  'Who has the most of everything: wins, poles, titles, grand slams, and the decade each of them owned. The records at the top are derived from the same tables as the leaderboards below on every build; the leaderboards are counted from the race records as this page loads.'
+  'Who has the most of everything: wins, poles, titles, grand slams, and the decade each of them owned.'
 
 /*
  * A record's page is built around its record (VD-112; docs/design-system.md

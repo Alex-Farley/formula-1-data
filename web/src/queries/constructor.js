@@ -45,6 +45,15 @@ export const DERIVED = `
    WHERE e.constructor_id = ?
 `
 
+/** Over the facts, where the register's own figures are the weaker half (AF-98). */
+export const PUBLISHED_NOTE = {
+  line: 'Where a figure is given twice here, trust the counted one.',
+  how: 'Why two figures are shown',
+  more:
+    'The derived figure is counted from the race records above and carries more weight than the ' +
+    'published one beside it, which is why both are shown.',
+}
+
 /**
  * Wins and Poles as the register states them (CD-34): the count from the race
  * records beside the stored figure, in the driver page's words - "250
