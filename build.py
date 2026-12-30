@@ -6608,15 +6608,21 @@ def _stage_46_released_ids(b):
               f"ones releases up to {held[0]} published")
 
 
-def _stage_47_authored_ceiling(b):
-    """cap the confidence of authored content at 'medium'"""
+def _stage_47_source_ceiling(b):
+    """lower a confidence typed above what the row's source supports"""
     cur = b.cur
 
-    # ------------------------------------------- the authored ceiling
+    # ------------------------------------------- what a source supports
     #
-    # The first instalment of the rule in docs/DERIVED-CONFIDENCE.md, and the
-    # first place in this build where a confidence value is DERIVED rather
-    # than carried up from data/*.py.
+    # The rule in docs/DERIVED-CONFIDENCE.md: a row stands no higher than the
+    # authority of its source allows (AUTHORITY_TIERS). A tier typed in
+    # data/*.py or carried by a loader below that is kept, because it is
+    # somebody's doubt about the row and a source cannot settle it;
+    # TIERS_BELOW says which those are, and verify.py holds the two together.
+    #
+    # A Wikipedia article supports `reference`, however settled its subject:
+    # `high` is defined by official sources, and 58 rows of cars, circuits and
+    # team radio stood there on an article until PM-16.
     #
     # Content with authority 'authored' has no external source to be compared
     # against and no check in verify.py that constrains a value, so it cannot
@@ -6627,18 +6633,30 @@ def _stage_47_authored_ceiling(b):
     # standing rule that nothing reaches 'verified' without an official
     # source.
     #
-    # This runs after every loader, so it cannot be undone by one.
-    authored = [r[0] for r in cur.execute(
-        """SELECT tp.tbl FROM table_provenance tp
-           JOIN source_registry s ON s.id = tp.source_id
-           WHERE s.authority = 'authored'""")]
-    lowered = 0
-    for tbl in authored:
-        cur.execute(f"""UPDATE {tbl} SET confidence = 'medium'
-            WHERE confidence IN ('verified', 'high', 'reference')""")
-        lowered += cur.rowcount
-    print(f"  authored ceiling: {lowered} rows capped at 'medium' across "
-          f"{len(authored)} tables")
+    # This runs after every loader, so it cannot be undone by one, and after
+    # source_id is resolved, which it reads.
+    rank = dict(cur.execute("SELECT confidence, rank FROM provenance").fetchall())
+    declared = {t: (sid, un) for t, sid, un in cur.execute(
+        "SELECT tbl, source_id, unconstrained FROM table_provenance").fetchall()}
+    lowered = {}
+    for (tbl,) in cur.execute("""SELECT name FROM sqlite_master WHERE type = 'table'
+            AND name <> 'provenance' ORDER BY name""").fetchall():
+        cols = {c[1] for c in cur.execute(f'PRAGMA table_info("{tbl}")')}
+        if "confidence" not in cols:
+            continue
+        sid, unconstrained = declared.get(tbl, (None, 0))
+        for authority, tiers in N.AUTHORITY_TIERS.items():
+            top = (N.UNCONSTRAINED_TIERS if unconstrained else tiers)[0]
+            above = [t for t in rank if rank[t] < rank[top]]
+            cur.execute(f"""UPDATE "{tbl}" SET confidence = ?
+                WHERE confidence IN ({",".join("?" * len(above))})
+                  AND (SELECT authority FROM source_registry
+                        WHERE id = {"source_id" if "source_id" in cols else "?"}) = ?""",
+                [top, *above, *([] if "source_id" in cols else [sid]), authority])
+            if cur.rowcount:
+                lowered[(tbl, top)] = lowered.get((tbl, top), 0) + cur.rowcount
+    print(f"  confidence: {sum(lowered.values())} rows lowered to what their source supports: "
+          + ", ".join(f"{t} {n} to {top!r}" for (t, top), n in sorted(lowered.items())))
 
 
 def _stage_48_checks_and_column_origins(b):
@@ -6658,6 +6676,11 @@ def _stage_48_checks_and_column_origins(b):
             (id_, name, tbl, field, kind, value, against, constrains, covered, note))
     print(f"  checks: {len(K.CHECKS)} declared, "
           f"{sum(1 for c in K.CHECKS if c[4] == 'cross')} against a second source")
+
+    # The same by row (PM-16): on every table a check there compares with a
+    # second source, which columns of each row one agreed with.
+    marked = store_cross_checked(con)
+    print("  cross_checked: " + ", ".join(f"{t} {n}" for t, n in marked.items()))
 
     # Where each column has its values from (DA-30, #622): the facts
     # artefact's declaration, read column by column. Last, because it reads
@@ -6767,6 +6790,33 @@ def store_source_ids(con):
             f"e.g. {'; '.join(unresolved[:3])}. Add a pattern to "
             f"SOURCE_PATTERNS in data/current.py, or correct the citation.")
     return written
+
+
+def store_cross_checked(con):
+    """Give each table a cross check covers a `cross_checked`, and fill it (PM-16).
+
+    `checks` holds, per column, SQL returning the rows a second source agreed
+    with. This turns it round: per row, the columns, in the table's own order
+    and separated by ', ', and NULL where there is none. It says nothing the
+    `checks` rows do not; it is here so that a reader with a row in front of
+    them has the answer beside its tier. Returns {table: rows marked}.
+    """
+    agreed = {}
+    for table, field, constrains in con.execute(
+            "SELECT tbl, field, constrains FROM checks WHERE kind = 'cross' "
+            "ORDER BY id").fetchall():
+        rows = agreed.setdefault(table, {})
+        for (key,) in con.execute(constrains).fetchall():
+            rows.setdefault(key, set()).add(field)
+    for table, rows in sorted(agreed.items()):
+        info = con.execute(f'PRAGMA table_info("{table}")').fetchall()
+        (pk,) = [c[1] for c in info if c[5]]
+        con.execute(f'ALTER TABLE "{table}" ADD COLUMN cross_checked TEXT')
+        con.executemany(
+            f'UPDATE "{table}" SET cross_checked = ? WHERE "{pk}" = ?',
+            [(", ".join(c[1] for c in info if c[1] in fields), key)
+             for key, fields in rows.items()])
+    return {t: len(rows) for t, rows in sorted(agreed.items())}
 
 
 GEOMETRY_DB = os.path.join(HERE, "f1-geometry.db")
@@ -7088,7 +7138,7 @@ def split_geometry(con):
 #
 # A loader goes before 37. From there to 48 the stages link, count, check and
 # rewrite what the loaders left, so rows arriving among them would miss a
-# count, a source id or the authored ceiling. 99 is last: it commits, moves the
+# count, a source id or the source ceiling. 99 is last: it commits, moves the
 # geometry out and runs the VACUUM, so a stage after it would write into a
 # connection nothing commits.
 STAGES = [
@@ -7148,7 +7198,7 @@ STAGES = [
     _stage_44_report_skipped_rounds,
     _stage_45_source_ids_and_declared_claims,
     _stage_46_released_ids,
-    _stage_47_authored_ceiling,
+    _stage_47_source_ceiling,
     _stage_48_checks_and_column_origins,
     _stage_48b_data_dictionary,
     _stage_99_finish,

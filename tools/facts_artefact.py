@@ -244,6 +244,13 @@ APPARATUS_OUT = {
                        "artefact leaves out",
 }
 
+# A column in which the database describes one of its own rows, on whichever
+# table carries it, and why it is left out of the artefact.
+ROW_APPARATUS = {
+    "cross_checked": "states which of f1.db's values on the row a second source agreed "
+                     "with, some of which the artefact rebuilds or leaves out",
+}
+
 # The four tables of FOM-owned timing, which f1.db holds empty (AGENTS.md,
 # [D-06]). They are out of the artefact by name, whatever a row in them would
 # cite, so a local build with the timing loaders cannot put one in it.
@@ -508,6 +515,8 @@ def declare(con):
             name = f"{t}.{c}"
             if name in UNGRANTED:
                 drop[c] = UNGRANTED[name]
+            elif c in ROW_APPARATUS:
+                drop[c] = ROW_APPARATUS[c]
             elif (t, c) in claimed and not from_f1db(t, c):
                 held = con.execute(
                     f'SELECT COUNT(*) FROM "{t}" WHERE "{c}" IS NOT NULL').fetchone()[0]
@@ -601,7 +610,8 @@ def origins(con, decl=None):
       APPARATUS     a column keyed to the ladder, which is a confidence
                     tier: project. Not one keyed to circuit_types: the
                     vocabulary is this project's, and which value a circuit
-                    has is a fact about it
+                    has is a fact about it. And a column ROW_APPARATUS
+                    names
       SPANS         a column a per-row source column governs: span, via it
       UNGRANTED     this project's writing outside the prose pass: project
       CLAIM_FIELDS  a column the claims cite a source for, value by value:
@@ -645,7 +655,7 @@ def origins(con, decl=None):
             elif (c == governs or keyed.get(c) == "source_registry"
                   or (c == "source" and "source_id" in cols)):
                 row = ("project", None, "citation")
-            elif keyed.get(c) == "provenance":
+            elif keyed.get(c) == "provenance" or c in ROW_APPARATUS:
                 row = ("project", None, "APPARATUS")
             elif c in span:
                 row = ("span", governs, "SPANS")

@@ -71,7 +71,8 @@ class TheTierCheckRefuses(unittest.TestCase):
         self.assertRefused("every source a tier's rows cite is named in its definition")
 
     def test_a_source_no_row_at_the_tier_cites_is_refused(self):
-        self.alter("UPDATE regulation_limits SET confidence = 'medium' "
+        # The circuits' own articles, which nothing else at the tier cites.
+        self.alter("UPDATE circuits SET confidence = 'medium' "
                    "WHERE confidence = 'reference' AND source LIKE 'https://en.wikipedia.org/%'")
         self.assertRefused("every source a tier's definition names is cited at that tier")
 

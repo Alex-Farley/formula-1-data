@@ -6,6 +6,7 @@ import WinnerStarts from '../components/WinnerStarts.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { OutlineCard } from '../components/Outline.jsx'
 import LiveryMark from '../components/LiveryMark.jsx'
+import { AGREED_LABEL, agreedOn } from '../lib/crossChecked.js'
 import { useUrlState } from '../lib/urlstate.js'
 import CommonsImage from '../components/CommonsImage.jsx'
 import Photographs from '../components/Photographs.jsx'
@@ -482,6 +483,7 @@ function CircuitBody({ circuit, data }) {
               value: circuit.last_gp ?? (circuit.races ? 'still in use — derived from the races' : null),
             },
             { label: 'Confidence', value: <Confidence value={circuit.confidence} /> },
+            { label: AGREED_LABEL, value: agreedOn('circuits', circuit.cross_checked) },
             {
               label: 'Source',
               value: circuit.source ? (

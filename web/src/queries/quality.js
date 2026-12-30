@@ -15,6 +15,7 @@
  * See queries/drivers.js for what a column's `text` is.
  */
 import { number, percent, text } from '../lib/format.js'
+import { agreedOn } from '../lib/crossChecked.js'
 import { ON_A_CAR_PAGE } from './car.js'
 
 export const PROVENANCE = 'SELECT * FROM provenance ORDER BY rank'
@@ -123,7 +124,7 @@ export const LADDER = ['verified', 'high', 'reference', 'medium', 'unverified', 
  */
 export const DISTRIBUTION_TITLE = 'How the database is distributed across the confidence ladder'
 export const DISTRIBUTION_NOTE =
-  'Most of these rows sit at “reference” because most of them are the F1DB race record, which a second source can check. The ladder below defines each level.'
+  'Most of these rows sit at “reference” because most of them are the F1DB race record, which is published but not official. The ladder below defines each level, and the table under it counts the rows a second source agreed with.'
 export const DISTRIBUTION_COLUMNS = [
   { key: 'confidence', label: 'Confidence', rowHeader: true },
   { key: 'rows', label: 'Rows', align: 'num' },
@@ -174,6 +175,39 @@ export const PROVENANCE_COLUMNS = [
 
 export const LADDER_NOTE =
   'Only an official source — the FIA or formula1.com — carries a row to “verified”. Wikipedia and F1DB reach “reference”, which is not a criticism of either: it means something else would have to check them.'
+
+/**
+ * What a second source agreed with, under the ladder (PM-16): for each table
+ * `checks` compares with a second publisher, the rows whose `cross_checked`
+ * names a column, and which columns those are. The tables are written out
+ * because SQL cannot take a table's name from a row; test/units.mjs holds
+ * them to be every table that carries the column.
+ */
+export const AGREED_TABLES = [
+  'race_entries', 'qualifying', 'standings', 'seasons', 'season_entries',
+  'drivers', 'constructors', 'chassis', 'cars', 'circuits',
+]
+export const AGREEMENT = `
+  SELECT t.tbl, t.held, t.agreed,
+         (SELECT group_concat(field, ', ') FROM
+            (SELECT DISTINCT c.field FROM checks c
+              WHERE c.tbl = t.tbl AND c.kind = 'cross' AND c.rows_covered > 0
+              ORDER BY c.field)) AS fields
+    FROM (${AGREED_TABLES.map(
+      (name) => `SELECT '${name}' AS tbl, COUNT(*) AS held, COUNT(cross_checked) AS agreed FROM ${name}`,
+    ).join(' UNION ALL ')}) t
+   ORDER BY t.agreed DESC, t.tbl
+`
+export const AGREEMENT_TITLE = 'What a second source agreed with'
+export const AGREEMENT_NOTE =
+  'A level says what kind of source a row came from, not that anything checked it. These are the rows where a second publisher gives at least one of the same facts and agrees. The count is a floor: a comparison nobody recorded is not in it, and a table not listed here has none recorded.'
+export const AGREEMENT_COLUMNS = [
+  { key: 'tbl', rowHeader: true, label: 'Table' },
+  { key: 'held', label: 'Rows', align: 'num' },
+  { key: 'agreed', label: 'Agreed', align: 'num' },
+  { key: 'share', label: 'Share', align: 'num', text: (_, row) => percent(row.agreed, row.held) },
+  { key: 'fields', label: 'On what', align: 'prose', text: (value, row) => agreedOn(row.tbl, value) },
+]
 
 export const DISCREPANCY_COLUMNS = [
   { key: 'subject', rowHeader: true, label: 'Subject', defines: 'Discrepancy' },

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Confidence, FigurePart, Fields, Note, Onward, Page, Section, Stats, Stepper } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
+import { AGREED_LABEL, agreedOn } from '../lib/crossChecked.js'
 import { FOLD_NOUN, UNFOLDED } from '../lib/table.js'
 import { Dated, RaceDates, TimeText } from '../components/Dates.jsx'
 import { OutlineCard, OutlineStrip } from '../components/Outline.jsx'
@@ -715,6 +716,7 @@ function SeasonBody({ year, season, data }) {
               label: 'Confidence',
               value: <Confidence value={season.confidence} />,
             },
+            { label: AGREED_LABEL, value: agreedOn('seasons', season.cross_checked) },
             {
               label: 'Source',
               value: season.source ? (

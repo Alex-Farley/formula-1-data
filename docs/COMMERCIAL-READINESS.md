@@ -761,7 +761,8 @@ established, whatever its row cites: the table never reads a row's
 the declarations rather than from the derivation. It records origins,
 not terms, and the artefact does not carry it, because some of the columns it
 describes are rebuilt or left out there. Nor does it carry `checks` (`PM-15`),
-which says which of `f1.db`'s rows a second source agreed with.
+which says which of `f1.db`'s rows a second source agreed with, nor the
+`cross_checked` column that says it on each row (`PM-16`).
 
 ---
 

@@ -17,6 +17,7 @@ import { ByRoundSpark } from '../charts/Spark.jsx'
 import { byRoundText } from '../charts/spark.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { FIGHT_QUERIES, currentTitle, fightCitation, fightLine, mergeSources } from '../queries/season.js'
+import { AGREED_LABEL, agreedOn } from '../lib/crossChecked.js'
 import { PORTRAIT_WIDTH, canShow } from '../lib/commons.js'
 import { EMPTY, missing, points as fmtPoints, result } from '../lib/format.js'
 import { EYEBROWS, ENTRIES_NOTE, LABELS, NAMES } from '../lib/site.js'
@@ -546,6 +547,7 @@ function DriverBody({ driver, data }) {
                 value === EMPTY ? null : kind === 'date' ? <DateText iso={value} /> : kind === 'text' ? <Dated>{value}</Dated> : value,
             })),
             { label: 'Confidence', value: <Confidence value={driver.confidence} /> },
+            { label: AGREED_LABEL, value: agreedOn('drivers', driver.cross_checked) },
             {
               label: 'Source',
               value: driver.source ? (

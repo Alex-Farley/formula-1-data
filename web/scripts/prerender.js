@@ -69,6 +69,7 @@ import {
 } from '../src/lib/format.js'
 import { TILE_JOIN, TILE_STRIP_NAME, tileSegments, unestablished } from '../src/lib/tiles.js'
 import { slab } from '../src/lib/podium.js'
+import { AGREED_LABEL, agreedOn } from '../src/lib/crossChecked.js'
 import {
   FOLD_LESS,
   FOLD_NOUN,
@@ -690,6 +691,10 @@ import {
   USING_TITLE,
 } from '../src/queries/sources.js'
 import {
+  AGREEMENT,
+  AGREEMENT_COLUMNS,
+  AGREEMENT_NOTE,
+  AGREEMENT_TITLE,
   AMBIGUOUS as UNATTRIBUTED,
   AMBIGUOUS_COLUMNS as UNATTRIBUTED_COLUMNS,
   AMBIGUOUS_NOTE as UNATTRIBUTED_NOTE,
@@ -3924,6 +3929,8 @@ const seasonsTable = (rows) =>
           ['Engine formula', text(s.engine_formula)],
           ['Tyres', text(s.tyre_suppliers)],
           ['Entered', entered],
+          ['Confidence', confidencePill(s.confidence)],
+          [AGREED_LABEL, esc(agreedOn('seasons', s.cross_checked))],
         ])}`,
     })
   }
@@ -4600,6 +4607,7 @@ const seasonsTable = (rows) =>
             kind === 'date' ? dateHtml(value) : kind === 'text' ? dated(value) : esc(value),
           ]),
           ['Confidence', d.confidence ? link('data/quality', d.confidence) : text(d.confidence)],
+          [AGREED_LABEL, esc(agreedOn('drivers', d.cross_checked))],
           ['Source', d.source ? `<a href="${esc(d.source)}">${esc(d.source)}</a>` : text(d.source)],
         ])}
         ${explain(ENTRIES_NOTE, { className: 'source-note' })}`,
@@ -4834,6 +4842,7 @@ page({
           // race (VD-117), the two now agree wherever both are held.
           ...recordFigures(c, teamDerived).map(([label, value]) => [label, esc(value)]),
           ['Confidence', c.confidence ? link('data/quality', c.confidence) : text(c.confidence)],
+          [AGREED_LABEL, esc(agreedOn('constructors', c.cross_checked))],
         ])}`,
     })
   }
@@ -5063,6 +5072,7 @@ page({
           ['Official name', text(c.official_name)],
           ['Location', text(list([c.locality, c.country]))],
           ['Confidence', c.confidence ? link('data/quality', c.confidence) : text(c.confidence)],
+          [AGREED_LABEL, esc(agreedOn('circuits', c.cross_checked))],
         ])}`,
     })
   }
@@ -5243,6 +5253,7 @@ page({
           ['Supersedes', car.supersedes_id ? link(`cars/${car.supersedes_id}`, car.supersedes_id) : null],
           ['Design life', esc(span(car.from_year, car.to_year))],
           ['Confidence', confidencePill(car.confidence)],
+          [AGREED_LABEL, esc(agreedOn('cars', car.cross_checked))],
         ])}</div>`
       : ''
     const specification = `<h2>${esc(specificationTitle(several, chassis))}</h2>${
@@ -5302,6 +5313,7 @@ page({
         ['Wins (published)', esc(number(publishedWins(variants)))],
         ['Poles (published)', esc(number(chassis?.published_poles))],
         ['Confidence', confidencePill(chassis?.confidence)],
+        [AGREED_LABEL, esc(agreedOn('chassis', chassis?.cross_checked))],
         ['Specification source', external(chassis?.spec_source)],
         ['Register source', external(chassis?.source)],
       ])}`
@@ -6063,6 +6075,9 @@ page({
       )}
       <h2>The confidence ladder</h2>
       ${fromColumns(PROVENANCE_COLUMNS, all(PROVENANCE), {}, { unfolded: UNFOLDED.reference, footer: LADDER_NOTE })}
+      <div class="figure-part"><h3>${esc(AGREEMENT_TITLE)}</h3>
+      <p class="note">${esc(AGREEMENT_NOTE)}</p>
+      ${fromColumns(AGREEMENT_COLUMNS, all(AGREEMENT), {}, { unfolded: UNFOLDED.reference })}</div>
       ${GAP_GROUPS.map(gapGroup).join('')}
       <h2>Disagreements kept rather than resolved</h2>
       <p class="note">${esc(DISCREPANCIES_NOTE)}</p>

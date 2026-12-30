@@ -12,6 +12,7 @@ import { ByRoundSpark } from '../charts/Spark.jsx'
 import { byRoundText } from '../charts/spark.js'
 import { rows, useQueries } from '../data/useQuery.js'
 import { FIGHT_QUERIES, currentTitle, fightCitation, fightLine, mergeSources } from '../queries/season.js'
+import { AGREED_LABEL, agreedOn } from '../lib/crossChecked.js'
 import { span } from '../lib/format.js'
 import { FOLD_NOUN } from '../lib/table.js'
 import LiveryRibbon from '../components/LiveryRibbon.jsx'
@@ -365,6 +366,7 @@ function ConstructorBody({ team, data }) {
             { label: 'Base', value: team.base },
             ...recordFigures(team, derived).map(([label, value]) => ({ label, value })),
             { label: 'Confidence', value: <Confidence value={team.confidence} /> },
+            { label: AGREED_LABEL, value: agreedOn('constructors', team.cross_checked) },
             {
               label: 'Source',
               value: team.source ? (

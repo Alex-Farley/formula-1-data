@@ -502,9 +502,9 @@ export const SELF_DESCRIBING =
  * app and the static page must claim the same thing.
  */
 export const CROSS_CHECKED =
-  'Every figure is cross-checked against independent sources, with every disagreement and ' +
-  'every gap published in the data: a confidence tier on every row, both readings wherever ' +
-  'two sources differ, and a register of what nobody has established.'
+  'Figures are compared with an independent source where one is held, and the data says what ' +
+  'that covers: a confidence tier on every row, which columns a second source agreed with, both ' +
+  'readings where a disagreement is recorded, and a register of what nobody has established.'
 
 /**
  * Why four tables are empty, stated as the position it is rather than as an

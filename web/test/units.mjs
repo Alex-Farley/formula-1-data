@@ -162,7 +162,8 @@ import { BAR_LABEL_WIDTH, barLayout, barMargin, textRoom } from '../src/charts/b
 import { clinchLayout } from '../src/charts/clinchStrip.js'
 import { SEASONS_COLUMNS, soFar } from '../src/queries/seasons.js'
 import { entryColumns, entryOut, entryResult } from '../src/queries/car.js'
-import { disagrees, qualityHeadline, safeToQuote } from '../src/queries/quality.js'
+import { AGREED, NOTHING_AGREED, agreedOn } from '../src/lib/crossChecked.js'
+import { AGREED_TABLES, AGREEMENT, disagrees, qualityHeadline, safeToQuote } from '../src/queries/quality.js'
 import { eraCell } from '../src/queries/eras.js'
 import { RACE_COLUMNS as RACES_COLUMNS, raceWinner } from '../src/queries/races.js'
 import { CONSTRUCTOR_COLUMNS, entered } from '../src/queries/constructors.js'
@@ -704,6 +705,52 @@ describe('eraCell (CR-26)', () => {
 
   it('shows a missing name as the em dash and does not drop the years', () => {
     assert.equal(eraCell(null, { from_year: 1950, to_year: 1950 }), `${EMPTY} 1950`)
+  })
+})
+
+describe('what a second source agreed with (PM-16)', () => {
+  it('words every column a second source is compared on, and no other', () => {
+    const db = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
+    const compared = db
+      .prepare("SELECT DISTINCT tbl || '.' || field AS name FROM checks WHERE kind = 'cross' ORDER BY 1")
+      .all()
+      .map((row) => row.name)
+    db.close()
+    assert.ok(compared.length > 0)
+    assert.deepEqual(Object.keys(AGREED).sort(), compared)
+  })
+
+  it('counts every table that says it of its rows, and the rows that name a column', () => {
+    const db = new DatabaseSync(join(web, '..', 'f1.db'), { readOnly: true })
+    const carrying = db
+      .prepare(
+        "SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table' AND c.name = 'cross_checked' ORDER BY 1",
+      )
+      .all()
+      .map((row) => row.name)
+    assert.ok(carrying.length > 0)
+    assert.deepEqual([...AGREED_TABLES].sort(), carrying)
+    const counted = db.prepare(AGREEMENT).all()
+    for (const row of counted) {
+      const held = db.prepare(`SELECT COUNT(*) AS n, SUM(cross_checked <> '') AS agreed FROM ${row.tbl}`).get()
+      assert.deepEqual([row.held, row.agreed], [held.n, held.agreed], row.tbl)
+      // On what: the columns some row of the table names, no more and no fewer.
+      const named = new Set(
+        db.prepare(`SELECT DISTINCT cross_checked AS c FROM ${row.tbl} WHERE cross_checked IS NOT NULL`)
+          .all()
+          .flatMap((r) => r.c.split(', ')),
+      )
+      assert.deepEqual(row.fields.split(', '), [...named].sort(), row.tbl)
+    }
+    db.close()
+    assert.equal(counted.length, carrying.length)
+  })
+
+  it('names the columns in words, and says so where nothing is recorded', () => {
+    assert.equal(agreedOn('drivers', 'wins, poles, fastest_laps'), 'wins, poles, fastest laps')
+    assert.equal(agreedOn('circuits', 'length_km'), 'length')
+    assert.equal(agreedOn('drivers', null), NOTHING_AGREED)
+    assert.equal(agreedOn('drivers', undefined), NOTHING_AGREED)
   })
 })
 

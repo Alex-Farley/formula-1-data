@@ -64,7 +64,7 @@ CONSTRAINT = re.compile(r"^(CHECK|UNIQUE|PRIMARY KEY|FOREIGN KEY|CONSTRAINT)\b")
 # The columns the head of schema.sql describes once for every table that has
 # them, in the list that follows this line.
 SHARED_HEAD = "Every fact table carries:"
-SHARED = ("confidence", "source", "source_id")
+SHARED = ("confidence", "source", "source_id", "cross_checked")
 
 
 def split_comment(line):
@@ -273,7 +273,7 @@ def rows(con, schema):
             # source's name; and `source_id` is the entry that one resolves to.
             cites = "source" in names and name != "source_registry"
             if kind == "table" and text is None and (
-                    col == "confidence" or (cites and col in ("source", "source_id"))):
+                    col in ("confidence", "cross_checked") or (cites and col in ("source", "source_id"))):
                 text = common[col]
             nullable = int(not (notnull or pk)) if kind == "table" else None
             out.append((name, at, col, kind, None, None, declared or None, nullable, text))

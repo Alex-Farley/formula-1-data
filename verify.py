@@ -7583,6 +7583,53 @@ def provenance_resolves():
     print(f"        formula1.com season pages: {held:,} rows held to their year")
 
 
+@section('A TIER IS WHAT ITS SOURCE SUPPORTS')
+def tiers_follow_sources():
+    """PM-16. A row's tier is read off the authority of its source, and every
+    row that stands anywhere else is declared with why (data/current.py,
+    TIERS_BELOW). The build lowers what was typed too high; this reads the
+    finished rows, by the two routes provenance_resolves reads, and refuses a
+    tier neither gives. A tier above the source's can never be declared.
+    """
+    from data import current as N
+    rank = dict(con.execute("SELECT confidence, rank FROM provenance").fetchall())
+    authority = dict(con.execute("SELECT id, authority FROM source_registry").fetchall())
+    declared = {t: (sid, un) for t, sid, un in con.execute(
+        "SELECT tbl, source_id, unconstrained FROM table_provenance")}
+    above, undeclared, read, used = [], [], 0, set()
+    for (t,) in con.execute("""SELECT name FROM sqlite_master WHERE type='table'
+                               AND name <> 'provenance' ORDER BY name"""):
+        cols = {c[1] for c in con.execute(f'PRAGMA table_info("{t}")')}
+        if "confidence" not in cols:
+            continue
+        sid, unconstrained = declared.get(t, (None, 0))
+        for tier, own, n in con.execute(
+                f"""SELECT confidence, {"source_id" if "source_id" in cols else "NULL"},
+                           COUNT(*) FROM "{t}" GROUP BY 1, 2"""):
+            read += n
+            auth = authority.get(own if "source_id" in cols else sid)
+            tiers = N.UNCONSTRAINED_TIERS if unconstrained else N.AUTHORITY_TIERS.get(auth, ())
+            if tier in tiers:
+                continue
+            said = f"{t}: {n} {auth or 'unsourced'} at {tier}"
+            if not tiers or rank.get(tier, 0) < rank[tiers[0]]:
+                above.append(said)
+            elif (t, auth, tier) in N.TIERS_BELOW:
+                used.add((t, auth, tier))
+            else:
+                undeclared.append(said)
+    # A local loader's rows cite a source the build never resolved.
+    verdict = warn if LOCAL_TIMING else check
+    verdict("no row stands above the tier its source supports", read > 0 and not above,
+            "; ".join(above[:4]))
+    verdict("every row below the tier its source supports is declared, with why",
+            read > 0 and not undeclared, "; ".join(undeclared[:4]))
+    idle = sorted(set(N.TIERS_BELOW) - used)
+    check("every tier declared below its source's is one some row stands at", not idle,
+          "; ".join(f"{t}: {a} at {c}" for t, a, c in idle[:4]))
+    print(f"        {read:,} rows read; {len(used)} declared kinds stand below their source")
+
+
 @section('TIER DEFINITIONS NAME THEIR SOURCES')
 def tier_sources():
     # DA-05. A tier's definition is what reaches the site, both exports and
@@ -8972,6 +9019,8 @@ def facts_artefact():
     for t, spec in fa.UNSOURCED.items():
         stale += [f"{t}.{c}" for c in spec["own"] + list(spec["about"] or ())
                   if c not in cols_of.get(t, ())]
+    stale += [f"{c} (no table has it)" for c in fa.ROW_APPARATUS
+              if not any(c in cols for cols in cols_of.values())]
     stale += [f"race_entries.{c}" for c in fa.SHARED_DRIVE_BLANKS
               if c not in cols_of["race_entries"]]
     for t, spec in fa.RESOURCED.items():
@@ -9395,7 +9444,7 @@ def column_origin():
         for c in cs:
             name = f"{t}.{c}"
             if (t in fa.APPARATUS or fks.get(c) == "source_registry"
-                    or fks.get(c) == "provenance"
+                    or fks.get(c) == "provenance" or c in fa.ROW_APPARATUS
                     or (c == "source" and "source_id" in cs)
                     or name in fa.UNGRANTED or (t, c) in _N.CLAIM_FIELDS
                     or c in fa.measured(t) or c in own or name in fa.granted()
@@ -10855,6 +10904,35 @@ def checks_say_what_they_cover():
     check("every row a cross check covers cites the source its value is said to stand on",
           not other and not idle,
           "; ".join(other[:3] + [f"{t}.{f} needs no exception" for t, f in sorted(idle)]))
+    # The same by row, beside the tier (PM-16). The rows and columns come from
+    # `covered`, which the check above holds to what each check compared.
+    agreed = {}
+    for i, r in rows.items():
+        if r["kind"] == "cross" and i in covered:
+            for k in covered[i][1]:
+                agreed.setdefault(r["tbl"], {}).setdefault(k, set()).add(r["field"])
+    amiss, marked = [], 0
+    for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                            "AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall():
+        order = [c["name"] for c in con.execute(f'PRAGMA table_info("{t}")')]
+        crossed = any(r["tbl"] == t and r["kind"] == "cross" for r in rows.values())
+        if crossed != ("cross_checked" in order):
+            amiss.append(f"{t}: {'has no' if crossed else 'needs no'} cross_checked")
+        elif crossed:
+            pk = [c["name"] for c in con.execute(f'PRAGMA table_info("{t}")') if c["pk"]][0]
+            said = dict(con.execute(f'SELECT "{pk}", cross_checked FROM "{t}" '
+                                    f'WHERE cross_checked IS NOT NULL').fetchall())
+            true = {k: ", ".join(c for c in order if c in fields)
+                    for k, fields in agreed.get(t, {}).items()}
+            marked += len(said)
+            wrong = sorted((k for k in set(said) | set(true) if said.get(k) != true.get(k)),
+                           key=str)
+            if wrong:
+                k = wrong[0]
+                amiss.append(f"{t}: {len(wrong)} rows, e.g. {k} says {said.get(k)}, "
+                             f"checks give {true.get(k)}")
+    verdict("every row says which of its columns a second source agreed with",
+            marked > 0 and not amiss, "; ".join(amiss[:4]))
     for t in sorted({r["tbl"] for r in rows.values() if r["kind"] == "cross"}):
         every = set().union(*(covered[i][1] for i, r in rows.items() if r["tbl"] == t
                               and r["kind"] == "cross" and i in covered))

@@ -138,7 +138,7 @@ function Body({ data }) {
         <p className="measure">{CROSS_CHECKED}</p>
         <p className="measure">
           The races, classifications, qualifying, standings and pit stops are F1DB&rsquo;s race
-          record, normalised and cross-checked; the eras, regulations, glossary and registers are
+          record, normalised here; the eras, regulations, glossary and registers are
           harvested from Wikipedia; the confidence tiers, the recorded disagreements and the gap
           register originate here. What is held, and what is not, is written into the file itself
           as <code>meta.coverage_note</code>.
