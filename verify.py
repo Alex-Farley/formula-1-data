@@ -6548,6 +6548,19 @@ def practice_and_sprint_qualifying():
     bad = con.execute("""SELECT COUNT(*) FROM drivers
         WHERE practice_only = 1 AND status = 'active'""").fetchone()[0]
     check("no practice-only driver is held active", bad == 0, f"{bad} drivers")
+    # A status describes a racing career (CR-110), so its absence means one
+    # thing: a living driver with no race entry. Susie Wolff is the one typed
+    # otherwise: her row in data/drivers.py says retired.
+    blank = [r[0] for r in con.execute("""SELECT id FROM drivers d
+        WHERE status IS NULL AND EXISTS
+              (SELECT 1 FROM race_entries e WHERE e.driver_id = d.id)
+        ORDER BY id""")]
+    check("every driver with a race entry has a status", not blank,
+          f"{len(blank)}: " + ", ".join(blank[:6]))
+    typed = {r[0] for r in con.execute("""SELECT id FROM drivers
+        WHERE practice_only = 1 AND died IS NULL AND status IS NOT NULL""")}
+    check("a living practice-only driver has no status, but for the one declared",
+          typed == {"wolff-s"}, ", ".join(sorted(typed ^ {"wolff-s"})))
 
 
 

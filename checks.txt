@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,261 checks: 1,255 passed, 6 warned, 0 failed.
+1,263 checks: 1,257 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -624,6 +624,8 @@ PRACTICE AND SPRINT QUALIFYING (LV-03)
   PASS  every practice session on a timetabled weekend is on its timetable
   PASS  practice_only is exactly the drivers with a practice session, no race entry and no qualifying row
   PASS  no practice-only driver is held active
+  PASS  every driver with a race entry has a status
+  PASS  a living practice-only driver has no status, but for the one declared
 
 TIMING AND RADIO
   PASS  every lap belongs to a race
