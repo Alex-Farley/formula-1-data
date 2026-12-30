@@ -358,7 +358,7 @@ CARS = [
      "800-900 bhp at 19,000 rpm", 19000,
      "carbon-fibre monocoque", "Renault 6-speed sequential semi-automatic",
      "Pushrod-activated torsion bars front and rear, plus a tuned mass damper in the nose from late 2005",
-     "carbon disc", 605.0, 3100, None, None, None,
+     "carbon disc", None, 3100, None, None, None,
      "A well-balanced car on Michelins, plus a weight on a spring in the nose to stop the front tyres skipping over bumps",
      "The tuned mass damper: a sprung mass in the nose oscillating out of phase with the front suspension, keeping the tyres in contact with the road",
      "The mass damper was worth about three tenths of a second and was completely legal until the FIA decided in 2006 that a mass that is not rigidly attached counts as a movable aerodynamic device. Renault won the 2005 titles and broke a run of five consecutive Ferrari championships doing it.",
@@ -597,7 +597,7 @@ CAR_CHASSIS = {
 # Figures withdrawn from a car row because they turned out to describe the
 # regulations rather than the car.
 #
-# Six of the sixteen weights originally researched here were the season's
+# Nine of the sixteen weights originally researched here were the season's
 # regulation minimum. That is not a transcription error - it is what most
 # published "weight" figures for a Formula One car actually are, because a
 # team builds to the limit and does not publish what it achieved. Storing one
@@ -619,16 +619,10 @@ CAR_CHASSIS = {
 # chassis.weight_kg was lowered on the maintainer's ruling of 2026-10-23 on
 # #1085.
 #
-# One curated suspect stays. The R25's 605 has no final 2005 issue read. The
-# FIA International Court of Appeal's judgment of 4 May 2005 reads Article
-# 4.1 as 600 kg at all times during the event and says nothing of
-# qualifying; the 2004 rule was 605 kg in qualifying and 600 at all other
-# times: PM-78 (#1086). The same 605 stands for 2005 in the chassis register
-# against the Ferrari F2004M (`ferrari-f2004m`), which is not a row here and
-# is probably the "2005 carry-over" an earlier version of this comment
-# counted; it waits on PM-78 too, and on CR-101 (#1088). Until each is
-# settled the figure is not withdrawn, because this project does not
-# withdraw a figure on a suspicion.
+# The R25's 605 was the last suspect, and went once the 2005 issue was read
+# (PM-78, #1086): Article 4.1 keeps 2004's 605 kg in qualifying and 600 at all
+# other times. The FIA International Court of Appeal's judgment of 4 May 2005
+# restates only the 600, on a car weighed after a race.
 #
 #   car_id, field, withdrawn_value, reason
 # ---------------------------------------------------------------------
@@ -662,6 +656,44 @@ WITHDRAWN = [
      "798 kg is the 2023 minimum mass, car and driver without fuel, in "
      "Article 4.1 of the 2023 Technical Regulations. It is not a measurement "
      "of the RB19."),
+    ("renault-r25", "weight_kg", 605.0,
+     "605 kg is the 2005 minimum weight in qualifying, in Article 4.1 of the "
+     "2005 Technical Regulations, which sets 600 kg at all other times. It is "
+     "not a measurement of the R25."),
+]
+
+
+# ---------------------------------------------------------------------
+# Figures withdrawn from a chassis row because its article gives them for
+# another season.
+#
+# A family article is one row of harvest/car_specs.txt for several chassis,
+# and the row keeps the first weight the article gives. Where the article
+# dates that weight to one season and the chassis raced in another, build.py's
+# stage 13 cannot catch it: it tests a figure against the limits of the
+# chassis's own seasons, which is right (DA-47), and this one is another
+# season's. Each is declared here, emptied by the build and filed in
+# `discrepancies`. The build refuses a declaration whose chassis no longer
+# holds the figure, so a harvest that reads the article differently is looked
+# at. The figure the article gives for the chassis's own season is not stored
+# in its place: in both it is that season's minimum.
+#
+#   chassis_id, field, withdrawn_value, reason
+# ---------------------------------------------------------------------
+CHASSIS_WITHDRAWN = [
+    # CR-101, ruled on #1088.
+    ("marussia-mr03b", "weight_kg", 691.0,
+     "The car's Wikipedia article (read 2026-12-30) dates 691 kg to 2014, when "
+     "it was the regulation minimum and the MR03 raced. For 2015, the MR03B's "
+     "season, it gives 702 kg, the figure several other constructors' cars of "
+     "that year quote: the season's minimum. Neither is a measurement of the "
+     "MR03B."),
+    # PM-82, ruled on #1163.
+    ("mclaren-mcl35m", "weight_kg", 746.0,
+     "The car's Wikipedia article (read 2026-12-30) dates 746 kg to 2020, when "
+     "it was the regulation minimum and the MCL35 raced. For 2021, the "
+     "MCL35M's season, it gives 752 kg, the minimum in Article 4.1 of the 2021 "
+     "Technical Regulations. Neither is a measurement of the MCL35M."),
 ]
 
 

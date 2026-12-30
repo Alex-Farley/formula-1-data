@@ -251,14 +251,17 @@ _SPORT_ARCHIVED = {
 }
 
 # The FIA Technical Regulations, read for the minimum weight in Article 4.1,
-# for the four seasons whose limit a curated car's weight was withdrawn
-# against (2010 and 2014 on PM-13, 2020 and 2023 on PM-77; the season still
-# waiting is named in data/cars.py beside WITHDRAWN). Each row covers its one
-# season, because only that season's issue was read.
+# for the seasons whose limit a car's weight was withdrawn against (2010 and
+# 2014 on PM-13, 2020 and 2023 on PM-77, 2005 on PM-78, 2021 on PM-82). Each
+# row covers its one season, because only that season's issue was read. 2005's
+# is the Internet Archive's copy of the FIA's own address, as _SPORT_ARCHIVED's
+# are; the FIA's index of regulations dated the file 1 January 2005.
 _TECH = {
+    2005: "https://web.archive.org/web/20050119235821/http://www.fia.com/resources/documents/1368441606__2005F1TechnicalRegulations.pdf",
     2010: "https://argent.fia.com/web/fia-public.nsf/4ADA53A7369DCE8EC12576C700535E67/$FILE/1-2010%20TECHNICAL%20REGULATIONS%2023-06-2010.pdf",
     2014: "https://www.fia.com/sites/default/files/regulation/file/1-2014%20TECHNICAL%20REGULATIONS%202014-01-23.pdf",
     2020: "https://www.fia.com/sites/default/files/2020_formula_1_technical_regulations_-_iss_5_-_2020-06-19_1.pdf",
+    2021: "https://www.fia.com/sites/default/files/2021_formula_1_technical_regulations_-_iss_10_-_2021-06-28.pdf",
     2023: "https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_7_-_2023-08-31.pdf",
 }
 
@@ -523,6 +526,17 @@ REGULATION_LIMITS = [
      "from 2012 to 2015, 35.1 in 2016 and 2017. None of these issues lifts "
      "it on a wet track, as the 2018 issue does.",
      "reference", _SPORT_EARLIER[2011]),
+
+    # Two more seasons of the minimum weight, read as the four above were
+    # (PM-78, PM-82), and at the end for the same reason.
+    (2005, 2005, "minimum_weight_kg", 605.0, "kg",
+     "The figure for qualifying, as in 2004; at every other time of the Event "
+     "the minimum was 600 kg (Article 4.1 of the 2005 Technical "
+     "Regulations).", "reference", _TECH[2005]),
+    (2021, 2021, "minimum_weight_kg", 752.0, "kg",
+     "Car and driver, without fuel, at all times during the Event (Articles "
+     "1.9 and 4.1 of the 2021 Technical Regulations, issue 10, 28 June "
+     "2021).", "reference", _TECH[2021]),
 ]
 
 

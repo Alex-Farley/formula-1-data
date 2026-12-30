@@ -1676,10 +1676,10 @@ def _stage_13_withdraw_figures_at_a_sourced_limit(b):
     # Drop any harvested figure that exactly restates a limit this database
     # has a source for. tools/wikispec_fetch.py tests each chassis too, but
     # a family article is one row for several chassis, and the row keeps the
-    # figure when it survives for any of them (DA-47) - so the Ferrari F2004
-    # and F2004M share a 605 that is the 2004 minimum and not known to be
-    # 2005's. Doing it here, against each chassis's own seasons, takes it
-    # from the one and leaves it to the other. The build is where the
+    # figure when it survives for any of them (DA-47) - so the BRM P160 and
+    # P160B share a 550 that is the 1972 minimum and not 1971's. Doing it
+    # here, against each chassis's own seasons, takes it from the P160B and
+    # leaves it to the P160. The build is where the
     # guarantee belongs anyway: the harvest can be re-run by anyone, and
     # this cannot be skipped.
     #
@@ -1711,6 +1711,23 @@ def _stage_13_withdraw_figures_at_a_sourced_limit(b):
                     f"{val:g} is the {hit[0]} regulation {what}, {why} It "
                     f"describes the rules, not this car.",
                     "resolved", "withdrawn")
+
+    # And a figure the family article dates to another chassis's season, which
+    # the test above cannot see: declared in data/cars.py, with why.
+    for cid_, col, old, reason in CR.CHASSIS_WITHDRAWN:
+        row = cur.execute(f"SELECT {col} FROM chassis WHERE id=?",
+                          (cid_,)).fetchone()
+        if row is None:
+            raise SystemExit(f"CHASSIS_WITHDRAWN names unknown chassis {cid_}")
+        if row[0] != old:
+            raise SystemExit(
+                f"CHASSIS_WITHDRAWN: {cid_}.{col} is declared as {old} and the "
+                f"row holds {row[0]}. Read the article again, then correct or "
+                f"remove the declaration in data/cars.py.")
+        cur.execute(f"UPDATE chassis SET {col}=NULL WHERE id=?", (cid_,))
+        _file_discrepancy(cur, "regulation", "chassis", cid_, col,
+                          _full_name(cur, "chassis", cid_), str(old), None,
+                          reason, "resolved", "withdrawn")
 
 
 def _stage_14_withdraw_figures_a_grid_shares(b):

@@ -1017,7 +1017,8 @@ exists yet. They stay, flagged, as open work.
 Four of them have since gone the same way, each once its season's FIA
 Technical Regulations were read in Article 4.1: the RB6 and W05 against the
 2010 and 2014 issues (PM-13), the W11 and RB19 against the 2020 and 2023
-issues (PM-77). The R25's 605 still waits on a 2005 issue (PM-78).
+issues (PM-77). The R25's 605 was the last, withdrawn against the 2005 issue,
+which sets it for qualifying (PM-78).
 
 ### A test the data does on itself
 
@@ -1080,7 +1081,8 @@ it continues is CC BY-**NC**-SA, the most restrictive licence in use here.
 
 ### Still open
 
-- Six curated weights await a sourced limit for their season.
+- Curated weights awaiting a sourced limit for their season: none since the
+  R25's was withdrawn (PM-78).
 - `tools/ergast_load.py` still has not completed a full live run.
 
 ## v2.7 (2026-09-04) — the register and loader for the full classification
