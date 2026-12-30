@@ -4982,6 +4982,24 @@ def _stage_30b_dates_of_birth_and_death(b):
     print(f"  driver dates: {born_filled} date(s) of birth and {died_filled} "
           f"of death filled from F1DB")
 
+    # --- the status of a driver who raced, where the row has none (CR-110)
+    #
+    # The polesitters' list and the podium harvest state no status, and stage
+    # 02 inserts POLE_ONLY_DRIVERS and PODIUM_ONLY_DRIVERS without one. It
+    # follows from what the register now holds, by the rule stage 03 applies
+    # to F1DB_DRIVERS: F1DB gives no death, and the last season
+    # raced is the current one or it is not. It runs here because both halves
+    # have to be in first - the span from stage 30, the death from just above.
+    # A driver with no race entry keeps the blank: a status describes a racing
+    # career, and a Friday driver's page says "practice only" instead (LV-03).
+    n = cur.execute("""UPDATE drivers SET status =
+            CASE WHEN last_season >= ? THEN 'active' ELSE 'retired' END
+        WHERE status IS NULL AND died IS NULL AND last_season IS NOT NULL
+          AND EXISTS (SELECT 1 FROM race_entries e
+                      WHERE e.driver_id = drivers.id)""",
+                    (N.CURRENT_SEASON,)).rowcount
+    print(f"  driver status: {n} read from the last season raced")
+
 
 def _stage_31_records(b):
     """the records table, derived from the race records"""

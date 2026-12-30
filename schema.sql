@@ -494,6 +494,8 @@ CREATE TABLE drivers (
     career_points   REAL,
     titles          INTEGER DEFAULT 0,
     title_years     TEXT,                      -- comma-separated
+    -- Of a racing career: NULL only for a living driver with no race entry.
+    -- practice_only below marks a Friday reserve.
     status          TEXT CHECK (status IN ('active', 'retired', 'deceased')),
     -- 1 for a driver who ran in practice or sprint qualifying and never
     -- entered a championship race: a Friday reserve (LV-03). Derived by the

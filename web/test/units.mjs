@@ -1268,7 +1268,8 @@ describe('the queries a page and the prerenderer share', () => {
     // and the one place on this row where the em dash means what it says.
     assert.equal(died({ status: 'deceased', died: null }).Died, EMPTY)
     assert.equal(died({ status: 'deceased', died: '1994-05-01' }).Died, '1994-05-01')
-    // 111 rows carry no status at all, and nothing is established either way.
+    // A row with no status that is not a practice-only driver's: nothing is
+    // established either way. The build leaves none on a driver who raced (CR-110).
     assert.equal(died({ status: '' }).Died, EMPTY)
     assert.equal(died({}).Died, EMPTY)
   })

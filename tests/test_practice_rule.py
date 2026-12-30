@@ -319,6 +319,14 @@ class TheSectionRefuses(unittest.TestCase):
         self.edit("UPDATE drivers SET status = 'active' WHERE id = 'colton-herta'")
         self.refused("no practice-only driver is held active")
 
+    def test_a_practice_only_driver_held_retired_is_refused(self):
+        self.edit("UPDATE drivers SET status = 'retired' WHERE id = 'neel-jani'")
+        self.refused("a living practice-only driver has no status, but for the one declared")
+
+    def test_a_driver_who_raced_with_no_status_is_refused(self):
+        self.edit("UPDATE drivers SET status = NULL WHERE id = 'brundle'")
+        self.refused("every driver with a race entry has a status")
+
 
 if __name__ == "__main__":
     unittest.main()
