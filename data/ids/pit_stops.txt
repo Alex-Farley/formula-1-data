@@ -1,7 +1,7 @@
-# The integer ids of `pit_stops` that releases up to 2.28 published, by natural key.
+# The integer ids of `pit_stops` that releases up to 2.29 published, by natural key.
 # Written by tools/id_ledger.py --write after a release is tagged, read by build.py and
 # verify.py, and never edited by hand (DA-55).
-# release: 2.28
+# release: 2.29
 # key: race_id, source, driver_key, stop_number
 1|[550,"f1db","erik-comas",1]
 2|[550,"f1db","ukyo-katayama",1]

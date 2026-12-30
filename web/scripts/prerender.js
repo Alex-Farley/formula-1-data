@@ -358,7 +358,6 @@ import {
   LEADER_SEASON,
   OPENER,
   championCarCaption,
-  countdownWords,
   daysUntil,
   leaderHeading,
   openerPlace,
@@ -3459,12 +3458,12 @@ const TITLE = currentTitle(fightRows, META.built)
 
   // The homepage review's round two, as Home.jsx reads them: the leader's
   // season in figures, and with no round of this season left, the next
-  // season's first race, counted down from the build's day - the static
-  // half's clock, as every other page here reads it; the app counts again
-  // at the reader's.
+  // season's first race. The days to it are the app's alone, at the reader's
+  // date: a count from the build's day is wrong by the next morning (it read
+  // 97 with 75 to go, 2026-12-29), so the static half holds the line's
+  // height, empty, and states no number.
   const numbers = one(LEADER_SEASON) ?? null
   const opener = upcoming ? null : (one(OPENER) ?? null)
-  const days = opener ? daysUntil(opener.date_iso, BUILT) : null
 
   // Both panels read `now`, and the block they sit in is drawn only where
   // there is a season being run, so neither is built without one.
@@ -3499,7 +3498,7 @@ const TITLE = currentTitle(fightRows, META.built)
           opener
             ? `<h3>${link(`races/${opener.year}/${opener.round}`, `${opener.year} ${opener.name_used}`)}</h3>
         <p class="muted small">${raceDatesHtml(opener)} \u00b7 ${esc(openerPlace(opener))}</p>${
-          days ? `<p class="countdown"><span class="countdown-n num">${esc(number(days))}</span> <span>${esc(countdownWords(days, opener.year))}</span></p>` : ''
+          daysUntil(opener.date_iso, BUILT) ? '<p class="countdown" aria-hidden="true"><span class="countdown-n num">&nbsp;</span></p>' : ''
         }`
             : `<p class="muted">${esc(seasonComplete(now.year))}</p>`
         }${after ? `<p>${link(`seasons/${after}`, calendarLink(after))}</p>` : `<p class="muted">${esc(NOTHING_SCHEDULED)}</p>`}`

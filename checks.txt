@@ -1,4 +1,4 @@
-Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
+Lap Ledger: what verify.py said of f1.db v2.29, built 2026-12-07
 1,276 checks: 1,270 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
@@ -219,25 +219,25 @@ IDENTIFIER STABILITY
   PASS  standings natural key (year, table_type, after_round, basis, driver_id, constructor_id, engine_id, source, position_text) identifies one row
   PASS  every ledger in data/ids/ is a stable table's
   PASS  circuit_layouts ledger is keyed on its natural key
-  PASS  circuit_layouts ids are the ones the releases up to 2.28 published
+  PASS  circuit_layouts ids are the ones the releases up to 2.29 published
   PASS  circuit_layouts gives no published id to another key
   PASS  pit_stops ledger is keyed on its natural key
-  PASS  pit_stops ids are the ones the releases up to 2.28 published
+  PASS  pit_stops ids are the ones the releases up to 2.29 published
   PASS  pit_stops gives no published id to another key
   PASS  qualifying ledger is keyed on its natural key
-  PASS  qualifying ids are the ones the releases up to 2.28 published
+  PASS  qualifying ids are the ones the releases up to 2.29 published
   PASS  qualifying gives no published id to another key
   PASS  race_entries ledger is keyed on its natural key
-  PASS  race_entries ids are the ones the releases up to 2.28 published
+  PASS  race_entries ids are the ones the releases up to 2.29 published
   PASS  race_entries gives no published id to another key
   PASS  races ledger is keyed on its natural key
-  PASS  races ids are the ones the releases up to 2.28 published
+  PASS  races ids are the ones the releases up to 2.29 published
   PASS  races gives no published id to another key
   PASS  season_entrants ledger is keyed on its natural key
-  PASS  season_entrants ids are the ones the releases up to 2.28 published
+  PASS  season_entrants ids are the ones the releases up to 2.29 published
   PASS  season_entrants gives no published id to another key
   PASS  sprint_results ledger is keyed on its natural key
-  PASS  sprint_results ids are the ones the releases up to 2.28 published
+  PASS  sprint_results ids are the ones the releases up to 2.29 published
   PASS  sprint_results gives no published id to another key
   PASS  every ledger names the same release
   PASS  pit_stops ids are cited by no other row, so the build may hand them back
@@ -971,7 +971,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  no figure is stated twice with different values
   PASS  every figure a document states is one the tool computes
   PASS  every figure the tool computes is stated somewhere
-  PASS  fig:version = 2.28
+  PASS  fig:version = 2.29
   PASS  fig:built = 2026-12-07
   PASS  fig:verified_on = 2026-12-07
   PASS  fig:f1db_version = v2026.23.0
