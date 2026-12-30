@@ -176,13 +176,23 @@ export default function Search({ open, onClose }) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
 
+  // Each opening starts from an empty field, and it is emptied here, while
+  // rendering, rather than in the effect below. The effect runs once the
+  // palette is on the page, so a reopened palette showed the last search for
+  // a moment and then cleared the field, along with anything put in it by
+  // then (PM-101).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setTerm('')
+    setActive(0)
+  }
+
   useEffect(() => {
     if (!open) return
     // Read before the field takes focus: this effect runs in the commit that
     // mounts the palette, so focus is still where the reader opened it from.
     opener.current = document.activeElement
-    setTerm('')
-    setActive(0)
     loadIndex().then(setIndex, () => setIndex([]))
     input.current?.focus()
   }, [open])
