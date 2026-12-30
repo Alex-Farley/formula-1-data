@@ -535,8 +535,10 @@ class EntrantsForConstructor(unittest.TestCase):
                  None),
                 # a template nobody has listed may link anywhere
                 ("[[McLaren]]<br>{{Illm|BS Fabrications|de}}", None),
-                ("{{nowrap|{{flagicon|GBR}} [[McLaren]]}}", ["McLaren"]),
-                ("{{unbulleted_list|[[McLaren]]}}", ["McLaren"]),
+                ("{{nowrap|[[McLaren]] {{Illm|BS Fabrications|de}}}}", None),
+                # the flag links to the country's article
+                ("{{flagicon|GBR}} [[McLaren]]", None),
+                ("{{ Unbulleted_list |{{small|[[McLaren]]}}}}", ["McLaren"]),
                 # the title contains the name and is not the name
                 ("[[McLaren in Formula One|McLaren]]", None),
                 # the text shown is not evidence, nor is a field with no link

@@ -697,8 +697,9 @@ _LINKED = re.compile(r"\[\[\s*:?([^\]|#]*)")
 # Templates that link to no article of their own beyond what is written
 # inside them. Any other might ({{ill}} does, under some twenty names), and
 # a link that cannot be read cannot be shown to be the constructor's.
+# {{flagicon}} is left out because its flag links to the country.
 _LINKS_NOTHING = LIST_TEMPLATES | FOOTNOTE_TEMPLATES | {
-    "nowrap", "small", "smaller", "flagicon", "nbsp"}
+    "nowrap", "small", "smaller", "nbsp"}
 
 
 def entrants_name_constructor(raw, names):
