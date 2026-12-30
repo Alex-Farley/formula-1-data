@@ -533,7 +533,10 @@ class EntrantsForConstructor(unittest.TestCase):
                 ("[[McLaren]]<br>{{ill|BS Fabrications|de}}", None),
                 ("[[McLaren]]<br>{{Interlanguage_link|BS Fabrications|de}}",
                  None),
-                ("[[McLaren]]<br>{{interlanguage link multi|BS|de}}", None),
+                # a template nobody has listed may link anywhere
+                ("[[McLaren]]<br>{{Illm|BS Fabrications|de}}", None),
+                ("{{nowrap|{{flagicon|GBR}} [[McLaren]]}}", ["McLaren"]),
+                ("{{unbulleted_list|[[McLaren]]}}", ["McLaren"]),
                 # the title contains the name and is not the name
                 ("[[McLaren in Formula One|McLaren]]", None),
                 # the text shown is not evidence, nor is a field with no link
