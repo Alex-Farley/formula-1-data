@@ -869,12 +869,12 @@ finds <!-- fig:images_named -->280<!-- /fig -->
 of <!-- fig:images -->621<!-- /fig --> — most correct images are filed under the
 driver, and `File:Jos_Verstappen_2000_Monza_(cropped).jpg` really is an
 Arrows A21 — so the test would discard half the good rows if it were a rule.
-It is stored as `name_matches` and enforced nowhere. An AI model has looked at
-the <!-- fig:images_looked -->343<!-- /fig --> it does not pass, and `image_looks`
-holds each verdict as a model's. In <!-- fig:images_no_car -->2<!-- /fig --> it saw
-no car — a drawing and a scale model — and those are not in `article_images`;
-in <!-- fig:images_cannot_tell -->6<!-- /fig --> it could not tell whether the car was
-the article's. A look promotes nothing: every row sits at `unverified`.
+It is stored as `name_matches` and enforced nowhere. On 2026-12-30 an AI model
+looked at the ones it did not pass, and `image_looks` holds each verdict as a
+model's: <!-- fig:images_looked -->343<!-- /fig --> photographs, of
+which <!-- fig:images_no_car -->2<!-- /fig --> had no car in them and are not in
+`article_images`, and <!-- fig:images_cannot_tell -->6<!-- /fig --> it could not
+tell. A look promotes nothing: every row sits at `unverified`.
 
 **A second, weaker
 route.** <!-- fig:chassis_without_article -->349<!-- /fig --> chassis have no article

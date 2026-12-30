@@ -10000,6 +10000,17 @@ def illustration_and_geometry():
                for r in looked if harvested.get(r["article"]) != r["file_name"]]
         check("every model's look is at the photograph its article carries",
               not off, "; ".join(off[:3]) or f"{len(looked)} looked at")
+        # And each stored verdict is the file's, word for word: one changed in
+        # the database alone would otherwise say something no model said.
+        columns = ("article", "file_name", "verdict", "seen", "looked_by",
+                   "looked_on")
+        given = {tuple(r[c] for c in columns) for r in H.load_image_looks()
+                 if harvested.get(r["article"]) == r["file_name"]}
+        stored = {tuple(r) for r in con.execute(
+            f"SELECT {', '.join(columns)} FROM image_looks")}
+        off = sorted({r[0] for r in given ^ stored})
+        check("every model's verdict is the one harvest/image_looks.txt gives",
+              not off, "; ".join(off[:3]) or f"{len(stored)} verdicts")
         empty = {r["article"] for r in looked if r["verdict"] == "no_car"}
         off = sorted(a for a in set(harvested) | set(held)
                      if held.get(a) != (None if a in empty else harvested.get(a)))

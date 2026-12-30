@@ -88,7 +88,9 @@ of known_gaps) are about this database's own sources and state and were granted
 on that reading (PM-47). `records.detail` is written by build.py, and
 `drivers.provenance` is boilerplate build.py and data/harvest.py write. The
 registry and metadata tables describe this project. `team_radio.transcript` is
-a quotation and is kept as one (COMMERCIAL-READINESS.md). Specification values
+a quotation and is kept as one (COMMERCIAL-READINESS.md). `image_looks.seen`
+is a model's note of what is in a photograph (PM-07), written from the picture
+and not from an article. Specification values
 - `seasons.engine_formula`, `cars.suspension` and the harvested `chassis`
 fields - are the short factual values ATTRIBUTION.md already reads as closer
 to fact than to expression.

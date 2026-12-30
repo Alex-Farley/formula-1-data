@@ -1251,9 +1251,9 @@ CREATE TABLE chassis (
 -- source to disagree. Testing whether the file name mentions the chassis
 -- finds under half the correct images - most are filed under the driver -
 -- so name_matches is RECORDED AND ENFORCED NOWHERE. These rows are
--- 'unverified' because that is what they are. A model has looked at the ones
--- the test does not pass (image_looks, below): a photograph with no car in
--- it is not here, and every other stays where it was, at 'unverified'.
+-- 'unverified' because that is what they are. What a model saw in the ones
+-- the test does not pass is in image_looks, below: a photograph it saw no
+-- car in is not here, and every other stays where it was, at 'unverified'.
 --
 -- A second route (AF-42) reaches the chassis no article describes: a
 -- Wikimedia Commons category named for the chassis. Its claim is weaker -

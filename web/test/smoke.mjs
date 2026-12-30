@@ -13522,10 +13522,11 @@ try {
      * The card a car page carries, against the rule that decides it.
      *
      * A `name_matches = 0` photograph is shown on the page with its mark, and
-     * must NOT become the card: the file name does not name the car, and nobody
-     * has confirmed that the picture shows it. On the page that is labelled; in somebody else's feed it is the whole impression. So
-     * the set of car pages whose og:image is a Commons file is compared with
-     * the set the database says it should be — not a sample, because the
+     * must NOT become the card: the file name does not name the car, and
+     * nobody has confirmed that the picture shows it. On the page that is
+     * labelled; in somebody else's feed it is the whole impression. So the
+     * set of car pages whose og:image is a Commons file is compared with the
+     * set the database says it should be — not a sample, because the
      * failure this guards against is one page, somewhere, quietly wrong.
      */
     const carDirs = readdirSync(join(distDir, 'cars')).filter((entry) =>

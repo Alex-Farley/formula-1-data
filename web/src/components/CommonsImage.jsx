@@ -24,8 +24,8 @@ import { Confidence } from './Page.jsx'
  *
  * `name_matches = 0` means the file name does not name the subject. Most such
  * photographs are still right — filed under the driver rather than the car —
- * but nothing in the database can say which are not: a model has looked at
- * them (image_looks) and can see that a car is there, not which. They are all
+ * but nothing in the database can say which are not: a model's look
+ * (image_looks) can say that a car is there, not which. They are all
  * held at `unverified`, and this says so on the picture rather than in a
  * footnote.
  */

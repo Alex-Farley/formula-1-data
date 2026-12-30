@@ -2,7 +2,7 @@
  * The photographs a surface other than the car page may show.
  *
  * WHY THIS FILE EXISTS
- *     `article_images` holds 623 photographs keyed to a chassis article, and
+ *     `article_images` holds some 600 photographs keyed to a chassis article, and
  *     until VD-33 two pages showed them: /cars and /cars/:id. The home page
  *     counted all of them. Constructor, season and race pages already join
  *     chassis, so the reach costs nothing but the query — no harvest, no
@@ -21,7 +21,7 @@
  *
  * AN ARTICLE, NOT A CHASSIS
  *     What CAN appear seven times is the same photograph. `chassis_id` is
- *     NULL on all 623 of these rows, so the key is the article title, and 118
+ *     NULL on all of these rows, so the key is the article title, and 118
  *     articles cover more than one chassis — the Lotus 72 covers seven. A
  *     query that joined `chassis` and then selected the images would hand
  *     back that photograph once per chassis. So each query below folds the

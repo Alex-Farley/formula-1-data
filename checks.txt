@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.28, built 2026-12-07
-1,275 checks: 1,269 passed, 6 warned, 0 failed.
+1,276 checks: 1,270 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -904,6 +904,7 @@ ILLUSTRATION AND GEOMETRY
   PASS  every driver portrait is filed on Commons under that driver's name, of a driver of the pilot season, at 'unverified'
   PASS  no article-route image sits at 'catalogued'
   PASS  every model's look is at the photograph its article carries
+  PASS  every model's verdict is the one harvest/image_looks.txt gives
   PASS  the photographs dropped are exactly those a model saw no car in
   PASS  a model's look has promoted no photograph above 'unverified'
   PASS  a model has looked at every photograph whose file name does not name the car
@@ -1104,8 +1105,8 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:no_share = 0.0%
   PASS  fig:prose_assessment = 93,185
   PASS  fig:prose_gap_reader = 9,678
-  PASS  fig:prose_gap_description = 23,135
-  PASS  fig:prose_gap_resolution = 7,573
+  PASS  fig:prose_gap_description = 23,201
+  PASS  fig:prose_gap_resolution = 7,604
   PASS  fig:prose_gap_area = 1,396
   PASS  fig:prose_kb = 163 KB
   PASS  fig:authored_tables = 12

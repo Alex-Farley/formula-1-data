@@ -591,8 +591,8 @@ SOURCE_REGISTRY = [
      "and there is no second source to disagree. Testing whether the file "
      "name mentions the car finds only {{fig:article_route_named}} of {{fig:article_route_images}}, because most correct "
      "images are filed under the driver, so the test is recorded as "
-     "name_matches and enforced nowhere. A model has looked at the ones "
-     "that do not (entry 20); one with no car in it is dropped, and a look "
+     "name_matches and enforced nowhere. A model's look at the ones "
+     "that do not is entry 20: one with no car in it is dropped, and a look "
      "promotes nothing. These rows are 'unverified' because that is what they are. "
      "For a chassis with no article, a photograph filed under a Commons "
      "category named for it is taken instead and held one rung lower, at "
@@ -745,7 +745,7 @@ SOURCE_REGISTRY = [
      "The verdicts and the notes of what was seen are this project's own, "
      "under the release's CC BY-SA 4.0. No photograph is stored: each stays "
      "on Wikimedia Commons under its own licence, which article_images "
-     "records.",
+     "records for every one it still holds.",
      "When somebody asks for it. A verdict is about one file and lapses when "
      "the article's photograph changes; v_images_to_check then lists the new "
      "file with no verdict.",
