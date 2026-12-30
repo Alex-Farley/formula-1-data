@@ -18,7 +18,13 @@ F_25 = "2.5 L naturally aspirated"
 F_15 = "1.5 L naturally aspirated"
 F_30 = "3.0 L naturally aspirated / 1.5 L forced induction"
 F_30T = "3.0 L naturally aspirated / 1.5 L turbocharged"
-F_15T = "1.5 L turbocharged only (in practice)"
+# 1986 alone. Article 5 of the FIA's Formula One technical regulations for that
+# year reads "Maximum engine cubic-capacity: 1500 cc, supercharging is
+# permitted", with no larger capacity for an engine without it; the 1987
+# text brings one back, at 3500 cc (CR-150).
+# https://historicdb.fia.com/sites/default/files/regulations/1728483242/formula_one_techical_regulations_1986.pdf
+# https://historicdb.fia.com/sites/default/files/regulations/1728483251/formula_one_techical_regulations_1987.pdf
+F_15T = "1.5 L maximum, turbocharging permitted"
 F_35 = "3.5 L naturally aspirated"
 F_35T = "3.5 L naturally aspirated or 1.5 L turbocharged (boost limited)"
 F_30V10 = "3.0 L naturally aspirated, max 10 cylinders (V10 from 2000 mandated)"
@@ -141,7 +147,7 @@ SEASONS = [
      "The closest margin in history: half a point. McLaren MP4/2 with TAG-Porsche power won 12 of 16.", "high"),
     (1985, 16, "prost", "mclaren", 73, 5, "alboreto", 53, "mclaren", 90, F_30T, T_GY_PIR,
      "France's first World Champion.", "high"),
-    (1986, 16, "prost", "mclaren", 72, 4, "mansell", 70, "williams", 141, F_30T, T_GY_PIR,
+    (1986, 16, "prost", "mclaren", 72, 4, "mansell", 70, "williams", 141, F_15T, T_GY_PIR,
      "Mansell's tyre exploded at Adelaide with the title in his hands; Prost became the first back-to-back champion since Brabham in 1960.", "high"),
     (1987, 16, "piquet", "williams", 73, 3, "mansell", 61, "williams", 137, F_35T, T_GY,
      "Naturally aspirated cars readmitted alongside boost-limited turbos. Piquet's third title.", "high"),

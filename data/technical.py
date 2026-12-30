@@ -24,7 +24,7 @@ REGULATIONS = [
     (1981, "technical", "Sliding skirts banned; 6 cm ride height minimum", "Aimed at killing ground effect.", "Circumvented by hydropneumatic suspension that lowered the car at speed."),
     (1983, "technical", "Flat bottoms mandated", "Underbody had to be flat between the axles, ending Venturi tunnels.", "Cornering speeds fell sharply; downforce moved back to wings."),
     (1984, "technical", "Refuelling banned; 220 litre fuel limit", "Race fuel capped to restrain turbo power.", "Turbo engines were detuned for races and unleashed in qualifying."),
-    (1986, "technical", "Naturally aspirated engines outlawed", "Turbo-only season, the sole one in the sport's history.", ""),
+    (1986, "technical", "3.0 L naturally aspirated engines no longer permitted", "Every engine limited to 1.5 L, with turbocharging permitted.", ""),
     (1987, "technical", "4.0 bar boost limit; naturally aspirated cars readmitted", "3.5 L atmospheric engines permitted alongside boost-limited turbos, with separate trophies.", "Began the managed phase-out of turbos."),
     (1988, "technical", "2.5 bar boost limit and 150 litre fuel limit", "Final year of turbo eligibility.", "McLaren-Honda still won 15 of 16 races."),
     (1989, "technical", "Turbocharging banned", "3.5 L naturally aspirated only.", "Ended the highest-power era in the sport's history."),
