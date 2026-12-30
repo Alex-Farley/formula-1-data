@@ -2372,8 +2372,9 @@ def records_are_derived():
     # Each recomputation below deliberately takes a DIFFERENT route from the
     # build's - the race_results view instead of race_entries, the stored
     # drivers.titles column instead of a count over seasons, seasons.margin
-    # instead of the standings - because re-running the same query would only
-    # prove SQLite is deterministic.
+    # instead of the standings - because re-running the same query says nothing
+    # of whether the query is right. What it does say, that nothing the query
+    # reads changed after stage 31 ran it, is records_are_current(), below.
     rows = {r["key"]: r for r in con.execute("SELECT * FROM records")}
     # 29 shipped at v2.23; WK-06 added the 31 more that Wikipedia's lists of
     # driver and constructor records hold and the race records can derive, and
@@ -3774,6 +3775,58 @@ def record_rankings_are_recounted():
         wrong = [w for w in map(agrees, keys) if w]
         check(f"the {len(keys)} ranked lists under {family} are the race records'",
               not wrong, "; ".join(wrong[:3]))
+
+
+@section('RECORDS ARE WHAT THE FINISHED DATABASE DERIVES')
+def records_are_current():
+    # CR-109. Stage 31 derives the records part-way through the build, so a
+    # later stage that changes a row they read leaves them stale. The two
+    # sections above recount the figures and the lists, but look only for a
+    # phrase in the `detail` of a few records: while #1170 was in review,
+    # the age records still counted drivers with no birth date held after
+    # stage 36 had filled every one, and the build was green. So build.py's
+    # own derivation is run again here, over the finished database, and every
+    # column it gives is compared with the stored row. The same route on
+    # purpose: a wrong rule agrees with itself here, and is for the two
+    # sections above to catch.
+    import build
+    cur = con.cursor()
+    cur.row_factory = None      # the plain tuples the build derives from
+    derived = {r["key"]: r for r in build.derive_records(cur)}
+    stored = {r["key"]: r for r in con.execute("SELECT * FROM records")}
+    apart = sorted(set(stored) ^ set(derived))
+    check("the records stored are the records the finished database derives",
+          bool(derived) and not apart, ", ".join(apart[:5]) or f"{len(derived)}")
+
+    both = [k for k in derived if k in stored]
+
+    def differ(was, now):
+        # A `detail` runs to several sentences, so it is shown from just
+        # before the first character that differs.
+        if isinstance(was, str) and isinstance(now, str):
+            at = max(0, len(os.path.commonprefix([was, now])) - 40)
+            was, now = was[at:at + 120], now[at:at + 120]
+        return f"stored {was!r}, derived {now!r}"
+
+    stale = [f"{k}.{c}: {differ(stored[k][c], v)}"
+             for k in both for c, v in derived[k].items()
+             if c != "ranking" and stored[k][c] != v]
+    check("every record's holder, value and detail are what the finished database derives",
+          not stale, "; ".join(stale[:3]))
+
+    lists = {}
+    for p in con.execute("SELECT * FROM record_rankings ORDER BY record_key, place"):
+        lists.setdefault(p["record_key"], []).append(p)
+    moved = []
+    for k in both:
+        now, then = derived[k]["ranking"], lists.get(k, [])
+        if len(now) != len(then):
+            moved.append(f"{k}: {len(then)} places stored, {len(now)} derived")
+        moved += [f"{k} {i}.{c}: {differ(s[c], v)}"
+                  for i, (s, d) in enumerate(zip(then, now), 1)
+                  for c, v in d.items() if s[c] != v]
+    check("every place in a record's ranked list is what the finished database derives",
+          not moved, "; ".join(moved[:3]))
 
 
 @section('CALENDAR')
