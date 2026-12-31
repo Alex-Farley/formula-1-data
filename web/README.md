@@ -46,7 +46,7 @@ build artefact of `build.py` at the repository root, the wasm comes back with
 | `db-manifest.json` | a digest, the sizes, and the database's version | ~200 B |
 | `SHA256SUMS` | the full SHA-256 of each file it names, in `sha256sum` format — the geometry database, the gzip, the wasm, the Parquet bundle and the four documents (`schema.sql`, `ATTRIBUTION.md`, `LICENSE-DATA`, `checks.txt`) | ~600 B |
 | `manifest.webmanifest` and four PNG icons | what a phone shows when the site is saved to its home screen, drawn from `icons/mark.svg` by `scripts/icons.js` (AF-95) | ~8 KB |
-| `flags/` | the country flags `src/lib/flags.js` names, and the MIT licence they came under, copied from `web/flags/` where they are committed (AF-194) | ~20 KB |
+| `flags/` | the country flags `src/lib/flags.js` names, and `SOURCES.txt`, where each came from, copied from `web/flags/` where they are committed (AF-194) | ~340 KB |
 
 ## How twenty megabytes gets to a reader
 

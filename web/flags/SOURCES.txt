@@ -1,0 +1,58 @@
+The country flags in this folder, and where each was drawn.
+
+Taken unchanged from region-flags, https://github.com/fonttools/region-flags,
+at commit c7f54514b5094f124e53c5e58c776c857f757a04. Its COPYING says of the
+set: "The flags in this package were downloaded from Wikipedia and checked to
+be in Public Domain or otherwise exempt from Copyright." It keeps a copy of
+each file's page on Wikimedia Commons as it stood when the file was taken.
+
+Below: the file, the licence that kept page gives, and the page. On 2026-12-31
+Commons gave every one of these pages as public domain, with no attribution
+required. None is asked for, and this list is kept so that each can be checked.
+
+A flag's use can be governed by a country's own law, whatever the copyright.
+
+AR.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Argentina.svg
+AT.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Austria.svg
+AU.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Australia.svg
+BE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Belgium.svg
+BG.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Bulgaria.svg
+BR.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Brazil.svg
+CA.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Canada.svg
+CH.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Switzerland.svg
+CL.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Chile.svg
+CN.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_China.svg
+CO.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Colombia.svg
+CZ.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Czech_Republic.svg
+DE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Germany.svg
+DK.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Denmark.svg
+EE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Estonia.svg
+ES.svg  CC0            https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg
+FI.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Finland.svg
+FR.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_France.svg
+GB.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_United_Kingdom.svg
+HK.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Hong_Kong.svg
+HU.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Hungary.svg
+ID.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Indonesia.svg
+IE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Ireland.svg
+IL.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg
+IN.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_India.svg
+IT.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg
+JP.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Japan.svg
+LI.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Liechtenstein.svg
+MA.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Morocco.svg
+MC.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Monaco.svg
+MX.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Mexico.svg
+MY.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Malaysia.svg
+NL.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Netherlands.svg
+NZ.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_New_Zealand.svg
+PL.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Poland.svg
+PT.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Portugal.svg
+RU.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Russian_Federation.svg
+SE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Sweden.svg
+TH.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Thailand.svg
+US.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_United_States.svg
+UY.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Uruguay.svg
+VE.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Venezuela.svg
+ZA.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_South_Africa.svg
+ZW.svg  public domain  https://commons.wikimedia.org/wiki/File:Flag_of_Zimbabwe.svg

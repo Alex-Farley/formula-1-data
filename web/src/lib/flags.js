@@ -4,17 +4,23 @@
  * writes the same markup, and by scripts/prepare-assets.js, which stages the
  * files; so no half can draw a flag the site does not serve.
  *
- * The files are web/flags/*.svg, taken unchanged from country-flag-icons
- * 1.6.22 (its 3x2 folder, under the names it gives them) and served at
- * /flags/ with the set's licence beside them. MIT asks that its notice travel
- * with the copies, and /flags/LICENSE.txt is that notice. The set is entry 21
- * of source_registry.
+ * The files are web/flags/*.svg, taken unchanged from region-flags, under the
+ * names it gives them, and served at /flags/. That set takes each from its
+ * page on Wikimedia Commons and keeps only what is in the public domain or
+ * exempt from copyright; web/flags/SOURCES.txt, served beside them, names the
+ * page and the licence of each. The set is entry 21 of source_registry. A set
+ * that named no origin for its drawings was tried first and refused in review
+ * (PR #1713): some turned out to be another set's.
  *
  * A flag is decoration beside a country's name, never instead of it. The
  * name is what is read, sorted, filtered and copied.
  */
 
-/** Drawn 3:2 at this size, in CSS pixels: inside a row's line at either density. */
+/**
+ * Drawn at this size, in CSS pixels: inside a row's line at either density.
+ * Flags are not all 3:2, so app.css crops each to the box, as the approved
+ * mockup drew the United Kingdom's, rather than leaving bars beside it.
+ */
 export const FLAG_WIDTH = 18
 export const FLAG_HEIGHT = 12
 
@@ -89,5 +95,5 @@ export const flagsMissing = (codes) =>
   [...new Set(codes)].filter((code) => code && !Object.hasOwn(FLAGS, code) && !Object.hasOwn(NO_FLAG, code)).sort()
 
 /** The sources page's paragraph: whose drawings, and under what licence. */
-export const FLAGS_CREDIT = 'Country flags from country-flag-icons (MIT), copyright 2020 @catamphetamine'
-export const FLAGS_NOTE = `${FLAGS_CREDIT}, shown as drawn. Its licence is served beside the files, at /flags/LICENSE.txt, and has to stay with any you take. A nationality with no flag shows its name alone.`
+export const FLAGS_NOTE =
+  'Country flags from region-flags, which takes them from Wikimedia Commons: public domain or CC0, shown cropped to one shape. The page each came from is listed at /flags/SOURCES.txt.'

@@ -9,7 +9,8 @@ import { FLAG_HEIGHT, FLAG_WIDTH, flagFile } from '../lib/flags.js'
  * ruling - keeps an empty slot of the same width, so the names in the column
  * stay in line, as .livery-none does for a team with no colour.
  *
- * Lazy because the register draws 150 rows and a phone hides the column.
+ * Lazy because the register can hold every driver's row at once, and a phone
+ * hides the column.
  * scripts/prerender.js writes the same markup.
  */
 export default function Flag({ code }) {

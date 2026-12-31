@@ -13,7 +13,7 @@
  *   checks.txt        what verify.py said of it      ~72 KB
  *   *.png, manifest.webmanifest                      ~8 KB   the home-screen icons
  *                     drawn from icons/mark.svg (icons.js)   and what names them
- *   flags/            the country flags and their licence     ~20 KB   copied from
+ *   flags/            the country flags and their sources    ~340 KB   copied from
  *                     web/flags as src/lib/flags.js names them
  *
  * WHY A MANIFEST
@@ -271,20 +271,20 @@ console.log(`  public/${MANIFEST_FILE}  (and ${icons.length} icons)`)
 
 // ------------------------------------------------------- the country flags
 
-// The drawings lib/flags.js names, and the licence that has to travel with
-// them (AF-194). Fatal when one is absent, as the documents above are: the
-// flags are committed, and the set may not be served without its notice. The
+// The drawings lib/flags.js names, and the list of where each came from
+// (AF-194). Fatal when one is absent, as the documents above are: the flags
+// are committed, and none is served without its source beside it. The
 // directory is emptied first, so a flag dropped from the list stops shipping.
 const flagsDir = join(publicDir, 'flags')
 rmSync(flagsDir, { recursive: true, force: true })
 mkdirSync(flagsDir)
-const flagFiles = ['LICENSE.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)]
+const flagFiles = ['SOURCES.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)]
 for (const name of flagFiles) {
   const from = join(web, 'flags', name)
   if (!existsSync(from)) die(`web/flags/${name} not found, and src/lib/flags.js names it.`)
   copyFileSync(from, join(flagsDir, name))
 }
-console.log(`  public/flags/            (${flagFiles.length - 1} flags and their licence)`)
+console.log(`  public/flags/            (${flagFiles.length - 1} flags and their sources)`)
 
 // ---------------------------------------------------------------- the digests
 

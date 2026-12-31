@@ -4410,6 +4410,7 @@ const FLAG_STATUS = []
     `drawn with a flag: ${held.filter((code) => Object.hasOwn(FLAGS, code)).length}`,
     `name alone, declared: ${held.filter((code) => Object.hasOwn(NO_FLAG, code)).join(', ') || 'none'}`,
     `name alone, no flag file yet: ${missing.join(', ') || 'none'}`,
+    `drivers with a nationality and no code: ${register.filter((d) => d.nationality && !d.nationality_code).length}`,
   )
   // Joined on full_name, which is what discrepancies.subject holds for a career
   // figure. verify.py refuses a subject shape that resolves to nothing, so a

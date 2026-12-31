@@ -8176,21 +8176,27 @@ describe('a constructor’s wins chart, its titles, peak and drought marked (VD-
 describe('the country flags (AF-194)', () => {
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'flags')
 
-  it('holds a file for every flag it names, no other, and the licence they came under', () => {
+  it('holds a file for every flag it names, no other, and the list of where they came from', () => {
     assert.deepEqual(
       readdirSync(dir).sort(),
-      ['LICENSE.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)].sort(),
+      ['SOURCES.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)].sort(),
     )
-    const licence = readFileSync(join(dir, 'LICENSE.txt'), 'utf8')
-    assert.match(licence, /Copyright \(c\) 2020 @catamphetamine/)
-    assert.match(licence, /permission notice shall be\s+included in all copies/)
   })
 
-  // ATTRIBUTION.md is served with the data, so it carries the notice whole.
-  it('quotes that licence word for word in ATTRIBUTION.md', () => {
-    const flat = (s) => s.replace(/^> ?/gm, '').replace(/\s+/g, ' ').trim()
-    const attribution = readFileSync(join(dir, '..', '..', 'ATTRIBUTION.md'), 'utf8')
-    assert.ok(flat(attribution).includes(flat(readFileSync(join(dir, 'LICENSE.txt'), 'utf8'))))
+  // No flag without its own record: the file, a licence that asks nothing,
+  // and the page on Commons it can be checked against.
+  it('has a public-domain or CC0 record for every flag, with its page', () => {
+    const records = new Map(
+      [...readFileSync(join(dir, 'SOURCES.txt'), 'utf8').matchAll(/^([A-Z]{2})\.svg +(.+?) +(https:\S+)$/gm)].map(([, name, licence, page]) => [
+        name,
+        { licence, page },
+      ]),
+    )
+    assert.deepEqual([...records.keys()].sort(), Object.values(FLAGS).sort())
+    for (const [name, { licence, page }] of records) {
+      assert.ok(['public domain', 'CC0'].includes(licence), `${name}: ${licence}`)
+      assert.match(page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:Flag_of_/, name)
+    }
   })
 
   // The code is F1DB's and the file name is the set's, so a slip in the pair
@@ -8213,11 +8219,52 @@ describe('the country flags (AF-194)', () => {
     }
   })
 
+  // The site serves these from its own origin, where one opened at its own
+  // address is a document. So what they may hold is listed, and anything not on
+  // the list fails: a list of what they may not hold missed four ways in
+  // (PR #1713).
+  const drawingFault = (source) => {
+    const ELEMENTS =
+      'svg g defs path rect circle ellipse use clipPath linearGradient radialGradient stop title desc metadata rdf:RDF cc:Work dc:format dc:type sodipodi:namedview'.split(' ')
+    const ATTRIBUTES =
+      'version viewBox width height x y cx cy r rx ry d id fill fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit clip-path transform style offset stop-color gradientTransform gradientUnits xlink:href pagecolor bordercolor borderopacity objecttolerance gridtolerance guidetolerance showgrid'.split(' ')
+    const EDITOR = /^(xmlns(:[a-z]+)?|(inkscape|sodipodi|rdf):[\w-]+)$/
+    const svg = source.replace(/^<\?xml [^>]*\?>/, '').replace(/<!DOCTYPE svg PUBLIC "[^"]*"\s+"[^"]*">/, '')
+    const tags = [...svg.matchAll(/<\/?([^\s<>/]+)([^<>]*)>/g)]
+    if (tags.length !== svg.split('<').length - 1) return 'something that is not a plain tag'
+    if (tags[0]?.[1] !== 'svg') return 'no svg'
+    for (const [, element, rest] of tags) {
+      if (!ELEMENTS.includes(element)) return `<${element}>`
+      const left = rest.replace(/([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, (_, name, quoted) => {
+        const value = quoted.slice(1, -1)
+        if (!ATTRIBUTES.includes(name) && !EDITOR.test(name)) return `!${name}`
+        if (name === 'xlink:href' && !value.startsWith('#')) return `!${name}`
+        if (/url\(\s*(?!#)|@import|&/i.test(value)) return `!${name}`
+        return ''
+      })
+      if (!/^\s*\/?$/.test(left)) return `<${element}${left}>`
+    }
+    return null
+  }
+
   it('is drawings only: nothing that runs, and nothing fetched from elsewhere', () => {
     for (const name of Object.values(FLAGS)) {
-      const svg = readFileSync(join(dir, `${name}.svg`), 'utf8')
-      assert.match(svg, /^<svg [^>]*viewBox="/, name)
-      assert.doesNotMatch(svg, /<(script|foreignObject|image|use|style|a)\b|\son\w+=|href|url\(/i, name)
+      assert.equal(drawingFault(readFileSync(join(dir, `${name}.svg`), 'utf8')), null, name)
+    }
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'
+    assert.equal(drawingFault(drawing), null)
+    for (const bad of [
+      '<script>1</script>',
+      '<s:script xmlns:s="http://www.w3.org/2000/svg">1</s:script>',
+      '<iframe xmlns="http://www.w3.org/1999/xhtml" src="//a.example"></iframe>',
+      '<h:img xmlns:h="http://www.w3.org/1999/xhtml" src="//a.example"/>',
+      '<path onload ="1"/>',
+      '<use xlink:href="//a.example/x.svg#a"/>',
+      '<path style="fill:url(//a.example/x)"/>',
+      '<style>path{}</style>',
+      '<!ENTITY a "b">',
+    ]) {
+      assert.notEqual(drawingFault(drawing.replace('<path d="M0 0"/>', bad)), null, bad)
     }
   })
 
@@ -8229,7 +8276,7 @@ describe('the country flags (AF-194)', () => {
     assert.equal(flagFile('toString'), null)
     // A new nationality is named, so build-status.txt can say so; a declared
     // one and a missing code are not.
-    assert.deepEqual(flagsMissing(['GBR', 'RHO', null, 'QAT', 'QAT', 'ARE']), ['ARE', 'QAT'])
+    assert.deepEqual(flagsMissing(['GBR', 'RHO', null, 'XXB', 'XXB', 'XXA']), ['XXA', 'XXB'])
   })
 })
 

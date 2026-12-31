@@ -6966,7 +6966,9 @@ try {
         is(cells.length, codes.size, `every row of the ${half}'s register has a nationality cell`)
         const wrong = cells.filter((c) => {
           const d = codes.get(c.id)
-          if (!d || c.text !== d.nationality || c.slot !== 1) return true
+          if (!d) return true
+          if (d.nationality === null) return c.text !== '—' || c.slot !== 0
+          if (c.text !== d.nationality || c.slot !== 1) return true
           const file = FLAGS[d.nationality_code]
           return file ? c.src !== `/flags/${file}.svg` || c.alt !== '' || c.size !== '18x12' : c.src !== null
         })
@@ -6987,7 +6989,7 @@ try {
         return bad
       }, Object.values(FLAGS))
       is(served.join(', '), '', 'every flag the register can draw is served and decodes (the ones that do not)')
-      truthy((await (await fetch(`${BASE}/flags/LICENSE.txt`)).text()).startsWith('(The MIT License)'), 'the licence is served beside the flags')
+      truthy((await (await fetch(`${BASE}/flags/SOURCES.txt`)).text()).includes('GB.svg  public domain'), 'the list of where each came from is served beside the flags')
       const nameLeft = (name) =>
         page.evaluate((name) => {
           const at = [...document.querySelectorAll('#root main thead th')].findIndex((th) => th.textContent.startsWith('Nationality'))

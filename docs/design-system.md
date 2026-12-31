@@ -1366,17 +1366,21 @@ style.
   `scripts/prerender.js` draw it from `lib/flags.js`: an image 18 by 12 px,
   `--space-4` before the name, with a 1 px ring in `--rule-strong` so a white
   stripe does not run into the paper, inside the row's line at either
-  density.
+  density. A flag that is not 3:2 is cropped to the box (`object-fit:
+  cover`), as the mockup drew the United Kingdom's.
   - **Beside the name, never instead of it.** The name is what is read,
     sorted, filtered and copied, so the image's alt is empty.
   - **A nationality with no flag keeps the empty slot**, so the names stay
     in line. Rhodesia has none by ruling (`NO_FLAG`). One new to the
     register shows its name alone until a file is added, and
     `/build-status.txt` names it, because a refresh is not held up for it.
-  - **The drawings are country-flag-icons'** (MIT, source 21), unchanged,
-    each the country's present flag. The licence is served beside them, and
-    `/data/sources` credits them.
-  - On a phone the register does not show the column, so it shows no flag.
+  - **The drawings are Wikimedia Commons'**, by way of region-flags
+    (source 21): public domain or CC0, unchanged, each a recent flag of the
+    country and not the one of the driver's day. `web/flags/SOURCES.txt`
+    names every one's page, and `/data/sources` credits the set. A flag with
+    no such record is not added.
+  - On a phone the register leaves the column out unless a reader asks for
+    it, and the flag goes with it.
 
   `smoke.mjs` (*/drivers*) reads every row in both halves, and `units.mjs`
   holds each code to its own country's file.

@@ -5363,7 +5363,8 @@ p:has(+ .explain) {
 }
 
 /* A country's flag before its name in a cell (AF-194, components/Flag.jsx).
-   Three by two, inside the line of a row at either density. The hairline ring
+   Three by two, inside the line of a row at either density; a flag of another
+   shape is cropped to it, not squeezed or left between bars. The hairline ring
    keeps a white stripe from running into the paper. `.flag-none` is the same
    slot left empty, for a nationality drawn without one, so the names in the
    column stay in line. */
@@ -5373,6 +5374,7 @@ p:has(+ .explain) {
   height: 12px;
   margin-right: var(--space-4);
   vertical-align: -1px;
+  object-fit: cover;
   border-radius: 1px;
   box-shadow: 0 0 0 1px var(--rule-strong);
 }

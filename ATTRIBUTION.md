@@ -343,38 +343,19 @@ Open-Meteo's forecast API for it while the page is open, at the point
 nothing of it is stored. The free API's non-commercial term governs those
 calls as it does the harvest's.
 
-### country-flag-icons — MIT
+### The country flags — public domain
 
-The country flags beside a driver's nationality on the site are
-[country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons)'
-SVG drawings, release 1.6.22, unchanged (`AF-194`). They are files the site
-serves, committed in `web/flags/`; `f1.db` holds none of them, and no fact in
-it comes from them. The licence asks one thing, that its notice stay with the
-copies, so it is served beside them at `/flags/LICENSE.txt`, credited on
-`/data/sources`, and quoted here:
-
-> (The MIT License)
->
-> Copyright (c) 2020 @catamphetamine <purecatamphetamine@gmail.com>
->
-> Permission is hereby granted, free of charge, to any person obtaining
-> a copy of this software and associated documentation files (the
-> 'Software'), to deal in the Software without restriction, including
-> without limitation the rights to use, copy, modify, merge, publish,
-> distribute, sublicense, and/or sell copies of the Software, and to
-> permit persons to whom the Software is furnished to do so, subject to
-> the following conditions:
->
-> The above copyright notice and this permission notice shall be
-> included in all copies or substantial portions of the Software.
->
-> THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-> MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-> IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-> CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-> TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-> SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+The flags beside a driver's nationality on the site are from
+[region-flags](https://github.com/fonttools/region-flags), unchanged
+(`AF-194`). That set downloads each from its page on Wikimedia Commons and
+says it checked that every one is in the public domain or otherwise exempt from
+copyright. They are files the site serves, committed in `web/flags/`; `f1.db`
+holds none of them, and no fact in it comes from them. No licence here asks
+for a credit. One is given all the same, on `/data/sources`, and
+`/flags/SOURCES.txt` names the Commons page and the recorded licence of each
+flag, one by one. The site shows each cropped to one shape. Unlike the
+photographs above, a flag carries no credit beside it, because none is owed
+and the same few files stand beside every driver's name.
 
 ### OpenStreetMap — ODbL 1.0, and why it ships in a file of its own
 
