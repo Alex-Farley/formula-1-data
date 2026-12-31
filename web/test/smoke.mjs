@@ -483,7 +483,7 @@ const stop = () => {
   }
 }
 process.on('exit', stop)
-for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]]) {
   process.on(signal, () => {
     stop()
     process.exit(code)
@@ -516,7 +516,7 @@ async function serve() {
 
   // And it is this checkout's build that answers. The manifest names the
   // database; the home page names the hashed script and stylesheet, so a
-  // build that differs only in its code is told apart as well.
+  // build that differs only in one of those is told apart as well.
   for (const [path, file] of [['/db-manifest.json', 'db-manifest.json'], ['/', 'index.html']]) {
     const response = await fetch(`${origin}${path}`)
     const local = readFileSync(join(web, 'dist', file), 'utf8')
