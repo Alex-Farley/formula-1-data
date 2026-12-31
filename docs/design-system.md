@@ -1130,7 +1130,7 @@ style.
   hidden while it loads, so it never stands alone in the empty box, and
   gone with it when it fails.
 
-### Table (core) — built (VD-82, AX-21, VD-84, VD-89, VD-86, VD-98), and a table that fits its box (IX-45 #848; core on its second page, the season calendar, VD-116 #1338); provisional: the reference density (VD-95 #925), column groups and a picture in a row at the reference density (VD-106 #1248), and a value bar and the leader in the row (VD-110 #1332, VD-105 #1247)
+### Table (core) — built (VD-82, AX-21, VD-84, VD-89, VD-86, VD-98), and a table that fits its box (IX-45 #848; core on its second page, the season calendar, VD-116 #1338); provisional: the reference density (VD-95 #925), column groups and a picture in a row at the reference density (VD-106 #1248), and a value bar and the leader in the row (VD-110 #1332, VD-105 #1247), and a flag before a country's name (AF-194 #1505)
 
 - **Job:** every row, sortable, copyable.
 - **Parts:**
@@ -1359,6 +1359,31 @@ style.
   rows marked against the database's P1, a bar for each total held with
   the same shares, the pill on the champion's row, the colours or ink, and
   Wins and the stacking on a phone.
+
+- **A flag before a country's name** (provisional, AF-194 #1505). Approved
+  on the mockup *Driver flags review*, 2026-12-30; the driver register's
+  Nationality is the first user. `components/Flag.jsx` and
+  `scripts/prerender.js` draw it from `lib/flags.js`: an image 18 by 12 px,
+  `--space-4` before the name, with a 1 px ring in `--rule-strong` so a white
+  stripe does not run into the paper, inside the row's line at either
+  density. A flag that is not 3:2 is cropped to the box (`object-fit:
+  cover`), as the mockup drew the United Kingdom's.
+  - **Beside the name, never instead of it.** The name is what is read,
+    sorted, filtered and copied, so the image's alt is empty.
+  - **A nationality with no flag keeps the empty slot**, so the names stay
+    in line. Rhodesia has none by ruling (`NO_FLAG`). One new to the
+    register shows its name alone until a file is added, and
+    `/build-status.txt` names it, because a refresh is not held up for it.
+  - **The drawings are Wikimedia Commons'**, by way of region-flags
+    (source 21): public domain or CC0, unchanged, each a recent flag of the
+    country and not the one of the driver's day. `web/flags/SOURCES.txt`
+    names every one's page, and `/data/sources` credits the set. A flag with
+    no such record is not added.
+  - On a phone the register leaves the column out unless a reader asks for
+    it, and the flag goes with it.
+
+  `smoke.mjs` (*/drivers*) reads every row in both halves, and `units.mjs`
+  holds each code to its own country's file.
 
 ### Notes, attached notes and the disagreement box (core) — built (VD-78, VD-86); provisional: a race's box folded under the classification, with its pointer (VD-131 #1399); provisional: the box heading's role (VD-119 #1341, §2 *Type*)
 

@@ -92,6 +92,7 @@ import { distance, elsewhere, find, fold, prepare, rank } from '../src/lib/searc
 import { EXAMPLES, QUESTIONS, TOPICS, questionPath } from '../src/lib/questions.js'
 import { complaint, emptyTimingTableRead, nearestStatement } from '../src/lib/sql.js'
 import { DRIVER_COLUMNS, bornAge } from '../src/queries/drivers.js'
+import { FLAGS, NO_FLAG, flagFile, flagsMissing } from '../src/lib/flags.js'
 import { KEY_SHAPE, holderPath, recordPath } from '../src/queries/records.js'
 import { EXPLAINED_FOOTER, OPEN_FOOTER, allExplained, byReading } from '../src/lib/disagreement.js'
 import { SESSION_COLUMNS, clock, eventDay, nextSession, raceStage, until, utc, yourTimeColumn } from '../src/queries/sessions.js'
@@ -8169,6 +8170,134 @@ describe('a constructor’s wins chart, its titles, peak and drought marked (VD-
       assert.ok(dry.cy <= (band.y + baseline) / 2 + 1e-9, `${where(dry)} is lifted halfway up the plot or higher`)
       assert.ok(dry.leader && dry.leader.y1 > dry.cy && Math.abs(dry.leader.y1 - (baseline - MARKER.gap)) < 1e-9, `${where(dry)} has its hairline from the baseline`)
     }
+  })
+})
+
+describe('the country flags (AF-194)', () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'flags')
+
+  it('holds a file for every flag it names, no other, and the list of where they came from', () => {
+    assert.deepEqual(
+      readdirSync(dir).sort(),
+      ['SOURCES.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)].sort(),
+    )
+  })
+
+  // No flag without its own record: the file, a licence that asks nothing,
+  // and the page on Commons it can be checked against.
+  it('has a public-domain or CC0 record for every flag, with its page', () => {
+    const records = new Map(
+      [...readFileSync(join(dir, 'SOURCES.txt'), 'utf8').matchAll(/^([A-Z]{2})\.svg +(.+?) +(https:\S+)$/gm)].map(([, name, licence, page]) => [
+        name,
+        { licence, page },
+      ]),
+    )
+    assert.deepEqual([...records.keys()].sort(), Object.values(FLAGS).sort())
+    for (const [name, { licence, page }] of records) {
+      assert.ok(['public domain', 'CC0'].includes(licence), `${name}: ${licence}`)
+      assert.match(page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:Flag_of_/, name)
+    }
+  })
+
+  // The code is F1DB's and the file name is the set's, so a slip in the pair
+  // draws one country's flag beside another's name. Both are named here by
+  // somebody else: the code by F1DB's registry, the file by the runtime.
+  it('pairs each nationality code with the file of the same country', () => {
+    const registry = new Map(
+      readFileSync(join(dir, '..', '..', 'harvest', 'f1db_countries.txt'), 'utf8')
+        .split('\n')
+        .filter((line) => line && !line.startsWith('#'))
+        .map((line) => line.split('|'))
+        .map(([, name, alpha3]) => [alpha3, name]),
+    )
+    const regions = new Intl.DisplayNames(['en'], { type: 'region' })
+    for (const [code, file] of Object.entries(FLAGS)) {
+      const name = registry.get(code)
+      assert.ok(name, `${code} is a code F1DB's registry holds`)
+      const said = regions.of(file)
+      assert.ok(said.startsWith(name) || name.startsWith(said), `${code} is ${name}, and ${file}.svg is ${said}`)
+    }
+  })
+
+  // The site serves these from its own origin, where one opened at its own
+  // address is a document. So what they may hold is listed, and anything not on
+  // the list fails: a list of what they may not hold missed four ways in
+  // (PR #1713).
+  const drawingFault = (source) => {
+    const ELEMENTS =
+      'svg g defs path rect circle ellipse use clipPath linearGradient radialGradient stop title desc metadata rdf:RDF cc:Work dc:format dc:type sodipodi:namedview'.split(' ')
+    const ATTRIBUTES =
+      'version viewBox width height x y cx cy r rx ry d id fill fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit clip-path transform style offset stop-color gradientTransform gradientUnits xlink:href pagecolor bordercolor borderopacity objecttolerance gridtolerance guidetolerance showgrid'.split(' ')
+    const EDITOR = /^(inkscape|sodipodi|rdf):[\w-]+$/
+    // A prefix means what it is bound to, so each is held to its own address.
+    const NAMESPACES = {
+      xmlns: 'http://www.w3.org/2000/svg',
+      'xmlns:svg': 'http://www.w3.org/2000/svg',
+      'xmlns:xlink': 'http://www.w3.org/1999/xlink',
+      'xmlns:rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+      'xmlns:cc': 'http://creativecommons.org/ns#',
+      'xmlns:dc': 'http://purl.org/dc/elements/1.1/',
+      'xmlns:sodipodi': 'http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd',
+      'xmlns:inkscape': 'http://www.inkscape.org/namespaces/inkscape',
+    }
+    // UTF-8 or nothing: this reads UTF-8, and a browser reads what is declared.
+    const svg = source.replace(/^<\?xml version="1\.0"(?: encoding="UTF-8")?(?: standalone="(?:no|yes)")?\s*\?>/i, '').replace(/<!DOCTYPE svg PUBLIC "[^"]*"\s+"[^"]*">/, '')
+    const tags = [...svg.matchAll(/<\/?([^\s<>/]+)([^<>]*)>/g)]
+    if (tags.length !== svg.split('<').length - 1) return 'something that is not a plain tag'
+    if (tags[0]?.[1] !== 'svg') return 'no svg'
+    for (const [, element, rest] of tags) {
+      if (!ELEMENTS.includes(element)) return `<${element}>`
+      const left = rest.replace(/([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, (_, name, quoted) => {
+        const value = quoted.slice(1, -1)
+        if (name.startsWith('xmlns')) return Object.hasOwn(NAMESPACES, name) && NAMESPACES[name] === value ? '' : `!${name}`
+        if (!ATTRIBUTES.includes(name) && !EDITOR.test(name)) return `!${name}`
+        if (name === 'xlink:href' && !value.startsWith('#')) return `!${name}`
+        // No escape and no entity, and no function but a transform's or a
+        // reference within the file. An editor's own note is not read as CSS.
+        if (/[\\&@]/.test(value)) return `!${name}`
+        if (!EDITOR.test(name) && !/transform$/i.test(name) && value.replace(/url\(#[\w-]+\)/g, '').includes('(')) return `!${name}`
+        return ''
+      })
+      if (!/^\s*\/?$/.test(left)) return `<${element}${left}>`
+    }
+    return null
+  }
+
+  it('is drawings only: nothing that runs, and nothing fetched from elsewhere', () => {
+    for (const name of Object.values(FLAGS)) {
+      assert.equal(drawingFault(readFileSync(join(dir, `${name}.svg`), 'utf8')), null, name)
+    }
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'
+    assert.equal(drawingFault(drawing), null)
+    for (const bad of [
+      '<script>1</script>',
+      '<s:script xmlns:s="http://www.w3.org/2000/svg">1</s:script>',
+      '<iframe xmlns="http://www.w3.org/1999/xhtml" src="//a.example"></iframe>',
+      '<h:img xmlns:h="http://www.w3.org/1999/xhtml" src="//a.example"/>',
+      '<path onload ="1"/>',
+      '<use xlink:href="//a.example/x.svg#a"/>',
+      '<path style="fill:url(//a.example/x)"/>',
+      '<path style="background:u\\72l(//a.example/x)"/>',
+      `<path style="background:image-set('//a.example/x' 1x)"/>`,
+      '<g xmlns:inkscape="http://www.w3.org/1999/xlink"><use inkscape:href="/x.svg#a"/></g>',
+      '<style>path{}</style>',
+      '<!ENTITY a "b">',
+    ]) {
+      assert.notEqual(drawingFault(drawing.replace('<path d="M0 0"/>', bad)), null, bad)
+    }
+    assert.equal(drawingFault(`<?xml version="1.0" encoding="UTF-8"?>${drawing}`), null)
+    assert.notEqual(drawingFault(`<?xml version="1.0" encoding="ISO-2022-JP"?>${drawing}`), null)
+  })
+
+  it('draws none for Rhodesia, by ruling, and none for a code it does not hold', () => {
+    assert.equal(flagFile('GBR'), 'flags/GB.svg')
+    assert.equal(flagFile('RHO'), null)
+    assert.ok(Object.hasOwn(NO_FLAG, 'RHO'))
+    assert.equal(flagFile(null), null)
+    assert.equal(flagFile('toString'), null)
+    // A new nationality is named, so build-status.txt can say so; a declared
+    // one and a missing code are not.
+    assert.deepEqual(flagsMissing(['GBR', 'RHO', null, 'XXB', 'XXB', 'XXA']), ['XXA', 'XXB'])
   })
 })
 

@@ -1,5 +1,5 @@
 Lap Ledger: what verify.py said of f1.db v2.29, built 2026-12-07
-1,283 checks: 1,277 passed, 6 warned, 0 failed.
+1,287 checks: 1,281 passed, 6 warned, 0 failed.
 
 Every check verify.py ran against this build of f1.db, in the order it
 ran them, under the heading of its section. PASS: the check held. WARN:
@@ -985,7 +985,7 @@ THE README STATES WHAT THE DATABASE HOLDS
   PASS  fig:f1db_version = v2026.23.0
   PASS  fig:tables = 64
   PASS  fig:views = 44
-  PASS  fig:rows = 190,820
+  PASS  fig:rows = 190,821
   PASS  fig:stages = 60
   PASS  fig:stable_id_tables = 7
   PASS  fig:id_keys = table
@@ -1292,6 +1292,10 @@ THE DATABASE STATES WHAT IT HOLDS IN ITS OWN PROSE
   PASS  source_registry.licence (priority 20) is what the counts say
   PASS  source_registry.cadence (priority 20) is what the counts say
   PASS  source_registry.checkability (priority 20) is what the counts say
+  PASS  source_registry.use (priority 21) is what the counts say
+  PASS  source_registry.licence (priority 21) is what the counts say
+  PASS  source_registry.cadence (priority 21) is what the counts say
+  PASS  source_registry.checkability (priority 21) is what the counts say
   PASS  known_gaps.area (id 1) is what the counts say
   PASS  known_gaps.reader (id 1) is what the counts say
   PASS  known_gaps.description (id 1) is what the counts say

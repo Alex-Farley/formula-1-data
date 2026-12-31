@@ -755,6 +755,23 @@ SOURCE_REGISTRY = [
      "shown the names, which may have led it. So a verdict that there is a "
      "car promotes nothing, and the one consequence it has is to drop a "
      "photograph with no car in it."),
+
+    (21, "region-flags (Wikimedia Commons)",
+     "https://github.com/fonttools/region-flags",
+     "The country flags the site draws beside a driver's nationality: SVG "
+     "files served at /flags/, unchanged from the set, which takes them from "
+     "Wikimedia Commons (AF-194). No fact comes from it and no row cites it; "
+     "the nationality is the driver record's own.",
+     "reference",
+     "Public domain, or CC0, file by file: /flags/SOURCES.txt on the site "
+     "names each flag's page on Commons and the licence the set recorded "
+     "there. No attribution is required. Commons gave all of them as public "
+     "domain on 2026-12-31.",
+     "When somebody takes a later copy. The files are committed in "
+     "web/flags and nothing fetches them.",
+     "By eye, against the flag, and each file against its page on Commons. "
+     "Each is a recent flag of the country, not the one it flew in the "
+     "driver's day."),
 ]
 
 # How a free-text `source` resolves to a registry entry. Anchored at the
@@ -1029,6 +1046,11 @@ SOURCE_LICENCE = {
     # domain, like 18, and classed with it: published under the release's
     # CC BY-SA, because no grant beyond that has been made for them.
     20: ("yes", 1, 1, None),
+
+    # The country flags beside a nationality (AF-194). Public domain or CC0,
+    # each file on its own record (web/flags/SOURCES.txt), so nothing is owed.
+    # Files the site serves, not rows, so there is no domain to resolve.
+    21: ("yes", 0, 0, None),
 }
 
 # --------------------------------------------------- the project's own prose

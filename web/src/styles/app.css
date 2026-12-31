@@ -5362,6 +5362,27 @@ p:has(+ .explain) {
   background: transparent;
 }
 
+/* A country's flag before its name in a cell (AF-194, components/Flag.jsx).
+   Three by two, inside the line of a row at either density; a flag of another
+   shape is cropped to it, not squeezed or left between bars. The hairline ring
+   keeps a white stripe from running into the paper. `.flag-none` is the same
+   slot left empty, for a nationality drawn without one, so the names in the
+   column stay in line. */
+.flag {
+  display: inline-block;
+  width: 18px; /* a flag, 3:2 */
+  height: 12px;
+  margin-right: var(--space-4);
+  vertical-align: -1px;
+  object-fit: cover;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.flag-none {
+  box-shadow: none;
+}
+
 /* The mark in a sentence (VD-45): "Won by ... for |Mercedes" on the home
    page. In a table cell nothing precedes the mark, so .livery's right margin
    is the whole of the gap between it and its name. In a sentence a word space

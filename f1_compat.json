@@ -1046,6 +1046,21 @@
       "share_alike": 1,
       "attribution_required": 1,
       "domains": null
+    },
+    {
+      "id": 21,
+      "priority": 21,
+      "source": "region-flags (Wikimedia Commons)",
+      "url": "https://github.com/fonttools/region-flags",
+      "use": "The country flags the site draws beside a driver's nationality: SVG files served at /flags/, unchanged from the set, which takes them from Wikimedia Commons (AF-194). No fact comes from it and no row cites it; the nationality is the driver record's own.",
+      "authority": "reference",
+      "licence": "Public domain, or CC0, file by file: /flags/SOURCES.txt on the site names each flag's page on Commons and the licence the set recorded there. No attribution is required. Commons gave all of them as public domain on 2026-12-31.",
+      "cadence": "When somebody takes a later copy. The files are committed in web/flags and nothing fetches them.",
+      "checkability": "By eye, against the flag, and each file against its page on Commons. Each is a recent flag of the country, not the one it flew in the driver's day.",
+      "redistributable": "yes",
+      "share_alike": 0,
+      "attribution_required": 0,
+      "domains": null
     }
   ]
 }

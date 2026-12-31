@@ -343,6 +343,20 @@ Open-Meteo's forecast API for it while the page is open, at the point
 nothing of it is stored. The free API's non-commercial term governs those
 calls as it does the harvest's.
 
+### The country flags — public domain
+
+The flags beside a driver's nationality on the site are from
+[region-flags](https://github.com/fonttools/region-flags), unchanged
+(`AF-194`). That set downloads each from its page on Wikimedia Commons and
+says it checked that every one is in the public domain or otherwise exempt from
+copyright. They are files the site serves, committed in `web/flags/`; `f1.db`
+holds none of them, and no fact in it comes from them. No licence here asks
+for a credit. One is given all the same, on `/data/sources`, and
+`/flags/SOURCES.txt` names the Commons page and the recorded licence of each
+flag, one by one. The site shows each cropped to one shape. Unlike the
+photographs above, a flag carries no credit beside it, because none is owed
+and the same few files stand beside every driver's name.
+
 ### OpenStreetMap — ODbL 1.0, and why it ships in a file of its own
 
 `circuit_geometry` holds circuit centrelines traced from OpenStreetMap, which
@@ -356,7 +370,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->190,820<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->190,821<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to
