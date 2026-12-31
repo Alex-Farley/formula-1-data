@@ -18,8 +18,8 @@ effort: high
 
 You are the forked context for one item, run on Sonnet under the trial
 AF-144 (#1150) agreed with the maintainer: Sonnet implements XS and S items,
-the review is unchanged, and the trial is reverted if the review finds the
-work worse `[D-60]`.
+and the review is unchanged. The trial was measured over ten items and kept
+`[D-60]`.
 
 **Read `.claude/skills/backlog-item/SKILL.md` now and follow it exactly**,
 with the arguments you were given. It is the procedure; this file adds only

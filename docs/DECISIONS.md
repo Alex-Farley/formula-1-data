@@ -1446,8 +1446,8 @@ the target `next` or `until-paused`, the driver runs `next.py
   prefix does not catch; a loop test is caught by its path. Over-matching keeps an item on Opus, which is the safe
   direction;
 - fewer than ten pull requests, merged or open, carry the label
-  `implementer: sonnet`. **The trial stops itself at ten** and waits to be
-  measured, rather than running on unmeasured.
+  `implementer: sonnet`. **The trial stops itself at ten**, so that it was
+  measured (below) rather than running on unmeasured.
 
 Anything else, including an error from the script, is the ordinary Opus
 fork. `fast` stays out because its quick reviewer is Sonnet too, and the
@@ -1479,8 +1479,8 @@ pull request merged:
 
 If FAILs or missed findings are worse, the trial is reverted in the pull
 request that records the figures, even if usage improved. The figures go
-here either way. That is `AF-146` (#1175), labelled `blocked` until ten
-labelled pull requests have merged. The control is named by pull request
+here either way. That is `AF-146` (#1175), which was labelled `blocked`
+until ten labelled pull requests had merged. The control is named by pull request
 number there, from the verdict comments `[D-23]`, rather than here: it is
 read off the same comments, by the same hand, as the trial's ten.
 
@@ -1517,10 +1517,14 @@ missed findings came out worse, so the revert rule does not fire.
   passed. Judged as Opus's from there, Sonnet's FAILs are 3 of 9.
 - **No labelled pull request was closed unmerged.** Two attempts rerouted
   before opening one, `AF-56` and `VD-45`, at 2 and 3 points.
-- **The reviewers did not change.** Between the two sets their files changed
-  only in naming `AGENTS.md` for `CLAUDE.md` (`AF-119`), and the brief they
-  are given in that and in how a reviewer run as a separate process is
-  started (`AF-117`), which none of these reviews was.
+- **One reviewer changed, and it moves no figure.** #1169 (`AF-124`), itself
+  one of the control's ten, added a paragraph on `security.yml`'s token to
+  `security-reviewer.md`; the two control items after it, #1170 and #1173,
+  and Sonnet's ten had no security review. Between the two sets the
+  reviewers' files changed only in naming `AGENTS.md` for `CLAUDE.md`
+  (`AF-119`), and the brief they are given in that and in how a reviewer run
+  as a separate process is started (`AF-117`), which none of these reviews
+  was.
 
 **What the figures do not show.** Ten items cannot tell 3 in 10 from 4 in 10.
 Every one of the control's ten changed a path the route keeps on Opus, so the
