@@ -343,6 +343,39 @@ Open-Meteo's forecast API for it while the page is open, at the point
 nothing of it is stored. The free API's non-commercial term governs those
 calls as it does the harvest's.
 
+### country-flag-icons — MIT
+
+The country flags beside a driver's nationality on the site are
+[country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons)'
+SVG drawings, release 1.6.22, unchanged (`AF-194`). They are files the site
+serves, committed in `web/flags/`; `f1.db` holds none of them, and no fact in
+it comes from them. The licence asks one thing, that its notice stay with the
+copies, so it is served beside them at `/flags/LICENSE.txt`, credited on
+`/data/sources`, and quoted here:
+
+> (The MIT License)
+>
+> Copyright (c) 2020 @catamphetamine <purecatamphetamine@gmail.com>
+>
+> Permission is hereby granted, free of charge, to any person obtaining
+> a copy of this software and associated documentation files (the
+> 'Software'), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software, and to
+> permit persons to whom the Software is furnished to do so, subject to
+> the following conditions:
+>
+> The above copyright notice and this permission notice shall be
+> included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+> MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+> IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+> CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+> TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+> SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ### OpenStreetMap — ODbL 1.0, and why it ships in a file of its own
 
 `circuit_geometry` holds circuit centrelines traced from OpenStreetMap, which
@@ -356,7 +389,7 @@ Stronger in a specific way that matters: ODbL reaches the **whole database**
 its data lands in. A database derived from an ODbL one is a *Derivative
 Database* and must itself be published under ODbL. Confining the rows to one
 table is not enough, because the table is inside the database — twenty-five
-centrelines would set the licence of <!-- fig:rows -->190,820<!-- /fig --> rows that
+centrelines would set the licence of <!-- fig:rows -->190,821<!-- /fig --> rows that
 have nothing to do with them.
 
 So they are **not in `f1.db` at all**. `build.py` writes them to

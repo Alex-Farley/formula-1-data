@@ -4,6 +4,7 @@ import { Onward, Page, Section } from '../components/Page.jsx'
 import { Result } from '../components/States.jsx'
 import DataTable, { cell } from '../components/DataTable.jsx'
 import { DateText } from '../components/Dates.jsx'
+import Flag from '../components/Flag.jsx'
 import { Chips, Filters, NoMatch, SearchField, Select } from '../components/Filters.jsx'
 import { rows as pick, useQueries } from '../data/useQuery.js'
 import { readerDay } from '../lib/refresh.js'
@@ -17,7 +18,7 @@ import { ONWARD, TRAIL } from '../lib/wayfinding.js'
 import { NAMES } from '../lib/site.js'
 /**
  * What only the app adds to the shared column list: the link on a name, the
- * date of birth and the age today, the sort key behind the Seasons span, the
+ * flag before a nationality, the date of birth and the age today, the sort key behind the Seasons span, the
  * title years behind a titles count.
  * The query and the columns themselves are in queries/drivers.js, read by
  * scripts/prerender.js too, so the static register is this one.
@@ -36,6 +37,18 @@ const APP = {
         )}
       </>
     ),
+  },
+  // The flag beside the name, never instead of it (AF-194).
+  nationality: {
+    render: (nationality, row) =>
+      nationality ? (
+        <>
+          <Flag code={row.nationality_code} />
+          {nationality}
+        </>
+      ) : (
+        cell(nationality)
+      ),
   },
   // The date in the reader's format and the age on the reader's own day
   // (AF-193); the static page wrote the age on its build day.

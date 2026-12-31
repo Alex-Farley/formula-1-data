@@ -246,6 +246,7 @@ import { CALENDAR_SESSIONS, CALENDAR_WEEKENDS, RACE_SESSIONS, SEASON_SESSIONS, S
 // The pages' own queries and column lists (PD-02). A page and this script
 // read the same module, so the static table is the app's table by
 // construction; the rest of the pages follow these.
+import { FLAGS, FLAGS_NOTE, FLAG_HEIGHT, FLAG_WIDTH, NO_FLAG, flagFile, flagsMissing } from '../src/lib/flags.js'
 import { DRIVERS, DRIVER_COLUMNS, REGISTER_FOOTER, registerCount, DRIVERS_LEDE, bornAge } from '../src/queries/drivers.js'
 import { SEASONS, SEASONS_COLUMNS, SEASON_LIST_FOOTER, SEASONS_LEDE } from '../src/queries/seasons.js'
 import {
@@ -4388,10 +4389,28 @@ const seasonsTable = (rows) =>
 
 // ---------------------------------------------------------------- drivers
 
+// Which nationalities the register drew a flag for, for build-status.txt.
+const FLAG_STATUS = []
+
 {
   // The register is the app's query, from the module Drivers.jsx reads; each
   // driver page then runs the app's per-driver queries from Driver.jsx's.
   const register = all(DRIVERS)
+  // The flag before a nationality, as components/Flag.jsx draws it (AF-194).
+  const flag = (code) => {
+    const file = flagFile(code)
+    return file
+      ? `<img class="flag" src="${esc(href(file))}" alt="" width="${FLAG_WIDTH}" height="${FLAG_HEIGHT}" loading="lazy" decoding="async" />`
+      : '<span class="flag flag-none" aria-hidden="true"></span>'
+  }
+  const held = [...new Set(register.map((d) => d.nationality_code).filter(Boolean))]
+  const missing = flagsMissing(held)
+  FLAG_STATUS.push(
+    `nationalities on the register: ${held.length}`,
+    `drawn with a flag: ${held.filter((code) => Object.hasOwn(FLAGS, code)).length}`,
+    `name alone, declared: ${held.filter((code) => Object.hasOwn(NO_FLAG, code)).join(', ') || 'none'}`,
+    `name alone, no flag file yet: ${missing.join(', ') || 'none'}`,
+  )
   // Joined on full_name, which is what discrepancies.subject holds for a career
   // figure. verify.py refuses a subject shape that resolves to nothing, so a
   // silent empty join cannot survive a build.
@@ -4418,6 +4437,7 @@ const seasonsTable = (rows) =>
         full_name: (name, d) =>
           link(`drivers/${d.id}`, name) +
           (d.practice_only === 1 ? ` <span aria-hidden="true">${PRACTICE_ONLY_MARK}</span><span class="sr-only">(never started a Grand Prix)</span>` : ''),
+        nationality: (name, d) => (name ? flag(d.nationality_code) + esc(name) : text(name)),
         // The age on the build's day (AF-193), as STATIC_NOW reads the
         // calendar; the app writes the reader's when it takes over.
         born: (born, d) => {
@@ -5871,6 +5891,7 @@ page({
       <h2>${esc(USING_TITLE)}</h2>
       <p class="measure">${esc(USING_THIS_DATA)}</p>
       <p class="measure">${esc(OUTLINES_NOTE)}</p>
+      <p class="measure">${esc(FLAGS_NOTE)}</p>
       <p class="measure faint">${esc(UNAFFILIATED)}</p>`,
   })
 
@@ -6607,11 +6628,15 @@ db.close()
 // second `measurement` block on the first and the older one read as current
 // (review finding, 2026-09-22). The block is always last and always starts
 // with its own name, so rewriting from that name is the whole of it.
+//
+// The `flags` block goes before it and is rewritten with it (AF-194): a
+// nationality new to the register shows its name with no flag, which stops
+// nothing, so this is where it can be read.
 const statusPath = join(dist, 'build-status.txt')
 const before = existsSync(statusPath) ? readFileSync(statusPath, 'utf8') : 'lapledger build\n'
 writeFileSync(
   statusPath,
-  `${before.replace(/\n*measurement\n[\s\S]*$/, '\n')}\nmeasurement\n${MEASUREMENT_STATUS.join('\n')}\n`,
+  `${before.replace(/\n*(?:flags|measurement)\n[\s\S]*$/, '\n')}\nflags\n${FLAG_STATUS.join('\n')}\n\nmeasurement\n${MEASUREMENT_STATUS.join('\n')}\n`,
 )
 
 console.log(`  prerendered ${written.toLocaleString()} pages (${(bytes / 1024 / 1024).toFixed(1)} MB)`)
@@ -6619,4 +6644,4 @@ console.log(
   `  dist/sitemap.xml, dist/feed.xml, dist/f1.ics, dist/robots.txt, dist/404.html, ${REDIRECTS.length} redirecting pages`,
 )
 console.log(`  origin ${ORIGIN}${BASE}`)
-for (const line of MEASUREMENT_STATUS) console.log(`  ${line}`)
+for (const line of [...FLAG_STATUS, ...MEASUREMENT_STATUS]) console.log(`  ${line}`)

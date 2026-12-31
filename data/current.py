@@ -755,6 +755,23 @@ SOURCE_REGISTRY = [
      "shown the names, which may have led it. So a verdict that there is a "
      "car promotes nothing, and the one consequence it has is to drop a "
      "photograph with no car in it."),
+
+    (21, "country-flag-icons, by @catamphetamine",
+     "https://gitlab.com/catamphetamine/country-flag-icons",
+     "The country flags the site draws beside a driver's nationality: SVG "
+     "files served at /flags/, taken unchanged from release 1.6.22 (AF-194). "
+     "No fact comes from it and no row cites it; the nationality is the "
+     "driver record's own.",
+     "reference",
+     "MIT, copyright 2020 @catamphetamine: free to use, copy and "
+     "redistribute, on condition that the copyright and permission notice "
+     "stays with the copies. The site serves it as /flags/LICENSE.txt, and "
+     "ATTRIBUTION.md carries it.",
+     "When somebody takes a later release. The files are committed in "
+     "web/flags and nothing fetches them.",
+     "By eye, against the flag. The drawings are simplified for a small "
+     "size, so an emblem is suggested rather than drawn, and each is the "
+     "country's present flag, not the one it flew in the driver's day."),
 ]
 
 # How a free-text `source` resolves to a registry entry. Anchored at the
@@ -1029,6 +1046,11 @@ SOURCE_LICENCE = {
     # domain, like 18, and classed with it: published under the release's
     # CC BY-SA, because no grant beyond that has been made for them.
     20: ("yes", 1, 1, None),
+
+    # The country flags beside a nationality (AF-194). MIT: no share-alike,
+    # and its notice has to travel with the copies, which is the attribution.
+    # Files the site serves, not rows, so there is no domain to resolve.
+    21: ("yes", 0, 1, None),
 }
 
 # --------------------------------------------------- the project's own prose

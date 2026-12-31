@@ -13,6 +13,8 @@
  *   checks.txt        what verify.py said of it      ~72 KB
  *   *.png, manifest.webmanifest                      ~8 KB   the home-screen icons
  *                     drawn from icons/mark.svg (icons.js)   and what names them
+ *   flags/            the country flags and their licence     ~20 KB   copied from
+ *                     web/flags as src/lib/flags.js names them
  *
  * WHY A MANIFEST
  *     The database is now twenty megabytes. Downloading that on every visit is
@@ -48,6 +50,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SECURITY_HEADERS } from './headers.js'
 import { MANIFEST_FILE, iconFiles, webManifest } from './icons.js'
+import { FLAGS } from '../src/lib/flags.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const web = join(here, '..')
@@ -266,6 +269,23 @@ writeFileSync(
 )
 console.log(`  public/${MANIFEST_FILE}  (and ${icons.length} icons)`)
 
+// ------------------------------------------------------- the country flags
+
+// The drawings lib/flags.js names, and the licence that has to travel with
+// them (AF-194). Fatal when one is absent, as the documents above are: the
+// flags are committed, and the set may not be served without its notice. The
+// directory is emptied first, so a flag dropped from the list stops shipping.
+const flagsDir = join(publicDir, 'flags')
+rmSync(flagsDir, { recursive: true, force: true })
+mkdirSync(flagsDir)
+const flagFiles = ['LICENSE.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)]
+for (const name of flagFiles) {
+  const from = join(web, 'flags', name)
+  if (!existsSync(from)) die(`web/flags/${name} not found, and src/lib/flags.js names it.`)
+  copyFileSync(from, join(flagsDir, name))
+}
+console.log(`  public/flags/            (${flagFiles.length - 1} flags and their licence)`)
+
 // ---------------------------------------------------------------- the digests
 
 // In sha256sum's own format - hex, two spaces, the name a reader's download
@@ -344,6 +364,11 @@ writeFileSync(
     '',
     '/assets/*',
     '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    // The country flags: drawings that change only when somebody edits the
+    // set, under names that carry no digest, so a week and not a year.
+    '/flags/*',
+    '  Cache-Control: public, max-age=604800',
     '',
     // The four documents are read, not downloaded. Left to the host, a host
     // guesses: LICENSE-DATA has no extension at all and .md is a type several

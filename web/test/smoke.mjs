@@ -116,6 +116,7 @@ import {
 } from '../src/queries/driver.js'
 import { lastTeamColour } from '../src/lib/liveries.js'
 import { handoverWords } from '../src/lib/handover.js'
+import { FLAGS } from '../src/lib/flags.js'
 import {
   ABOUT,
   COUNTED_TOTALS,
@@ -6938,6 +6939,64 @@ try {
         'the register holds both kinds of age: a living driver’s and one at death',
       )
       truthy(/<th scope="col"[^>]*>Born<\/th>/.test(html), 'the static register has the Born column too')
+
+      // AF-194: the flag before the nationality, in both halves. Every row
+      // still says its country's name, and the flag beside it is decoration;
+      // Rhodesia's is an empty slot, and its name keeps the column's line.
+      // Read off the app's own rows and off the served HTML parsed in the
+      // page, by one function, so the two are held to one reading.
+      const codes = new Map(db.prepare('SELECT id, nationality, nationality_code FROM drivers').all().map((d) => [d.id, d]))
+      const flagCells = ([source, at]) => {
+        const table = source ? new DOMParser().parseFromString(source, 'text/html').querySelector('main table') : document.querySelector('#root main table')
+        return [...table.querySelectorAll('tbody tr')].map((tr) => {
+          const cell = tr.children[at]
+          const img = cell.querySelector('img')
+          return {
+            id: tr.querySelector('a[href^="/drivers/"]').getAttribute('href').slice('/drivers/'.length),
+            text: cell.textContent.trim(),
+            src: img?.getAttribute('src') ?? null,
+            alt: img?.getAttribute('alt') ?? null,
+            size: img ? `${img.getAttribute('width')}x${img.getAttribute('height')}` : null,
+            slot: cell.querySelectorAll('.flag').length,
+          }
+        })
+      }
+      for (const [half, source] of [['app', null], ['static page', html]]) {
+        const cells = await page.evaluate(flagCells, [source, heads2.indexOf('Nationality')])
+        is(cells.length, codes.size, `every row of the ${half}'s register has a nationality cell`)
+        const wrong = cells.filter((c) => {
+          const d = codes.get(c.id)
+          if (!d || c.text !== d.nationality || c.slot !== 1) return true
+          const file = FLAGS[d.nationality_code]
+          return file ? c.src !== `/flags/${file}.svg` || c.alt !== '' || c.size !== '18x12' : c.src !== null
+        })
+        is(wrong.map((c) => `${c.id}: ${c.text} ${c.src}`).slice(0, 3).join('; '), '', `the ${half} draws each flag beside its country's name, with an empty alt (the wrong ones)`)
+        is(
+          cells.filter((c) => c.src === null && codes.get(c.id)?.nationality === 'Rhodesia').length,
+          count("SELECT COUNT(*) FROM drivers WHERE nationality = 'Rhodesia'"),
+          `the ${half} draws no flag for Rhodesia`,
+        )
+      }
+      const served = await page.evaluate(async (files) => {
+        const bad = []
+        for (const file of files) {
+          const img = new Image()
+          img.src = `/flags/${file}.svg`
+          if (!(await img.decode().then(() => img.naturalWidth > 0, () => false))) bad.push(file)
+        }
+        return bad
+      }, Object.values(FLAGS))
+      is(served.join(', '), '', 'every flag the register can draw is served and decodes (the ones that do not)')
+      truthy((await (await fetch(`${BASE}/flags/LICENSE.txt`)).text()).startsWith('(The MIT License)'), 'the licence is served beside the flags')
+      const nameLeft = (name) =>
+        page.evaluate((name) => {
+          const at = [...document.querySelectorAll('#root main thead th')].findIndex((th) => th.textContent.startsWith('Nationality'))
+          const cell = [...document.querySelectorAll('#root main tbody tr')].map((tr) => tr.children[at]).find((td) => td.textContent.trim() === name)
+          const range = document.createRange()
+          range.selectNodeContents([...cell.childNodes].find((n) => n.nodeType === Node.TEXT_NODE))
+          return Math.round(range.getBoundingClientRect().left)
+        }, name)
+      is(await nameLeft('Rhodesia'), await nameLeft('Germany'), 'Rhodesia’s name starts where the other names do')
     }
     // Filtering the register to nothing is an ordinary act and must not crash
     // the page: the first cut of the scroll fade declared its hooks after the

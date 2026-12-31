@@ -92,6 +92,7 @@ import { distance, elsewhere, find, fold, prepare, rank } from '../src/lib/searc
 import { EXAMPLES, QUESTIONS, TOPICS, questionPath } from '../src/lib/questions.js'
 import { complaint, emptyTimingTableRead, nearestStatement } from '../src/lib/sql.js'
 import { DRIVER_COLUMNS, bornAge } from '../src/queries/drivers.js'
+import { FLAGS, NO_FLAG, flagFile, flagsMissing } from '../src/lib/flags.js'
 import { KEY_SHAPE, holderPath, recordPath } from '../src/queries/records.js'
 import { EXPLAINED_FOOTER, OPEN_FOOTER, allExplained, byReading } from '../src/lib/disagreement.js'
 import { SESSION_COLUMNS, clock, eventDay, nextSession, raceStage, until, utc, yourTimeColumn } from '../src/queries/sessions.js'
@@ -8169,6 +8170,66 @@ describe('a constructor’s wins chart, its titles, peak and drought marked (VD-
       assert.ok(dry.cy <= (band.y + baseline) / 2 + 1e-9, `${where(dry)} is lifted halfway up the plot or higher`)
       assert.ok(dry.leader && dry.leader.y1 > dry.cy && Math.abs(dry.leader.y1 - (baseline - MARKER.gap)) < 1e-9, `${where(dry)} has its hairline from the baseline`)
     }
+  })
+})
+
+describe('the country flags (AF-194)', () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'flags')
+
+  it('holds a file for every flag it names, no other, and the licence they came under', () => {
+    assert.deepEqual(
+      readdirSync(dir).sort(),
+      ['LICENSE.txt', ...Object.values(FLAGS).map((name) => `${name}.svg`)].sort(),
+    )
+    const licence = readFileSync(join(dir, 'LICENSE.txt'), 'utf8')
+    assert.match(licence, /Copyright \(c\) 2020 @catamphetamine/)
+    assert.match(licence, /permission notice shall be\s+included in all copies/)
+  })
+
+  // ATTRIBUTION.md is served with the data, so it carries the notice whole.
+  it('quotes that licence word for word in ATTRIBUTION.md', () => {
+    const flat = (s) => s.replace(/^> ?/gm, '').replace(/\s+/g, ' ').trim()
+    const attribution = readFileSync(join(dir, '..', '..', 'ATTRIBUTION.md'), 'utf8')
+    assert.ok(flat(attribution).includes(flat(readFileSync(join(dir, 'LICENSE.txt'), 'utf8'))))
+  })
+
+  // The code is F1DB's and the file name is the set's, so a slip in the pair
+  // draws one country's flag beside another's name. Both are named here by
+  // somebody else: the code by F1DB's registry, the file by the runtime.
+  it('pairs each nationality code with the file of the same country', () => {
+    const registry = new Map(
+      readFileSync(join(dir, '..', '..', 'harvest', 'f1db_countries.txt'), 'utf8')
+        .split('\n')
+        .filter((line) => line && !line.startsWith('#'))
+        .map((line) => line.split('|'))
+        .map(([, name, alpha3]) => [alpha3, name]),
+    )
+    const regions = new Intl.DisplayNames(['en'], { type: 'region' })
+    for (const [code, file] of Object.entries(FLAGS)) {
+      const name = registry.get(code)
+      assert.ok(name, `${code} is a code F1DB's registry holds`)
+      const said = regions.of(file)
+      assert.ok(said.startsWith(name) || name.startsWith(said), `${code} is ${name}, and ${file}.svg is ${said}`)
+    }
+  })
+
+  it('is drawings only: nothing that runs, and nothing fetched from elsewhere', () => {
+    for (const name of Object.values(FLAGS)) {
+      const svg = readFileSync(join(dir, `${name}.svg`), 'utf8')
+      assert.match(svg, /^<svg [^>]*viewBox="/, name)
+      assert.doesNotMatch(svg, /<(script|foreignObject|image|use|style|a)\b|\son\w+=|href|url\(/i, name)
+    }
+  })
+
+  it('draws none for Rhodesia, by ruling, and none for a code it does not hold', () => {
+    assert.equal(flagFile('GBR'), 'flags/GB.svg')
+    assert.equal(flagFile('RHO'), null)
+    assert.ok(Object.hasOwn(NO_FLAG, 'RHO'))
+    assert.equal(flagFile(null), null)
+    assert.equal(flagFile('toString'), null)
+    // A new nationality is named, so build-status.txt can say so; a declared
+    // one and a missing code are not.
+    assert.deepEqual(flagsMissing(['GBR', 'RHO', null, 'QAT', 'QAT', 'ARE']), ['ARE', 'QAT'])
   })
 })
 

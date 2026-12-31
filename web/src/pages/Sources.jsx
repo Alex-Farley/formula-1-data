@@ -5,6 +5,7 @@ import { UNFOLDED } from '../lib/table.js'
 import SubNav from '../components/SubNav.jsx'
 import { rows, useQueries } from '../data/useQuery.js'
 import { number } from '../lib/format.js'
+import { FLAGS_NOTE } from '../lib/flags.js'
 import { OUTLINES_NOTE } from '../lib/outline.js'
 import {
   CONSEQUENCES,
@@ -124,6 +125,7 @@ export default function Sources() {
               <Section title={USING_TITLE}>
                 <p className="measure">{USING_THIS_DATA}</p>
                 <p className="measure">{OUTLINES_NOTE}</p>
+                <p className="measure">{FLAGS_NOTE}</p>
                 <p className="measure faint">{UNAFFILIATED}</p>
               </Section>
 

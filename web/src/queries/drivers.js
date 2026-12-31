@@ -43,7 +43,7 @@ import { erasRaced } from './eras.js'
  * order the table opens in: the static page can print the rows as they come.
  */
 export const DRIVERS = `
-  SELECT d.id, d.full_name, d.nationality, d.born, d.died, d.first_season, d.last_season,
+  SELECT d.id, d.full_name, d.nationality, d.nationality_code, d.born, d.died, d.first_season, d.last_season,
          d.wins, d.podiums, d.poles, d.fastest_laps, d.career_points,
          d.titles, d.title_years, d.status, d.confidence, d.practice_only,
          (SELECT COUNT(*) FROM race_entries e WHERE e.driver_id = d.id) AS entries,
@@ -108,6 +108,9 @@ export const DRIVER_COLUMNS = [
     label: 'Driver',
     text: (name, row) => (row.practice_only === 1 ? `${name} ${PRACTICE_ONLY_MARK}` : name),
   },
+  // Each renderer draws the country's flag before the name (AF-194), from
+  // nationality_code and lib/flags.js. The value, and so the sort, the filter
+  // and a file taken from the table, is the name.
   { key: 'nationality', label: 'Nationality' },
   // The date of birth, with the age beside it (bornAge, above). Each renderer
   // draws the cell - the date in a <time>, the age in --ink-soft - because
