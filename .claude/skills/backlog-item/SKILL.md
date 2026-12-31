@@ -243,8 +243,8 @@ and carry on. A fork that returns before choosing an item writes neither.
 - **Order:** `make all QUIET=1` → `make lint` → `cd web && npm run build &&
   npm run test:units && npm run test:page -- <route> [--only <route>...]`
   for the pages the change reaches — `--only` again before each further
-  route, because each one reads only the word after it (one smoke run at a time; kill any listener on
-  4179 first and check the log does not say "Reusing the server") → `git add
+  route, because each one reads only the word after it (each run serves its own
+  build on a free port, so another checkout's run is left alone) → `git add
   -A && make ci QUIET=1` → commit → push → `gh pr create`. Commit and PR text end
   with the attribution lines the session was given.
 - **Web work follows the design system** `[D-53]`. An item under `web/`
