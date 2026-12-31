@@ -1446,8 +1446,8 @@ the target `next` or `until-paused`, the driver runs `next.py
   prefix does not catch; a loop test is caught by its path. Over-matching keeps an item on Opus, which is the safe
   direction;
 - fewer than ten pull requests, merged or open, carry the label
-  `implementer: sonnet`. **The trial stops itself at ten** and waits to be
-  measured, rather than running on unmeasured.
+  `implementer: sonnet`. **The trial stops itself at ten**, so that it was
+  measured (below) rather than running on unmeasured.
 
 Anything else, including an error from the script, is the ordinary Opus
 fork. `fast` stays out because its quick reviewer is Sonnet too, and the
@@ -1479,8 +1479,8 @@ pull request merged:
 
 If FAILs or missed findings are worse, the trial is reverted in the pull
 request that records the figures, even if usage improved. The figures go
-here either way. That is `AF-146` (#1175), labelled `blocked` until ten
-labelled pull requests have merged. The control is named by pull request
+here either way. That is `AF-146` (#1175), which was labelled `blocked`
+until ten labelled pull requests had merged. The control is named by pull request
 number there, from the verdict comments `[D-23]`, rather than here: it is
 read off the same comments, by the same hand, as the trial's ten.
 
@@ -1488,6 +1488,61 @@ read off the same comments, by the same hand, as the trial's ten.
 reviewers inside the window moves the figures. Nothing here changes a
 reviewer, and AF-146 should say so if anything else does before the ten are
 in.
+
+**Measured, and kept — 2026-12-31** (`AF-146`, #1175). Neither FAILs nor
+missed findings came out worse, so the revert rule does not fire.
+
+| | Sonnet's ten | The control's ten, Opus |
+|---|---|---|
+| Pull requests | #1183, #1190, #1203, #1240, #1262, #1265, #1267, #1268, #1282, #1315 | #1157, #1158, #1161, #1164, #1165, #1167, #1168, #1169, #1170, #1173 |
+| Merged | 2026-10-27 to 2026-11-12 | 2026-10-26 to 2026-10-27 |
+| First reviews that FAILed | 3: #1183, #1240, #1282 | 4: #1158, #1165, #1168, #1170 |
+| Findings missed | none found | 1, not blocking: #1158 |
+| Session points per item, over the eight readable in each | 14.0 (8 to 21) | 15.4 (7 to 24) |
+
+- **How each was counted.** A first review with two reviewers FAILed if
+  either did. Missed findings were looked for on 2026-12-31 in every issue,
+  pull request and comment since 2026-10-26 that names one of the twenty or
+  its item, and in the later merges that replaced a line one of them added.
+  The one found is a comment in `web/test/smoke.mjs`, left saying the record
+  holds no pit-stop timing after #1158 loaded it; the review of #1223 found
+  it. "None found" is what that search can say, not that there are none.
+- **Points** are the driver's `usage` readings before and after each item,
+  because the forks' own readings began after the control. Left out:
+  #1158, #1170 and #1268, which ran across a window reset, and #1190, which
+  ended at 100 %, so its 12 points are a floor. A difference of 1.4 points
+  between two eights that each range this widely is not a saving shown.
+- **#1268 was finished by Opus.** Sonnet opened it, its first reviewer died
+  with the session limit, and an Opus fork changed it before the review that
+  passed. Judged as Opus's from there, Sonnet's FAILs are 3 of 9.
+- **No labelled pull request was closed unmerged.** Two attempts rerouted
+  before opening one, `AF-56` and `VD-45`, at 2 and 3 points.
+- **One reviewer changed, and it moves no figure.** #1169 (`AF-124`), itself
+  one of the control's ten, added a paragraph on `security.yml`'s token to
+  `security-reviewer.md`; the two control items after it, #1170 and #1173,
+  and Sonnet's ten had no security review. Between the two sets the
+  reviewers' files changed only in naming `AGENTS.md` for `CLAUDE.md`
+  (`AF-119`), and the brief they are given in that and in how a reviewer run
+  as a separate process is started (`AF-117`), which none of these reviews
+  was.
+
+**What the figures do not show.** Ten items cannot tell 3 in 10 from 4 in 10.
+Every one of the control's ten changed a path the route keeps on Opus, so the
+control's work was not like the trial's, and may have been harder. By rounds
+rather than first reviews Sonnet did no better: five FAILs over its ten items
+against four, because two confirmations of #1183 FAILed on figures its own
+fixes had misread from the log. All three of Sonnet's FAILs were changes to
+`loop_usage.py`, which `AF-147` (#1320) has since put on the protected list;
+none of the other seven FAILed. So the route as it stands is narrower than
+the one measured, and leaves out where the failures were.
+
+**The ten-item stop is to be lifted, not raised, but not yet.** `AF-205`'s
+trial of the ordinary fork at `medium` `[D-35]` counts that fork's next twenty
+pull requests by size, against a control implemented while this stop held.
+Giving Sonnet the small items off the protected paths now would leave the
+ordinary fork the rest and move that trial's figures. So `TRIAL_ITEMS` stays
+at ten until `AF-207` (#1716) has measured it, and `AF-208` (#1719), blocked
+by that issue, takes the stop out. Until then every item goes to Opus.
 
 ### D-21 · The rungs of one item are one PR — 2026-09-13
 The 2026-09-13 run spent four first passes and three confirmations on four

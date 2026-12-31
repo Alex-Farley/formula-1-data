@@ -7,8 +7,8 @@ WHY THIS FILE EXISTS
     publishing paths stay on Opus whatever their size, so the cases here are
     first that a protected path is found wherever an item names it or a diff
     changes it, and then that each rule of `choose()` keeps an item on Opus
-    for the reason it gives - the ten-item stop included, which is what keeps
-    the trial from running on unmeasured.
+    for the reason it gives - the ten-item stop included, which kept the trial
+    from running on unmeasured and stays until AF-208 lifts it.
 """
 import contextlib
 import importlib.util
@@ -313,7 +313,7 @@ class NextImplementer(unittest.TestCase):
         self.prs["all"] = [{"state": "MERGED"}] * 9 + [{"state": "CLOSED"}] * 5
         self.assertTrue(self.said("--max-size", "S").startswith("sonnet AF-03"))
         self.prs["all"].append({"state": "OPEN"})
-        self.assertIn("waits to be measured", self.said("--max-size", "S"))
+        self.assertIn("the stop stays until", self.said("--max-size", "S"))
 
     def test_open_work_keeps_opus_whatever_the_head(self):
         self.prs["open"] = [{"headRefName": "claude/vd-33-photographs"}]

@@ -18,8 +18,8 @@ effort: high
 
 You are the forked context for one item, run on Sonnet under the trial
 AF-144 (#1150) agreed with the maintainer: Sonnet implements XS and S items,
-the review is unchanged, and the trial is reverted if the review finds the
-work worse `[D-60]`.
+and the review is unchanged. The trial was measured over ten items and kept
+`[D-60]`.
 
 **Read `.claude/skills/backlog-item/SKILL.md` now and follow it exactly**,
 with the arguments you were given. It is the procedure; this file adds only
@@ -42,7 +42,7 @@ on the four points below.
    never taken.
 2. **Label the pull request**: `gh pr create ... --label "implementer: sonnet"`.
    The label is how the trial is counted (`next.py --implementer` stops
-   choosing Sonnet at ten) and how it is measured (AF-146, #1175). A pull
+   choosing Sonnet at ten) and how it was measured (AF-146, #1175). A pull
    request implemented here and not labelled is lost to the trial.
 3. **Run the precheck as `LOOP_IMPLEMENTER=sonnet bash
    .claude/skills/backlog-loop/precheck.sh <ID>...`.** It refuses a pull
