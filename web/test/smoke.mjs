@@ -38,7 +38,8 @@
  * The whole app is loaded ONCE and then navigated through its own router: a
  * page.goto per route would re-download the database and re-instantiate the
  * wasm every time. The preview server is spawned detached and killed as a
- * process group, so a cancelled run does not leak a server holding the port.
+ * process group, so a cancelled run does not leak a server. Each run starts
+ * its own on a free port, so two checkouts can be tested at once.
  */
 import { spawn } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
@@ -64,6 +65,7 @@ import { GRID_FLAG_WIDTH } from '../src/charts/gridFlag.js'
 import { STINT_HEADS, STINTS_WIDTH } from '../src/charts/stints.js'
 import { CURRENT_SEASON_SQL } from '../src/lib/season.js'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 // The heading rule and the cell marks both renderers share, so the checks
 // below ask for the strings the pages compute rather than copies of them.
 import {
@@ -248,8 +250,6 @@ import { GRAND_PRIX_SOURCES } from '../src/queries/grandprix.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const web = join(here, '..')
-const PORT = 4179
-const BASE = `http://localhost:${PORT}`
 
 const argv = process.argv.slice(2)
 const QUIET = argv.includes('--quiet') || argv.includes('-q')
@@ -462,33 +462,70 @@ const truthy = (value, what) => {
 
 // --------------------------------------------------------------- the server
 
-async function listening() {
-  try {
-    const response = await fetch(BASE, { method: 'HEAD' })
-    return response.ok
-  } catch {
-    return false
+/*
+ * Each run has a server of its own, on a port the system picks (CR-156). The
+ * port used to be fixed, and a server already on it was reused: with two
+ * checkouts under test on one machine, the second run read the first's build
+ * and reported on that. `--port 0` asks for any free port, and the address is
+ * read from what this run's own server prints, so there is no gap between
+ * finding a port free and taking it. Vite refuses a second preview of one
+ * checkout unless told `--bypass-lock`; these only read `dist/`, so a preview
+ * somebody left open is no reason to fail.
+ */
+let server
+const stop = () => {
+  if (server?.pid) {
+    try {
+      process.kill(-server.pid)
+    } catch {
+      /* already gone */
+    }
   }
+}
+process.on('exit', stop)
+for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]]) {
+  process.on(signal, () => {
+    stop()
+    process.exit(code)
+  })
 }
 
 async function serve() {
-  if (await listening()) {
-    if (!QUIET) console.log(`Reusing the server already on ${BASE}\n`)
-    return null
-  }
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  server = spawn('npx', ['vite', 'preview', '--port', '0', '--strictPort', '--bypass-lock'], {
     cwd: web,
     detached: true,
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    if (await listening()) {
-      if (!QUIET) console.log(`Preview server on ${BASE}\n`)
-      return server
+  let said = ''
+  const origin = await new Promise((resolve, reject) => {
+    const gaveUp = (why) => reject(new Error(`the preview server ${why}\n${said}`))
+    const timer = setTimeout(() => gaveUp('never came up'), 15000)
+    const read = (chunk) => {
+      said += chunk
+      // Whole lines only: a chunk can end part-way through the port.
+      const url = /Local:\s+(http:\S+)\s*\n/.exec(stripVTControlCharacters(said))
+      if (!url) return
+      clearTimeout(timer)
+      resolve(new URL(url[1]).origin)
+    }
+    server.stdout.setEncoding('utf8').on('data', read)
+    server.stderr.setEncoding('utf8').on('data', read)
+    server.on('error', (error) => gaveUp(`did not start: ${error.message}`))
+    server.on('exit', (code) => gaveUp(`exited (${code}) before it was up`))
+  })
+
+  // And it is this checkout's build that answers. The manifest names the
+  // database; the home page names the hashed script and stylesheet, so a
+  // build that differs only in one of those is told apart as well.
+  for (const [path, file] of [['/db-manifest.json', 'db-manifest.json'], ['/', 'index.html']]) {
+    const response = await fetch(`${origin}${path}`)
+    const local = readFileSync(join(web, 'dist', file), 'utf8')
+    if (!response.ok || (await response.text()) !== local) {
+      throw new Error(`${origin}${path} (${response.status}) is not this checkout's dist/${file}`)
     }
   }
-  throw new Error('the preview server never came up')
+  if (!QUIET) console.log(`Preview server on ${origin}\n`)
+  return origin
 }
 
 // --------------------------------------------------- attribution, structurally
@@ -520,22 +557,8 @@ function chromePath() {
   return candidates.find((path) => existsSync(path))
 }
 
-const server = await serve()
+const BASE = await serve()
 let browser
-const stop = () => {
-  if (server?.pid) {
-    try {
-      process.kill(-server.pid)
-    } catch {
-      /* already gone */
-    }
-  }
-}
-process.on('exit', stop)
-process.on('SIGINT', () => {
-  stop()
-  process.exit(130)
-})
 
 try {
     browser = await chromium.launch({ executablePath: chromePath() })

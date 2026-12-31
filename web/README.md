@@ -542,7 +542,8 @@ Two details worth keeping if you edit it: the whole app is loaded **once** and
 then navigated through its own router (a `page.goto` per route would refetch
 the database and re-instantiate the wasm every time), and the preview server is
 spawned detached and killed as a process group, so a cancelled run does not
-leak a server holding the port.
+leak a server. Each run starts its own on a free port, so two checkouts can be
+tested at once.
 
 ```bash
 CHROME_PATH=/path/to/chrome npm test   # reuse a browser instead of downloading one
