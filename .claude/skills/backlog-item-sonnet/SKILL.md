@@ -7,8 +7,10 @@ context: fork
 # a headless session reports, an Opus session's fork of a skill naming
 # sonnet ran on Sonnet and one naming nothing ran on Opus. D-60.
 model: sonnet
-# Live on Sonnet too, probed 2026-12-29, and the same level as
-# backlog-item's, so the trial compares models and not efforts. D-35.
+# Live on Sonnet too, probed 2026-12-29. High is what backlog-item's key
+# said when the Opus items this trial is compared with were implemented, so
+# it compares models and not efforts; backlog-item's own trial at medium
+# (AF-205) does not move it. D-35.
 effort: high
 ---
 

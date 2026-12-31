@@ -34,7 +34,5 @@ in a file of its own, not here.
 
 ## Measured and rejected, in Claude Code — do not re-propose
 
-Restricting the fork's tools through skill frontmatter `[D-32]`, and lowering
-its effort the same way `[D-35]` — for both, re-probe before re-proposing;
-the keys were inert when tested, and `[D-35]` names the probe that would
-settle it.
+Restricting the fork's tools through skill frontmatter `[D-32]` — re-probe
+before re-proposing; the keys were inert when tested.

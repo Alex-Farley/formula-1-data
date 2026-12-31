@@ -242,5 +242,5 @@ deliberately and in the open — never a step on the way to something else.
 
 Route-level code splitting `[D-12]`. An HTTP range-request VFS `[D-13]`.
 `BUILT` as a real timestamp `[D-01]`. The track atlas `[D-29]`. Raising
-`NOISE` in `next.py` to group on a hot file `[D-34]`. Two more are
-particular to Claude Code's skill frontmatter, and `CLAUDE.md` lists them.
+`NOISE` in `next.py` to group on a hot file `[D-34]`. One more is
+particular to Claude Code's skill frontmatter, and `CLAUDE.md` lists it.

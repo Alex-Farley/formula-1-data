@@ -2066,8 +2066,9 @@ found.
 transcript line. In all 120 `backlog-item` forks whose transcripts this
 machine still held, 2026-11-30 to 2026-12-29, the session ran at medium and
 the fork at high; no `backlog-item-sonnet` fork is that recent. The line this
-entry kept for want of evidence is what holds the implementer at `high`;
-deleting it would have dropped it to medium in silence.
+entry kept for want of evidence is what held the implementer at `high`, until
+`AF-205` changed it below; deleting it would have dropped it to medium in
+silence.
 
 **`CLAUDE_CODE_EFFORT_LEVEL` beats the key, up or down, in a skill and in an
 agent.** The three rows that name the variable are the skill. An agent whose
@@ -2090,8 +2091,29 @@ an exact figure cost 3 to 29 points of the session window, median 14.
 `loop_usage.py --start` now writes the fork's effort into its `progress.log`
 line, so a later run can be told from this one.
 
-Whether to run the implementer at `medium` is `AF-205` (#1663), a person's
-call: `CLAUDE.md` lists it as rejected and has to change with it.
+**The implementer runs at `medium`, on trial, from 2026-12-31** (`AF-205`,
+#1663). The maintainer ruled it on 2026-12-30, with the revert rule set in
+advance and the `CLAUDE.md` line that listed it as rejected taken out. The
+trial is the next twenty pull requests the ordinary fork merges after
+`AF-205`'s own, which ran at `high`. The reviewers' files are untouched, so
+the review it is measured by does not move, and `backlog-item-sonnet` stays
+at `high`, so the Sonnet trial's `[D-60]` side does not either. What it
+might save is not known: the probe above shows the key reaches the model,
+not what a step of it is worth on a real item.
+
+**The revert rule.** Back to `high` on either of these, even if usage
+improved:
+
+- first-pass FAILs are more than the control's two rates give for the
+  trial's own mix of sizes: (XS and S items) x 2/14 + (M and L items) x 5/6;
+- missed findings are worse, meaning anything a later review or a later
+  item found that the first review should have caught on that diff. The
+  control above has no count of these, so it is made over both twenties by
+  the same hand.
+
+Twenty items can show a large change and not a small one. `AF-207` (#1716)
+does the measuring, `blocked` until the twenty have merged, and the figures
+go here whichever way it comes out.
 
 *What follows is the entry as it stood, kept for its probes and its first
 control.*
