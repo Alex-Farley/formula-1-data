@@ -8228,8 +8228,20 @@ describe('the country flags (AF-194)', () => {
       'svg g defs path rect circle ellipse use clipPath linearGradient radialGradient stop title desc metadata rdf:RDF cc:Work dc:format dc:type sodipodi:namedview'.split(' ')
     const ATTRIBUTES =
       'version viewBox width height x y cx cy r rx ry d id fill fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit clip-path transform style offset stop-color gradientTransform gradientUnits xlink:href pagecolor bordercolor borderopacity objecttolerance gridtolerance guidetolerance showgrid'.split(' ')
-    const EDITOR = /^(xmlns(:[a-z]+)?|(inkscape|sodipodi|rdf):[\w-]+)$/
-    const svg = source.replace(/^<\?xml [^>]*\?>/, '').replace(/<!DOCTYPE svg PUBLIC "[^"]*"\s+"[^"]*">/, '')
+    const EDITOR = /^(inkscape|sodipodi|rdf):[\w-]+$/
+    // A prefix means what it is bound to, so each is held to its own address.
+    const NAMESPACES = {
+      xmlns: 'http://www.w3.org/2000/svg',
+      'xmlns:svg': 'http://www.w3.org/2000/svg',
+      'xmlns:xlink': 'http://www.w3.org/1999/xlink',
+      'xmlns:rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+      'xmlns:cc': 'http://creativecommons.org/ns#',
+      'xmlns:dc': 'http://purl.org/dc/elements/1.1/',
+      'xmlns:sodipodi': 'http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd',
+      'xmlns:inkscape': 'http://www.inkscape.org/namespaces/inkscape',
+    }
+    // UTF-8 or nothing: this reads UTF-8, and a browser reads what is declared.
+    const svg = source.replace(/^<\?xml version="1\.0"(?: encoding="UTF-8")?(?: standalone="(?:no|yes)")?\s*\?>/i, '').replace(/<!DOCTYPE svg PUBLIC "[^"]*"\s+"[^"]*">/, '')
     const tags = [...svg.matchAll(/<\/?([^\s<>/]+)([^<>]*)>/g)]
     if (tags.length !== svg.split('<').length - 1) return 'something that is not a plain tag'
     if (tags[0]?.[1] !== 'svg') return 'no svg'
@@ -8237,9 +8249,13 @@ describe('the country flags (AF-194)', () => {
       if (!ELEMENTS.includes(element)) return `<${element}>`
       const left = rest.replace(/([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, (_, name, quoted) => {
         const value = quoted.slice(1, -1)
+        if (name.startsWith('xmlns')) return Object.hasOwn(NAMESPACES, name) && NAMESPACES[name] === value ? '' : `!${name}`
         if (!ATTRIBUTES.includes(name) && !EDITOR.test(name)) return `!${name}`
         if (name === 'xlink:href' && !value.startsWith('#')) return `!${name}`
-        if (/url\(\s*(?!#)|@import|&/i.test(value)) return `!${name}`
+        // No escape and no entity, and no function but a transform's or a
+        // reference within the file. An editor's own note is not read as CSS.
+        if (/[\\&@]/.test(value)) return `!${name}`
+        if (!EDITOR.test(name) && !/transform$/i.test(name) && value.replace(/url\(#[\w-]+\)/g, '').includes('(')) return `!${name}`
         return ''
       })
       if (!/^\s*\/?$/.test(left)) return `<${element}${left}>`
@@ -8261,11 +8277,16 @@ describe('the country flags (AF-194)', () => {
       '<path onload ="1"/>',
       '<use xlink:href="//a.example/x.svg#a"/>',
       '<path style="fill:url(//a.example/x)"/>',
+      '<path style="background:u\\72l(//a.example/x)"/>',
+      `<path style="background:image-set('//a.example/x' 1x)"/>`,
+      '<g xmlns:inkscape="http://www.w3.org/1999/xlink"><use inkscape:href="/x.svg#a"/></g>',
       '<style>path{}</style>',
       '<!ENTITY a "b">',
     ]) {
       assert.notEqual(drawingFault(drawing.replace('<path d="M0 0"/>', bad)), null, bad)
     }
+    assert.equal(drawingFault(`<?xml version="1.0" encoding="UTF-8"?>${drawing}`), null)
+    assert.notEqual(drawingFault(`<?xml version="1.0" encoding="ISO-2022-JP"?>${drawing}`), null)
   })
 
   it('draws none for Rhodesia, by ruling, and none for a code it does not hold', () => {

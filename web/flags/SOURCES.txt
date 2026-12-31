@@ -3,7 +3,9 @@ The country flags in this folder, and where each was drawn.
 Taken unchanged from region-flags, https://github.com/fonttools/region-flags,
 at commit c7f54514b5094f124e53c5e58c776c857f757a04. Its COPYING says of the
 set: "The flags in this package were downloaded from Wikipedia and checked to
-be in Public Domain or otherwise exempt from Copyright." It keeps a copy of
+be in Public Domain or otherwise exempt from Copyright." It goes on to name
+the files not explicitly tagged so, or tagged so under one country's law;
+Mexico's and Malaysia's are the two of these among them. It keeps a copy of
 each file's page on Wikimedia Commons as it stood when the file was taken.
 
 Below: the file, the licence that kept page gives, and the page. On 2026-12-31
