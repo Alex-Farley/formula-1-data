@@ -26,7 +26,7 @@ and a person merges (`SKILL.md`).
     those items are tests, the unit and convention ones passed on this head
     and the smoke ones pass in CI's `web` job before any merge; do not
     re-check them.
-    Do NOT run `npm test` (the smoke port is shared; units and conventions
+    Do NOT run `npm test` (it would repeat what has run; units and conventions
     passed on this head, and the smoke sections of <the routes tested
     locally, or "the whole suite">; CI's `web` job runs the whole suite on
     this head before any merge); you may run `npm run test:units` in web/,
