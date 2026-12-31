@@ -5,8 +5,10 @@ argument-hint: "<fast | balanced | thorough> <next | ITEM-ID>"
 context: fork
 # Live, probed 2026-12-29: the fork runs at this level whatever the
 # session's is, unless CLAUDE_CODE_EFFORT_LEVEL is set, which beats it.
-# A level that does not exist is ignored without a warning. See D-35.
-effort: high
+# A level that does not exist is ignored without a warning. Medium is a
+# trial over twenty pull requests, with a rule for going back to high, and
+# AF-207 measures it. See D-35.
+effort: medium
 ---
 
 # One backlog item
