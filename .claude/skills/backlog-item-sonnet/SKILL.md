@@ -42,7 +42,7 @@ on the four points below.
    never taken.
 2. **Label the pull request**: `gh pr create ... --label "implementer: sonnet"`.
    The label is how the trial is counted (`next.py --implementer` stops
-   choosing Sonnet at ten) and how it is measured (AF-146, #1175). A pull
+   choosing Sonnet at ten) and how it was measured (AF-146, #1175). A pull
    request implemented here and not labelled is lost to the trial.
 3. **Run the precheck as `LOOP_IMPLEMENTER=sonnet bash
    .claude/skills/backlog-loop/precheck.sh <ID>...`.** It refuses a pull

@@ -23,9 +23,10 @@ WHAT KEEPS AN ITEM ON OPUS
     finishes whatever it is; no eligible head; an alarm or a security alert;
     a data item by its source label (DATA_SOURCES); a size other than XS or S, `?` included; a protected path named anywhere
     in the title or body; and the trial already holding TRIAL_ITEMS pull
-    requests, merged or open, labelled LABEL, so that the trial stops itself
-    at ten and waits for the item that measures it (AF-146) rather than
-    running on unmeasured.
+    requests, merged or open, labelled LABEL. The trial stopped itself at ten,
+    and AF-146 measured it and kept the route. The stop stays until AF-207 has
+    measured the ordinary fork's effort, whose figures lifting it would move;
+    AF-208 lifts it.
 
     A protected path is one where the item says Opus stays whatever the size:
     the data paths and the publishing paths, with the paths D-19 already
@@ -155,7 +156,7 @@ def choose(head, open_work, trial_count):
         return "opus", f"{head['ident']} names a protected path: {', '.join(named)}"
     count = trial_count()
     if count >= TRIAL_ITEMS:
-        return "opus", f"the trial holds {count} pull requests labelled '{LABEL}'; it waits to be measured (AF-146)"
+        return "opus", f"the trial holds {count} pull requests labelled '{LABEL}'; it is measured and kept, and the stop stays until AF-208 lifts it"
     return "sonnet", f"{head['ident']} is size {size} and names no protected path ({count} of {TRIAL_ITEMS})"
 
 
