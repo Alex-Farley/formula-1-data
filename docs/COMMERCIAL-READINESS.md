@@ -127,7 +127,7 @@ The reading above is a snapshot. These are the parts that survive it.
 | No `discrepancies` row holds a Jolpica position | `verify.py` | a `jolpica-result` row |
 | `f1.db` carries no ODbL geometry | `verify.py` | a merged local copy published |
 | The committed database, before rebuild | CI | any of the above, committed |
-| Only one component renders an image | `web` smoke test | an `<img>` bypassing the credit |
+| Every surface showing a Commons photograph takes the one credit | `web` convention test | an `<img>` bypassing the credit |
 | Renderer and build agree on attribution | `web` smoke test | credit shown as anonymous |
 
 `verify.py --redistribution-only` runs the licence section against any
